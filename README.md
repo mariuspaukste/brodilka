@@ -113,7 +113,15 @@ flickering (guttering in wind and rain, haloed wide in fog), faint in broad
 day and strong at dusk and after dark. Under a roof there is no sun, the
 room is a little dimmer than the street so its hearths and candles tell, it
 stays lit by them through the night, and no mist, ash or fog drifts about
-inside. The day turns through Pagan's six periods (Bloodwatch, Firstebb,
+inside.
+
+Fires **smoke**: a campfire sends up a column of wood smoke, a forge thick
+dark coal smoke, a fire bowl or a wall torch a thin wisp (a fire under a
+roof smokes up its chimney). The puffs are born dark at the flame, swell,
+pale and thin away as they rise, each fire on its own beat, and they go
+with the weather: a tall column in still air, leaning with a breeze that
+veers through the day, beaten down low and thick by rain, torn away
+sideways in a storm, swallowed by fog. The day turns through Pagan's six periods (Bloodwatch, Firstebb,
 Daytide, Threemoons, Lastebb, Eventide).
 Hit points and mana show as a red and a blue light that shrink toward zero.
 People speak their lines over their heads, and your replies are red

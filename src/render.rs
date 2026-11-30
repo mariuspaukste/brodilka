@@ -8,6 +8,7 @@ use crate::world::*;
 use std::collections::{HashMap, VecDeque};
 
 mod light;
+use light::{SMOKE_FIRE, SMOKE_FORGE, SMOKE_TORCH};
 mod south;
 mod terrace;
 mod walls;
@@ -1764,8 +1765,10 @@ impl Game {
             );
         }
 
-        // ---- shadows on the ground, and where the lights are
+        // ---- shadows on the ground, and where the lights are (the smoke
+        // is gathered again as the fires are drawn below)
         let pools = self.shadows(c, s0, s1, d0, d1, z, t);
+        self.smoke.borrow_mut().clear();
 
         // ---- entity buckets
         let mut order: Vec<(i32, usize)> = self
@@ -1907,6 +1910,9 @@ impl Game {
         for f in self.fx.iter() {
             self.effect(c, f, z, t);
         }
+
+        // ---- smoke rising from the fires, over everything it rises past
+        self.draw_smoke(c, z, t);
 
         // ---- the fires' light pooling on the ground and on folk near them
         c.outline(0, 0.0);
@@ -2847,6 +2853,7 @@ impl Game {
                 c.alpha(1.0);
                 c.outline(INK, self.pix.max(z));
                 lights.push((tx + fxo, ty - 11.0 * z, 110.0, 0xff9040ff));
+                self.smoke_from(x, y, tx + fxo, ty - 15.0 * z, 0.3, SMOKE_TORCH);
             } else if k < 5 && style != 4 && !southern(style) {
                 let v = bake::P_BANNER + ((x + y) as usize & 1);
                 c.sprite(
@@ -3016,14 +3023,17 @@ impl Game {
                     O_FIRE => {
                         glow(c, 8.0, 26.0, 0xff8030ff, 0.5);
                         lights.push((sx, sy - 6.0 * z, 140.0, 0xff9040ff));
+                        self.smoke_from(x, y, sx, sy - 14.0 * z, 1.0, SMOKE_FIRE);
                     }
                     O_LAMP => {
                         glow(c, 31.0, 22.0, 0xff8030ff, 0.5);
                         lights.push((sx, sy - 31.0 * z, 150.0, 0xffa050ff));
+                        self.smoke_from(x, y, sx, sy - 36.0 * z, 0.45, SMOKE_FIRE);
                     }
                     O_FORGE => {
                         glow(c, 16.0, 24.0, 0xff7020ff, 0.45);
                         lights.push((sx, sy - 14.0 * z, 90.0, 0xff9040ff));
+                        self.smoke_from(x, y, sx, sy - 22.0 * z, 1.15, SMOKE_FORGE);
                     }
                     O_ANKH => {
                         let gl = 0.5 + (t * 2.0).sin() * 0.2;

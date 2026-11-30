@@ -694,6 +694,9 @@ pub struct Game {
     pub mini_ver: u32,
     /// how thick the canopy is over the player, 0..1, eased
     pub forest_view: f32,
+    /// the fires drawn this frame that smoke: (screen x, y of the flame,
+    /// size, kind), gathered while drawing and smoked over the top
+    pub smoke: std::cell::RefCell<Vec<(f32, f32, f32, u8)>>,
     /// the isle of the Void the player was last told they came to
     pub isle_seen: Option<usize>,
     /// already told that the moongate they stand in is shut
@@ -766,6 +769,7 @@ impl Game {
             shadow_band: -1,
             mini_ver: 0,
             forest_view: 0.0,
+            smoke: Default::default(),
             isle_seen: None,
             gate_seen: false,
             weather_seen: u8::MAX,

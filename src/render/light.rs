@@ -279,6 +279,90 @@ impl Game {
     }
 }
 
+/// Kinds of smoke: a fire's (wood smoke, grey and rising), a forge's
+/// (coal smoke, darker and heavier), a torch's (a thin wisp).
+pub(super) const SMOKE_FIRE: u8 = 0;
+pub(super) const SMOKE_FORGE: u8 = 1;
+pub(super) const SMOKE_TORCH: u8 = 2;
+
+impl Game {
+    /// A fire drawn at tile (x, y) smokes from screen sx, sy: noted, to be
+    /// drawn over everything once the frame's things are down. Fires under a
+    /// roof smoke up their chimneys instead.
+    pub(super) fn smoke_from(&self, x: i32, y: i32, sx: f32, sy: f32, size: f32, kind: u8) {
+        if self.map.building_at(x, y).is_some() {
+            return;
+        }
+        self.smoke.borrow_mut().push((sx, sy, size, kind));
+    }
+
+    /// The wind the smoke goes with: (sideways drift per unit of rise, how
+    /// high it climbs before it spreads, how thick it hangs). Still air lets
+    /// it stand in a tall column; rain beats it down so it hangs low and
+    /// thick; a storm tears it away sideways; fog swallows it.
+    fn smoke_air(&self) -> (f32, f32, f32) {
+        let (w, k) = self.weather();
+        // the breeze veers slowly through the day
+        let veer = (self.time * 0.013).sin();
+        let (drift, rise, thick) = match w {
+            Weather::Clear => (0.25 + veer * 0.2, 1.0, 1.0),
+            Weather::Snow => (0.45 + veer * 0.2, 0.8, 1.05),
+            Weather::Rain => (0.6 + veer * 0.15, 0.55, 1.3),
+            Weather::Storm => (1.6 + veer * 0.2, 0.4, 1.1),
+            Weather::Fog => (0.1, 0.65, 0.8),
+        };
+        // weather comes and goes: blend from the still air by its strength
+        (
+            (0.25 + veer * 0.2) * (1.0 - k) + drift * k,
+            1.0 - (1.0 - rise) * k,
+            1.0 + (thick - 1.0) * k,
+        )
+    }
+
+    /// The smoke of every fire noted this frame: puffs born dark at the
+    /// flame, rising, swelling, drifting with the wind and paling as they
+    /// thin away. Each source keeps its own beat, so no two fires puff
+    /// together.
+    pub(super) fn draw_smoke(&self, c: &mut Canvas, z: f32, t: f32) {
+        let src = std::mem::take(&mut *self.smoke.borrow_mut());
+        if src.is_empty() {
+            return;
+        }
+        let (drift, rise, thick) = self.smoke_air();
+        c.outline(0, 0.0);
+        for &(sx, sy, size, kind) in src.iter() {
+            if sx < -200.0 || sx > self.w + 200.0 || sy < -50.0 || sy > self.h + 300.0 {
+                continue;
+            }
+            let (puffs, height, rate, dark, pale, a0) = match kind {
+                SMOKE_FORGE => (12, 130.0, 0.24, 0x24201cffu32, 0x8a847cffu32, 0.8),
+                SMOKE_TORCH => (5, 44.0, 0.5, 0x3a3430ff, 0xa8a298ff, 0.5),
+                _ => (11, 115.0, 0.28, 0x3a3630ff, 0xb4aea4ff, 0.72),
+            };
+            // a source's own beat, from where it stands
+            let seed = (sx * 0.013 + sy * 0.029).fract().abs() * 7.0;
+            let h = height * size * rise * z;
+            for k in 0..puffs {
+                let ph = (t * rate + k as f32 / puffs as f32 + seed).fract();
+                let up = ph * h;
+                // wobble as it climbs, then lean with the wind
+                let wob =
+                    (t * 1.3 + k as f32 * 2.1 + seed * 3.0).sin() * (2.0 + ph * 6.0) * z * size;
+                let x = sx + wob + drift * up * (0.4 + ph);
+                let y = sy - up;
+                let r = (3.5 + ph * 15.0 * (2.0 - rise)) * z * size.max(0.3);
+                let a = a0 * thick * (1.0 - ph).powf(1.1) * (0.35 + ph * 12.0).min(1.0);
+                c.fill(with_a(
+                    crate::render::mix(dark, pale, ph.powf(0.6)),
+                    a.min(0.85),
+                ));
+                c.ell(x, y, r, r * 0.8);
+            }
+        }
+        c.outline(INK, self.pix.max(z));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
