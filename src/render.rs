@@ -1774,6 +1774,15 @@ impl Game {
         let mut oi = 0;
         let mut lights: Vec<(f32, f32, f32, u32)> = vec![];
 
+        // does something tall standing at sx, sy (drawn after the player)
+        // cover them on screen? Its shape reaches about 27 px up per unit
+        // of height and spreads wider the taller it is (an oak's crown is
+        // about 34 px either side).
+        let (ppx, ppy) = self.scr_h(p.x, p.y, p.anim.vz);
+        let hides_player = |sx: f32, sy: f32, tall: f32| -> bool {
+            let (hw, up) = ((4.0 + tall * 7.5) * z, tall * 27.0 * z);
+            (sx - ppx).abs() < hw + 8.0 * z && sy > ppy && sy - up < ppy
+        };
         // the building and storey the player is up in, if any: there the view
         // is cut away above their floor
         let upstairs = self.floor_view().filter(|&(_, f)| f > 0);
@@ -1826,11 +1835,10 @@ impl Game {
                     let occl = match o {
                         O_WALL => near_front,
                         O_PART => false,
-                        _ if tall >= 1.4 => {
-                            near_front
-                                && (d as f32 - pd).abs() < 1.0 + tall * 0.4
-                                && (s as f32 - ps) < 1.0 + tall * 0.75
-                        }
+                        // a tree's crown or anything else tall in front that
+                        // would hide the player: wherever its drawn shape
+                        // reaches over them, not just close to its foot
+                        _ if tall >= 1.4 => (s as f32) > ps + 0.3 && hides_player(sx, sy, tall),
                         _ => false,
                     };
                     if occl {

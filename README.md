@@ -124,7 +124,10 @@ The ground is terraced like Pagan's: land rises in up to four levels with
 rock ledges between them. You can't climb a ledge; roads and scattered slopes
 lead up and down, and anything standing on high ground is drawn there.
 Larger objects (the inn's trestle table, hand carts) span more than one tile,
-and anything tall enough to hide you turns see-through when you walk behind it.
+and anything tall enough to hide you turns see-through wherever its shape
+reaches over you: behind a tree's trunk or under its crown a few steps
+further on. Only a tree's trunk stands in your way, so you walk under the
+crowns of the woods as in Ultima Online.
 Townsfolk differ in build, skin, hair and clothes, and commoners wander the
 streets.
 
