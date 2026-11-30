@@ -135,8 +135,9 @@ anything standing on high ground is drawn there. A ledge can also be
 Larger objects (the inn's trestle table, hand carts) span more than one tile,
 and anything tall enough to hide you turns see-through wherever its shape
 reaches over you: behind a tree's trunk or under its crown a few steps
-further on. Only a tree's trunk stands in your way, so you walk under the
-crowns of the woods as in Ultima Online.
+further on. Not even a tree's trunk stands in your way: you can push into
+the thickest wood, at half your pace, and paths go round the trees where
+that is quicker.
 Townsfolk differ in build, skin, hair and clothes, and commoners wander the
 streets.
 

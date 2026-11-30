@@ -976,6 +976,11 @@ impl Game {
             if tame != self.map.guarded(x, y) || (tame && !self.map.outdoors(x, y)) {
                 continue;
             }
+            // drowned Saltgrave's streets are its folk's: the jungle's
+            // beasts come no nearer than its edge
+            if !of_the_deep(MONS[mi].id) && self.in_salt(x, y) {
+                continue;
+            }
             if self.created && self.ents[0].dist(x as f32, y as f32) < 9.0 {
                 continue;
             }
@@ -1370,11 +1375,17 @@ impl Game {
                 return false;
             }
         }
+        // pushing through the trees of a wood, into them or out of them
+        // (a bird on the wing flies over)
+        let wood = self.ents[i].fl == 0 && self.ents[i].anim.air <= 0.0 && {
+            let (cx, cy) = self.ents[i].tile();
+            self.map.in_wood(tx, ty) || self.map.in_wood(cx, cy)
+        };
         let e = &mut self.ents[i];
         let dx = tx as f32 - e.x;
         let dy = ty as f32 - e.y;
         let d = (dx * dx + dy * dy).sqrt();
-        let speed = speed * PACE;
+        let speed = speed * PACE * if wood { crate::world::WOOD_PACE } else { 1.0 };
         let step = speed * dt;
         let sdx = dx - dy;
         if sdx.abs() > 0.01 {
@@ -3900,6 +3911,46 @@ mod tests {
             let home = gd.home;
             assert!(home.0 >= x0 && home.0 < x1 && home.1 >= y0 && home.1 < y1);
         }
+    }
+
+    #[test]
+    fn the_woods_are_walked_through_at_half_pace() {
+        let mut g = Game::new(7);
+        g.create("Walker", false, 0, "warrior", [0, 0, 0]);
+        // a tree beside two tiles of open, level ground
+        let m = &g.map;
+        let open = |x: i32, y: i32| m.passable(x, y) && !m.in_wood(x, y) && m.reach[idx(x, y)];
+        let (x, y) = (2..H - 2)
+            .flat_map(|y| (2..W - 3).map(move |x| (x, y)))
+            .find(|&(x, y)| {
+                open(x - 1, y)
+                    && open(x, y)
+                    && m.in_wood(x + 1, y)
+                    && m.height_ok(x - 1, y, x, y)
+                    && m.height_ok(x, y, x + 1, y)
+                    && !m.guarded(x, y)
+            })
+            .expect("no tree to walk into");
+        assert!(m.passable(x + 1, y), "a tree no longer bars the way");
+        assert!(m.can_step(x, y, 1, 0));
+        // time one step over open ground, then one into the tree
+        let step = |g: &mut Game, from: (i32, i32), to: (i32, i32)| {
+            g.ents[0].x = from.0 as f32;
+            g.ents[0].y = from.1 as f32;
+            g.ents[0].path = vec![to];
+            let mut t = 0.0;
+            while !g.ents[0].path.is_empty() && t < 10.0 {
+                g.update(1.0 / 60.0);
+                t += 1.0 / 60.0;
+            }
+            t
+        };
+        let fast = step(&mut g, (x - 1, y), (x, y));
+        let slow = step(&mut g, (x, y), (x + 1, y));
+        assert!(
+            slow > fast * 1.7 && slow < fast * 2.4,
+            "into the wood {slow}s, over open ground {fast}s"
+        );
     }
 
     #[test]

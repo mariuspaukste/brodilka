@@ -515,8 +515,13 @@ pub fn blocks(o: u8) -> bool {
             | O_STAIRS
             | O_MOONGATE
             | O_BAMBOO
+            | O_TREE
     )
 }
+
+/// how much slower anyone pushes through the trees of a wood than walks
+/// open ground
+pub const WOOD_PACE: f32 = 0.5;
 
 #[derive(Copy, Clone, PartialEq)]
 struct Node {
@@ -592,6 +597,10 @@ impl Map {
             && t != T_VOID
             && (t != T_MOUNT || (w.climb && self.rock_depth(x, y) <= CLIMB_MAX))
             && !blocks(o)
+    }
+    /// Is this ground-floor tile among the trees, where walking is slow?
+    pub fn in_wood(&self, x: i32, y: i32) -> bool {
+        self.obj(x, y) == O_TREE
     }
     /// Is a step between two neighbouring tiles a climb: onto, off or across
     /// the rock of a range, or up or down a ledge with no slope to it?
@@ -1002,7 +1011,12 @@ impl Map {
                     continue;
                 }
                 let n = idx(x + dx, y + dy);
-                let ng = g + if dx != 0 && dy != 0 { 1.414 } else { 1.0 };
+                let mut cost = if dx != 0 && dy != 0 { 1.414 } else { 1.0 };
+                if w.fl == 0 && self.in_wood(x + dx, y + dy) {
+                    // the trees are slow going: go round them if it is quicker
+                    cost /= WOOD_PACE;
+                }
+                let ng = g + cost;
                 if self.pf_stamp[n] != gen || ng < self.pf_g[n] {
                     self.pf_stamp[n] = gen;
                     self.pf_g[n] = ng;
