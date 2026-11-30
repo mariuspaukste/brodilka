@@ -62,7 +62,7 @@ const PILLAGE: f32 = 90.0;
 /// how long a beset caravan holds out
 const BESET: f32 = 60.0;
 /// a journey that has not finished by then is hurried along
-const MAX_MARCH: f32 = 240.0;
+const MAX_MARCH: f32 = 240.0 / crate::game::PACE;
 
 impl Game {
     /// Prices at the shops follow trade on the roads.

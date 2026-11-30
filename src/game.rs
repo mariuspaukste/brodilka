@@ -729,6 +729,10 @@ pub struct Game {
 }
 
 const PLAYER_SPEED: f32 = 4.6;
+/// Everyone's pace: every speed (the player's, riding, folk, beasts and
+/// monsters) is scaled by this, and the walk cycle with it, so feet keep to
+/// the ground.
+pub const PACE: f32 = 0.7;
 /// how much faster a mounted player walks and gallops than they walk and run
 const RIDE_SPEED: f32 = 1.5;
 
@@ -1357,6 +1361,7 @@ impl Game {
         let dx = tx as f32 - e.x;
         let dy = ty as f32 - e.y;
         let d = (dx * dx + dy * dy).sqrt();
+        let speed = speed * PACE;
         let step = speed * dt;
         let sdx = dx - dy;
         if sdx.abs() > 0.01 {
@@ -4388,7 +4393,7 @@ mod tests {
         // a caravan that comes through
         assert!(g.launch_caravan());
         g.travels[0].ambush_at = None;
-        assert!(run(&mut g, 200.0, |g| g.travels.is_empty()));
+        assert!(run(&mut g, 200.0 / PACE, |g| g.travels.is_empty()));
         assert!(journal_has(&g, "came safe"));
         assert!(g.sim.trade > 55.0);
         assert!(g.buy_price(kat) < kat.price);
@@ -4396,13 +4401,17 @@ mod tests {
         let trade = g.sim.trade;
         assert!(g.launch_caravan());
         g.travels[0].ambush_at = Some(4);
-        assert!(run(&mut g, 60.0, |g| matches!(
+        // the road between the city and the town runs past guard posts,
+        // which leave only a tile or two for wolves to come out of
+        // (and that by chance): take the posts away for this one
+        g.map.posts.clear();
+        assert!(run(&mut g, 60.0 / PACE, |g| matches!(
             g.travels.first().map(|t| t.stage),
             Some(travel::Stage::Hold(_))
         )));
         assert!(!g.travels[0].foes.is_empty());
         assert!(journal_has(&g, "wolves have fallen on the caravan"));
-        assert!(run(&mut g, 80.0, |g| g.travels.is_empty()));
+        assert!(run(&mut g, 80.0 / PACE, |g| g.travels.is_empty()));
         assert!(journal_has(&g, "lost to wolves"));
         assert!(g.sim.trade < trade);
         g.sim.trade = 0.0;
