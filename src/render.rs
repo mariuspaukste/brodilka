@@ -425,7 +425,7 @@ pub const LH: f32 = 20.0;
 /// (0.8 / ASPECT per metre instead of the plain 2:1 view's 0.866).
 pub const ZS: f32 = 0.77;
 /// a storey of a house, in pixels at zoom 1 (a house wall's height)
-pub const STOREY_PX: f32 = 38.0 * ZS;
+pub const STOREY_PX: f32 = 38.0 * 1.2 * ZS;
 /// a storey, in ground levels (`LH`)
 pub const STOREY: f32 = STOREY_PX / LH;
 
@@ -3081,7 +3081,7 @@ impl Game {
                 let castle = matches!(style, WALL_CASTLE | WALL_TOWER | WALL_FORT | WALL_BASTION)
                     || (style == WALL_DWARF && self.map.tile(x, y) != T_FLOOR);
                 let storeys = self.wall_storeys(x, y);
-                let hgt = 38.0 * ZS * z * wall_h(style) * storeys as f32;
+                let hgt = STOREY_PX * z * wall_h(style) * storeys as f32;
                 let tex = wall_tex(style);
                 let left = [
                     (sx - hw, sy),
@@ -3593,7 +3593,7 @@ impl Game {
         let ym = (y0 + y1) / 2.0;
         let hw = (y1 - y0) / 2.0;
         let (rx0, rx1) = (x0 + hw, x1 - hw);
-        let eave = 38.0 * ZS * z * wall_h(b.style) * b.storeys() as f32;
+        let eave = STOREY_PX * z * wall_h(b.style) * b.storeys() as f32;
         let ridge = eave + 34.0 * z * (b.h as f32 / 6.0);
         let floor = self.map.level(b.x + 1, b.y + 1) as f32 * LH * z;
         let sp = |x: f32, y: f32, h: f32| {
