@@ -5,6 +5,7 @@ use crate::rng::Rng;
 use crate::world::*;
 use std::collections::VecDeque;
 
+pub mod climb;
 pub mod critters;
 pub mod deep;
 pub mod dice;
@@ -483,6 +484,10 @@ pub struct Pl {
     pub med_t: f32,
     pub potion_cd: f32,
     pub cap_warned: bool,
+    /// a climb under way: from, to, and whether it goes up
+    pub climb: Option<((i32, i32), (i32, i32), bool)>,
+    /// time before telling a rider again that they cannot climb
+    pub climb_told: f32,
     pub repath_t: f32,
     pub still_t: f32,
     pub blocking: bool,
@@ -528,6 +533,8 @@ impl Pl {
             med_t: 0.0,
             potion_cd: 0.0,
             cap_warned: false,
+            climb: None,
+            climb_told: 0.0,
             repath_t: 0.0,
             still_t: 0.0,
             blocking: false,
@@ -735,6 +742,8 @@ const PLAYER_SPEED: f32 = 4.6;
 pub const PACE: f32 = 0.7;
 /// how much faster a mounted player walks and gallops than they walk and run
 const RIDE_SPEED: f32 = 1.5;
+/// how fast a climb goes, against walking
+const CLIMB_SPEED: f32 = 0.3;
 
 impl Game {
     pub fn new(seed: u32) -> Game {
@@ -1457,16 +1466,23 @@ impl Game {
                 };
                 let cands = [(dx, dy), rot(dx, dy, 1), rot(dx, dy, -1)];
                 let w = self.walker(0);
+                let mut stepped = false;
                 for (cx, cy) in cands {
-                    if self.map.can_step_as(tx, ty, cx, cy, w) {
+                    if self.map.can_step_as(tx, ty, cx, cy, w)
+                        && !self.map.is_climb(tx, ty, tx + cx, ty + cy)
+                    {
                         let p = self.pm();
-                        if p.path.is_empty() {
-                            p.path.push((tx + cx, ty + cy));
-                        } else if p.path.len() == 1 {
+                        if p.path.len() <= 1 {
                             p.path.push((tx + cx, ty + cy));
                         }
+                        stepped = true;
                         break;
                     }
+                }
+                // nothing to walk onto that way: a ledge or the rock of a
+                // range, to climb, straight at it and from a standstill
+                if !stepped && self.ents[0].path.is_empty() && self.pl.climb.is_none() {
+                    self.try_climb(dx, dy);
                 }
             }
         }
@@ -1484,6 +1500,7 @@ impl Game {
 
     fn player_tick(&mut self, dt: f32) {
         self.pl.kick_cd = (self.pl.kick_cd - dt).max(0.0);
+        self.pl.climb_told = (self.pl.climb_told - dt).max(0.0);
         self.pl.parley_t = (self.pl.parley_t - dt).max(0.0);
         if self.ents[0].down_t > 0.0 || self.pl.blocking {
             // finish the step in progress, then stand still
@@ -1494,9 +1511,19 @@ impl Game {
             let (px, py) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
             ((self.ptr_x - px).powi(2) + (self.ptr_y - py).powi(2)).sqrt() > 140.0
         };
-        let run = !self.pl.ghost && !self.pl.blocking && (far_steer || self.ents[0].path.len() > 5);
+        let run = !self.pl.ghost
+            && !self.pl.blocking
+            && self.pl.climb.is_none()
+            && (far_steer || self.ents[0].path.len() > 5);
         self.ents[0].running = run;
-        let ride = if self.pl.riding { RIDE_SPEED } else { 1.0 };
+        let ride = if self.pl.riding {
+            RIDE_SPEED
+        } else if self.pl.climb.is_some() {
+            // a slow scramble, hand over hand
+            CLIMB_SPEED
+        } else {
+            1.0
+        };
         let moving = self.move_ent(
             0,
             ride * if run {
@@ -1513,6 +1540,9 @@ impl Game {
         }
         if self.ents[0].path.is_empty() {
             self.dest = None;
+            if self.pl.climb.is_some() {
+                self.end_climb();
+            }
         }
         let ghost = self.pl.ghost;
         // regeneration
@@ -3233,7 +3263,8 @@ impl Game {
     }
     /// the ground point under a screen position, allowing for raised ground
     pub fn to_world_ground(&self, sx: f32, sy: f32) -> (f32, f32) {
-        for h in (0..=4).rev() {
+        // (the peaks of the ranges stand a dozen levels up)
+        for h in (0..=14).rev() {
             let (wx, wy) = self.to_world(sx, sy + h as f32 * crate::render::LH * self.zoom);
             let (tx, ty) = (wx.round() as i32, wy.round() as i32);
             if (self.map.surface(tx, ty) - h as f32).abs() < 0.6 {
@@ -4698,7 +4729,8 @@ region = "dark"
             Walker {
                 fl: 1,
                 doors: true,
-                stairs: false
+                stairs: false,
+                climb: false,
             }
         ));
     }

@@ -216,13 +216,16 @@ impl Game {
             return false;
         }
         // a save from an older map may stand where it can no longer get out
+        // (one saved up on a range's lower slopes stays there)
         let w = crate::world::Walker {
             fl: floor,
             doors: true,
             stairs: true,
+            climb: true,
         };
+        let on_rock = self.map.tile(pos.0, pos.1) == crate::world::T_MOUNT;
         if !self.map.passable_as(pos.0, pos.1, w)
-            || (floor == 0 && !self.map.reach[crate::world::idx(pos.0, pos.1)])
+            || (floor == 0 && !on_rock && !self.map.reach[crate::world::idx(pos.0, pos.1)])
         {
             pos = self.map.start;
             floor = 0;

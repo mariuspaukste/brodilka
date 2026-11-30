@@ -1533,6 +1533,11 @@ impl Game {
         }
         let is_player = e.k == EK::Player;
         if is_player {
+            // climbing: arms up, reaching and hauling, hand over hand
+            if let (Some((_, _, up)), false) = (self.pl.climb, e.path.is_empty()) {
+                let ph = (self.clock * if up { 1.6 } else { 1.1 }).fract();
+                return (Anim::Cast, 0.35 + 0.5 * (1.0 - (ph * 2.0 - 1.0).abs()));
+            }
             if self.pl.blocking {
                 return (Anim::Block, cyc(1.0));
             }
@@ -1802,7 +1807,10 @@ impl Game {
                 let near_front =
                     (s as f32) > ps + 0.3 && (s as f32 - ps) < 6.0 && ((d as f32) - pd).abs() < 4.5;
                 if tl == T_MOUNT {
-                    let a = if near_front && (d as f32 - pd).abs() < 2.5 && (s as f32 - ps) < 3.5 {
+                    // rock between the player and the eye turns see-through,
+                    // as much of it as covers them: peaks reach a long way up
+                    let rock = 2.0 + self.map.rock_depth(x, y) as f32 * 1.6;
+                    let a = if (s as f32) > ps + 0.3 && hides_player(sx, sy, rock) {
                         0.45
                     } else {
                         1.0
@@ -2307,86 +2315,155 @@ impl Game {
         c.pattern(tex, z, if right { -0.5 * z } else { 0.5 * z }, 0.0, z, e, f);
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn mountain(&self, c: &mut Canvas, x: i32, y: i32, sx: f32, sy: f32, sh: u8, z: f32) {
-        let hw = 32.0 * z + 0.6;
-        let hh = 16.0 * z + 0.6;
-        let mut n = 0;
-        for &(dx, dy) in DIRS.iter() {
-            if self.map.tile(x + dx, y + dy) == T_MOUNT {
-                n += 1;
+    /// How deep into a range the snow comes down to, by the season: the
+    /// high peaks in summer, the upper slopes in spring and autumn, further
+    /// down in winter. None in the tropics.
+    fn snow_line(&self, x: i32, y: i32) -> u8 {
+        if self.map.tropic(x, y) {
+            return u8::MAX;
+        }
+        match self.sim.season(crate::sim::Sim::day(self.time)) {
+            "winter" => 3,
+            "summer" => 5,
+            _ => 4,
+        }
+    }
+
+    /// The height (in ground levels) of the rock at a corner of the
+    /// mountain tiles: the corner at the top of tile (vx, vy) as drawn. It is
+    /// the mean of the four tiles that meet there (open ground at its own
+    /// level), so the rock rises out of the ground at a range's edge, and
+    /// inside a range the corners are pushed about and now and then thrown
+    /// up into a crag or a summit.
+    fn rock_vertex(&self, vx: i32, vy: i32) -> f32 {
+        let mut sum = 0.0;
+        let mut dmin = u8::MAX;
+        for (x, y) in [(vx - 1, vy - 1), (vx, vy - 1), (vx - 1, vy), (vx, vy)] {
+            let t = self.map.tile(x, y);
+            sum += if t == T_MOUNT {
+                self.map.surface(x, y)
+            } else if t == T_WATER {
+                0.0
+            } else {
+                self.map.level(x, y) as f32
+            };
+            dmin = dmin.min(if t == T_MOUNT {
+                self.map.rock_depth(x, y)
+            } else {
+                0
+            });
+        }
+        let mut h = sum / 4.0;
+        if dmin >= 1 {
+            let d = dmin.min(4) as f32;
+            h += (h2(vx, vy, 77) - 0.5) * 0.9 * d;
+            if dmin >= 3 && h2(vx, vy, 78) < 0.3 {
+                h += (1.0 + h2(vx, vy, 79) * 1.6) * (dmin - 2).min(3) as f32;
             }
         }
-        if let Some(pid) = self.sprites.props {
-            let tall = n >= 6;
-            let k = bake::P_CRAG + (sh as usize % 3) + if tall { 3 } else { 0 };
-            let (ax, ay) = bake::PROP_ANCHOR;
-            c.outline(0, 0.0);
-            c.sprite(
-                pid,
-                k,
-                bake::PROP_FW,
-                bake::PROP_FH,
-                ax,
-                ay,
-                sx,
-                sy,
-                z,
-                (sh & 8 != 0) as u32,
-            );
-            c.outline(INK, self.pix.max(z));
-            return;
-        }
-        let hgt = (10.0 + n as f32 * 4.0 + (sh % 7) as f32) * z;
-        let ink = self.pix.max(z);
-        let left = [
-            (sx - hw, sy),
-            (sx, sy + hh),
-            (sx, sy + hh - hgt),
-            (sx - hw, sy - hgt),
-        ];
-        let right = [
-            (sx, sy + hh),
-            (sx + hw, sy),
-            (sx + hw, sy - hgt),
-            (sx, sy + hh - hgt),
-        ];
-        let top = [
-            (sx, sy - hh - hgt),
-            (sx + hw, sy - hgt),
-            (sx, sy + hh - hgt),
-            (sx - hw, sy - hgt),
-        ];
-        c.outline(INK, ink);
-        self.face_pat(c, TEX_CLIFF, false);
-        c.poly(&left);
-        self.face_pat(c, TEX_CLIFF, true);
-        c.poly(&right);
+        h
+    }
+
+    /// A mountain tile: its piece of the range's rock, a quad between its
+    /// four corner heights (`rock_vertex`) cut into two faces along its
+    /// higher diagonal, so ridges run along the rock. Each face is lit by
+    /// which way it slopes, from the upper left like everything else; above
+    /// the season's snow line it is snow.
+    #[allow(clippy::too_many_arguments)]
+    fn mountain(&self, c: &mut Canvas, x: i32, y: i32, _sx: f32, _sy: f32, _sh: u8, z: f32) {
+        let v = |vx: i32, vy: i32| -> ([f32; 3], (f32, f32)) {
+            let h = self.rock_vertex(vx, vy);
+            let (px, py) = self.to_screen(vx as f32 - 0.5, vy as f32 - 0.5);
+            ([vx as f32, vy as f32, h * 0.44], (px, py - h * LH * z))
+        };
+        // top, right, bottom, left as drawn
+        let q = [v(x, y), v(x + 1, y), v(x + 1, y + 1), v(x, y + 1)];
+        let snow_at = {
+            let sl = self.snow_line(x, y);
+            if sl == u8::MAX {
+                f32::INFINITY
+            } else {
+                let i = idx(x, y);
+                self.map.mbase.get(i).copied().unwrap_or(0) as f32 + rock_height(sl) - 0.3
+            }
+        };
+        let mined = self.map.res[idx(x, y)] == 0;
+        // split along the higher diagonal: a ridge, not a valley
+        let tris: [[usize; 3]; 2] = if q[0].0[2] + q[2].0[2] >= q[1].0[2] + q[3].0[2] {
+            [[0, 1, 2], [0, 2, 3]]
+        } else {
+            [[0, 1, 3], [1, 2, 3]]
+        };
+        let l = {
+            let (a, b, cz) = (-0.7f32, -0.35f32, 0.6f32);
+            let m = (a * a + b * b + cz * cz).sqrt();
+            [a / m, b / m, cz / m]
+        };
         c.outline(0, 0.0);
-        c.fill(0x00000070);
-        c.poly(&left);
-        c.fill(0x00000030);
-        c.poly(&right);
-        self.pat(c, TEX_ROCK, hgt);
-        c.poly(&top);
-        // ink only where the plateau meets lower ground
-        c.stroke(INK, ink);
-        if self.map.tile(x - 1, y) != T_MOUNT {
-            c.line(top[3].0, top[3].1, top[0].0, top[0].1);
+        let mut lits = [0.0f32; 2];
+        for (ti, t) in tris.iter().enumerate() {
+            let (a, b, d) = (q[t[0]].0, q[t[1]].0, q[t[2]].0);
+            let t = *t;
+            let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+            let w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+            let mut n = [
+                u[1] * w[2] - u[2] * w[1],
+                u[2] * w[0] - u[0] * w[2],
+                u[0] * w[1] - u[1] * w[0],
+            ];
+            if n[2] < 0.0 {
+                n = [-n[0], -n[1], -n[2]];
+            }
+            let nm = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
+            let lit = ((n[0] * l[0] + n[1] * l[1] + n[2] * l[2]) / nm).clamp(0.0, 1.0);
+            lits[ti] = lit;
+            // stepped, as a pixel artist would shade it
+            let k = [0.34, 0.54, 0.76, 0.96, 1.16][((lit * 5.0) as usize).min(4)];
+            let pts = [q[t[0]].1, q[t[1]].1, q[t[2]].1];
+            let hm = (a[2] + b[2] + d[2]) / 3.0 / 0.44;
+            // snow lies on the gentler slopes above the line, sheer rock
+            // shows through it
+            let snow = hm >= snow_at && n[2] / nm > 0.62;
+            self.pat(c, TEX_ROCK, hm * LH * z);
+            c.poly(&pts);
+            if snow {
+                // snow over the rock, its grain still showing
+                c.fill(0xdce2eac8);
+                c.poly(&pts);
+            } else {
+                // the range's own warm grey-brown stone
+                c.fill(0x6a4a3036);
+                c.poly(&pts);
+            }
+            if k < 1.0 {
+                c.fill(with_a(0x0a0818ff, (1.0 - k) * 0.95));
+                c.poly(&pts);
+            } else if k > 1.0 {
+                c.fill(with_a(0xfff0d0ff, (k - 1.0) * 0.6));
+                c.poly(&pts);
+            }
+            if mined {
+                c.fill(0x00000050);
+                c.poly(&pts);
+            }
         }
-        if self.map.tile(x, y - 1) != T_MOUNT {
-            c.line(top[0].0, top[0].1, top[1].0, top[1].1);
+        // a crisp line along the fold where the light breaks sharply over it
+        if (lits[0] - lits[1]).abs() > 0.3 {
+            let (i, j) = if tris[0] == [0, 1, 2] { (0, 2) } else { (1, 3) };
+            c.stroke(0x0a081890, self.pix.max(z));
+            c.line(q[i].1 .0, q[i].1 .1, q[j].1 .0, q[j].1 .1);
         }
-        if self.map.tile(x + 1, y) != T_MOUNT {
-            c.line(top[1].0, top[1].1, top[2].0, top[2].1);
+        // ink where the rock stands out against what is behind it: along
+        // corner edges much higher than the tile behind them
+        c.stroke(INK, self.pix.max(z));
+        for (nx, ny, i, j) in [(x - 1, y, 3usize, 0usize), (x, y - 1, 0, 1)] {
+            let behind = self.map.tile(nx, ny) != T_MOUNT
+                || self.map.surface(nx, ny) + 1.5 < self.map.surface(x, y);
+            if behind && (q[i].0[2] + q[j].0[2]) / 0.88 > self.map.level(nx, ny) as f32 + 0.6 {
+                c.line(q[i].1 .0, q[i].1 .1, q[j].1 .0, q[j].1 .1);
+            }
         }
-        if self.map.tile(x, y + 1) != T_MOUNT {
-            c.line(top[2].0, top[2].1, top[3].0, top[3].1);
-        }
-        if self.map.res[idx(x, y)] == 0 {
-            c.fill(0x00000050);
-            c.poly(&top);
-        }
+        c.outline(INK, self.pix.max(z));
     }
 
     /// Grass tufts, ferns, pebbles and twigs scattered over open ground, as

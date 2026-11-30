@@ -24,16 +24,19 @@ impl Game {
                 doors: true,
                 // no riding up the stairs
                 stairs: !self.pl.riding,
+                climb: false,
             },
             EK::Npc(_) => Walker {
                 fl: e.fl,
                 doors: true,
                 stairs: false,
+                climb: false,
             },
             EK::Mon(_) if e.tame() != 0 => Walker {
                 fl: 0,
                 doors: false,
                 stairs: false,
+                climb: false,
             },
             _ => BEAST,
         }

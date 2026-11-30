@@ -12,7 +12,8 @@ pub const MINING: usize = 8;
 pub const LUMBER: usize = 9;
 pub const SMITHING: usize = 10;
 pub const FISHING: usize = 11;
-pub const N_SKILLS: usize = 12;
+pub const CLIMBING: usize = 12;
+pub const N_SKILLS: usize = 13;
 
 pub const SKILL_ID: [&str; N_SKILLS] = [
     "swords",
@@ -27,6 +28,7 @@ pub const SKILL_ID: [&str; N_SKILLS] = [
     "lumber",
     "smithing",
     "fishing",
+    "climbing",
 ];
 pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Swordsmanship",
@@ -41,9 +43,10 @@ pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Lumberjacking",
     "Blacksmithy",
     "Fishing",
+    "Climbing",
 ];
 /// Primary stat trained by the skill: 0 str, 1 dex, 2 int.
-pub const SKILL_STAT: [usize; N_SKILLS] = [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1];
+pub const SKILL_STAT: [usize; N_SKILLS] = [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1];
 pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Swordsman",
     "Armsman",
@@ -57,6 +60,7 @@ pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Woodsman",
     "Blacksmith",
     "Fisherman",
+    "Mountaineer",
 ];
 pub const STAT_NAME: [&str; 3] = ["strength", "dexterity", "intelligence"];
 /// Skill values are stored in tenths: 1000 = 100.0

@@ -263,18 +263,23 @@ pub struct Walker {
     pub fl: u8,
     pub doors: bool,
     pub stairs: bool,
+    /// scrambles up ledges and onto a range's lower slopes (the player,
+    /// climbing on purpose; never a path)
+    pub climb: bool,
 }
 /// townsfolk: they open doors but keep to their own floor
 pub const PERSON: Walker = Walker {
     fl: 0,
     doors: true,
     stairs: false,
+    climb: false,
 };
 /// creatures of the wild: the ground floor only, and no doors
 pub const BEAST: Walker = Walker {
     fl: 0,
     doors: false,
     stairs: false,
+    climb: false,
 };
 
 /// A road as it was carved, tile by tile from `from` to `to` (place ids:
@@ -346,6 +351,10 @@ pub struct Map {
     pub hold: (i32, i32, i32, i32),
     /// the building on each tile, plus one (0: none); see `Map::thin_walls`
     pub bld: Vec<u16>,
+    /// for each mountain tile, how deep into its range it lies (1 at the
+    /// edge) and the ground level it rises from; see `Map::rock_depths`
+    pub mdep: Vec<u8>,
+    pub mbase: Vec<u8>,
     /// where sunken R'lyeh lies, in the bay below Kanakpur (`game/deep.rs`)
     pub rlyeh: Option<(i32, i32)>,
     /// the moongates, in pairs that lead to each other: the land's, then
@@ -478,6 +487,22 @@ fn movable(o: u8) -> bool {
     !matches!(o, O_NONE | O_STAIRS | O_DOOR | O_WALL | O_PART) && size(o).0 == 1
 }
 
+/// How deep into a range the mountains keep rising.
+pub const ROCK_MAX: u8 = 6;
+/// The deepest mountain tiles a climber can scramble onto: a range's lower
+/// slopes. Above them it is sheer rock and ice.
+pub const CLIMB_MAX: u8 = 2;
+/// How high (in ground levels) a mountain tile stands above the ground it
+/// rises from, by its depth into the range: low rocks at the edge, then
+/// a level and more for each step inward.
+pub fn rock_height(depth: u8) -> f32 {
+    match depth {
+        0 => 0.0,
+        1 => 0.6,
+        d => 0.6 + (d - 1) as f32 * 1.6,
+    }
+}
+
 pub fn blocks(o: u8) -> bool {
     !matches!(
         o,
@@ -563,7 +588,15 @@ impl Map {
         if o == O_STAIRS && !w.stairs {
             return false;
         }
-        t != T_WATER && t != T_MOUNT && t != T_VOID && !blocks(o)
+        t != T_WATER
+            && t != T_VOID
+            && (t != T_MOUNT || (w.climb && self.rock_depth(x, y) <= CLIMB_MAX))
+            && !blocks(o)
+    }
+    /// Is a step between two neighbouring tiles a climb: onto, off or across
+    /// the rock of a range, or up or down a ledge with no slope to it?
+    pub fn is_climb(&self, x: i32, y: i32, nx: i32, ny: i32) -> bool {
+        self.tile(x, y) == T_MOUNT || self.tile(nx, ny) == T_MOUNT || !self.height_ok(x, y, nx, ny)
     }
     pub fn building_at(&self, x: i32, y: i32) -> Option<usize> {
         if !self.bld.is_empty() {
@@ -727,6 +760,11 @@ impl Map {
         if w.fl > 0 {
             return dx == 0 || dy == 0 || (p(x + dx, y) && p(x, y + dy));
         }
+        if w.climb && self.is_climb(x, y, x + dx, y + dy) {
+            // a climber goes straight up or down one ledge or step of rock
+            let rise = (self.surface(x + dx, y + dy) - self.surface(x, y)).abs();
+            return (dx == 0 || dy == 0) && rise <= 1.7;
+        }
         if !self.height_ok(x, y, x + dx, y + dy) {
             return false;
         }
@@ -766,8 +804,81 @@ impl Map {
     }
     /// height of the ground at a tile's centre, in levels
     pub fn surface(&self, x: i32, y: i32) -> f32 {
+        if self.tile(x, y) == T_MOUNT && inb(x, y) && !self.mdep.is_empty() {
+            let i = idx(x, y);
+            return self.mbase[i] as f32 + rock_height(self.mdep[i]);
+        }
         let c = self.corners(x, y);
         (c[0] + c[1] + c[2] + c[3]) / 4.0
+    }
+    /// How deep into its range a mountain tile lies: 1 at its edge, more
+    /// inward (0 off the mountains).
+    pub fn rock_depth(&self, x: i32, y: i32) -> u8 {
+        if inb(x, y) && !self.mdep.is_empty() {
+            self.mdep[idx(x, y)]
+        } else {
+            0
+        }
+    }
+    /// Measure the mountains: each mountain tile's depth into its range (by
+    /// steps to the nearest open ground, up to `ROCK_MAX`), and the level of
+    /// the ground it rises from (the highest open ground beside its edge,
+    /// carried inward), so the ranges climb towards their hearts.
+    pub fn rock_depths(&mut self) {
+        let mut dep = vec![0u8; N];
+        let mut base = vec![0u8; N];
+        let mut q = std::collections::VecDeque::new();
+        for y in 0..H {
+            for x in 0..W {
+                let i = idx(x, y);
+                if self.t[i] != T_MOUNT {
+                    continue;
+                }
+                let mut edge = false;
+                let mut lv = 0u8;
+                for &(dx, dy) in DIRS.iter() {
+                    let (nx, ny) = (x + dx, y + dy);
+                    if !inb(nx, ny) {
+                        continue;
+                    }
+                    let j = idx(nx, ny);
+                    if self.t[j] != T_MOUNT {
+                        edge = true;
+                        if self.t[j] != T_WATER {
+                            lv = lv.max(self.lv[j]);
+                        }
+                    }
+                }
+                if edge {
+                    dep[i] = 1;
+                    base[i] = lv;
+                    q.push_back((x, y));
+                }
+            }
+        }
+        while let Some((x, y)) = q.pop_front() {
+            let i = idx(x, y);
+            for &(dx, dy) in DIRS.iter() {
+                let (nx, ny) = (x + dx, y + dy);
+                if !inb(nx, ny) {
+                    continue;
+                }
+                let j = idx(nx, ny);
+                if self.t[j] == T_MOUNT && dep[j] == 0 {
+                    dep[j] = (dep[i] + 1).min(ROCK_MAX);
+                    base[j] = base[i];
+                    q.push_back((nx, ny));
+                }
+            }
+        }
+        // a mountain tile with no open ground anywhere near (should not be)
+        for (d, &t) in dep.iter_mut().zip(self.t.iter()) {
+            if t == T_MOUNT && *d == 0 {
+                *d = ROCK_MAX;
+            }
+        }
+        self.mdep = dep;
+        self.mbase = base;
     }
     /// Inside the town or the castle city (with a margin): guarded ground.
     pub fn in_town(&self, x: i32, y: i32) -> bool {
@@ -1818,6 +1929,8 @@ pub fn generate(seed: u32) -> Map {
         gloom: vec![0; N],
         withered: vec![false; N],
         bld: vec![],
+        mdep: vec![],
+        mbase: vec![],
         door: vec![0.0; N],
         doors: vec![],
         guests: vec![],
@@ -2377,6 +2490,7 @@ pub fn generate(seed: u32) -> Map {
     m.bamboo_groves(seed);
     // and last, below it all, the Ethereal Void
     m.make_void(seed);
+    m.rock_depths();
     m
 }
 

@@ -11,7 +11,7 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
 
 ## What's in it
 
-- **Use-based skills** (12 of them, 0–100, 700 total cap) and stats that grow
+- **Use-based skills** (13 of them, 0–100, 700 total cap) and stats that grow
   with the skills you use, with titles like *Journeyman Swordsman*.
 - **Melee** with war mode, swing timers, hit chance from skill vs. skill,
   Tactics damage, armour and shield parrying, plus Pagan's moves: **hold
@@ -121,8 +121,9 @@ keywords. With a mouse, the pointer is Pagan's direction arrow: short, medium
 or long by how far it is from you.
 
 The ground is terraced like Pagan's: land rises in up to four levels with
-rock ledges between them. You can't climb a ledge; roads and scattered slopes
-lead up and down, and anything standing on high ground is drawn there.
+rock ledges between them. Roads and scattered slopes lead up and down, and
+anything standing on high ground is drawn there. A ledge can also be
+**climbed**, on foot (see Climbing below).
 Larger objects (the inn's trestle table, hand carts) span more than one tile,
 and anything tall enough to hide you turns see-through wherever its shape
 reaches over you: behind a tree's trunk or under its crown a few steps
@@ -142,7 +143,8 @@ animations.
 Tap the ground to walk, hold and drag to steer. Tap a creature to see its
 name; in war mode (the ⚔ button, or Tab) a tap attacks it. Tap people to
 trade, tap yourself for the paperdoll. Trees, mountains and water are
-gathered by tapping them with the right tool.
+gathered by tapping them with the right tool. Walk straight at a ledge or
+the rock of a range to climb it.
 Tap your horse to mount, yourself to dismount.
 Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, E mount/dismount, B bandage, P pack, K skills, M map,
 1–9 cast, Esc close.
@@ -160,7 +162,27 @@ corpse. Its buttons open the list of places (L) and the Chronicle (C).
 
 The land is 240 tiles across and 320 from north to south. A great range, rugged and high-footed, runs down
 the east, and a lower one across the south; old tracks climb over both through
-passes. Three elven places lie beyond them, each guarded and untouched by the
+passes.
+
+The mountains rise from the ground around them towards the heart of each
+range (`Map::rock_depths`, `rock_height`): broken rock at the edge, then
+steep slopes climbing a level and a half for every step inward, to ridges
+and summits a dozen levels up. The rock is drawn as one surface over the
+whole range, each tile's piece of it lit by how it slopes, from the upper
+left like everything else, with a dark line where the light breaks over a
+fold. Snow lies on the gentler slopes above the snow line, which comes down
+with the season: the highest peaks in summer, the upper slopes in spring
+and autumn, further down in winter; none in the tropics.
+
+**Climbing** (`src/game/climb.rs`): walk straight at a ledge with no slope
+to it, or at the rock of a range, and you climb it, slowly, hand over hand.
+Only on foot and one step at a time, and only the lower slopes of a range
+(the first two steps in from its edge); above them it is sheer rock and
+ice, and the passes are still the way through. A climb can fail: you lose
+your grip, slide back down where you started and are hurt by the fall.
+Climbing is a skill like the others, learnt by doing it: the better it is
+the surer your hold, a ledge is easier than the rock, and going up is
+harder than coming down. Three elven places lie beyond them, each guarded and untouched by the
 Shadow: a hidden valley in the eastern range, its pale stone halls under
 silver-blue roofs with starlit spires; a town of golden trees in a clearing at
 the heart of a deep wood; and a haven on the eastern shore, where a white ship
