@@ -1013,15 +1013,176 @@ function renderUI(u) {
 // score reported, from here, without changing the game's own file. It stays
 // loaded while you are away from the table, so a game can be picked up again.
 const linesBox = $('lines'), linesFrame = $('linesFrame');
+// The table is dressed like the rest of the game: pixel art drawn at art
+// resolution (balls, slate cells, the bronze frame, the leather panel and the
+// game's own bitmap lettering), shown in whole device pixels, `--p` per art
+// pixel, so it stays as crisp as the world.
 const PUB_CSS = `
-body.in-pub { background: radial-gradient(circle at 50% 0%, #4a3220 0%, #1a110a 75%);
-  --panel: #3a2a1c; --accent: #e8b84a; --muted: #b8a48a; --text: #f0e4cc; --bg: #1a110a;
-  font-family: Palatino, Georgia, serif; }
-body.in-pub h1::after { content: ' at the pub'; font-size: 13px; color: var(--muted); letter-spacing: 1px; font-weight: 600; }
-body.in-pub button { border-color: #5a4430; }
-body.in-pub button:hover { background: #4a3626; }
-body.in-pub .next { background: #24180e; }
-body.in-pub .overlay { background: rgba(20,12,6,.75); }`;
+body.in-pub { --panel: #3a2a1c; --accent: #e8b84a; --muted: #b8a48a; --text: #f0e4cc; --bg: #1a110a;
+  background: #140d08 var(--lpanel, none) repeat; background-size: calc(var(--p) * 64px);
+  font-family: Palatino, Georgia, serif; image-rendering: pixelated; padding: calc(var(--p) * 6px) 0; }
+body.in-pub h1 { margin: 0 0 calc(var(--p) * 6px); }
+body.in-pub .wrap { width: calc(var(--p) * 152px); }
+body.in-pub .hud, body.in-pub button, body.in-pub .dialog {
+  background: var(--lpanel, none) repeat; background-size: calc(var(--p) * 64px); border-radius: 0; box-shadow: 0 4px 14px rgba(0,0,0,.55);
+  border: calc(var(--p) * 4px) solid transparent; border-image: var(--lframe, none) 4 / calc(var(--p) * 4px) stretch; }
+body.in-pub .hud { padding: calc(var(--p) * 3px) calc(var(--p) * 5px); margin-bottom: calc(var(--p) * 4px); }
+body.in-pub button { padding: calc(var(--p) * 3px) calc(var(--p) * 6px); }
+body.in-pub button:hover { filter: brightness(1.2); }
+body.in-pub .next { background: rgba(10,6,3,.55); border: 0; border-image: none; box-shadow: inset 0 0 0 var(--p) #0c0806;
+  padding: calc(var(--p) * 2px) calc(var(--p) * 4px); gap: calc(var(--p) * 2px); }
+body.in-pub .next-balls { gap: var(--p); }
+body.in-pub .next .ball { width: calc(var(--p) * 16px); height: calc(var(--p) * 16px); }
+body.in-pub .board { padding: 0; gap: 0; aspect-ratio: auto; border-radius: 0; background: #0c0806;
+  grid-template-columns: repeat(9, calc(var(--p) * 16px)); grid-auto-rows: calc(var(--p) * 16px);
+  border: calc(var(--p) * 4px) solid transparent; border-image: var(--lframe, none) 4 / calc(var(--p) * 4px) stretch;
+  box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+body.in-pub .cell { border: 0; background: var(--lcell) 0 0 / 100% 100%; }
+body.in-pub .cell.path { background-image: var(--lpath); }
+body.in-pub .ball { border-radius: 0; box-shadow: none; width: 100%; height: 100%;
+  background: center / 100% 100% no-repeat; transition: none; }
+${[0, 1, 2, 3, 4, 5, 6].map((k) => `body.in-pub .c${k} { background-image: var(--lb${k}); }
+body.in-pub .ball.seed.c${k} { background-image: var(--ls${k}); width: 100%; height: 100%; }`).join('\n')}
+body.in-pub .ball.selected { animation: pixhop .5s steps(3) infinite alternate; }
+@keyframes pixhop { to { transform: translate(-50%, calc(-50% - var(--p) * 3px)); } }
+body.in-pub .ball.pop { animation: pop .3s steps(4) forwards; }
+body.in-pub .ball.grow { animation: grow .22s steps(3); }
+body.in-pub .controls { gap: calc(var(--p) * 3px); margin-top: calc(var(--p) * 5px); }
+body.in-pub .help { font-size: 12px; }
+body.in-pub .overlay { background: rgba(20,12,6,.75); }
+body.in-pub .dialog { padding: calc(var(--p) * 8px) calc(var(--p) * 10px); min-width: 0; }
+body.in-pub .stat .pix { display: block; }
+body.in-pub .stat.right .pix { margin-left: auto; }
+body.in-pub .sub { display: block; margin: calc(var(--p) * -4px) auto calc(var(--p) * 5px); }
+body.in-pub .pix { box-sizing: content-box; color: transparent !important; text-shadow: none !important; font-size: 0 !important; line-height: 0;
+  display: inline-block; background-repeat: no-repeat; background-position: center; image-rendering: pixelated; }`;
+// stones for the balls, in ramps of the world's palette: blood, moss, Pagan
+// blue, gold, violet, verdigris and bone
+const BALL_RAMPS = [
+  ['#2a0806', '#5e120c', '#9a1a10', '#c8402a', '#f09878'],
+  ['#0e1a08', '#24400e', '#3a6a1a', '#6a9a2a', '#c8d878'],
+  ['#0a0e2a', '#1a2460', '#2a3c96', '#4a6ad0', '#a8c0f0'],
+  ['#2a1a04', '#6a4a10', '#a8842a', '#e0b840', '#f8f0b0'],
+  ['#1a0e26', '#3e2458', '#6a4a8a', '#9a72c0', '#e0c8f0'],
+  ['#061a1a', '#124444', '#2a7a7a', '#4aaa9a', '#b8f0d8'],
+  ['#2a2016', '#5e4e38', '#a09070', '#d0c4a0', '#fffaea'],
+];
+// a stone of radius r in a 16x16 art-pixel square: stepped light from the
+// upper left, a glint, light bounced into the lower rim, and a selective
+// outline (a deep shade on the lit side, near-black ink on the shadow side)
+function ballArt(ramp, r) {
+  const n = 16, c = document.createElement('canvas');
+  c.width = n; c.height = n;
+  const g = c.getContext('2d'), im = g.createImageData(n, n), d = im.data;
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const R = ramp.map(hex), ink = [20, 12, 8];
+  const L = [-0.5, -0.6, 0.62], ll = Math.hypot(...L);
+  const inside = (x, y) => Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) <= r;
+  const put = (x, y, rgb) => { const o = (y * n + x) * 4; d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = 255; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (!inside(x, y)) continue;
+    const dx = (x + 0.5 - n / 2) / r, dy = (y + 0.5 - n / 2) / r, nz = Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy));
+    const dot = (dx * L[0] + dy * L[1] + nz * L[2]) / ll;
+    let k = dot < 0.1 ? 0 : dot < 0.42 ? 1 : dot < 0.7 ? 2 : dot < 0.9 ? 3 : 4;
+    // light bounced up off the ground into the lower right of the rim
+    if (k === 0 && dx + dy > 0.9 && Math.hypot(dx, dy) > 1 - 1.6 / r) k = 1;
+    put(x, y, dot > 0.985 ? [255, 250, 235] : R[k]);
+  }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (inside(x, y)) continue;
+    const lit = inside(x + 1, y) || inside(x, y + 1), dark = inside(x - 1, y) || inside(x, y - 1);
+    if (lit) put(x, y, R[1].map((v, i) => v * 0.6 + ink[i] * 0.4));
+    else if (dark) put(x, y, ink);
+  }
+  g.putImageData(im, 0, 0);
+  return c.toDataURL();
+}
+// a worn slate cell, 16x16: a lit top-left lip, a dark lower-right one, grit
+function cellArt(base) {
+  const n = 16, c = document.createElement('canvas');
+  c.width = n; c.height = n;
+  const g = c.getContext('2d'), im = g.createImageData(n, n), d = im.data;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let k = 1;
+    if (x === n - 1 || y === n - 1) k = 0.34;
+    else if (x === 0 || y === 0) k = 1.42;
+    else if (x === n - 2 || y === n - 2) k = 0.72;
+    else {
+      const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453 % 1;
+      const f = h < 0 ? h + 1 : h;
+      if (f < 0.06) k = 0.82; else if (f > 0.96) k = 1.14; else if ((x + y) % 7 === 0 && f < 0.3) k = 0.92;
+    }
+    const o = (y * n + x) * 4;
+    d[o] = base[0] * k; d[o + 1] = base[1] * k; d[o + 2] = base[2] * k; d[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  return c.toDataURL();
+}
+// lettering in the game's bitmap font, with a drop of shadow
+function pixLetters(el, color, scale, p) {
+  if (!font) return;
+  const draw = () => {
+    const s = el.textContent.trim();
+    const w = fontWidth(s) + 2, c = document.createElement('canvas');
+    c.width = Math.max(1, w); c.height = 10;
+    const g = c.getContext('2d');
+    fontDraw(g, s, 1, 1, '#0c0806');
+    fontDraw(g, s, 0, 0, color);
+    el.classList.add('pix');
+    el.style.backgroundImage = `url(${c.toDataURL()})`;
+    el.style.backgroundSize = `${c.width * scale * p}px ${c.height * scale * p}px`;
+    el.style.width = `${c.width * scale * p}px`;
+    el.style.height = `${c.height * scale * p}px`;
+  };
+  draw();
+  if (!el._pix) {
+    el._pix = new MutationObserver(() => el._pixDraw());
+    el._pix.observe(el, { childList: true, characterData: true, subtree: true });
+  }
+  el._pixDraw = draw;
+}
+// art pixels per CSS pixel: whole device pixels, the board as wide as fits
+function pubScale(win) {
+  const dpr = win.devicePixelRatio || 1;
+  const avail = Math.min(win.innerWidth - 16, 560);
+  return Math.max(1, Math.floor((avail * dpr) / 152)) / dpr;
+}
+function dressLines(d) {
+  const win = linesFrame.contentWindow, root = d.documentElement.style, top = document.documentElement.style;
+  const p = pubScale(win);
+  root.setProperty('--p', String(p));
+  // the leather panel and bronze frame the game paints for its own windows
+  for (const [k, v] of [['--lpanel', '--panel'], ['--lframe', '--frame']]) {
+    const u = top.getPropertyValue(v);
+    if (u) root.setProperty(k, u);
+  }
+  if (!d._art) {
+    d._art = true;
+    BALL_RAMPS.forEach((r, k) => {
+      root.setProperty(`--lb${k}`, `url(${ballArt(r, 6.2)})`);
+      root.setProperty(`--ls${k}`, `url(${ballArt(r, 2.6)})`);
+    });
+    root.setProperty('--lcell', `url(${cellArt([74, 69, 62])})`);
+    root.setProperty('--lpath', `url(${cellArt([96, 74, 50])})`);
+    const h1 = d.querySelector('h1');
+    if (h1) {
+      h1.textContent = 'LINES 98';
+      const sub = d.createElement('div');
+      sub.className = 'sub';
+      sub.textContent = 'at the pub';
+      h1.after(sub);
+    }
+  }
+  const L = (sel, color, scale) => d.querySelectorAll(sel).forEach((el) => pixLetters(el, color, scale, p));
+  L('h1', '#e8b84a', 2);
+  L('.sub', '#b8a48a', 1);
+  L('.stat .label, #hintLabel', '#b8a48a', 1);
+  L('#score, #best', '#e85a3a', 2);
+  L('.controls button, #again', '#f0e4cc', 1);
+  L('.dialog h2', '#e8b84a', 2);
+  L('#finalText', '#f0e4cc', 1);
+  L('#toast', '#e8b84a', 3);
+}
 function hookLines() {
   let d;
   try { d = linesFrame.contentDocument; } catch (e) { return; }
@@ -1029,10 +1190,15 @@ function hookLines() {
   d.body.classList.add('in-pub');
   const st = d.createElement('style'); st.textContent = PUB_CSS; d.head.appendChild(st);
   const leave = d.createElement('button');
-  leave.textContent = '✕ Leave the table';
+  leave.textContent = 'Leave the table';
   leave.addEventListener('click', () => cmd('close'));
   const ctl = d.querySelector('.controls');
   if (ctl) ctl.appendChild(leave);
+  // undo's arrow isn't in the bitmap font
+  const undo = d.getElementById('undo');
+  if (undo) undo.textContent = 'Undo';
+  dressLines(d);
+  linesFrame.contentWindow.addEventListener('resize', () => dressLines(d));
   d.addEventListener('keydown', (e) => { if (e.key === 'Escape') cmd('close'); });
   // the game-over dialog coming up is a finished game: tell the pub its score
   const over = d.getElementById('over'), score = d.getElementById('score');

@@ -369,18 +369,44 @@ fn flag_of(base: u32, s: u32) -> Texture {
                     }
                 }
             }
+            // the face in a few flat tones, as a pixel artist would lay it,
+            // with sparse grit and a pit here and there
             let n = fbm(x as f32, y as f32, w, h, 12);
-            let grit = hash(x as i32, y as i32, 13) * 0.1 - 0.05;
+            let tone = if n < 0.4 {
+                0.9
+            } else if n > 0.62 {
+                1.07
+            } else {
+                1.0
+            };
+            let g = hash(x as i32, y as i32, 13);
+            let grit = if g < 0.05 {
+                0.84
+            } else if g > 0.975 {
+                1.12
+            } else {
+                1.0
+            };
             let edge = d2 - d1;
-            let mut k = pts[best].2 * (0.86 + n * 0.28) + grit;
-            if edge < 1.5 {
-                k = 0.42;
-            } else if edge < 5.0 {
-                let len = (v.0 * v.0 + v.1 * v.1).sqrt().max(0.01);
-                let lit = (-v.0 - v.1 * 0.5) / len;
-                k *= 1.0 + lit * 0.22 * (1.0 - (edge - 1.5) / 3.5);
+            let mut k = pts[best].2 * tone * grit;
+            let len = (v.0 * v.0 + v.1 * v.1).sqrt().max(0.01);
+            let lit = (-v.0 - v.1 * 0.5) / len;
+            if edge < 1.2 {
+                k = 0.34;
+            } else if edge < 2.6 {
+                // a hard one-texel bevel: the rim facing the light catches
+                // it, the far rim drops into shadow
+                if lit > 0.25 {
+                    k *= 1.3;
+                } else if lit < -0.25 {
+                    k *= 0.66;
+                }
+            } else if edge < 4.0 && lit < -0.25 {
+                k *= 0.86;
             }
-            m.px[y * w + x] = [b[0] * k, b[1] * k, b[2] * k];
+            // each stone a little warmer or cooler than the next
+            let hue = hash(best as i32, 4, s) * 0.1 - 0.05;
+            m.px[y * w + x] = [b[0] * k * (1.0 + hue), b[1] * k, b[2] * k * (1.0 - hue)];
         }
     }
     m.done()

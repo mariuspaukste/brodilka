@@ -5515,6 +5515,98 @@ fn surface(mat: u8, tex: [f32; 4], x: u32, y: u32) -> f32 {
     }
 }
 
+/// Light steps a shade snaps to, relative to the surface's own colour: few
+/// enough that a figure reads as hand-pixelled ramps rather than a smooth
+/// render, deep in the shadows and bright at the top.
+const RAMP: [f32; 7] = [0.22, 0.36, 0.54, 0.76, 1.0, 1.24, 1.46];
+
+fn lum(c: [f32; 3]) -> f32 {
+    c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15
+}
+
+/// The pixel artist's pass over a baked frame: shading snapped to ramps that
+/// shift hue (cool, a little violet in the shadows, warm in the light), stray
+/// single pixels taken off the silhouette and pinholes in it filled.
+fn pixel_finish(
+    alpha: &mut [bool],
+    rgb: &mut [[f32; 3]],
+    cid: &[u32],
+    fmat: &[u8],
+    fw: usize,
+    fh: usize,
+) {
+    let at = |a: &[bool], x: i32, y: i32| -> bool {
+        x >= 0
+            && y >= 0
+            && (x as usize) < fw
+            && (y as usize) < fh
+            && a[y as usize * fw + x as usize]
+    };
+    // cleanup: a lone pixel with no neighbours goes, a one-pixel hole is filled
+    let src = alpha.to_vec();
+    for y in 0..fh as i32 {
+        for x in 0..fw as i32 {
+            let i = y as usize * fw + x as usize;
+            let n = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                .iter()
+                .filter(|(dx, dy)| at(&src, x + dx, y + dy))
+                .count();
+            if src[i] && n == 0 {
+                alpha[i] = false;
+            } else if !src[i] && n == 4 {
+                let mut acc = [0.0f32; 3];
+                for (dx, dy) in [(1i32, 0i32), (-1, 0), (0, 1), (0, -1)] {
+                    let c = rgb[(y + dy) as usize * fw + (x + dx) as usize];
+                    for ch in 0..3 {
+                        acc[ch] += c[ch] * 0.25;
+                    }
+                }
+                rgb[i] = acc;
+                alpha[i] = true;
+            }
+        }
+    }
+    for i in 0..fw * fh {
+        // glowing things (fire, magic) keep their light as it is
+        if !alpha[i] || fmat[i] == 2 {
+            continue;
+        }
+        let c = cid[i];
+        let base = [
+            ((c >> 24) & 255) as f32,
+            ((c >> 16) & 255) as f32,
+            ((c >> 8) & 255) as f32,
+        ];
+        let lb = lum(base).max(8.0);
+        let l = lum(rgb[i]);
+        if l <= 0.5 {
+            continue;
+        }
+        let f = l / lb;
+        // a touch more contrast than the render gives, about the mid-tone,
+        // then the nearest step, measured in ratios
+        let lf = 0.8f32.ln() + (f / 0.8).ln() * 1.3;
+        let mut q = RAMP[0];
+        for &r in RAMP.iter() {
+            if (r.ln() - lf).abs() < (q.ln() - lf).abs() {
+                q = r;
+            }
+        }
+        let k = (q / f).min(2.4);
+        // hue shift by step: below the surface colour towards blue-violet,
+        // above it towards a warm yellow
+        let t = ((q - 1.0) * 1.6).clamp(-1.0, 1.0);
+        let tint = if t < 0.0 {
+            [1.0 + t * 0.06, 1.0 + t * 0.1, 1.0 - t * 0.16]
+        } else {
+            [1.0 + t * 0.06, 1.0 + t * 0.03, 1.0 - t * 0.12]
+        };
+        for ch in 0..3 {
+            rgb[i][ch] *= k * tint[ch];
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn render_frame(
     s: f32,
@@ -5668,6 +5760,7 @@ fn render_frame(
     let mut rgb = vec![[0.0f32; 3]; fw * fh];
     let mut cid = vec![0u32; fw * fh];
     let mut leafy = vec![false; fw * fh];
+    let mut fmat = vec![0u8; fw * fh];
     for y in 0..fh {
         for x in 0..fw {
             let mut acc = [0.0f32; 3];
@@ -5736,6 +5829,7 @@ fn render_frame(
                             dz = ras.depth[i];
                             cid[y * fw + x] = ras.col[i];
                             leafy[y * fw + x] = ras.mat[i] == 10;
+                            fmat[y * fw + x] = ras.mat[i];
                         }
                     }
                 }
@@ -5752,9 +5846,12 @@ fn render_frame(
             }
         }
     }
+    let inked = !NO_INK.with(|f| f.get());
+    if inked {
+        pixel_finish(&mut alpha, &mut rgb, &cid, &fmat, fw, fh);
+    }
     // inner contour where a nearer part overlaps a farther one, then the ink outline
     // (light itself — fire, magic — has no outline)
-    let inked = !NO_INK.with(|f| f.get());
     let ink = [20u8, 12, 8, 255];
     let thr = 2.2 * s.max(1.0);
     for y in 0..fh {
@@ -5791,6 +5888,9 @@ fn render_frame(
                 // the outline takes a deep shade of what it borders, so a
                 // figure is drawn in its own colours rather than boxed in black
                 let mut edge: Option<[f32; 3]> = None;
+                // does the shape lie below or right of this pixel: then the
+                // outline is on its lit (upper-left) side
+                let mut lit_side = false;
                 for (dx, dy) in [(1i32, 0i32), (-1, 0), (0, 1), (0, -1)] {
                     let (nx, ny) = (x as i32 + dx, y as i32 + dy);
                     if nx >= 0
@@ -5800,6 +5900,9 @@ fn render_frame(
                         && alpha[ny as usize * fw + nx as usize]
                     {
                         let c = rgb[ny as usize * fw + nx as usize];
+                        if dx > 0 || dy > 0 {
+                            lit_side = true;
+                        }
                         edge = Some(match edge {
                             // the darker neighbour wins
                             Some(e) if e[0] + e[1] + e[2] < c[0] + c[1] + c[2] => e,
@@ -5808,8 +5911,12 @@ fn render_frame(
                     }
                 }
                 if let (Some(c), true) = (edge, inked) {
+                    // selective outline, as a pixel artist draws it: a deep
+                    // shade of the colour it borders where the light falls,
+                    // near-black ink on the shadow side
+                    let (ki, kc) = if lit_side { (0.32, 0.5) } else { (0.78, 0.14) };
                     for ch in 0..3 {
-                        out[o + ch] = (ink[ch] as f32 * 0.7 + c[ch] * 0.22).min(255.0) as u8;
+                        out[o + ch] = (ink[ch] as f32 * ki + c[ch] * kc).min(255.0) as u8;
                     }
                     out[o + 3] = 255;
                 }

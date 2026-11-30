@@ -58,11 +58,16 @@ wide buffer, then a WebGL shader ordered-dithers it into a 256-colour VGA-style
 palette and scales it up with nearest-neighbour pixels. Terrain uses seamless,
 world-anchored textures generated in Rust (`src/tex.rs`), so no tile grid shows;
 terrain types meet on ragged borders. Thick ink outlines, a grim twilight
-palette with fog and ash, Voronoi flagstones, brick and timber walls, rock
+palette with fog and ash, Voronoi flagstones (laid in a few flat tones, each
+stone with a hard one-texel bevel lit from the upper left), brick and timber walls, rock
 cliffs, deep blue water, braziers and giant mushrooms. Every person and creature is a **baked sprite**, as Pagan's were rendered
 from 3D models: `src/bake.rs` builds each figure from 3D shapes on a jointed
-skeleton, poses it, lights it from the upper left, outlines the silhouette and
-renders every frame in 8 directions (5 rendered, 3 mirrored) into an atlas the
+skeleton, poses it, lights it from the upper left, and then goes over it as
+a pixel artist would: the shading is snapped to a few stepped ramps that
+turn cool and violet in the shadows and warm in the light, stray pixels come
+off the silhouette and pinholes are filled, and the outline is selective (a
+deep shade of the colour it borders on the lit side, near-black ink on the
+shadow side). It renders every frame in 8 directions (5 rendered, 3 mirrored) into an atlas the
 first time that figure appears on screen. Animations follow Pagan's set: idle,
 walk, combat stance, attack, block, kick, work (mining/chopping/fishing),
 cast, hit, die, and falling down and getting back up;
@@ -325,8 +330,11 @@ The dice can also keep you out of a fight:
 Every pub has a little table with a board of Lines on it, by the door.
 Tap it and you sit down to a game of **Lines 98**: the game from
 [mariuspaukste/lines-98](https://github.com/mariuspaukste/lines-98), copied
-as it is into `web/lines98/` and put up over the world, dressed in the
-pub's dark wood and candlelight (`web/main.js` does that from outside, so the
+as it is into `web/lines98/` and put up over the world, dressed as pixel art
+in the game's own style: stones in ramps of the world's palette with stepped
+light and selective outlines, worn slate cells, the bronze frame and leather
+panel of the game's windows, and its bitmap lettering, all drawn at art
+resolution and scaled in whole device pixels (`web/main.js` does that from outside, so the
 game's own file stays a plain copy: to update it, copy the repository's
 `index.html` over it). Leave the table and come back and your game is still
 there. The pub chalks your best score on its board (kept in the save), and
