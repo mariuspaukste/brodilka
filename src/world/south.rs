@@ -24,7 +24,7 @@ impl Map {
     pub fn tropic(&self, x: i32, y: i32) -> bool {
         let xi = x.clamp(0, W - 1) as usize;
         // the land's south only: the Void below it is no tropic
-        !self.tropic_line.is_empty() && y >= self.tropic_line[xi] && y < LAND_H
+        !self.tropic_line.is_empty() && y >= self.tropic_line[xi] && y < self.desert_y(x)
     }
 
     /// In one of the southern cities (with a margin): guarded ground.
@@ -165,7 +165,7 @@ impl Map {
 
     /// A stepped tank: water in the middle, stone steps (flagstones) round it,
     /// a lamp at each corner.
-    fn tank(&mut self, x0: i32, y0: i32, w: i32, h: i32) {
+    pub(super) fn tank(&mut self, x0: i32, y0: i32, w: i32, h: i32) {
         for y in y0..y0 + h {
             for x in x0..x0 + w {
                 let edge = x == x0 || y == y0 || x == x0 + w - 1 || y == y0 + h - 1;
@@ -200,7 +200,7 @@ impl Map {
 
     /// Palms set about a town: on bare ground only, never in a street, and
     /// clear of walls and doorways.
-    fn palms(&mut self, spots: &[(i32, i32)]) {
+    pub(super) fn palms(&mut self, spots: &[(i32, i32)]) {
         for &(x, y) in spots {
             let crowded = (-1..=1).any(|dy| {
                 (-1..=1).any(|dx| matches!(self.obj(x + dx, y + dy), O_WALL | O_DOOR | O_SIGN))

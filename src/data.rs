@@ -936,6 +936,37 @@ static MONS_DEF: &[MonDef] = &[
         color: 0x8d8d8dff,
         ..MB
     },
+    // the desert's: lean jackals that run in packs, and great scorpions
+    // under the stones
+    MonDef {
+        id: "jackal",
+        name: "a jackal",
+        hp: 20,
+        dmg: (2, 6),
+        skill: 36,
+        speed: 1.7,
+        mv: 4.9,
+        fame: 20,
+        size: 0.6,
+        color: 0xb08a58ff,
+        ..MB
+    },
+    MonDef {
+        id: "scorpion",
+        name: "a great scorpion",
+        hp: 40,
+        dmg: (4, 10),
+        skill: 48,
+        speed: 2.2,
+        mv: 3.2,
+        gold: (12, 36),
+        fame: 55,
+        karma: -40,
+        size: 0.95,
+        color: 0x8a6a30ff,
+        ar: 18,
+        ..MB
+    },
     MonDef {
         id: "skeleton",
         name: "a skeleton",
@@ -1815,6 +1846,107 @@ static VENDORS_DEF: &[VendorDef] = &[
 
 /// The southern cities' own people: their names by trade (none: the trade's
 /// usual names), titles where they differ, and what they talk about.
+/// The people of Shabwa, the desert's stone city: names, a title and their
+/// own talk, by trade (empty for those it has none of).
+pub fn desert_folk(
+    v: usize,
+) -> (
+    &'static [&'static str],
+    &'static str,
+    &'static [&'static str],
+) {
+    match v {
+        V_SMITH => (
+            &["Ma'dikarib", "Hashid", "Yasir"],
+            "the bladesmith",
+            &[
+                "A jambiya's horn hilt, a blade curved like the new moon. I make nothing else as well.",
+                "Steel off the caravans, worked in the cool of the morning.",
+                "The heat at noon? I shut the forge and sleep, like a sensible man.",
+            ],
+        ),
+        V_MAGE => (
+            &["Ilsharah the Astrologer", "Bilqis", "Watar"],
+            "the star-reader",
+            &[
+                "The desert sky hides nothing. Read it with me, for a price.",
+                "The old kings of Saba wrote their spells in stone. I write mine on scrolls.",
+                "Frankincense on the coals opens the mind. Or so the buyers believe.",
+            ],
+        ),
+        V_PROV => (
+            &["Zayd", "Arwa", "Nashwan"],
+            "the merchant",
+            &[
+                "Dates, water skins, rope, incense. Everything the road takes from thee.",
+                "Fill thy skins twice. The sand drinks the first.",
+                "The caravans bring cloth from the north and take our frankincense away.",
+            ],
+        ),
+        V_HEALER => (
+            &["Shams", "Hakim Yahya", "Salma"],
+            "the healer",
+            &[
+                "Myrrh for the wound, honey for the throat, shade for the head.",
+                "Thou art burnt. Everyone who walks in at noon is burnt.",
+                "Rest a while in the mafraj upstairs. The wind blows cool there.",
+            ],
+        ),
+        V_BANKER => (
+            &["Abkarib", "Hawfi'athat"],
+            "the moneychanger",
+            &[
+                "Silver of Suryagarh, gold of the north: I weigh it all the same.",
+                "Thy box is safer in my tower than in any tent in the sand.",
+                "Count it again if thou wilt. The scales do not lie.",
+            ],
+        ),
+        V_GUARD => (
+            &["Wahb", "Kahlan", "Murthid", "Sa'd"],
+            "of the Qayl's guard",
+            &[
+                "Keep to the city at night. The jackals come close to the walls.",
+                "Nothing from the sand comes past these gates.",
+                "Mind the scorpions in the stones outside. Look before thou sittest.",
+            ],
+        ),
+        V_FOLK => (
+            &[
+                "Yada'il", "Karib", "Sumayya", "Nashwan", "Arwa", "Hamdan", "Lamis", "Awsan",
+                "Qatban", "Raydan", "Ghalib", "Hind",
+            ],
+            "",
+            &[
+                "My grandfather's grandfather built our tower. Each of us added a storey.",
+                "The water is sweet in the cistern this year. God be thanked.",
+                "Hast thou seen the oasis? Palms and grass and water, a morning's walk east.",
+                "The windows' coloured glass? Alabaster once, in the old days. Glass now.",
+                "We whitewash the windows every spring. The sand wears it grey.",
+                "Up in the mafraj the afternoon goes slowly, and that is how we like it.",
+            ],
+        ),
+        V_BARKEEP => (
+            &["Ghamdan", "Rayhana"],
+            "the caravanserai-keeper",
+            &[
+                "Coffee, bread, a bed upstairs and a place for thy beast. Sit.",
+                "The caravans sleep here and leave before dawn, while the sand is cool.",
+                "Three storeys of rooms, and the roof for the hot nights.",
+            ],
+        ),
+        V_RAJA => (
+            &["Sumhu'ali", "Yada'ab", "Karib'il"],
+            "the Qayl of Shabwa",
+            &[
+                "Be welcome in Shabwa. Its towers have stood since before the sand came.",
+                "My tower is the tallest in the city, as my grandfather's was before me.",
+                "The incense road runs through my gates. Whoever keeps it safe I will reward.",
+            ],
+        ),
+        _ => (&[], "", &[]),
+    }
+}
+
 pub fn south_folk(
     v: usize,
 ) -> (

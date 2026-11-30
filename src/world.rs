@@ -5,17 +5,22 @@ use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
 pub const W: i32 = 240;
-/// the land runs further south than east: below `NORTH_H` lie the tropics
-pub const LAND_H: i32 = 320;
+/// the land runs further south than east: below `NORTH_H` lie the tropics,
+/// and below `TROPIC_H` the desert (`world/desert.rs`)
+pub const LAND_H: i32 = 400;
+/// the height of the land as it was before the desert was added
+pub const TROPIC_H: i32 = 320;
 /// the height of the northern lands, as they were before the tropics were added
 pub const NORTH_H: i32 = 240;
 /// the tiles of the land, row by row: those of the Ethereal Void come after
 pub const LAND_N: usize = (W * LAND_H) as usize;
 /// Below the land, beyond a gulf of nothing that no eye on the land can see
 /// across, lies the Ethereal Void (`world/void.rs`): from `VOID_Y0` to `H`.
-pub const VOID_Y0: i32 = 360;
+pub const VOID_Y0: i32 = 440;
 /// the whole map, the land and the Void
-pub const H: i32 = 440;
+pub const H: i32 = 520;
+/// where the Void began before the desert pushed it south (old saves)
+pub const OLD_VOID_Y0: i32 = 360;
 pub const N: usize = (W * H) as usize;
 
 pub const T_WATER: u8 = 0;
@@ -152,6 +157,12 @@ pub const WALL_DWARF: u8 = 14;
 /// have half fallen
 pub const WALL_DROWNED: u8 = 15;
 pub const WALL_DROWNED_LOW: u8 = 16;
+/// a tower house of the desert city: dressed brown stone, storey on storey,
+/// banded and window-framed in white gypsum under a flat parapet roof
+pub const WALL_TOWERHOUSE: u8 = 17;
+/// the desert city's walls of stone and mud brick, and their round towers
+pub const WALL_MUDWALL: u8 = 18;
+pub const WALL_MUDTOWER: u8 = 19;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)
@@ -245,7 +256,13 @@ impl Building {
 pub fn thin_style(style: u8) -> bool {
     !matches!(
         style & 0x7f,
-        WALL_CASTLE | WALL_TOWER | WALL_BURROW | WALL_FORT | WALL_BASTION
+        WALL_CASTLE
+            | WALL_TOWER
+            | WALL_BURROW
+            | WALL_FORT
+            | WALL_BASTION
+            | WALL_MUDWALL
+            | WALL_MUDTOWER
     )
 }
 
@@ -344,6 +361,10 @@ pub struct Map {
     /// where the tropics begin, by column: every tile at or south of it is
     /// tropical (see `world/south.rs`)
     pub tropic_line: Vec<i32>,
+    /// where the desert begins, by column (empty: no desert)
+    pub desert_line: Vec<i32>,
+    /// Shabwa, the stone city of the desert: x0, y0, x1, y1 (guarded ground)
+    pub shabwa: (i32, i32, i32, i32),
     /// the southern cities, Suryagarh and Kanakpur: x0, y0, x1, y1 (guarded ground)
     pub raj: Vec<(i32, i32, i32, i32)>,
     /// Karak Dhum, the dwarf hold in the eastern range, with its gate
@@ -935,6 +956,7 @@ impl Map {
             || self.in_elf(x, y)
             || self.in_raj(x, y)
             || self.in_hold(x, y)
+            || self.in_shabwa(x, y)
             || (x >= sx0 && y >= sy0 && x < sx1 && y < sy1)
             || self
                 .posts
@@ -1907,10 +1929,12 @@ const TOWER_TOP: &[(i32, i32, bool, u8)] = &[
 ];
 
 mod bamboo;
+mod desert;
 mod drowned;
 mod dwarves;
 mod south;
 mod void;
+pub use desert::{OASIS, PALM, SHABWA};
 pub use drowned::SALT;
 pub use dwarves::HOLD;
 pub use south::{KANAK, SURYA};
@@ -1951,6 +1975,8 @@ pub fn generate(seed: u32) -> Map {
         market: (0, 0, 0, 0),
         stalls: vec![],
         tropic_line: vec![],
+        desert_line: vec![],
+        shabwa: (0, 0, 0, 0),
         raj: vec![],
         hold: (0, 0, 0, 0),
         rlyeh: None,
@@ -1978,7 +2004,13 @@ pub fn generate(seed: u32) -> Map {
     let city_c = (80, 35);
     let stable_c = (104, 89);
     let village_c = (31, 80);
-    let pois: [((i32, i32), f32); 10] = [
+    let shabwa_c = (
+        desert::SHABWA.0 + desert::SHABWA.2 / 2,
+        desert::SHABWA.1 + desert::SHABWA.3 / 2,
+    );
+    let pois: [((i32, i32), f32); 12] = [
+        (shabwa_c, 30.0),
+        (desert::OASIS, 12.0),
         (village_c, 24.0),
         (WOOD_C, 32.0),
         (HAVEN_C, 12.0),
@@ -2433,6 +2465,9 @@ pub fn generate(seed: u32) -> Map {
     // --- the tropics south of the southern range, and their cities
     m.tropics(&mut elev, &moist, seed);
 
+    // --- the desert south of them, its stone city and its oasis
+    m.desert(&mut elev, seed);
+
     // --- Karak Dhum, the dwarf hold in the eastern range
     m.dwarf_hold(&mut elev, seed);
 
@@ -2485,6 +2520,13 @@ pub fn generate(seed: u32) -> Map {
         ("slime", 112, 302, 10, 3),
         ("rabbit", 96, 224, 10, 4),
         ("rabbit", 200, 300, 10, 4),
+        // the desert: jackals on the sand, scorpions among the stones
+        ("jackal", 120, 345, 14, 4),
+        ("jackal", 170, 375, 14, 4),
+        ("jackal", 30, 372, 10, 3),
+        ("scorpion", 150, 360, 14, 3),
+        ("scorpion", 200, 350, 12, 3),
+        ("scorpion", 95, 385, 10, 2),
     ];
     let beasts = street_beasts(&m, town_c);
     m.spawns.extend(beasts);

@@ -38,7 +38,8 @@ pub struct Isle {
     pub r: i32,
 }
 
-/// id, name, centre and radius; the first is the Isle of the Gate
+/// id, name, centre and radius (rows as they were when the Void began at
+/// `OLD_VOID_Y0`; they move down with it); the first is the Isle of the Gate
 const ISLES: [(&str, &str, i32, i32, i32); 7] = [
     ("gate", "the Isle of the Gate", 120, 400, 9),
     ("echoes", "the Isle of Echoes", 66, 384, 11),
@@ -98,6 +99,8 @@ impl Map {
         }
         let pack = crate::pack::get();
         for &(id, name, x, y, r) in &ISLES {
+            // the table was laid out when the Void began at row 360
+            let y = y + VOID_Y0 - OLD_VOID_Y0;
             let name = pack
                 .str(&format!("void.{id}"), "name")
                 .map(|s| crate::pack::leak(s.to_string()))

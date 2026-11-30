@@ -7,6 +7,7 @@ use crate::tex::*;
 use crate::world::*;
 use std::collections::{HashMap, VecDeque};
 
+mod desert;
 mod light;
 use light::{SMOKE_FIRE, SMOKE_FORGE, SMOKE_TORCH};
 mod south;
@@ -24,6 +25,7 @@ fn wall_tex(style: u8) -> u32 {
         }
         WALL_FORT | WALL_BASTION | WALL_PALACE | WALL_TEMPLE => TEX_SANDSTONE,
         WALL_HAVELI => TEX_LIMEWASH,
+        WALL_TOWERHOUSE | WALL_MUDWALL | WALL_MUDTOWER => TEX_YSTONE,
         _ => TEX_BRICK,
     }
 }
@@ -355,6 +357,16 @@ pub fn with_a(c: u32, a: f32) -> u32 {
 impl Game {
     /// The ground's texture on a tile: the tropics have their own.
     fn ground_tex(&self, x: i32, y: i32, t: u8) -> u32 {
+        if self.map.in_desert(x, y) {
+            match t {
+                T_SAND => return TEX_DUNE,
+                T_DIRT => return TEX_HAMADA,
+                T_COBBLE => return TEX_DFLAG,
+                // the oasis's green
+                T_GRASS => return TEX_JUNGLE,
+                _ => {}
+            }
+        }
         if self.map.tropic(x, y) {
             match t {
                 T_GRASS => return TEX_JUNGLE,
@@ -368,7 +380,7 @@ impl Game {
     /// which ground spills over which at borders: jungle over plain grass
     fn prio_at(&self, x: i32, y: i32) -> i32 {
         let t = self.map.tile(x, y);
-        if t == T_GRASS && self.map.tropic(x, y) {
+        if t == T_GRASS && (self.map.tropic(x, y) || self.map.in_desert(x, y)) {
             5
         } else {
             prio(t)
@@ -1120,10 +1132,84 @@ impl Game {
                     }
                     _ => {}
                 }
+                // the people of Shabwa: the men in long white or pale robes,
+                // a headcloth wound about the head and the curved dagger at
+                // the belt; the women in black, veiled to the eyes, now and
+                // then in a bright cloth; the Qayl's guard in indigo
+                let desert = self.map.in_shabwa(e.home.0, e.home.1);
+                if desert {
+                    const SKIN: [u32; 5] =
+                        [0xa87850ff, 0x9a6a44ff, 0xb88a5cff, 0x8a5a3aff, 0xc0946aff];
+                    const ROBE: [u32; 5] =
+                        [0xece6d8ff, 0xe0d8c4ff, 0xd8d0c0ff, 0xc8c0a8ff, 0xe8e0d0ff];
+                    const CLOTH: [u32; 6] = [
+                        0xe8e0d0ff, 0x8a2a20ff, 0x2a3a6aff, 0x6a4a2aff, 0xd8c890ff, 0x3a3a3aff,
+                    ];
+                    let pick = |k: u32, a: &[u32]| a[(r(k) % a.len() as u32) as usize];
+                    l.skin = pick(1, &SKIN);
+                    l.hair = 0x1a1410ff;
+                    l.hat = 0;
+                    l.helm = 0;
+                    l.furs = 0;
+                    l.hood = 0;
+                    l.metal_body = false;
+                    l.skirt = false;
+                    l.boots = shade(l.skin, 0.75);
+                    l.robe = true;
+                    l.body = pick(8, &ROBE);
+                    l.legs = l.body;
+                    l.turban = pick(11, &CLOTH);
+                    l.sash = 0x5a3a22ff;
+                    if v == V_GUARD {
+                        l.female = false;
+                        l.body = 0x2a2e5aff;
+                        l.legs = l.body;
+                        l.turban = 0x1a1a2aff;
+                        l.sash = 0xc8a040ff;
+                        l.weapon = Weapon::Sword;
+                        l.shield = 0x8a6a3aff;
+                        l.boots = 0x3a2418ff;
+                    } else if v == V_RAJA {
+                        l.female = false;
+                        l.body = 0xf0ece0ff;
+                        l.legs = l.body;
+                        l.turban = 0xf0ece0ff;
+                        l.sash = 0xc8a040ff;
+                        l.weapon = Weapon::Sword;
+                        l.scale = 104;
+                    } else if v == V_SMITH {
+                        l.female = false;
+                        l.body = 0x6a4a30ff;
+                        l.legs = l.body;
+                        l.turban = 0x8a2a20ff;
+                    } else if v == V_MAGE {
+                        l.body = 0x3a2a5aff;
+                        l.legs = l.body;
+                        l.turban = 0xece6d8ff;
+                        l.weapon = Weapon::Staff;
+                    } else if l.female {
+                        l.body = if r(9) % 4 == 0 {
+                            pick(10, &CLOTH)
+                        } else {
+                            0x1a1618ff
+                        };
+                        l.legs = l.body;
+                        l.turban = 0;
+                        l.hood = 0x141214ff;
+                        l.sash = 0;
+                    }
+                    if l.turban != 0 {
+                        l.hair = 0;
+                        l.long_hair = false;
+                    }
+                    if l.hood != 0 {
+                        l.long_hair = false;
+                    }
+                }
                 // the southern cities' people: brown-skinned and black-haired,
                 // the men in turbans, kurtas and white dhotis, the women in
                 // saris with the end over the shoulder
-                if self.map.in_raj(e.home.0, e.home.1) || v == V_RAJA {
+                if !desert && (self.map.in_raj(e.home.0, e.home.1) || v == V_RAJA) {
                     const SKIN: [u32; 5] =
                         [0x8a5a3aff, 0x9a6a44ff, 0x7a4a2eff, 0xa87a52ff, 0x6a4028ff];
                     const BRIGHT: [u32; 8] = [
@@ -1324,6 +1410,8 @@ impl Game {
                     "rabbit" => return Some(Look::creature(bake::Body::Rabbit, 0x8a6a48ff, 140)),
                     "rat" => return Some(Look::creature(bake::Body::Rat, 0x5e4e42ff, 130)),
                     "wolf" => return Some(Look::creature(bake::Body::Wolf, 0x8a8a86ff, 100)),
+                    "jackal" => return Some(Look::creature(bake::Body::Wolf, d.color, 82)),
+                    "scorpion" => return Some(Look::creature(bake::Body::Spider, d.color, 128)),
                     "tiger" => {
                         let mut t = Look::creature(bake::Body::Wolf, d.color, 128);
                         t.stripes = 0x1a1008ff;
@@ -2325,7 +2413,7 @@ impl Game {
     /// high peaks in summer, the upper slopes in spring and autumn, further
     /// down in winter. None in the tropics.
     fn snow_line(&self, x: i32, y: i32) -> u8 {
-        if self.map.tropic(x, y) {
+        if self.map.tropic(x, y) || self.map.in_desert(x, y) {
             return u8::MAX;
         }
         match self.sim.season(crate::sim::Sim::day(self.time)) {
@@ -2564,8 +2652,15 @@ impl Game {
         };
         let mh = 9.0 * z;
         let ink = self.pix.max(z);
-        let fort = matches!(style, WALL_FORT | WALL_BASTION);
-        let stone = if fort { 0xa85a40ff } else { 0x6a6660ff };
+        let mud = matches!(style, WALL_MUDWALL | WALL_MUDTOWER);
+        let fort = matches!(style, WALL_FORT | WALL_BASTION) || mud;
+        let stone = if mud {
+            0x9a7650ff
+        } else if fort {
+            0xa85a40ff
+        } else {
+            0x6a6660ff
+        };
         // back edges first (towards -y, -x), then the front ones
         let edges = [
             (x, y - 1, false, -0.36f32),
@@ -2906,6 +3001,20 @@ impl Game {
             let flip_v = sh & 4 != 0;
             let anim4 = ((t * 9.0) as usize + (x * 3 + y) as usize) % 4;
             let pick = match o {
+                // the desert's date palms; any other tree there is a dead
+                // thorn
+                O_TREE if self.map.in_desert(x, y) => {
+                    let k = if style & 0x7f == crate::world::PALM {
+                        if self.map.res[idx(x, y)] == 0 {
+                            bake::P_STUMP
+                        } else {
+                            bake::P_PALM + (sh as usize / 5 % 2)
+                        }
+                    } else {
+                        bake::P_DEAD + (sh as usize % 2)
+                    };
+                    Some((k, flip_v))
+                }
                 O_TREE if self.map.tropic(x, y) => {
                     // palms, mostly; a banyan or a stand of bamboo in the jungle
                     let k = if style & 0x7f == 1 {
@@ -3165,8 +3274,15 @@ impl Game {
             O_WALL if style == WALL_BURROW => self.burrow_wall(c, x, y, sx, sy, z),
             O_WALL => {
                 // the dwarves' gate walls are battlemented; their halls are not
-                let castle = matches!(style, WALL_CASTLE | WALL_TOWER | WALL_FORT | WALL_BASTION)
-                    || (style == WALL_DWARF && self.map.tile(x, y) != T_FLOOR);
+                let castle = matches!(
+                    style,
+                    WALL_CASTLE
+                        | WALL_TOWER
+                        | WALL_FORT
+                        | WALL_BASTION
+                        | WALL_MUDWALL
+                        | WALL_MUDTOWER
+                ) || (style == WALL_DWARF && self.map.tile(x, y) != T_FLOOR);
                 let storeys = self.wall_storeys(x, y);
                 let hgt = STOREY_PX * z * wall_h(style) * storeys as f32;
                 let tex = wall_tex(style);
@@ -3668,6 +3784,9 @@ impl Game {
         let tall = if b.style == WALL_TEMPLE { 6 } else { 0 };
         let behind =
             behind || (px >= b.x - 2 && px <= b.x + bw + 2 && py >= b.y - reach - tall && py < b.y);
+        if self.tower_roof(c, b, z, if behind || side { 0.3 } else { 1.0 }) {
+            return;
+        }
         if self.south_roof(c, b, z, if behind || side { 0.3 } else { 1.0 }) {
             return;
         }
@@ -4085,7 +4204,7 @@ impl Game {
                     "crab" => self.slime(c, e, sx, sy, z * s, col, t),
                     "mongbat" | "starbat" => self.mongbat(c, e, sx, sy, z * s, col, t),
                     "stalker" | "panda" => self.quad(c, e, sx, sy, z * s, col, "wolf", wk, t),
-                    "slime" | "spider" => self.slime(c, e, sx, sy, z * s, col, t),
+                    "slime" | "spider" | "scorpion" => self.slime(c, e, sx, sy, z * s, col, t),
                     "dragon" => self.dragon(c, e, sx, sy, z * s, col, wk, t),
                     "skeleton" => self.humanoid(
                         c,
@@ -4925,6 +5044,8 @@ fn wall_h(style: u8) -> f32 {
         WALL_DWARF => 1.25,
         WALL_DROWNED => 0.7,
         WALL_DROWNED_LOW => 0.35,
+        WALL_MUDWALL => 1.6,
+        WALL_MUDTOWER => 2.1,
         _ => 1.0,
     }
 }

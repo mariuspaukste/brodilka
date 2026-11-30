@@ -187,6 +187,7 @@ impl Game {
 
     /// The share of the land under the Shadow, 0..1.
     pub fn shadow_share(&self) -> f32 {
-        self.map.gloom.iter().filter(|&&g| g >= 2).count() as f32 / LAND_N as f32
+        // of the lands it can reach, not counting the desert beyond them
+        self.map.gloom.iter().filter(|&&g| g >= 2).count() as f32 / (W * TROPIC_H) as f32
     }
 }

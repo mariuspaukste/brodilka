@@ -30,7 +30,7 @@ impl Map {
                 && matches!(m.o[i], O_NONE | O_TREE | O_BUSH | O_FLOWERS)
         };
         let mut best: Vec<(i32, i32, i32)> = vec![];
-        for cy in (NORTH_H..LAND_H - R).step_by(3) {
+        for cy in (NORTH_H..TROPIC_H - R).step_by(3) {
             for cx in (R..W - R).step_by(3) {
                 if !open(self, cx, cy) {
                     continue;

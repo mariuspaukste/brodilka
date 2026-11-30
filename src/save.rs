@@ -46,7 +46,7 @@ impl Game {
             o.push_str(&v.replace('\n', " "));
             o.push('\n');
         };
-        kv("v", "1".into());
+        kv("v", "2".into());
         kv("seed", self.seed.to_string());
         kv("name", pl.name.clone());
         kv("female", (pl.female as u8).to_string());
@@ -123,6 +123,7 @@ impl Game {
         let mut ok = false;
         let mut corpse: Option<(i32, i32, i64, Vec<Item>)> = None;
         let mut horse_pos: Option<(i32, i32)> = None;
+        let mut ver = 1;
         for line in s.lines() {
             let Some((k, v)) = line.split_once('=') else {
                 continue;
@@ -136,6 +137,7 @@ impl Game {
                     .collect::<Vec<_>>()
             };
             match k {
+                "v" => ver = v.parse().unwrap_or(1),
                 "name" => {
                     pl.name = v.to_string();
                     ok = true;
@@ -210,6 +212,23 @@ impl Game {
                     }
                 }
                 _ => {}
+            }
+        }
+        // a save from before the desert: the Void lay 80 rows further north
+        if ver < 2 {
+            let shift = |p: &mut (i32, i32)| {
+                if p.1 >= crate::world::OLD_VOID_Y0 {
+                    p.1 += crate::world::VOID_Y0 - crate::world::OLD_VOID_Y0;
+                }
+            };
+            shift(&mut pos);
+            if let Some(h) = horse_pos.as_mut() {
+                shift(h);
+            }
+            if let Some(cp) = corpse.as_mut() {
+                let mut p = (cp.0, cp.1);
+                shift(&mut p);
+                (cp.0, cp.1) = p;
             }
         }
         if !ok {

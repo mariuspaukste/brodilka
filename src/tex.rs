@@ -28,6 +28,14 @@ pub const TEX_LIMEWASH: u32 = 18;
 pub const TEX_STARS: u32 = 19;
 /// the pale stone of the Void's isles
 pub const TEX_ASTRAL: u32 = 20;
+/// the desert's wind-rippled sand
+pub const TEX_DUNE: u32 = 21;
+/// the desert's stony pavement: gravel on hard brown earth
+pub const TEX_HAMADA: u32 = 22;
+/// the dressed brown stone of Shabwa's tower houses and walls
+pub const TEX_YSTONE: u32 = 23;
+/// Shabwa's paving
+pub const TEX_DFLAG: u32 = 24;
 
 pub struct Texture {
     pub w: usize,
@@ -618,6 +626,117 @@ fn ashlar_of(base: u32) -> Texture {
     m.done()
 }
 
+/// Wind-rippled sand: broad swells of light and shade, the ripples on
+/// them in hard little steps, their crests catching the light, and here
+/// and there a darker grain.
+fn dune() -> Texture {
+    let (w, h) = (128usize, 64usize);
+    let mut m = Img::new(w, h);
+    let b = rgb(0xb4905a);
+    for y in 0..h {
+        for x in 0..w {
+            let (fx, fy) = (x as f32, y as f32);
+            let swell = pnoise(fx, fy * 2.0, 32.0, w, h * 2, 71);
+            let wob = pnoise(fx, fy, 16.0, w, h, 72) * 3.0;
+            // ripples running across the wind, 8 px apart
+            let r = (fy - fx * 0.5 + wob).rem_euclid(8.0);
+            let rip = if r < 1.0 {
+                1.16
+            } else if r < 2.0 {
+                1.06
+            } else if r > 6.5 {
+                0.84
+            } else {
+                1.0
+            };
+            let k = (0.86 + swell * 0.24) * rip;
+            m.px[y * w + x] = [b[0] * k, b[1] * k, b[2] * k];
+            let g = hash(x as i32, y as i32, 73);
+            if g < 0.025 {
+                m.mul(x as i32, y as i32, 0.8);
+            } else if g > 0.985 {
+                m.mul(x as i32, y as i32, 1.12);
+            }
+        }
+    }
+    m.done()
+}
+
+/// Stony desert pavement: hard brown earth packed with gravel, pebbles lit
+/// on top and shaded below, a few cracks.
+fn hamada() -> Texture {
+    let mut m = Img::new(128, 64);
+    m.fill_noise(0x6e563c, 0.82, 1.12, 81);
+    for i in 0..340 {
+        let (x, y) = (
+            (hash(i, 1, 82) * 128.0) as i32,
+            (hash(i, 2, 82) * 64.0) as i32,
+        );
+        let tone = [0.7, 1.25, 1.4, 0.9][(hash(i, 3, 82) * 4.0) as usize % 4];
+        m.mul(x, y, tone);
+        if hash(i, 4, 82) < 0.4 {
+            m.mul(x + 1, y, tone * 0.95);
+            m.mul(x, y + 1, 0.6);
+            m.mul(x + 1, y + 1, 0.65);
+        } else {
+            m.mul(x, y + 1, 0.7);
+        }
+    }
+    for i in 0..6 {
+        let (mut x, mut y) = (
+            (hash(i, 5, 83) * 128.0) as i32,
+            (hash(i, 6, 83) * 64.0) as i32,
+        );
+        for j in 0..14 {
+            m.mul(x, y, 0.62);
+            x += 1;
+            if hash(i, j, 84) < 0.45 {
+                y += if hash(i, j, 85) < 0.5 { 1 } else { -1 };
+            }
+        }
+    }
+    m.done()
+}
+
+/// Dressed stone in courses: long and short blocks laid in rows of
+/// different heights, each its own shade, with deep joints.
+fn coursed_stone(base: u32, s: u32) -> Texture {
+    let (w, h) = (64usize, 64usize);
+    let mut m = Img::new(w, h);
+    let b = rgb(base);
+    // course heights summing to 64
+    let rows = [7, 9, 8, 10, 7, 8, 9, 6];
+    let mut y0 = 0;
+    for (r, &rh) in rows.iter().enumerate() {
+        let mut x0 = (hash(r as i32, 0, s) * 16.0) as i32;
+        let mut blk = 0;
+        while x0 < w as i32 + 32 {
+            let bw = 9 + (hash(r as i32, blk, s ^ 1) * 14.0) as i32;
+            let tone = 0.78 + hash(r as i32, blk, s ^ 2) * 0.3;
+            for y in y0..y0 + rh {
+                for x in x0..x0 + bw {
+                    let (bx, by) = (x - x0, y - y0);
+                    let n = hash(x, y, s ^ 3) * 0.08;
+                    let k = if bx == 0 || by == 0 {
+                        0.42
+                    } else if by == 1 {
+                        tone * 1.14
+                    } else if by == rh - 1 || bx == bw - 1 {
+                        tone * 0.8
+                    } else {
+                        tone + n
+                    };
+                    *m.at(x, y) = [b[0] * k, b[1] * k, b[2] * k];
+                }
+            }
+            x0 += bw;
+            blk += 1;
+        }
+        y0 += rh;
+    }
+    m.done()
+}
+
 fn woodwall() -> Texture {
     let (w, h) = (64usize, 64usize);
     let mut m = Img::new(w, h);
@@ -659,6 +778,10 @@ pub fn textures() -> Vec<Texture> {
         limewash(),
         stars(),
         astral(),
+        dune(),
+        hamada(),
+        coursed_stone(0x8c6c4c, 91),
+        flag_of(0x8a6c4a, 29),
     ]
 }
 
@@ -771,7 +894,7 @@ mod tests {
     #[test]
     fn textures_are_periodic_sized() {
         let t = textures();
-        assert_eq!(t.len(), TEX_ASTRAL as usize + 1);
+        assert_eq!(t.len(), TEX_DFLAG as usize + 1);
         for x in t.iter() {
             assert_eq!(x.rgba.len(), x.w * x.h * 4);
             assert_eq!(x.w % 64, 0);

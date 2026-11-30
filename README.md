@@ -169,7 +169,7 @@ corpse. Its buttons open the list of places (L) and the Chronicle (C).
 
 ## Mountains and the elves
 
-The land is 240 tiles across and 320 from north to south. A great range, rugged and high-footed, runs down
+The land is 240 tiles across and 400 from north to south. A great range, rugged and high-footed, runs down
 the east, and a lower one across the south; old tracks climb over both through
 passes.
 
@@ -230,7 +230,7 @@ and the Shadow cannot reach into it.
 
 South of the southern range the land runs on into the tropics
 (`src/world/south.rs`), past where the old southern shore used to be: the
-land is now 240 tiles across and 320 from north to south, and the north
+land ran 320 tiles from north to south (now 400, with the desert), and the north
 comes out of a seed exactly as before. The line runs along the range's foot
 and bends south round the elves' wood. Below it the grass is a deep, wet
 jungle green with fallen blossom, the earth is red laterite, the beaches are
@@ -386,6 +386,35 @@ there. The pub chalks your best score on its board (kept in the save), and
 each time you beat it the barkeep, who has money on the regulars, stands you
 a fifth of the new score in gold, up to 300 (`src/game/lines.rs`).
 
+## The desert and Shabwa
+
+South of the tropics the land runs on past where the old southern shore
+was, into the desert (`src/world/desert.rs`). Past a belt where the jungle
+thins to scrub, the ground turns to wind-rippled sand, and where it lies
+higher to stony pavement that rises in flat-topped mesas between ledges.
+The lakes that lay there are dry pans, the hills are bare rock with no snow
+on them, and dead thorn trees, scrub, boulders and old bones stand about.
+The sky is clear, now and then hazed with dust. Jackals run on the sand and
+great scorpions lie up among the stones. A morning's walk east of the city
+is the **oasis**: a spring-fed pool ringed with grass and date palms.
+
+**Shabwa**, the stone city, stands on the sand in the west, after the old
+cities of the Yemeni highlands (`src/render/desert.rs` draws it). A wall of
+stone and mud brick with round towers and two gates goes round it. Inside
+stand tower houses of dressed brown stone three to six storeys high, the
+upper storeys of darker brick, each storey banded in white gypsum with a
+little zigzag along it. Their windows are framed in white, with a half-round
+fanlight of coloured glass (a qamariya) in the arch above, lit warm at
+night. The roofs are flat, behind white parapets stepped along the top and
+rising to a horn at each corner. The Qayl's tower, the tallest of all, stands
+at the head of the city, the caravanserai and the moneychanger beside it.
+In the middle are the square with its cistern and the souq set out round it,
+with date palms in the yards. The people go in long white robes with a
+headcloth wound about the head, the women in black veiled to the eyes, and
+the Qayl's guard in indigo. They have their own names and talk of towers,
+caravans and frankincense. A road with a guard post comes down from
+Suryagarh's sea gate, and another runs out of the east gate to the oasis.
+
 ## The Ethereal Void
 
 Below the land, beyond a gulf of nothing, the **Ethereal Void** hangs among
@@ -407,7 +436,7 @@ star-stalkers (indigo hunting beasts flecked with starlight) and
 voidwraiths (hooded things of bone that cast) live on them; none of them
 counts against the wild in the world's chronicle.
 
-The Void is in its own band of the map (rows 360–439, past the land's 320),
+The Void is in its own band of the map (rows 440–519, past the land's 400),
 so walking, fighting, spawning and saving all work there as on the land;
 the radar and the big map show only the land. The isles are left bare for
 peoples to come: a world pack can rename an isle and settle a people on it

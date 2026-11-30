@@ -96,6 +96,16 @@ impl Game {
         if self.sim.awake > 0.0 && self.map.tropic(x, y) {
             return Weather::Storm;
         }
+        // the desert is dry: clear skies, now and then a haze of dust
+        if self.map.in_desert(x, y) {
+            let day = (slot as f32 * SPELL / DAY).floor() as i64;
+            let _ = day;
+            return if mix(slot) < 0.1 {
+                Weather::Fog
+            } else {
+                Weather::Clear
+            };
+        }
         self.weather_at(slot, self.map.tropic(x, y))
     }
 

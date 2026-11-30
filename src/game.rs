@@ -837,6 +837,15 @@ impl Game {
                 } else {
                     format!("{n} {}", crate::pack::t(title))
                 }
+            } else if g.map.in_shabwa(x, y) && !desert_folk(v).0.is_empty() {
+                // the people of the desert's stone city
+                let (names, title, _) = desert_folk(v);
+                let n = g.rng.pick(names);
+                if title.is_empty() {
+                    n.to_string()
+                } else {
+                    format!("{n} {}", crate::pack::t(title))
+                }
             } else if g.map.in_raj(x, y) && !south_folk(v).0.is_empty() {
                 // the southern cities' own people
                 let (names, title, _) = south_folk(v);
@@ -2245,11 +2254,14 @@ impl Game {
             let (hx, hy) = self.ents[i].home;
             let south = south_folk(v).2;
             let dwarf = dwarf_folk(v).2;
+            let desert = desert_folk(v).2;
             let line = rumour.unwrap_or_else(|| {
                 if self.sim.awake > 0.0 && self.map.in_raj(hx, hy) && self.rng.chance(0.6) {
                     crate::pack::t(self.rng.pick(&deep::CRIES))
                 } else if self.map.in_hold(hx, hy) && !dwarf.is_empty() {
                     crate::pack::t(self.rng.pick(dwarf))
+                } else if self.map.in_shabwa(hx, hy) && !desert.is_empty() {
+                    crate::pack::t(self.rng.pick(desert))
                 } else if self.map.in_raj(hx, hy) && !south.is_empty() {
                     crate::pack::t(self.rng.pick(south))
                 } else {

@@ -277,7 +277,29 @@ impl Game {
             let out = side == Side::S
                 && self.map.tile(x, y + 1) != T_FLOOR
                 && !matches!(self.map.obj(x, y + 1), O_WALL | O_DOOR);
-            if out && (x + y) % 3 == 0 && style != WALL_TEMPLE && style != 4 {
+            if style == WALL_TOWERHOUSE && !inner && floor == 0 {
+                // Shabwa's tower houses: white gypsum bands and windows
+                // under coloured fanlights on both outward faces
+                let (ox, oy) = if along_x { (x, y + 1) } else { (x + 1, y) };
+                let outward = self.map.tile(ox, oy) != T_FLOOR
+                    && !matches!(self.map.obj(ox, oy), O_WALL | O_DOOR);
+                if outward {
+                    let f = |u: f32, h: f32| {
+                        if along_x {
+                            at(-0.5 + u / 32.0, v1, h * z)
+                        } else {
+                            at(u1, 0.5 - u / 32.0, h * z)
+                        }
+                    };
+                    self.tower_face(c, x, y, &f, storeys, (x + y) % 2 == 0, z, lights);
+                }
+            }
+            if out
+                && (x + y) % 3 == 0
+                && style != WALL_TEMPLE
+                && style != 4
+                && style != WALL_TOWERHOUSE
+            {
                 for k in 0..storeys {
                     if south::southern(style) {
                         self.jharokha(c, x, y, &p, k, style, z, lights);
@@ -299,7 +321,7 @@ impl Game {
             c.fill(0x00000050);
             c.poly(&face(hgt - e, hgt));
         }
-        if storeys > 1 {
+        if storeys > 1 && style != WALL_TOWERHOUSE {
             c.stroke(0x2a1a10ff, 1.5 * ink);
             for k in 1..storeys {
                 let up = k as f32 * STOREY_PX * z;
