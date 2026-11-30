@@ -98,12 +98,23 @@ a foe, gesture while they talk, and turn through the in-between directions. Woun
 Like Pagan's 320×200 on a 4:3 monitor, the picture's pixels stand 20%
 taller than wide, and sprites are baked from the matching steeper camera so
 figures keep their proportions. Every object in the world — doors, fences,
-graves, the fountain, lamps, forges, tents, campfires — is a baked prop, and
-nothing casts a drop shadow.
+graves, the fountain, lamps, forges, tents, campfires — is a baked prop.
 
-As in Pagan, no night falls on screen: the sky stays the same grey overcast
-and fires give only a faint glow, while the day still turns through Pagan's
-six periods (Bloodwatch, Firstebb, Daytide, Threemoons, Lastebb, Eventide).
+**Light and shadow** (`src/render/light.rs`) follow the hour and the weather.
+Everything standing casts its shadow: its own baked sprite laid flat across
+the ground as a deep blue-violet silhouette. Out of doors the sun throws it,
+and the shadows swing round as the sun crosses the sky: long at dawn,
+short about midday, long again towards dusk, fading as the light goes and
+under cloud, rain, snow and fog, and gone at night. Near a fire, a lamp, a
+torch or a brazier a second shadow falls straight away from the flame,
+darker the nearer the light, the darker the hour and the greyer the sky.
+The fires pool warm light on the ground and on whoever stands by them,
+flickering (guttering in wind and rain, haloed wide in fog), faint in broad
+day and strong at dusk and after dark. Under a roof there is no sun, the
+room is a little dimmer than the street so its hearths and candles tell, it
+stays lit by them through the night, and no mist, ash or fog drifts about
+inside. The day turns through Pagan's six periods (Bloodwatch, Firstebb,
+Daytide, Threemoons, Lastebb, Eventide).
 Hit points and mana show as a red and a blue light that shrink toward zero.
 People speak their lines over their heads, and your replies are red
 keywords. With a mouse, the pointer is Pagan's direction arrow: short, medium

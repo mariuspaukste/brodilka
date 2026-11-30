@@ -235,6 +235,23 @@ function replay(ctx, U, F, S, texts) {
         if (cv) { chunks.delete(U[i - 1]); if (spareChunks.length < 64) spareChunks.push(cv); }
         break;
       }
+      case 21: {
+        // a sprite's shadow: its silhouette laid from the feet across the ground
+        const cv = silhouette(U[i]);
+        const fr = U[i + 1], fw = U[i + 2], fh = U[i + 3], ax = F[i + 4], ay = F[i + 5], x = F[i + 6], y = F[i + 7], sc = F[i + 8], fl = U[i + 9];
+        const shx = F[i + 10], shy = F[i + 11], a = F[i + 12];
+        i += 13;
+        if (!cv) break;
+        const sx = (fr % 16) * fw, sy = Math.floor(fr / 16) * fh;
+        const ga = ctx.globalAlpha;
+        ctx.globalAlpha = ga * a;
+        ctx.setTransform(base);
+        ctx.transform(fl & 1 ? -1 : 1, 0, -shx, -shy, x, y);
+        ctx.drawImage(cv, sx, sy, fw, fh, -ax * sc, -ay * sc, fw * sc, fh * sc);
+        ctx.setTransform(base);
+        ctx.globalAlpha = ga;
+        break;
+      }
       case 20: ctx.globalCompositeOperation = U[i++] ? 'destination-out' : 'source-over'; break;
       default:
         console.warn('bad draw op', op, 'at', i - 1);
@@ -250,7 +267,25 @@ function replay(ctx, U, F, S, texts) {
 const patterns = [];
 // baked character atlases (id -> canvas), handed over by Rust as they are baked
 const atlases = new Map();
+// each atlas as one flat shade, for shadows (made when first wanted)
+const silhouettes = new Map();
+function silhouette(id) {
+  let s = silhouettes.get(id);
+  if (s) return s;
+  const cv = atlases.get(id);
+  if (!cv) return null;
+  s = document.createElement('canvas');
+  s.width = cv.width; s.height = cv.height;
+  const g = s.getContext('2d');
+  g.drawImage(cv, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#0a0816';
+  g.fillRect(0, 0, s.width, s.height);
+  silhouettes.set(id, s);
+  return s;
+}
 function addAtlas(id, w, h, data) {
+  silhouettes.delete(id);
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
   cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data), w, h), 0, 0);
@@ -264,7 +299,7 @@ function pollAtlases() {
     const w = ex.atlas_w(), h = ex.atlas_h();
     addAtlas(id, w, h, new Uint8Array(mem(), ex.atlas_ptr(), w * h * 4).slice());
   }
-  for (;;) { const id = ex.atlas_evicted(); if (id < 0) break; atlases.delete(id); }
+  for (;;) { const id = ex.atlas_evicted(); if (id < 0) break; atlases.delete(id); silhouettes.delete(id); }
 }
 let lut = null;
 function initArt(texs, pal) {

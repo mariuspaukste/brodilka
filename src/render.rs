@@ -7,6 +7,7 @@ use crate::tex::*;
 use crate::world::*;
 use std::collections::{HashMap, VecDeque};
 
+mod light;
 mod south;
 mod terrace;
 mod walls;
@@ -304,6 +305,16 @@ impl Canvas {
     pub fn erase(&mut self, on: bool) {
         self.cmd.push(20);
         self.cmd.push(on as u32);
+    }
+    /// a sprite's shadow: the frame `sp` (as `sprite` wrote it) drawn as a
+    /// flat silhouette from its feet, each unit of height laid `shx`, `shy`
+    /// across the ground, at strength `a`
+    pub fn shadow_sprite(&mut self, sp: &[u32; 10], shx: f32, shy: f32, a: f32) {
+        self.cmd.push(21);
+        self.cmd.extend_from_slice(sp);
+        self.f(shx);
+        self.f(shy);
+        self.f(a);
     }
     pub fn glow(&mut self, x: f32, y: f32, r: f32, c: u32) {
         self.cmd.push(12);
@@ -1748,6 +1759,9 @@ impl Game {
             );
         }
 
+        // ---- shadows on the ground, and where the lights are
+        let pools = self.shadows(c, s0, s1, d0, d1, z, t);
+
         // ---- entity buckets
         let mut order: Vec<(i32, usize)> = self
             .ents
@@ -1878,8 +1892,13 @@ impl Game {
             self.effect(c, f, z, t);
         }
 
-        // ---- Pagan-style perpetual twilight: violet haze and a dark vignette
+        // ---- the fires' light pooling on the ground and on folk near them
         c.outline(0, 0.0);
+        self.light_pools(c, if pools.is_empty() { &lights } else { &pools }, z, t);
+
+        // ---- Pagan-style perpetual twilight: violet haze and a dark vignette
+        // (no mist or ash drifts about under a roof)
+        let indoors = self.player_indoors();
         // drifting fog banks, thick and dark in the Shadow
         let gv = self.gloom_view;
         let fog = if gv > 0.02 {
@@ -1887,7 +1906,7 @@ impl Game {
         } else {
             0xa8a0900a
         };
-        for i in 0..6 + (gv * 6.0) as i32 {
+        for i in 0..if indoors { 0 } else { 6 + (gv * 6.0) as i32 } {
             let fi = i as f32;
             let fx = (h2(i, 3, 1) * (self.w + 500.0) + t * (5.0 + fi)) % (self.w + 500.0) - 250.0;
             let fy = h2(i, 5, 2) * self.h;
@@ -1911,7 +1930,7 @@ impl Game {
         );
         // falling ash and the odd ember
         let px1 = self.pix.max(1.0);
-        for i in 0..44 + (gv * 90.0) as i32 {
+        for i in 0..if indoors { 0 } else { 44 + (gv * 90.0) as i32 } {
             let (a, b) = (h2(i, 11, 3), h2(i, 13, 4));
             let ax = (a * self.w + t * (6.0 + b * 10.0) + (t * 0.7 + fi32(i)).sin() * 12.0)
                 .rem_euclid(self.w);
@@ -6167,6 +6186,8 @@ impl Game {
         let indoors = self.map.building_at(px, py).is_some();
         let (w, k) = self.weather();
         let (dark, tint) = self.view_light();
+        // under a roof the night is kept out by the walls and the fires
+        let dark = if indoors { dark * 0.6 } else { dark };
         let fv = self.forest_view;
         let full = |c: &mut Canvas| c.rect(-10.0, -10.0, self.w + 20.0, self.h + 20.0);
         c.outline(0, 0.0);
@@ -6191,11 +6212,11 @@ impl Game {
             Weather::Fog => 0.1,
             Weather::Clear => 0.0,
         } * k;
-        if grey > 0.0 {
+        if grey > 0.0 && !indoors {
             c.fill(with_a(0x1a2028ff, grey));
             full(c);
         }
-        if w == Weather::Fog && k > 0.0 {
+        if w == Weather::Fog && k > 0.0 && !indoors {
             for i in 0..14 {
                 let fi = i as f32;
                 let fx = (h2(i, 31, 7) * (self.w + 600.0) + t * (4.0 + fi * 0.5))
