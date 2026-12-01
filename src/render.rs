@@ -9,6 +9,7 @@ use std::collections::{HashMap, VecDeque};
 
 mod desert;
 mod farms;
+mod gothic;
 mod light;
 use light::{SMOKE_FIRE, SMOKE_FORGE, SMOKE_TORCH};
 mod south;
@@ -21,9 +22,8 @@ fn wall_tex(style: u8) -> u32 {
     match style {
         2 => TEX_WOODWALL,
         3 => TEX_PLASTER,
-        WALL_CASTLE | WALL_TOWER | WALL_ELVEN | WALL_DWARF | WALL_DROWNED | WALL_DROWNED_LOW => {
-            TEX_ASHLAR
-        }
+        WALL_CASTLE | WALL_TOWER | WALL_ELVEN | WALL_DWARF | WALL_DROWNED | WALL_DROWNED_LOW
+        | WALL_GOTHIC => TEX_ASHLAR,
         WALL_FORT | WALL_BASTION | WALL_PALACE | WALL_TEMPLE => TEX_SANDSTONE,
         WALL_HAVELI => TEX_LIMEWASH,
         WALL_TOWERHOUSE | WALL_MUDWALL | WALL_MUDTOWER => TEX_YSTONE,
@@ -675,6 +675,8 @@ impl Game {
             WALL_ELVEN => (0x2a4a6aff, 0xc8d0d8ff, 0xe8e8f0ff),
             // the dwarves': madder red bordered in soot black, knotwork in gold
             WALL_DWARF => (0x6a2418ff, 0x1e1c1cff, 0xc89a3aff),
+            // the chapel's: a worn runner of old crimson, black-bordered
+            WALL_GOTHIC => (0x4a161cff, 0x141016ff, 0x7a6a48ff),
             WALL_BURROW => (0x8a5a2aff, 0x3a5a2aff, 0xe8c060ff),
             // the south's cotton dhurries: indigo, madder and saffron
             WALL_HAVELI | WALL_PALACE | WALL_TEMPLE => [
@@ -1082,6 +1084,26 @@ impl Game {
                         l.long_hair = false;
                     }
                     V_HEALER => l.robe = true,
+                    V_OLDMAGE => {
+                        // bent and gaunt in a black hooded robe, a long white
+                        // beard down his chest, a staff, and a pale green
+                        // gleam in the eyes under the hood
+                        l.female = false;
+                        l.robe = true;
+                        l.body = vd.robe;
+                        l.legs = vd.robe;
+                        l.hood = 0x16121cff;
+                        l.hair = 0xd8d4ccff;
+                        l.beard = 0xe0dcd4ff;
+                        l.long_hair = false;
+                        l.skin = 0xc8b4a0ff;
+                        l.hunch = 24;
+                        l.bulk = 0;
+                        l.scale = 98;
+                        l.weapon = Weapon::Staff;
+                        l.boots = 0x1a1414ff;
+                        l.eyes = 0x9ae070ff;
+                    }
                     V_LIBRARIAN => {
                         // a scholar's dark robe and grey hair
                         l.robe = true;
@@ -3843,13 +3865,21 @@ impl Game {
         let behind = px >= b.x - 2 && px <= b.x + bw + 2 && py >= b.y - reach && py < b.y;
         let side = py >= b.y - 2 && py <= b.y + bh + 1 && px >= b.x - reach && px < b.x;
         // a temple's tower hides still more
-        let tall = if b.style == WALL_TEMPLE { 6 } else { 0 };
+        let tall = match b.style {
+            WALL_TEMPLE => 6,
+            // and the chapel's spire
+            WALL_GOTHIC => 5,
+            _ => 0,
+        };
         let behind =
             behind || (px >= b.x - 2 && px <= b.x + bw + 2 && py >= b.y - reach - tall && py < b.y);
         if self.tower_roof(c, b, z, if behind || side { 0.3 } else { 1.0 }) {
             return;
         }
         if self.south_roof(c, b, z, if behind || side { 0.3 } else { 1.0 }) {
+            return;
+        }
+        if self.gothic_roof(c, b, z, if behind || side { 0.3 } else { 1.0 }) {
             return;
         }
         let (x0, y0, x1, y1) = (
@@ -5104,6 +5134,7 @@ fn wall_h(style: u8) -> f32 {
         WALL_PALACE => 1.35,
         WALL_TEMPLE => 1.1,
         WALL_DWARF => 1.25,
+        WALL_GOTHIC => 2.0,
         WALL_DROWNED => 0.7,
         WALL_DROWNED_LOW => 0.35,
         WALL_MUDWALL => 1.6,
@@ -5947,6 +5978,46 @@ impl Game {
             (p.at(16.0, -8.0), p.at(-16.0, 8.0))
         };
         let ink = self.pix.max(z);
+        if self.map.in_hollow(x, y) {
+            // Hollowmere's: wrought iron between stone piers, spear-tipped
+            // bars and a scroll over the top, rust where the hands go
+            if self.map.door_shut(x, y) {
+                let n = 7;
+                c.stroke(0x18161cff, 1.5 * z);
+                for k in 0..=n {
+                    let t = (k as f32 + 0.5) / (n as f32 + 1.0);
+                    let (px, py) = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+                    let top = 25.0 + (t * std::f32::consts::PI).sin() * 6.0;
+                    c.line(px, py, px, py - top * z);
+                    c.fill(0x18161cff);
+                    c.poly(&[
+                        (px - 1.3 * z, py - top * z),
+                        (px, py - (top + 3.5) * z),
+                        (px + 1.3 * z, py - top * z),
+                    ]);
+                }
+                c.stroke(0x221e24ff, 2.0 * z);
+                for k in [4.0f32, 15.0] {
+                    c.line(a.0, a.1 - k * z, b.0, b.1 - k * z);
+                }
+                c.stroke(0x5a3420c0, 1.5 * z);
+                let (m0, m1) = ((a.0 + b.0) * 0.5, (a.1 + b.1) * 0.5);
+                c.line(m0 - 3.0 * z, m1 - 15.0 * z, m0 + 3.0 * z, m1 - 15.0 * z);
+            }
+            c.outline(INK, ink);
+            for (px, py) in [a, b] {
+                c.fill(0x5a5a56ff);
+                c.rect(px - 3.0 * z, py - 30.0 * z, 6.0 * z, 30.0 * z);
+                c.fill(0x3a3a38ff);
+                c.rect(px, py - 30.0 * z, 3.0 * z, 30.0 * z);
+                c.fill(0x6a6a64ff);
+                c.rect(px - 4.0 * z, py - 32.0 * z, 8.0 * z, 3.0 * z);
+                c.fill(0x5a5a56ff);
+                c.ell(px, py - 35.0 * z, 2.8 * z, 2.8 * z);
+            }
+            c.outline(0, 0.0);
+            return;
+        }
         if self.map.door_shut(x, y) {
             c.stroke(0x6a4a2aff, 3.0 * z);
             for k in [6.0f32, 13.0, 20.0] {

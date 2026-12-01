@@ -1464,6 +1464,9 @@ pub const V_STALL: usize = 13;
 pub const V_RAJA: usize = 14;
 /// the King of Karak Dhum, the dwarf hold in the eastern range, on his throne
 pub const V_THANE: usize = 15;
+/// the old mage who keeps the chapel in Hollowmere's cemetery: rare
+/// reagents and the great scrolls, and talk of the dead
+pub const V_OLDMAGE: usize = 16;
 
 /// What each kind of market stall sells, by its style.
 pub const STALL_WARES: [&[&str]; 6] = [
@@ -1868,6 +1871,42 @@ static VENDORS_DEF: &[VendorDef] = &[
             "Trolls gnaw at the eastern passes. Bring me their hides and I'll think well of thee.",
             "The elves of the valley below call us hard. Stone is hard. That is the point of it.",
             "My guards keep the gate. Inside, thou art under my peace; mind that thou keep it.",
+        ],
+    },
+    VendorDef {
+        title: "the old mage",
+        names: &["Malachai", "Ormund", "Corvinus"],
+        sells: &[
+            "spellbook",
+            "bp",
+            "bm",
+            "ga",
+            "gi",
+            "mr",
+            "ns",
+            "ss",
+            "sa",
+            "scroll_harm",
+            "scroll_greaterheal",
+            "scroll_lightning",
+            "scroll_energybolt",
+            "scroll_explosion",
+            "scroll_flamestrike",
+        ],
+        buys: &[K::Reagent, K::Scroll, K::Gem],
+        buys_ids: &[],
+        robe: 0x1e1a26ff,
+        chatter: &[
+            "The dead sleep lightly here. Tread softly, and speak softer.",
+            "Every candle on these graves I light myself. Someone must.",
+            "Nightshade grows best on old graves. Ask me not how I know.",
+            "This chapel was built to keep something in. I keep it in still.",
+            "Thou hast a living smell about thee. How very refreshing.",
+            "The mere keeps its own counsel. So do I.",
+            "I was old when the town's first stones were laid. Or so it feels.",
+            "Sit with the dead a while. They are better company than most.",
+            "Hark. Didst thou hear that? No? Good. Neither did I.",
+            "Mind the third grave from the yew. It does not care for visitors.",
         ],
     },
 ];
@@ -2275,7 +2314,7 @@ pub const HAIR: [u32; 6] = [
 
 // ---------------------------------------------------------------- world packs
 /// Vendor ids as a world pack names them in `[vendor.<id>]`, by V_* index.
-pub const VENDOR_IDS: [&str; 16] = [
+pub const VENDOR_IDS: [&str; 17] = [
     "smith",
     "mage",
     "provisioner",
@@ -2292,6 +2331,7 @@ pub const VENDOR_IDS: [&str; 16] = [
     "stallholder",
     "raja",
     "thane",
+    "oldmage",
 ];
 
 /// A game table built once from the engine's data and the active world pack

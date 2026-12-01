@@ -3625,7 +3625,7 @@ impl Game {
                     } else if self.walk_to(x, y, 2) {
                         self.pl.pending = Pending::Talk(id);
                     }
-                    if v == V_GUARD || v == V_LORD || v == V_THANE {
+                    if v == V_GUARD || v == V_LORD || v == V_THANE || v == V_OLDMAGE {
                         let (hx, hy) = self.ents[i].home;
                         let own = dwarf_folk(v).2;
                         let line = if self.map.in_hold(hx, hy) && !own.is_empty() {

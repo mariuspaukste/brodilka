@@ -200,6 +200,11 @@ impl Game {
             (WALL_ELVEN, _, _) => 0,
             (WALL_DWARF, true, _) => 0x10141aa8,
             (WALL_DWARF, false, _) => 0x10141a70,
+            // the chapel's soot-black stone, greened with damp
+            (WALL_GOTHIC, true, false) => 0x080e0cb8,
+            (WALL_GOTHIC, false, false) => 0x080e0c88,
+            (WALL_GOTHIC, true, true) => 0x0a0a10c8,
+            (WALL_GOTHIC, false, true) => 0x0a0a10a8,
             (4, true, _) => 0xa0,
             (4, false, _) => 0x70,
             (_, true, false) => 0x68,
@@ -243,6 +248,50 @@ impl Game {
             c.outline(0, 0.0);
             c.fill(if along_x { 0x00000038 } else { 0x00000060 });
             c.poly(&k);
+        }
+        if style == WALL_GOTHIC && !faded {
+            // buttresses between the bays, a lancet window in each bay
+            let (k, last) = if along_x {
+                (x - b.x, x == b.x + b.w - 1)
+            } else {
+                (y - b.y, y == b.y + b.h - 1)
+            };
+            let corner = if along_x {
+                x == b.x || last
+            } else {
+                y == b.y || last
+            };
+            let f = |s: f32, h: f32| {
+                if along_x {
+                    at(u0 + (u1 - u0) * s, v1, h)
+                } else {
+                    at(u1, v1 + (v0 - v1) * s, h)
+                }
+            };
+            let out = |s: f32, h: f32, d: f32| {
+                if along_x {
+                    at(u0 + (u1 - u0) * s, v1 + d, h)
+                } else {
+                    at(u1 + d, v1 + (v0 - v1) * s, h)
+                }
+            };
+            // piers stand at the bays' ends: on a south face at the left of
+            // every other tile and at the corner, on an east face at the far
+            // (right) end of every other tile and at the near corner
+            let mut piers = vec![];
+            if !inner && !door {
+                let (every, end) = if along_x { (0.0, 1.0) } else { (1.0, 0.0) };
+                if k % 2 == 0 {
+                    piers.push(every);
+                }
+                if last {
+                    piers.push(end);
+                }
+            }
+            let window = k % 2 == 1 && !corner && !door;
+            self.gothic_face(
+                c, x, y, &f, &out, hgt, bottom, !inner, window, &piers, z, lights,
+            );
         }
         // the top of the wall, a thin strip
         c.outline(INK, ink);
@@ -299,6 +348,7 @@ impl Game {
                 && style != WALL_TEMPLE
                 && style != 4
                 && style != WALL_TOWERHOUSE
+                && style != WALL_GOTHIC
             {
                 for k in 0..storeys {
                     if south::southern(style) {

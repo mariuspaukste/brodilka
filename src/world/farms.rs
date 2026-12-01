@@ -111,7 +111,12 @@ impl Map {
                 let lair = self.pois.iter().any(|&(n, px, py)| {
                     matches!(
                         n,
-                        "Orc Camp" | "Graveyard" | "Troll Hills" | "Dragon Lair" | "Saltgrave"
+                        "Orc Camp"
+                            | "Graveyard"
+                            | "Troll Hills"
+                            | "Dragon Lair"
+                            | "Saltgrave"
+                            | "Hollowmere"
                     ) && (px - cx).abs().max((py - cy).abs()) < 20
                 });
                 if lair {

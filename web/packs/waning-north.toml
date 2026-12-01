@@ -285,6 +285,10 @@ chatter = [
 ]
 robe = "#3a4a6a"
 
+[vendor.oldmage]
+title = "the old loremaster"
+robe = "#1e1a26"
+
 [vendor.provisioner]
 title = "the provisioner"
 names = ["Tom Applegarth", "Nell Thistleby", "Bill Heathcote"]

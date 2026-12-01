@@ -47,6 +47,17 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
 - **Karak Dhum**, a dwarf hold hewn into the eastern range: a gate through
   the rock, granite halls along a street, the King's hall, a great forge and
   the mines.
+- **Hollowmere**, a cemetery by a dark mere south-east of the town, on the
+  road to the dragon's hills: iron railings round rows of headstones and
+  crosses, dead yews, weeping statues, skulls and candle-stands lit on the
+  old graves, and an iron gate the beasts of the wild can't open. At the back
+  stands the **old chapel**, soot-black gothic stone with buttresses between
+  tall pointed windows, a rose window in the east gable, pinnacles, iron
+  cresting along a steep slate roof, a spire, and crows on the ridge. Its
+  altar is long cold; an **old mage** lives there among his books, skulls and
+  brews, hooded and white-bearded with a green gleam under the hood, and
+  sells rare reagents and the great scrolls. After dark his candles show
+  green-gold through the glass.
 - **Places**: a haunted graveyard (skeletons, zombies, a lich), an orc camp,
   troll hills and a dragon's lair. Karma, fame and a day/night cycle.
 - Autosaves to the browser's localStorage.

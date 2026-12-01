@@ -165,6 +165,9 @@ pub const WALL_TOWERHOUSE: u8 = 17;
 /// the desert city's walls of stone and mud brick, and their round towers
 pub const WALL_MUDWALL: u8 = 18;
 pub const WALL_MUDTOWER: u8 = 19;
+/// the old chapel in Hollowmere's cemetery: soot-black gothic stone,
+/// buttressed, with pointed windows under a steep slate roof and a spire
+pub const WALL_GOTHIC: u8 = 20;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)
@@ -1953,6 +1956,7 @@ const TOWER_TOP: &[(i32, i32, bool, u8)] = &[
 ];
 
 mod bamboo;
+mod cemetery;
 mod desert;
 mod drowned;
 mod dwarves;
@@ -1960,6 +1964,7 @@ mod farms;
 mod realms;
 mod south;
 mod void;
+pub use cemetery::HOLLOW;
 pub use desert::{OASIS, PALM, SHABWA};
 pub use drowned::SALT;
 pub use dwarves::HOLD;
@@ -2500,6 +2505,10 @@ pub fn generate(seed: u32) -> Map {
     // --- Karak Dhum, the dwarf hold in the eastern range
     m.dwarf_hold(&mut elev, seed);
 
+    // --- Hollowmere: a cemetery by a mere south-east of the town, and the
+    // old chapel in it where an old mage keeps the dead
+    m.cemetery(&mut elev, seed);
+
     // --- the farms that feed the towns
     m.farms(&mut elev, seed);
 
@@ -2533,7 +2542,8 @@ pub fn generate(seed: u32) -> Map {
         ("spider", 60, 206, 10, 3),
         ("spider", 150, 30, 10, 3),
         ("spider", 20, 48, 9, 2),
-        ("wolf", 112, 110, 11, 3),
+        // (east of Hollowmere, clear of its railings)
+        ("wolf", 148, 114, 11, 3),
         ("horse", 46, 94, 10, 4),
         ("skeleton", grave.0, grave.1, 8, 5),
         ("zombie", grave.0, grave.1, 8, 4),
