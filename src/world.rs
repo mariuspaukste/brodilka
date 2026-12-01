@@ -1956,6 +1956,7 @@ const TOWER_TOP: &[(i32, i32, bool, u8)] = &[
 ];
 
 mod bamboo;
+mod castle;
 mod cemetery;
 mod desert;
 mod drowned;
@@ -1964,6 +1965,7 @@ mod farms;
 mod realms;
 mod south;
 mod void;
+pub use castle::GLOAM;
 pub use cemetery::HOLLOW;
 pub use desert::{OASIS, PALM, SHABWA};
 pub use drowned::SALT;
@@ -2508,6 +2510,10 @@ pub fn generate(seed: u32) -> Map {
     // --- Hollowmere: a cemetery by a mere south-east of the town, and the
     // old chapel in it where an old mage keeps the dead
     m.cemetery(&mut elev, seed);
+
+    // --- Gloamhold: a small castle in the deep wood north of the elves'
+    // golden trees, and its strange folk
+    m.gloamhold(&mut elev, seed);
 
     // --- the farms that feed the towns
     m.farms(&mut elev, seed);

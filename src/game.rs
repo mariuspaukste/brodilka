@@ -2242,6 +2242,18 @@ impl Game {
 
     fn npc_tick(&mut self, i: usize, v: usize, dt: f32) {
         self.move_ent(i, 2.0, dt);
+        // Gloamhold's folk stop and turn to watch whoever comes near, all
+        // of them at once
+        if matches!(v, V_ODDFOLK | V_CASTELLAN) && self.ents[i].fl == self.ents[0].fl {
+            let (px, py) = (self.ents[0].x, self.ents[0].y);
+            let (ex, ey) = (self.ents[i].x, self.ents[i].y);
+            if (px - ex).hypot(py - ey) < 9.0 && !self.pl.ghost {
+                self.ents[i].path.truncate(1);
+                if self.ents[i].path.is_empty() {
+                    self.ents[i].dir8 = dir8_of(px - ex, py - ey);
+                }
+            }
+        }
         if self.ents[i].march != 0 {
             self.ents[i].ai_t -= dt;
             if self.march_step(i) {
@@ -2299,7 +2311,7 @@ impl Game {
         let r = match v {
             V_GUARD => 4,
             V_FOLK | V_VILLAGER | V_ELF => 6,
-            V_LORD | V_RAJA | V_THANE => 0,
+            V_LORD | V_RAJA | V_THANE | V_CASTELLAN => 0,
             _ => 1,
         };
         let (tx, ty) = (hx + self.rng.range(-r, r), hy + self.rng.range(-r, r));
@@ -3625,7 +3637,10 @@ impl Game {
                     } else if self.walk_to(x, y, 2) {
                         self.pl.pending = Pending::Talk(id);
                     }
-                    if v == V_GUARD || v == V_LORD || v == V_THANE || v == V_OLDMAGE {
+                    if matches!(
+                        v,
+                        V_GUARD | V_LORD | V_THANE | V_OLDMAGE | V_ODDFOLK | V_CASTELLAN
+                    ) {
                         let (hx, hy) = self.ents[i].home;
                         let own = dwarf_folk(v).2;
                         let line = if self.map.in_hold(hx, hy) && !own.is_empty() {

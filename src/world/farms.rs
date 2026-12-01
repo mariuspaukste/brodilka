@@ -117,6 +117,7 @@ impl Map {
                             | "Dragon Lair"
                             | "Saltgrave"
                             | "Hollowmere"
+                            | "Gloamhold"
                     ) && (px - cx).abs().max((py - cy).abs()) < 20
                 });
                 if lair {

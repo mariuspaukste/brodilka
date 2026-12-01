@@ -1467,6 +1467,11 @@ pub const V_THANE: usize = 15;
 /// the old mage who keeps the chapel in Hollowmere's cemetery: rare
 /// reagents and the great scrolls, and talk of the dead
 pub const V_OLDMAGE: usize = 16;
+/// the folk of Gloamhold, the small castle in the deep wood: no trade, all
+/// alike, smiling, and not right
+pub const V_ODDFOLK: usize = 17;
+/// Gloamhold's castellan, in the hall of its keep
+pub const V_CASTELLAN: usize = 18;
 
 /// What each kind of market stall sells, by its style.
 pub const STALL_WARES: [&[&str]; 6] = [
@@ -1909,6 +1914,62 @@ static VENDORS_DEF: &[VendorDef] = &[
             "Mind the third grave from the yew. It does not care for visitors.",
         ],
     },
+    VendorDef {
+        title: "of Gloamhold",
+        names: &[
+            "Goodman Pell",
+            "Mother Hask",
+            "Little Wem",
+            "Sister Orla",
+            "Old Tobin",
+            "Mistress Quell",
+            "Brother Anselm",
+            "Cousin Fenn",
+            "Aunt Mott",
+            "Young Ebb",
+        ],
+        sells: &[],
+        buys: &[],
+        buys_ids: &[],
+        robe: 0x4a3a4aff,
+        chatter: &[
+            "Thou art expected. Thou wert always expected.",
+            "We do not eat here. We have no need. Wouldst thou like some soup?",
+            "The well is not for water.",
+            "Count the towers. Now count them again. Dost thou see?",
+            "The trees lean a little closer every night. We are so grateful to them.",
+            "There is no cellar. Do not go down to the cellar.",
+            "Smile. It helps.",
+            "I have always lived here. Since Tuesday.",
+            "Hast thou seen my face? I put it down somewhere.",
+            "We were seven. Then we were nine. Now we are seven again.",
+            "Thy shadow is very handsome. Might we keep it?",
+            "Do not mind the singing at night. It is only the walls.",
+            "No birds come here. Birds are wise.",
+            "Stay for supper. Stay for always.",
+            "The elves will not come up this road. We wave to them anyway.",
+            "We are all cousins here. All of us. Even thee, soon.",
+            "What day is it outside? No, do not tell me. It does not matter.",
+            "Hush. The castellan is listening. The castellan is always listening.",
+        ],
+    },
+    VendorDef {
+        title: "the Castellan of Gloamhold",
+        names: &["Lord Ashby Vane", "Lord Edric Vane", "Lord Silas Crane"],
+        sells: &[],
+        buys: &[],
+        buys_ids: &[],
+        robe: 0x1a1218ff,
+        chatter: &[
+            "Welcome to Gloamhold. Thy room is ready. It has been ready a long while.",
+            "We are simple folk here. We want only what thou hast.",
+            "The road brought thee. The road brings everyone, in the end.",
+            "Thou mayest leave whenever thou wishest. Few wish it.",
+            "My guests never complain. Not once. Not ever.",
+            "Do sit. The chair remembers thee. Chairs here have long memories.",
+            "We keep the candles lit by day. The night has its own arrangements.",
+        ],
+    },
 ];
 
 /// The southern cities' own people: their names by trade (none: the trade's
@@ -2314,7 +2375,7 @@ pub const HAIR: [u32; 6] = [
 
 // ---------------------------------------------------------------- world packs
 /// Vendor ids as a world pack names them in `[vendor.<id>]`, by V_* index.
-pub const VENDOR_IDS: [&str; 17] = [
+pub const VENDOR_IDS: [&str; 19] = [
     "smith",
     "mage",
     "provisioner",
@@ -2332,6 +2393,8 @@ pub const VENDOR_IDS: [&str; 17] = [
     "raja",
     "thane",
     "oldmage",
+    "castlefolk",
+    "castellan",
 ];
 
 /// A game table built once from the engine's data and the active world pack

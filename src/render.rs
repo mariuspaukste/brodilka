@@ -1084,6 +1084,33 @@ impl Game {
                         l.long_hair = false;
                     }
                     V_HEALER => l.robe = true,
+                    V_ODDFOLK => {
+                        // all alike: the same pale face, the same black hair
+                        // drawn back, the same plum wool, the same height
+                        l.skin = 0xe6d8ceff;
+                        l.hair = 0x16121aff;
+                        l.long_hair = false;
+                        l.body = vd.robe;
+                        l.legs = vd.robe;
+                        l.robe = l.female;
+                        l.boots = 0x1a1418ff;
+                        l.bulk = 4;
+                        l.scale = 100;
+                        l.hunch = 0;
+                    }
+                    V_CASTELLAN => {
+                        // tall and gaunt in black, a crimson sash, white hair
+                        l.female = false;
+                        l.skin = 0xe0d0c8ff;
+                        l.hair = 0xe4e0dcff;
+                        l.long_hair = true;
+                        l.robe = true;
+                        l.body = vd.robe;
+                        l.legs = vd.robe;
+                        l.sash = 0x7a1a24ff;
+                        l.bulk = 0;
+                        l.scale = 110;
+                    }
                     V_OLDMAGE => {
                         // bent and gaunt in a black hooded robe, a long white
                         // beard down his chest, a staff, and a pale green

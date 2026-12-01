@@ -58,6 +58,16 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   brews, hooded and white-bearded with a green gleam under the hood, and
   sells rare reagents and the great scrolls. After dark his candles show
   green-gold through the glass.
+- **Gloamhold**, a small castle in a clearing of the deep wood north of the
+  elves' golden trees, a short lane off their road: battlemented walls with
+  towers at the corners and over the east gate, and a keep where the
+  castellan sits in the hall. The courtyard is kept just so: a tidy garden,
+  a feast laid out on long tables with nobody eating, candles burning in
+  broad day, a row of statues all facing the gate, a well that is not for
+  water. Its folk all look alike, the same pale face and plum wool; they
+  stand about smiling, stop and turn to watch whoever comes near, all at
+  once, and say things that are not right ("I have always lived here. Since
+  Tuesday."). Nobody keeps the peace there.
 - **Places**: a haunted graveyard (skeletons, zombies, a lich), an orc camp,
   troll hills and a dragon's lair. Karma, fame and a day/night cycle.
 - Autosaves to the browser's localStorage.

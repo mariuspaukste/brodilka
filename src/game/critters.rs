@@ -728,6 +728,10 @@ mod tests {
         g.pl.pack.retain(|it| !MONKEY_FOOD.contains(&it.def().id));
         let bread = item_idx("bread");
         g.pl.add(Item::new(bread, 3));
+        // the dogs of the street put monkeys to flight: keep them out of it,
+        // so where they happen to wander doesn't decide the test
+        g.ents
+            .retain(|e| !matches!(e.k, crate::game::EK::Mon(k) if MONS[k].id == "dog"));
         // stand still in the street beside a monkey of the south
         let m = of(&g, "monkey")
             .into_iter()
