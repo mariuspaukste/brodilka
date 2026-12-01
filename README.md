@@ -61,7 +61,12 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
 - **Gloamhold**, a small castle in a clearing of the deep wood north of the
   elves' golden trees, a short lane off their road: battlemented walls with
   towers at the corners and over the east gate, and a keep where the
-  castellan sits in the hall. The courtyard is kept just so: a tidy garden,
+  castellan sits in the hall. Its towers are round, under tall cones of
+  blue slate with plum pennants, corbelled out at the top and slit for
+  bowmen (lit at night); the keep stands taller than the walls with a
+  pepper-pot turret at each corner; the curtain walls carry a corbel table
+  under the battlements, arrow slits, damp streaks and ivy
+  (`render/castle.rs`). The courtyard is kept just so: a tidy garden,
   a feast laid out on long tables with nobody eating, candles burning in
   broad day, a row of statues all facing the gate, a well that is not for
   water. Its folk all look alike, the same pale face and plum wool; they
