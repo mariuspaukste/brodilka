@@ -319,6 +319,9 @@ pub struct Look {
     pub furs: u32,
     /// a market basket on the left arm
     pub basket: bool,
+    /// a lit lantern: hung from the left hand, or from the right hip when
+    /// a shield is on the left arm (the player's, after dark)
+    pub lantern: bool,
     /// a wrapped turban (0 = none)
     pub turban: u32,
     /// a cloth drape from the left shoulder across to the right hip: a
@@ -370,6 +373,7 @@ impl Look {
             ears: false,
             furs: 0,
             basket: false,
+            lantern: false,
             turban: 0,
             sash: 0,
             stripes: 0,
@@ -1087,6 +1091,41 @@ fn build(look: &Look, q: &Pose) -> Vec<Prim> {
             );
             p(o, o, 0.035, 0.035, *col, Mat::Matte);
         }
+    }
+    // a lantern: from the left hand, or hooked to the belt at the right hip
+    // when the left arm bears a shield; an iron frame and cap, glass with
+    // the flame glowing in it
+    if look.lantern {
+        let h = if look.shield == 0 && !look.basket {
+            hands[1]
+        } else {
+            add(add(pel, mul(la, 0.17 * bulk)), [0.0, 0.0, -0.02])
+        };
+        let iron = 0x3a3430ff;
+        let top = add(h, [0.0, 0.0, -0.06]);
+        let glass0 = add(h, [0.0, 0.0, -0.1]);
+        let glass1 = add(h, [0.0, 0.0, -0.24]);
+        let base = add(h, [0.0, 0.0, -0.26]);
+        // the bail, the cap
+        p(h, top, 0.009, 0.009, iron, Mat::Metal);
+        p(top, glass0, 0.03, 0.058, iron, Mat::Metal);
+        // the glass and the flame
+        p(glass0, glass1, 0.05, 0.05, 0xffd878ff, Mat::Glow);
+        let flame = lerp3(glass0, glass1, 0.5);
+        p(flame, flame, 0.03, 0.03, 0xfffbe0ff, Mat::Glow);
+        // the frame's uprights, and the base
+        for k in [-1.0f32, 1.0] {
+            let o = mul(la, 0.045 * k);
+            p(
+                add(glass0, o),
+                add(glass1, o),
+                0.008,
+                0.008,
+                iron,
+                Mat::Metal,
+            );
+        }
+        p(glass1, base, 0.058, 0.055, iron, Mat::Metal);
     }
     // shield on the left forearm
     if look.shield != 0 {

@@ -441,6 +441,8 @@ fn tile_color(t: u8) -> u32 {
 const INK: u32 = 0x120c08ff;
 /// screen pixels per ground level at zoom 1
 pub const LH: f32 = 20.0;
+/// how far the player's lantern throws its light, in pixels at zoom 1
+const LANTERN_R: f32 = 95.0;
 /// Heights drawn by hand, scaled to the baked sprites' steeper camera
 /// (0.8 / ASPECT per metre instead of the plain 2:1 view's 0.866).
 pub const ZS: f32 = 0.77;
@@ -1032,6 +1034,7 @@ impl Game {
                     };
                 }
                 l.shield = pl.shield.as_ref().map(|s| s.def().color).unwrap_or(0);
+                l.lantern = self.lantern_lit();
                 if pl.riding {
                     if let Some(h) = &pl.horse {
                         let (coat, mane) = HORSE_COATS[h.coat as usize % HORSE_COATS.len()];
@@ -6688,22 +6691,62 @@ impl Game {
                 c.ell(lx, ly + 8.0 * z, rr * f, rr * f * 0.8);
             }
         }
-        // enough to see one's own feet by, fading out a few steps off
-        let (sx, sy) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
-        c.fill(with_a(0xffffffff, 0.1));
-        for k in 0..6 {
-            let f = 1.0 - k as f32 / 6.0;
-            c.ell(sx, sy - 10.0 * z, 76.0 * z * f, 60.0 * z * f);
+        // the player's lantern, its pool falling off like the others'; a
+        // ghost carries none, and sees only by its own faint glimmer
+        let lantern = self.lantern_at(z);
+        if let Some((lx, ly)) = lantern {
+            let rr = LANTERN_R * z * (1.0 + (t * 11.0).sin() * 0.025 + (t * 23.0).sin() * 0.015);
+            let rings = 14;
+            for k in 0..rings {
+                let s = k as f32 / rings as f32;
+                c.fill(with_a(0xffffffff, 0.035 + 0.3 * s * s));
+                let f = 1.0 - s;
+                c.ell(lx, ly + 14.0 * z, rr * f, rr * f * 0.8);
+            }
+        } else {
+            let (sx, sy) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
+            c.fill(with_a(0xffffffff, 0.08));
+            for k in 0..4 {
+                let f = 1.0 - k as f32 / 4.0;
+                c.ell(sx, sy - 10.0 * z, 50.0 * z * f, 40.0 * z * f);
+            }
         }
         c.erase(false);
         c.chunk_end();
         c.chunk_draw(id, 0.0, 0.0);
-        // and the fires' warm glow over what they light
+        // and the fires' warm glow over what they light, the lantern's too
         for &(lx, ly, r, col) in lights {
             c.alpha((dark * 0.8).min(0.42));
             c.glow(lx, ly, r * z * 0.7, col);
         }
+        if let Some((lx, ly)) = lantern {
+            c.alpha((dark * 0.8).min(0.4));
+            c.glow(lx, ly, LANTERN_R * z * 0.6, 0xffb050ff);
+        }
         c.alpha(1.0);
+    }
+
+    /// Whether the player carries a lit lantern: from dusk till dawn, unless
+    /// a ghost.
+    pub(crate) fn lantern_lit(&self) -> bool {
+        !self.pl.ghost && self.daylight().0 > 0.15
+    }
+
+    /// Where on the screen the player's lantern hangs, if lit: at the left
+    /// hand (or the right hip, behind a shield), about knee high.
+    fn lantern_at(&self, z: f32) -> Option<(f32, f32)> {
+        if !self.lantern_lit() {
+            return None;
+        }
+        let e = &self.ents[0];
+        // the side it hangs on: the figure's left (its facing turned a
+        // quarter), or its right hip when a shield is on the left arm
+        let a = (e.anim.vdir as f32 - 2.0) * std::f32::consts::FRAC_PI_4;
+        let (fx, fy) = (a.cos(), a.sin());
+        let k = if self.pl.shield.is_some() { -0.2 } else { 0.28 };
+        let (sx, sy) = self.scr_h(e.x + fy * k, e.y - fx * k, e.anim.vz);
+        let lift = if self.pl.riding { 30.0 } else { 16.0 };
+        Some((sx, sy - lift * z))
     }
 
     fn draw_sky(&self, c: &mut Canvas, z: f32, t: f32, lights: &[(f32, f32, f32, u32)]) {

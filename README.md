@@ -150,8 +150,11 @@ out in the open away from any light, and a hole cut in it round every fire,
 lamp, torch and candle that thins the dark gradually over many fine rings
 (the screen's dither blends them) from the pool's soft edge to the flame,
 so what stands near a light is truly lit rather than washed warm; the
-flames' glow is added over that. You carry a faint glow of your own, enough
-to see your feet by. **Indoors at night** only the house you are in is lit: its
+flames' glow is added over that. From dusk till dawn you carry a **lantern**,
+baked into your figure (iron frame, a flame behind the glass) in your left
+hand, or hooked to your right hip when a shield is on your arm; it throws a
+flickering pool of warm light round you that falls off into the dark like
+the others. **Indoors at night** only the house you are in is lit: its
 rooms are cut partly out of the dark and its own hearths and candles light
 them the rest of the way, while the street outside stays as dark as the
 hour.
