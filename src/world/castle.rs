@@ -18,6 +18,8 @@
 use super::*;
 
 /// the castle's corner and size, its walls included
+/// where the hatch lies in the keep's floor, from the castle's corner
+pub const HATCH: (i32, i32) = (5, 7);
 pub const GLOAM: (i32, i32, i32, i32) = (171, 162, 20, 16);
 
 impl Map {
@@ -100,6 +102,11 @@ impl Map {
         // (in tower stone: it stands taller than the curtain walls)
         self.keep_styled(kx, ky, V_CASTELLAN, WALL_TOWER);
         let kdoor = kx + 6;
+        // and in the hall's far corner, a hatch in the floor
+        let (hx, hy) = HATCH;
+        if self.o[idx(x0 + hx, y0 + hy)] == O_NONE {
+            self.o[idx(x0 + hx, y0 + hy)] = O_HATCH;
+        }
 
         // ---- the path: cobbles in from the gate to the keep's step
         let mut path = vec![];

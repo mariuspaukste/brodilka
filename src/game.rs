@@ -13,6 +13,7 @@ pub mod lamp;
 pub mod lines;
 pub mod market;
 pub mod panda;
+pub mod quests;
 pub mod saltgrave;
 pub mod shadow;
 pub mod sky;
@@ -686,6 +687,8 @@ pub struct Game {
     pub floats: Vec<Float>,
     pub decals: Vec<Decal>,
     pub spawners: Vec<Spawner>,
+    /// the tales of Hollowmere, Gloamhold and the hill forts (`game/quests.rs`)
+    pub quests: quests::Quests,
     /// the living world: calendar, powers and places (see `sim.rs`)
     pub sim: crate::sim::Sim,
     /// raids and caravans on the roads
@@ -772,6 +775,7 @@ impl Game {
             floats: vec![],
             decals: vec![],
             spawners: vec![],
+            quests: quests::Quests::default(),
             sim: crate::sim::Sim::new(crate::pack::get()),
             travels: vec![],
             salt: saltgrave::Salt::default(),
@@ -1143,6 +1147,7 @@ impl Game {
             pl.add(it);
         }
         self.pl = pl;
+        self.quests = quests::Quests::default();
         self.ents.retain(|e| e.tame() != 1);
         // auto-equip best starting gear
         let mut k = 0;
@@ -1311,6 +1316,7 @@ impl Game {
         self.world_tick(dt);
         self.player_input(dt);
         self.player_tick(dt);
+        self.quest_tick(dt);
         let n = self.ents.len();
         // only the realm the player is in lives: the others, beyond the
         // moongates, wait as they were until the player comes through
@@ -1325,7 +1331,10 @@ impl Game {
                 continue;
             }
             match self.ents[i].k {
-                EK::Mon(m) => self.mon_tick(i, m, dt),
+                EK::Mon(m) => {
+                    self.mon_tick(i, m, dt);
+                    self.hollow_leash(i);
+                }
                 EK::Npc(v) => self.npc_tick(i, v, dt),
                 _ => {}
             }
@@ -2050,7 +2059,10 @@ impl Game {
         self.ents[i].dead = true;
         // the beasts of the streets and the things of the deep and of the
         // Void belong to no site of the wild
-        if !d.domestic && !of_the_deep(d.id) && !of_the_void(d.id) && !gentle_wild(d.id) {
+        // (nor do those that walk in the tales, `game/quests.rs`)
+        let tale = self.ents[i].spawner <= quests::HOLLOW_DEAD;
+        if !d.domestic && !of_the_deep(d.id) && !of_the_void(d.id) && !gentle_wild(d.id) && !tale
+        {
             for n in self.sim.slain(d.id, d.fame, self.time) {
                 self.msg(&n, C_LORE);
             }
@@ -2095,6 +2107,7 @@ impl Game {
         if let Some(it) = self.ents[i].stolen.take() {
             items.push(it);
         }
+        items.extend(self.quest_slain(i));
         let bc = blood_color(&self.ents[i]);
         let look = self.look_for(i);
         let dir8 = self.ents[i].dir8;
@@ -2994,6 +3007,8 @@ impl Game {
             Pending::Station(o, _, _) => {
                 if o == O_GAMEBOARD {
                     self.sit_to_lines();
+                } else if o == O_HATCH {
+                    self.open_hatch();
                 } else if o == O_ANVIL {
                     self.win = Win::Craft;
                 } else {
@@ -3672,6 +3687,14 @@ impl Game {
                         let own = dwarf_folk(v).2;
                         let line = if self.map.in_hold(hx, hy) && !own.is_empty() {
                             *self.rng.pick(own)
+                        } else if v == V_ODDFOLK && self.quests.cellar == 1 {
+                            *self.rng.pick(&[
+                                "You opened it.",
+                                "Why did you open it?",
+                                "It was sleeping. It was sleeping so nicely.",
+                                "We don't go down there. We never go down there.",
+                                "Close it. Close it close it close it.",
+                            ])
                         } else {
                             *self.rng.pick(VENDORS[v].chatter)
                         };
@@ -3764,7 +3787,7 @@ impl Game {
                 }
                 return;
             }
-            if matches!(o, O_ANVIL | O_FORGE | O_ANKH | O_GAMEBOARD) {
+            if matches!(o, O_ANVIL | O_FORGE | O_ANKH | O_GAMEBOARD | O_HATCH) {
                 self.cancel_activity();
                 let pend = if o == O_ANKH {
                     Pending::Ankh(x, y)

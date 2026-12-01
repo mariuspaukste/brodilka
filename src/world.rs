@@ -127,6 +127,8 @@ pub const O_GAMEBOARD: u8 = 57;
 pub const O_BAMBOO: u8 = 58;
 /// a crop growing in a field; its kind in the tile's style (`world/farms.rs`)
 pub const O_CROP: u8 = 59;
+/// a trapdoor in a floor (the cellar no one at Gloamhold speaks of)
+pub const O_HATCH: u8 = 60;
 /// O_RUIN styles: R'lyeh's monolith, door and jumble (0–2), the idol in
 /// drowned Saltgrave, a wrecked boat
 pub const RUIN_IDOL: u8 = 3;
@@ -551,6 +553,7 @@ pub fn blocks(o: u8) -> bool {
             | O_BAMBOO
             | O_TREE
             | O_CROP
+            | O_HATCH
     )
 }
 
@@ -1989,7 +1992,7 @@ mod forts;
 mod realms;
 mod south;
 mod void;
-pub use castle::GLOAM;
+pub use castle::{GLOAM, HATCH};
 pub use cemetery::HOLLOW;
 pub use desert::{OASIS, PALM, SHABWA};
 pub use drowned::SALT;

@@ -68,6 +68,7 @@ impl Game {
         kv("dice", (pl.dice_log as u8).to_string());
         kv("spells", pl.spells.to_string());
         kv("ghost", (pl.ghost as u8).to_string());
+        kv("quests", self.quests.save_line());
         kv("lamp", format!("{:.0},{}", pl.lamp_fuel, pl.lamp_off as u8));
         kv(
             "pos",
@@ -126,6 +127,7 @@ impl Game {
         let mut horse_pos: Option<(i32, i32)> = None;
         let mut ver = 1;
         let mut lamp = false;
+        let mut quests = None;
         for line in s.lines() {
             let Some((k, v)) = line.split_once('=') else {
                 continue;
@@ -168,6 +170,7 @@ impl Game {
                 "dice" => pl.dice_log = v != "0",
                 "spells" => pl.spells = v.parse().unwrap_or(0),
                 "ghost" => pl.ghost = v == "1",
+                "quests" => quests = Some(quests::Quests::load_line(v)),
                 "lamp" => {
                     lamp = true;
                     let (f, off) = v.split_once(',').unwrap_or((v, "0"));
@@ -277,6 +280,7 @@ impl Game {
             pl.riding = false;
         }
         self.pl = pl;
+        self.quests = quests.unwrap_or_default();
         let p = &mut self.ents[0];
         p.name = nm;
         p.x = pos.0 as f32;

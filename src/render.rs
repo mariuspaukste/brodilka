@@ -1465,6 +1465,33 @@ impl Game {
                         l.shield = 0x6a5a40ff;
                         l.eyes = 0x200808ff;
                         l.boots = d.color;
+                        // the Unquiet knight of Hollowmere, in his rusted mail
+                        if e.spawner == crate::game::quests::HOLLOW_KNIGHT {
+                            l.body = 0x6a6258ff;
+                            l.metal_body = true;
+                            l.helm = 0x5a524aff;
+                            l.shield = 0x3a3a4aff;
+                            l.eyes = 0x60a0ffff;
+                            l.scale = 108;
+                        }
+                    }
+                    "dacoit" | "dacoitchief" => {
+                        // a hillman in a dusty turban and shawl, a blade bared
+                        l.skin = 0x8a5a3aff;
+                        l.body = if d.id == "dacoit" { 0x5a4a34ff } else { 0x2a2020ff };
+                        l.legs = 0x6a5a44ff;
+                        l.boots = 0x2a1a10ff;
+                        l.turban = if d.id == "dacoit" { 0x8a3a24ff } else { 0x1a1414ff };
+                        l.sash = 0x4a3a28ff;
+                        l.beard = 0x1a1210ff;
+                        l.hair = 0x1a1210ff;
+                        l.eyes = 0x1a1008ff;
+                        l.weapon = Weapon::Sword;
+                        if d.id == "dacoitchief" {
+                            l.shield = 0x6a4020ff;
+                            l.bulk = 15;
+                            l.scale = 106;
+                        }
                     }
                     "zombie" => {
                         l.body = 0x4a3a2eff;
@@ -3232,6 +3259,11 @@ impl Game {
         t: f32,
         lights: &mut Vec<(f32, f32, f32, u32)>,
     ) {
+        // the hatch in Gloamhold's keep
+        if o == O_HATCH {
+            self.hatch(c, sx, sy, z);
+            return;
+        }
         // a field's crop, as the year has it
         if o == O_CROP {
             self.crop(c, x, y, sx, sy, style & 0x7f, z, t);

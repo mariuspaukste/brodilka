@@ -594,4 +594,71 @@ impl Game {
         c.outline(INK, self.pix.max(z));
         true
     }
+
+    /// A trapdoor in a floor: oak boards in iron straps with a ring to
+    /// lift it by; standing open, a black square with steps going down and
+    /// the lid propped back against the wall.
+    pub(super) fn hatch(&self, c: &mut Canvas, sx: f32, sy: f32, z: f32) {
+        let ink = self.pix.max(z);
+        // a point on the floor, u to the right-down, v to the left-down
+        let k = 0.36;
+        let pt = |u: f32, v: f32| (sx + (u - v) * 32.0 * z, sy + (u + v) * 16.0 * z);
+        let quad = [pt(-k, -k), pt(k, -k), pt(k, k), pt(-k, k)];
+        let open = self.quests.cellar == 1;
+        c.outline(INK, ink);
+        if open {
+            c.fill(0x050406ff);
+            c.poly(&quad);
+            c.outline(0, 0.0);
+            // the top steps, catching what light there is
+            for i in 0..3 {
+                let f = i as f32 * 0.2;
+                c.fill(with_a(0x5a5048ff, 0.7 - f));
+                c.poly(&[
+                    pt(-k + 0.04, -k + 0.04 + f),
+                    pt(k - 0.04, -k + 0.04 + f),
+                    pt(k - 0.04, -k + 0.12 + f),
+                    pt(-k + 0.04, -k + 0.12 + f),
+                ]);
+            }
+            // the lid, swung up and back
+            let lift = 2.0 * k * 32.0 * z;
+            let (a, b) = (pt(-k, -k), pt(k, -k));
+            c.outline(INK, ink);
+            c.fill(0x5a3a22ff);
+            c.poly(&[a, b, (b.0, b.1 - lift * 0.9), (a.0, a.1 - lift * 0.9)]);
+            c.outline(0, 0.0);
+            c.stroke(0x2a2a30ff, 2.0 * z);
+            for f in [0.25f32, 0.75] {
+                c.line(
+                    a.0 + (b.0 - a.0) * f,
+                    a.1 + (b.1 - a.1) * f,
+                    a.0 + (b.0 - a.0) * f,
+                    a.1 + (b.1 - a.1) * f - lift * 0.9,
+                );
+            }
+            c.outline(INK, ink);
+            return;
+        }
+        c.fill(0x5a3a22ff);
+        c.poly(&quad);
+        c.outline(0, 0.0);
+        // the boards
+        c.stroke(0x2a1a10a0, ink);
+        for i in 1..4 {
+            let u = -k + 2.0 * k * i as f32 / 4.0;
+            let (p, q) = (pt(u, -k), pt(u, k));
+            c.line(p.0, p.1, q.0, q.1);
+        }
+        // two iron straps across, and the ring
+        c.stroke(0x2a2a30ff, 2.2 * z);
+        for v in [-0.2f32, 0.2] {
+            let (p, q) = (pt(-k, v), pt(k, v));
+            c.line(p.0, p.1, q.0, q.1);
+        }
+        let (rx, ry) = pt(0.0, 0.05);
+        c.stroke(0x6a6a70ff, 1.5 * z);
+        c.ell_s(rx, ry, 4.0 * z, 2.2 * z);
+        c.outline(INK, ink);
+    }
 }

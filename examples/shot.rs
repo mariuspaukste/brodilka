@@ -71,6 +71,16 @@ fn main() {
     for _ in 0..10 {
         g.update(1.0 / 30.0);
     }
+    // SHOT_TALES=x,y: the cellar's hatch open, and the dacoits camped at x, y
+    if let Ok(v) = std::env::var("SHOT_TALES") {
+        let n: Vec<i32> = v.split(',').map(|x| x.parse().unwrap()).collect();
+        g.quests.cellar = 1;
+        g.quests.dacoits = 1;
+        g.quests.camp = (n[0], n[1]);
+        g.ents[0].x = n[0] as f32;
+        g.ents[0].y = (n[1] + 5) as f32;
+        g.update(1.0 / 30.0);
+    }
     for spec in args {
         let f: Vec<&str> = spec.split_whitespace().collect();
         let name = f[0];

@@ -366,6 +366,15 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "signet",
+        name: "tarnished signet ring",
+        k: K::Resource,
+        price: 1,
+        icon: "💍",
+        color: 0xb09048ff,
+        ..B
+    },
+    ItemDef {
         id: "fish",
         name: "raw fish",
         k: K::Consumable,
@@ -1430,6 +1439,40 @@ static MONS_DEF: &[MonDef] = &[
         drops: &["gems", "scroll"],
         ..MB
     },
+    // the dacoits of the ghats below the Rao's fort (`game/quests.rs`)
+    MonDef {
+        id: "dacoit",
+        name: "a dacoit",
+        hp: 48,
+        dmg: (4, 10),
+        skill: 50,
+        speed: 2.2,
+        mv: 3.4,
+        gold: (20, 50),
+        fame: 50,
+        karma: -60,
+        color: 0x5a4030ff,
+        ar: 6,
+        drops: &["bandage", "healpotion"],
+        ..MB
+    },
+    MonDef {
+        id: "dacoitchief",
+        name: "the dacoit chief",
+        hp: 110,
+        dmg: (7, 15),
+        skill: 72,
+        speed: 2.3,
+        mv: 3.4,
+        gold: (120, 240),
+        fame: 180,
+        karma: -150,
+        size: 1.08,
+        color: 0x3a2420ff,
+        ar: 14,
+        drops: &["gems", "healpotion"],
+        ..MB
+    },
 ];
 
 /// The things of the deep: Cthulhu and what serves him. They belong to no
@@ -1444,7 +1487,7 @@ pub fn of_the_deep(id: &str) -> bool {
 /// Gentle beasts of the wild that belong to no site of it: slaying them
 /// weakens nothing, and costs karma.
 pub fn gentle_wild(id: &str) -> bool {
-    matches!(id, "panda")
+    matches!(id, "panda" | "dacoit" | "dacoitchief")
 }
 
 /// The things of the Ethereal Void, which belong to no site of the wild.

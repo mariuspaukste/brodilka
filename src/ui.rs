@@ -660,6 +660,11 @@ impl Game {
                     "\"{}\"",
                     vd.chatter[(self.clock as usize / 4) % vd.chatter.len()]
                 ));
+                let (lines, asks) = self.quest_talk(v);
+                w.head.extend(lines);
+                for (l, cmd) in asks {
+                    w.foot(&l, &cmd);
+                }
                 if !self.wares(i).is_empty() {
                     w.foot("Buy", &format!("vendor:{}:buy", id));
                 }
@@ -943,6 +948,7 @@ impl Game {
             }
             "canceltarget" => self.pl.targeting = -1,
             "use" => self.use_item(num(1) as usize),
+            "quest" => self.quest_cmd(arg(1)),
             "drop" => {
                 let k = num(1) as usize;
                 if k < self.pl.pack.len() && !self.pl.pack[k].blessed {

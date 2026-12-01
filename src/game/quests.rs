@@ -1,0 +1,637 @@
+//! Three tales for the new places.
+//!
+//! - **The Unquiet of Hollowmere.** By night the dead of Hollowmere rise
+//!   from their graves and walk among the stones; the old loremaster in the
+//!   chapel holds them within the railings, and at dawn they sink back. One
+//!   of them, a knight buried in haste, walks every night. Asked, the mage
+//!   sends the player to bring back the knight's signet, and once it is laid
+//!   on the altar he sings him down; after that the dead rise fewer.
+//! - **The cellar at Gloamhold.** There is no cellar, say the castlefolk.
+//!   There is a hatch in the keep's floor. Opened, something comes up; slain,
+//!   the castellan pays well for it never to be spoken of.
+//! - **The dacoits of the ghats.** The Rao of a hill fort asks for a sword
+//!   against a band of dacoits camped on the hills below; scatter them, chief
+//!   and all, and come back for the reward.
+//!
+//! Each tale's stage is saved; what walks in it is put back as needed.
+use super::*;
+use crate::world::{GLOAM, HATCH, HOLLOW};
+
+/// who walks in a tale, by `Ent::spawner`
+pub const HOLLOW_DEAD: i32 = -11;
+pub const HOLLOW_KNIGHT: i32 = -12;
+pub const CELLAR_THING: i32 = -13;
+pub const DACOIT: i32 = -14;
+
+/// what the risen of Hollowmere are kept to, before and after the knight is
+/// laid to rest
+const RISEN: usize = 3;
+const RISEN_AFTER: usize = 1;
+/// how dark it must be before the dead rise, and how near the player must be
+const RISE_DARK: f32 = 0.3;
+const RISE_NEAR: f32 = 34.0;
+
+const KNIGHT: &str = "Sir Aldric the Unquiet";
+
+/// Where each tale stands: 0 untold, 1 under way, 2 done but not told, 3 over.
+#[derive(Clone, Default, Debug)]
+pub struct Quests {
+    pub hollow: u8,
+    pub cellar: u8,
+    pub dacoits: u8,
+    /// where the dacoits camp
+    pub camp: (i32, i32),
+    /// seconds till another of the dead rises
+    rise_t: f32,
+    /// the dead have risen tonight (the player has been told)
+    risen: bool,
+    /// the band has been put on the hills this session
+    band_up: bool,
+}
+
+impl Quests {
+    pub fn save_line(&self) -> String {
+        format!(
+            "{},{},{},{},{}",
+            self.hollow, self.cellar, self.dacoits, self.camp.0, self.camp.1
+        )
+    }
+    pub fn load_line(v: &str) -> Quests {
+        let n: Vec<i32> = v.split(',').map(|x| x.trim().parse().unwrap_or(0)).collect();
+        let g = |k: usize| n.get(k).copied().unwrap_or(0);
+        Quests {
+            hollow: g(0).clamp(0, 3) as u8,
+            cellar: g(1).clamp(0, 3) as u8,
+            dacoits: g(2).clamp(0, 3) as u8,
+            camp: (g(3), g(4)),
+            ..Quests::default()
+        }
+    }
+}
+
+fn hollow_mid() -> (f32, f32) {
+    let (x0, y0, w, h) = HOLLOW;
+    ((x0 + w / 2) as f32, (y0 + h / 2) as f32)
+}
+fn hatch_at() -> (i32, i32) {
+    (GLOAM.0 + HATCH.0, GLOAM.1 + HATCH.1)
+}
+
+impl Game {
+    fn tale_count(&self, who: i32) -> usize {
+        self.ents
+            .iter()
+            .filter(|e| !e.dead && e.spawner == who)
+            .count()
+    }
+
+    fn tale_mon(&mut self, mon: &str, at: (i32, i32), who: i32, name: &str, hp: i32) -> usize {
+        let mi = mon_idx(mon);
+        let d = &MONS[mi];
+        let id = self.nid();
+        let hp = if hp > 0 { hp } else { d.hp };
+        let mut e = Ent::new(id, EK::Mon(mi), name.to_string(), at.0, at.1, hp);
+        e.home = at;
+        e.spawner = who;
+        e.ai_t = self.rng.f() * 2.0;
+        if !d.caster.is_empty() {
+            e.mana = 200;
+            e.mmana = 200;
+        }
+        self.ents.push(e);
+        self.ents.len() - 1
+    }
+
+    /// Each frame: the dead of Hollowmere, the thing in the cellar, the band
+    /// on the hills.
+    pub(crate) fn quest_tick(&mut self, dt: f32) {
+        self.hollow_tick(dt);
+        self.cellar_tick();
+        self.dacoit_tick();
+    }
+
+    // ------------------------------------------------------------ Hollowmere
+    fn hollow_tick(&mut self, dt: f32) {
+        let dark = self.daylight().0;
+        let (hx, hy) = hollow_mid();
+        let near = self.ents[0].dist(hx, hy) < RISE_NEAR;
+        // dawn: they sink back into their graves
+        if dark < 0.15 {
+            let any = self
+                .ents
+                .iter()
+                .any(|e| !e.dead && matches!(e.spawner, HOLLOW_DEAD | HOLLOW_KNIGHT));
+            if any {
+                self.ents
+                    .retain(|e| !matches!(e.spawner, HOLLOW_DEAD | HOLLOW_KNIGHT));
+                if near {
+                    self.msg(
+                        "Dawn greys the sky, and the dead of Hollowmere sink back into their graves.",
+                        C_LORE,
+                    );
+                }
+            }
+            self.quests.risen = false;
+            return;
+        }
+        if dark < RISE_DARK || !near || self.pl.ghost {
+            return;
+        }
+        self.quests.rise_t -= dt;
+        if self.quests.rise_t > 0.0 {
+            return;
+        }
+        self.quests.rise_t = 12.0 + self.rng.f() * 10.0;
+        let cap = if self.quests.hollow == 3 {
+            RISEN_AFTER
+        } else {
+            RISEN
+        };
+        let knight = self.quests.hollow == 1
+            && self.tale_count(HOLLOW_KNIGHT) == 0
+            && self.pl.count(item_idx("signet")) == 0;
+        if self.tale_count(HOLLOW_DEAD) >= cap && !knight {
+            return;
+        }
+        let Some(at) = self.grave_side() else {
+            return;
+        };
+        if knight {
+            let i = self.tale_mon("skeleton", at, HOLLOW_KNIGHT, KNIGHT, 160);
+            self.ents[i].look = 1;
+            self.msg(
+                "A grave by the chapel heaves open. An armoured dead man climbs out of it.",
+                C_LORE,
+            );
+        } else {
+            let mon = if self.rng.chance(0.55) {
+                "skeleton"
+            } else {
+                "zombie"
+            };
+            let name = MONS[mon_idx(mon)].name.to_string();
+            self.tale_mon(mon, at, HOLLOW_DEAD, &name, 0);
+        }
+        if !self.quests.risen {
+            self.quests.risen = true;
+            self.msg("The earth of Hollowmere stirs. The dead are rising.", C_LORE);
+        }
+    }
+
+    /// A free tile by a grave in Hollowmere, out of the player's reach.
+    fn grave_side(&mut self) -> Option<(i32, i32)> {
+        let (x0, y0, w, h) = HOLLOW;
+        let mut spots = vec![];
+        for y in y0 + 1..y0 + h - 1 {
+            for x in x0 + 1..x0 + w - 1 {
+                if self.map.obj(x, y) != O_GRAVE {
+                    continue;
+                }
+                for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+                    let (nx, ny) = (x + dx, y + dy);
+                    if self.map.in_hollow(nx, ny)
+                        && self.map.passable(nx, ny)
+                        && self.ents[0].dist(nx as f32, ny as f32) > 4.0
+                        && !self.ents.iter().any(|e| !e.dead && e.tile() == (nx, ny))
+                    {
+                        spots.push((nx, ny));
+                    }
+                }
+            }
+        }
+        (!spots.is_empty()).then(|| *self.rng.pick(&spots))
+    }
+
+    /// The loremaster's wards hold the risen within the railings: they will
+    /// not step out, nor follow anyone who leaves.
+    pub(crate) fn hollow_leash(&mut self, i: usize) {
+        if !matches!(self.ents[i].spawner, HOLLOW_DEAD | HOLLOW_KNIGHT) {
+            return;
+        }
+        let out = |g: &Game, (x, y): (i32, i32)| !g.map.in_hollow(x, y);
+        if self.ents[i].path.iter().any(|&p| out(self, p)) {
+            self.ents[i].path.clear();
+        }
+        let (px, py) = self.ents[0].tile();
+        if out(self, (px, py)) && self.ents[i].combat.target == self.ents[0].id {
+            self.ents[i].combat.target = 0;
+            self.ents[i].combat.provoked = false;
+        }
+    }
+
+    // ------------------------------------------------------------ the cellar
+    fn cellar_tick(&mut self) {
+        // opened but not yet slain, and not here after a load: it waits by
+        // the hatch for whoever comes back
+        if self.quests.cellar == 1 && self.tale_count(CELLAR_THING) == 0 {
+            let (hx, hy) = hatch_at();
+            if self.ents[0].dist(hx as f32, hy as f32) < 16.0 {
+                self.cellar_rises();
+            }
+        }
+    }
+
+    fn cellar_rises(&mut self) {
+        let (hx, hy) = hatch_at();
+        let at = [(0, -1), (1, 0), (-1, 0), (1, -1), (0, 0)]
+            .iter()
+            .map(|&(dx, dy)| (hx + dx, hy + dy))
+            .find(|&(x, y)| self.map.passable(x, y))
+            .unwrap_or((hx, hy));
+        let i = self.tale_mon("lich", at, CELLAR_THING, "the thing from the cellar", 170);
+        self.ents[i].combat.target = self.ents[0].id;
+    }
+
+    /// The hatch in Gloamhold's keep, tapped.
+    pub(crate) fn open_hatch(&mut self) {
+        match self.quests.cellar {
+            0 => {
+                self.quests.cellar = 1;
+                self.msg(
+                    "You haul up the hatch. Stone steps go down into a dark that breathes. Something below has heard you.",
+                    C_LORE,
+                );
+                self.cellar_rises();
+            }
+            1 => self.msg("The hatch stands open. Nothing more comes up. Yet.", C_SYS),
+            _ => self.msg("The hatch has been nailed shut, and a rug laid over the nails.", C_SYS),
+        }
+    }
+
+    // ------------------------------------------------------------ the dacoits
+    fn dacoit_tick(&mut self) {
+        if self.quests.dacoits != 1 {
+            return;
+        }
+        if !self.quests.band_up {
+            let (cx, cy) = self.quests.camp;
+            if self.ents[0].dist(cx as f32, cy as f32) < 40.0 {
+                self.band_up();
+            }
+            return;
+        }
+        if self.tale_count(DACOIT) == 0 {
+            self.quests.dacoits = 2;
+            self.msg(
+                "The last of the dacoits is down. The hills are quiet: go back to the fort for thy reward.",
+                C_GOOD,
+            );
+        }
+    }
+
+    fn band_up(&mut self) {
+        let camp = self.quests.camp;
+        self.quests.band_up = true;
+        let mut free = vec![];
+        for y in camp.1 - 3..=camp.1 + 3 {
+            for x in camp.0 - 3..=camp.0 + 3 {
+                if self.map.passable(x, y) && self.map.reach[idx(x, y)] {
+                    free.push((x, y));
+                }
+            }
+        }
+        if free.is_empty() {
+            free.push(camp);
+        }
+        for k in 0..5 {
+            let at = free[(k * 7 + 3) % free.len()];
+            if k == 0 {
+                self.tale_mon("dacoitchief", at, DACOIT, "Jaggu the dacoit chief", 0);
+            } else {
+                self.tale_mon("dacoit", at, DACOIT, "a dacoit", 0);
+            }
+        }
+    }
+
+    /// A camp for the band on the hills below the fort at `home`: open
+    /// ground some way off, outside any fort and off guarded ground.
+    fn dacoit_camp(&mut self, home: (i32, i32)) -> Option<(i32, i32)> {
+        let mut spots = vec![];
+        for y in home.1 - 26..=home.1 + 26 {
+            for x in home.0 - 26..=home.0 + 26 {
+                let d = (x - home.0).abs().max((y - home.1).abs());
+                if (16..=26).contains(&d)
+                    && inb(x, y)
+                    && self.map.realm(x, y) == self.map.realm(home.0, home.1)
+                    && self.map.passable(x, y)
+                    && self.map.reach[idx(x, y)]
+                    && !self.map.guarded(x, y)
+                    && !self.map.in_fort(x, y)
+                    && self.map.outdoors(x, y)
+                {
+                    spots.push((x, y));
+                }
+            }
+        }
+        (!spots.is_empty()).then(|| *self.rng.pick(&spots))
+    }
+
+    // ------------------------------------------------------------ the tellers
+    /// What a quest-giver adds to their window: lines, and buttons as
+    /// (label, command).
+    pub(crate) fn quest_talk(&self, v: usize) -> (Vec<String>, Vec<(String, String)>) {
+        let mut head = vec![];
+        let mut foot = vec![];
+        let mut btn = |l: &str, c: &str| foot.push((l.to_string(), c.to_string()));
+        match v {
+            V_OLDMAGE => match self.quests.hollow {
+                0 => btn("Ask of the dead", "quest:hollow"),
+                1 if self.pl.count(item_idx("signet")) > 0 => {
+                    btn("Give him the signet", "quest:hollow")
+                }
+                1 => head.push(format!(
+                    "\"Bring me the signet of {KNIGHT}. He rises by the chapel, after dark.\""
+                )),
+                _ => head.push("\"They sleep sounder now. Most of them.\"".into()),
+            },
+            V_CASTELLAN => match self.quests.cellar {
+                2 => btn("Speak of the cellar", "quest:cellar"),
+                3 => head.push("\"Thou hast always been welcome here. Always.\"".into()),
+                _ => {}
+            },
+            V_RAO => match self.quests.dacoits {
+                0 => btn("Offer thy sword", "quest:dacoits"),
+                1 => head.push(format!(
+                    "\"The dacoits camp on the hills to the {}. Scatter them.\"",
+                    self.compass_to(self.quests.camp)
+                )),
+                2 => btn("Tell of the dacoits", "quest:dacoits"),
+                _ => head.push("\"The ghats are safe for the carts again. Thou art remembered here.\"".into()),
+            },
+            _ => {}
+        }
+        (head, foot)
+    }
+
+    fn compass_to(&self, (x, y): (i32, i32)) -> &'static str {
+        let (px, py) = self.ents[0].tile();
+        // north on the map is up-left on the screen: the world's own axes
+        let (dx, dy) = ((x - px) as f32, (y - py) as f32);
+        let a = dy.atan2(dx).to_degrees();
+        match a {
+            a if (-22.5..22.5).contains(&a) => "east",
+            a if (22.5..67.5).contains(&a) => "south-east",
+            a if (67.5..112.5).contains(&a) => "south",
+            a if (112.5..157.5).contains(&a) => "south-west",
+            a if (-67.5..-22.5).contains(&a) => "north-east",
+            a if (-112.5..-67.5).contains(&a) => "north",
+            a if (-157.5..-112.5).contains(&a) => "north-west",
+            _ => "west",
+        }
+    }
+
+    fn reward(&mut self, gold: i64, fame: i32, karma: i32) {
+        self.pl.gold += gold;
+        self.pl.fame = (self.pl.fame + fame).min(15000);
+        self.pl.karma = (self.pl.karma + karma).min(15000);
+        self.msg(&format!("You receive {gold} gold."), C_GOOD);
+        self.msg("You have gained some fame and karma.", C_GOOD);
+        self.touch_ui();
+    }
+
+    /// The near teller of `v`, to speak a line over their head.
+    fn teller(&self, v: usize) -> Option<usize> {
+        let (px, py) = (self.ents[0].x, self.ents[0].y);
+        self.ents
+            .iter()
+            .position(|e| e.k == EK::Npc(v) && !e.dead && e.dist(px, py) < 6.0)
+    }
+    fn say(&mut self, v: usize, line: &str) {
+        if let Some(i) = self.teller(v) {
+            self.ents[i].talk(line, 0xf0ead8ff);
+        }
+        self.msg(line, C_LORE);
+    }
+
+    /// A quest button pressed in a teller's window.
+    pub(crate) fn quest_cmd(&mut self, which: &str) {
+        match which {
+            "hollow" if self.teller(V_OLDMAGE).is_some() => match self.quests.hollow {
+                0 => {
+                    self.quests.hollow = 1;
+                    self.say(
+                        V_OLDMAGE,
+                        &format!("\"Each night they rise, and each night I hold them in. One will not lie still: {KNIGHT}, buried in haste and unshriven. Bring me his signet and I shall sing him down.\""),
+                    );
+                }
+                1 if self.pl.take(item_idx("signet"), 1) => {
+                    self.quests.hollow = 3;
+                    self.say(
+                        V_OLDMAGE,
+                        "\"His ring... Rest now, Aldric.\" The old man sings, low and long, and the graves are still.",
+                    );
+                    self.reward(300, 250, 300);
+                }
+                _ => {}
+            },
+            "cellar" if self.teller(V_CASTELLAN).is_some() && self.quests.cellar == 2 => {
+                self.quests.cellar = 3;
+                self.say(
+                    V_CASTELLAN,
+                    "\"Cellar? Gloamhold has no cellar.\" A heavy purse is pressed into thy hand. \"It never had.\"",
+                );
+                self.reward(500, 200, 100);
+            }
+            "dacoits" => {
+                let Some(i) = self.teller(V_RAO) else {
+                    return;
+                };
+                match self.quests.dacoits {
+                    0 => {
+                        let home = self.ents[i].home;
+                        let Some(camp) = self.dacoit_camp(home) else {
+                            return;
+                        };
+                        self.quests.dacoits = 1;
+                        self.quests.camp = camp;
+                        self.quests.band_up = false;
+                        let dir = self.compass_to(camp);
+                        self.say(
+                            V_RAO,
+                            &format!("\"Dacoits camp on the hills to the {dir}, and rob the carts on the ghat road. Their chief is Jaggu. Scatter them, and thou shalt not find me ungrateful.\""),
+                        );
+                    }
+                    2 => {
+                        self.quests.dacoits = 3;
+                        self.say(
+                            V_RAO,
+                            "\"So Jaggu is dead. Take this, and a seat at my table whenever thou passest.\"",
+                        );
+                        self.pl.add(Item::new(item_idx("ruby"), 1));
+                        self.reward(400, 250, 250);
+                    }
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+        self.touch_ui();
+    }
+
+    /// What a slain creature of a tale leaves, and what it changes.
+    pub(crate) fn quest_slain(&mut self, i: usize) -> Vec<Item> {
+        match self.ents[i].spawner {
+            HOLLOW_KNIGHT => {
+                self.msg(
+                    "The Unquiet knight falls apart. A tarnished signet ring lies among his bones.",
+                    C_LORE,
+                );
+                vec![Item::new(item_idx("signet"), 1)]
+            }
+            CELLAR_THING => {
+                self.quests.cellar = 2;
+                self.msg(
+                    "It is dead, whatever it was. In the castle, the smiling has stopped.",
+                    C_LORE,
+                );
+                vec![]
+            }
+            _ => vec![],
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn game() -> Game {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "warrior", [0, 0, 0]);
+        g
+    }
+    fn put(g: &mut Game, (x, y): (i32, i32)) {
+        let p = &mut g.ents[0];
+        p.x = x as f32;
+        p.y = y as f32;
+        p.path.clear();
+    }
+    fn run(g: &mut Game, secs: f32) {
+        for _ in 0..(secs * 10.0) as i32 {
+            g.update(0.1);
+        }
+    }
+
+    #[test]
+    fn the_dead_of_hollowmere_rise_by_night_and_stay_in() {
+        let mut g = game();
+        let (x0, y0, w, h) = HOLLOW;
+        assert!(!g.map.guarded(x0 + w / 2, y0 + h / 2), "no guards to cut them down");
+        // stand by the gate, outside the railings
+        put(&mut g, (x0 + w / 2, y0 + h + 2));
+        g.time = crate::sim::DAY * 0.7;
+        run(&mut g, 45.0);
+        let risen: Vec<(i32, i32)> = g
+            .ents
+            .iter()
+            .filter(|e| !e.dead && e.spawner == HOLLOW_DEAD)
+            .map(|e| e.tile())
+            .collect();
+        assert!(!risen.is_empty(), "the dead rise by night");
+        assert!(risen.len() <= RISEN);
+        for p in risen {
+            assert!(g.map.in_hollow(p.0, p.1), "the risen keep within the rails");
+        }
+        // at dawn they go back down
+        g.time = crate::sim::DAY * 1.1;
+        run(&mut g, 1.0);
+        assert_eq!(g.tale_count(HOLLOW_DEAD), 0);
+    }
+
+    #[test]
+    fn the_knight_is_laid_to_rest() {
+        let mut g = game();
+        let m = g
+            .ents
+            .iter()
+            .position(|e| e.k == EK::Npc(V_OLDMAGE))
+            .expect("the old mage");
+        let at = g.ents[m].tile();
+        put(&mut g, (at.0, at.1 + 1));
+        g.quest_cmd("hollow");
+        assert_eq!(g.quests.hollow, 1);
+        g.time = crate::sim::DAY * 0.72;
+        let (x0, y0, w, h) = HOLLOW;
+        put(&mut g, (x0 + w / 2, y0 + h + 2));
+        run(&mut g, 60.0);
+        let k = g
+            .ents
+            .iter()
+            .position(|e| e.spawner == HOLLOW_KNIGHT)
+            .expect("the knight rises");
+        let loot = g.quest_slain(k);
+        assert_eq!(loot.len(), 1);
+        g.pl.add(loot[0].clone());
+        let gold = g.pl.gold;
+        let m = g
+            .ents
+            .iter()
+            .position(|e| e.k == EK::Npc(V_OLDMAGE))
+            .unwrap();
+        let at = g.ents[m].tile();
+        put(&mut g, (at.0, at.1 + 1));
+        g.quest_cmd("hollow");
+        assert_eq!(g.quests.hollow, 3);
+        assert!(g.pl.gold > gold);
+        assert_eq!(g.pl.count(item_idx("signet")), 0);
+    }
+
+    #[test]
+    fn something_comes_up_from_the_cellar() {
+        let mut g = game();
+        let (hx, hy) = hatch_at();
+        assert_eq!(g.map.obj(hx, hy), O_HATCH, "a hatch in the keep's floor");
+        assert!(g.map.in_gloam(hx, hy));
+        put(&mut g, (hx, hy + 1));
+        g.open_hatch();
+        assert_eq!(g.tale_count(CELLAR_THING), 1);
+        let i = g.ents.iter().position(|e| e.spawner == CELLAR_THING).unwrap();
+        g.quest_slain(i);
+        g.ents[i].dead = true;
+        assert_eq!(g.quests.cellar, 2);
+        let c = g
+            .ents
+            .iter()
+            .position(|e| e.k == EK::Npc(V_CASTELLAN))
+            .unwrap();
+        let at = g.ents[c].tile();
+        put(&mut g, (at.0, at.1 + 1));
+        g.quest_cmd("cellar");
+        assert_eq!(g.quests.cellar, 3);
+        // and a save keeps it so
+        let s = g.save();
+        let mut h = Game::new(1997);
+        assert!(h.load(&s));
+        assert_eq!(h.quests.cellar, 3);
+    }
+
+    #[test]
+    fn the_rao_sends_the_player_after_dacoits() {
+        let mut g = game();
+        let r = g
+            .ents
+            .iter()
+            .position(|e| e.k == EK::Npc(V_RAO))
+            .expect("a Rao");
+        let at = g.ents[r].tile();
+        put(&mut g, (at.0, at.1 + 1));
+        g.quest_cmd("dacoits");
+        assert_eq!(g.quests.dacoits, 1);
+        let camp = g.quests.camp;
+        assert!(!g.map.in_fort(camp.0, camp.1));
+        // the band is on the hills when the player comes near
+        put(&mut g, (camp.0, camp.1 + 6));
+        g.quest_tick(0.1);
+        assert_eq!(g.tale_count(DACOIT), 5);
+        for e in g.ents.iter_mut().filter(|e| e.spawner == DACOIT) {
+            e.dead = true;
+        }
+        g.quest_tick(0.1);
+        assert_eq!(g.quests.dacoits, 2);
+        put(&mut g, (at.0, at.1 + 1));
+        let gold = g.pl.gold;
+        g.quest_cmd("dacoits");
+        assert_eq!(g.quests.dacoits, 3);
+        assert!(g.pl.gold > gold);
+    }
+}
