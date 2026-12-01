@@ -5381,17 +5381,42 @@ struct Raster {
     tex: Vec<[f32; 4]>,
 }
 
+thread_local! {
+    /// the supersampled raster, kept from frame to frame so baking does not
+    /// allocate (and fault in) a fresh one for every frame
+    static RASTER: std::cell::RefCell<Option<Raster>> = const { std::cell::RefCell::new(None) };
+}
+
 impl Raster {
-    fn new(w: usize, h: usize) -> Raster {
-        Raster {
-            w,
-            h,
-            depth: vec![f32::NEG_INFINITY; w * h],
-            nrm: vec![[0.0; 3]; w * h],
-            col: vec![0; w * h],
-            mat: vec![0; w * h],
-            tex: vec![[0.0; 4]; w * h],
+    /// A cleared raster w×h, the kept one if there is one. Only the depth
+    /// needs clearing: a pixel's other fields are written whenever its depth
+    /// is, and read only where something was drawn.
+    fn take(w: usize, h: usize) -> Raster {
+        let mut r = RASTER.with(|c| c.borrow_mut().take()).unwrap_or(Raster {
+            w: 0,
+            h: 0,
+            depth: vec![],
+            nrm: vec![],
+            col: vec![],
+            mat: vec![],
+            tex: vec![],
+        });
+        let n = w * h;
+        r.w = w;
+        r.h = h;
+        r.depth.clear();
+        r.depth.resize(n, f32::NEG_INFINITY);
+        if r.nrm.len() < n {
+            r.nrm.resize(n, [0.0; 3]);
+            r.col.resize(n, 0);
+            r.mat.resize(n, 0);
+            r.tex.resize(n, [0.0; 4]);
         }
+        r
+    }
+    /// Hand the raster back to be used again.
+    fn give_back(self) {
+        RASTER.with(|c| *c.borrow_mut() = Some(self));
     }
     /// c = (pixel x, pixel y, depth in px), r = radius in px; a sphere lit as
     /// part of a mass `vol` (centre in pixels and depth, radius in pixels)
@@ -5859,7 +5884,7 @@ fn render_frame(
             CAM_Z * (wx + wy) * r2 + CAM_G * wz,
         ]
     };
-    let mut ras = Raster::new(aw, ah);
+    let mut ras = Raster::take(aw, ah);
     for pr in prims.iter() {
         let a = tf(pr.a);
         let b = tf(pr.b);
@@ -6027,6 +6052,7 @@ fn render_frame(
             }
         }
     }
+    ras.give_back();
     let inked = !NO_INK.with(|f| f.get());
     if inked {
         pixel_finish(&mut alpha, &mut rgb, &cid, &fmat, fw, fh);
@@ -6104,6 +6130,48 @@ fn render_frame(
             }
         }
     }
+}
+
+/// Cut a finished atlas down to what its frames actually hold: the box
+/// round every drawn pixel of every frame (a frame is sized for the widest
+/// swing and the longest fall, and most of it is empty air). Returns the
+/// trimmed atlas and how far its frames' corner moved in (x, y), to take
+/// off the anchor. The host keeps every atlas as a canvas, so this is
+/// memory saved for as long as the figure is on screen.
+pub fn trim(a: Atlas) -> (Atlas, usize, usize) {
+    let (cols, rows) = (a.w / a.fw, a.h / a.fh);
+    let (mut x0, mut y0, mut x1, mut y1) = (a.fw, a.fh, 0, 0);
+    for fy in 0..rows {
+        for fx in 0..cols {
+            for y in 0..a.fh {
+                let row = (fy * a.fh + y) * a.w + fx * a.fw;
+                for x in 0..a.fw {
+                    if a.rgba[(row + x) * 4 + 3] != 0 {
+                        x0 = x0.min(x);
+                        x1 = x1.max(x);
+                        y0 = y0.min(y);
+                        y1 = y1.max(y);
+                    }
+                }
+            }
+        }
+    }
+    if x0 > x1 || y0 > y1 {
+        return (a, 0, 0);
+    }
+    let (fw, fh) = (x1 - x0 + 1, y1 - y0 + 1);
+    let (w, h) = (fw * cols, fh * rows);
+    let mut rgba = vec![0u8; w * h * 4];
+    for fy in 0..rows {
+        for fx in 0..cols {
+            for y in 0..fh {
+                let src = ((fy * a.fh + y0 + y) * a.w + fx * a.fw + x0) * 4;
+                let dst = ((fy * fh + y) * w + fx * fw) * 4;
+                rgba[dst..dst + fw * 4].copy_from_slice(&a.rgba[src..src + fw * 4]);
+            }
+        }
+    }
+    (Atlas { w, h, fw, fh, rgba }, x0, y0)
 }
 
 /// An empty atlas sized for `look`.

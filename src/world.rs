@@ -1844,15 +1844,20 @@ impl Map {
     /// joining any walkable area they cannot reach with one more slope where
     /// a single ledge stands in the way. The Void's band is left as it is.
     pub(super) fn join_reach(&mut self, seeds: &[(i32, i32)]) {
-        for _ in 0..400 {
-            let mut seen = vec![false; N];
-            let mut q = std::collections::VecDeque::new();
-            for &(sx, sy) in seeds {
-                if inb(sx, sy) && sy < LAND_H && !seen[idx(sx, sy)] {
-                    seen[idx(sx, sy)] = true;
-                    q.push_back((sx, sy));
-                }
+        // One flood fill from the seeds; then, while some walkable tile it
+        // reached stands a level from one it did not, put a slope on the
+        // lower of the first such pair and carry the fill on from there (a
+        // slope only ever opens ground up, so what was reached stays reached
+        // and the fill need not start again).
+        let mut seen = vec![false; N];
+        let mut q = std::collections::VecDeque::new();
+        for &(sx, sy) in seeds {
+            if inb(sx, sy) && sy < LAND_H && !seen[idx(sx, sy)] {
+                seen[idx(sx, sy)] = true;
+                q.push_back((sx, sy));
             }
+        }
+        for _ in 0..400 {
             while let Some((x, y)) = q.pop_front() {
                 for &(dx, dy) in DIRS.iter() {
                     let (nx, ny) = (x + dx, y + dy);
@@ -1866,7 +1871,7 @@ impl Map {
                     }
                 }
             }
-            let mut fixed = false;
+            let mut fixed = None;
             'outer: for y in 0..LAND_H {
                 for x in 0..W {
                     if !seen[idx(x, y)] || !self.passable(x, y) {
@@ -1883,19 +1888,29 @@ impl Map {
                         }
                         let (a, b) = (self.lv[idx(x, y)], self.lv[idx(nx, ny)]);
                         if a.abs_diff(b) == 1 {
-                            let lower = if a < b { idx(x, y) } else { idx(nx, ny) };
-                            self.ramp[lower] = true;
-                            fixed = true;
+                            let lower = if a < b { (x, y) } else { (nx, ny) };
+                            self.ramp[idx(lower.0, lower.1)] = true;
+                            fixed = Some(lower);
                             break 'outer;
                         }
                     }
                 }
             }
-            self.reach[..LAND_N].copy_from_slice(&seen[..LAND_N]);
-            if !fixed {
+            let Some((lx, ly)) = fixed else {
                 break;
+            };
+            // the slope changes the steps onto and off its tile: go on from
+            // every reached tile beside it (and from it, if reached)
+            for ddy in -1..=1 {
+                for ddx in -1..=1 {
+                    let (x, y) = (lx + ddx, ly + ddy);
+                    if inb(x, y) && y < LAND_H && seen[idx(x, y)] {
+                        q.push_back((x, y));
+                    }
+                }
             }
         }
+        self.reach[..LAND_N].copy_from_slice(&seen[..LAND_N]);
     }
 }
 

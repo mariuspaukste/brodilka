@@ -56,6 +56,11 @@ function replay(ctx, U, F, S, texts) {
   // the pattern fill last set, so a repeat can be skipped
   let pTex = -1, pA = 0, pB = 0, pC = 0, pD = 0, pE = 0, pF = 0;
   const flush = () => { ctx.fill(); batch = false; };
+  // stroke batching: a run of plain lines in one stroke style is gathered
+  // into a single path and stroked once (roof courses, timbers, grass and
+  // stone joints come in runs of hundreds)
+  let lbatch = false;
+  const lflush = () => { ctx.stroke(); lbatch = false; };
   const ink = () => {
     if (inkW <= 0) return;
     const ss = ctx.strokeStyle, lw = ctx.lineWidth;
@@ -71,6 +76,7 @@ function replay(ctx, U, F, S, texts) {
   while (i < n) {
     const op = U[i++];
     if (batch && op !== 3 && op !== 14) flush();
+    if (lbatch && op !== 7) lflush();
     switch (op) {
       case 1: ctx.fillStyle = col(U[i]); opaque = (U[i++] & 255) === 255; pTex = -1; break;
       case 2: ctx.strokeStyle = col(U[i++]); ctx.lineWidth = F[i++]; break;
@@ -115,7 +121,11 @@ function replay(ctx, U, F, S, texts) {
       }
       case 5: ctx.beginPath(); ctx.ellipse(F[i], F[i + 1], F[i + 2], F[i + 3], 0, 0, Math.PI * 2); ctx.fill(); ink(); i += 4; break;
       case 6: ctx.fillRect(F[i], F[i + 1], F[i + 2], F[i + 3]); i += 4; break;
-      case 7: ctx.beginPath(); ctx.moveTo(F[i], F[i + 1]); ctx.lineTo(F[i + 2], F[i + 3]); ctx.stroke(); i += 4; break;
+      case 7:
+        if (!lbatch) { ctx.beginPath(); lbatch = true; }
+        ctx.moveTo(F[i], F[i + 1]); ctx.lineTo(F[i + 2], F[i + 3]);
+        i += 4;
+        break;
       case 8: {
         const x = F[i], y = F[i + 1], size = F[i + 2], align = U[i + 3], off = U[i + 4], len = U[i + 5], outline = U[i + 6];
         i += 7;
@@ -258,6 +268,7 @@ function replay(ctx, U, F, S, texts) {
     }
   }
   if (batch) flush();
+  if (lbatch) lflush();
   ctx.globalAlpha = 1;
 }
 // ------------------------------------------------------------------ VGA look

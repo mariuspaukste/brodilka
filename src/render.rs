@@ -1675,7 +1675,10 @@ impl Game {
                 let (k, l, atlas, _) = self.sprites.jobs.remove(0);
                 let id = self.sprites.next;
                 self.sprites.next += 1;
+                // handed over cut down to what its frames hold
+                let (atlas, dx, dy) = bake::trim(atlas);
                 let (ax, ay) = l.anchor();
+                let (ax, ay) = (ax - dx as f32, ay - dy as f32);
                 self.sprites.ids.insert(
                     k,
                     SpriteInfo {
