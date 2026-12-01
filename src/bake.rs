@@ -3399,7 +3399,10 @@ pub const P_BANYAN: usize = 120;
 pub const P_BAMBOO: usize = 121;
 /// the ruins of R'lyeh, risen from the sea (`bake/deep.rs`)
 pub const P_RUIN: usize = 122; // monolith, door, jumble, idol, wreck
-pub const N_PROPS: usize = 127;
+/// the fire bowl and the wall torch put out by day: cold ash, a charred head
+pub const P_LAMP_OUT: usize = 127;
+pub const P_TORCH_OUT: usize = 128;
+pub const N_PROPS: usize = 129;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -3661,8 +3664,9 @@ fn prop(kind: usize) -> Figure {
                 Mat::Bone,
             );
         }
-        P_TORCH => {
+        P_TORCH | P_TORCH_OUT => {
             // an iron bracket on the wall (behind is -x), the torch leaning out
+            // (by day put out, its head charred black)
             prim(
                 &mut p,
                 [-0.12, 0.0, 0.0],
@@ -3699,24 +3703,36 @@ fn prop(kind: usize) -> Figure {
                 0x2a1a10ff,
                 Mat::Matte,
             );
-            prim(
-                &mut p,
-                [0.13, 0.0, 0.38],
-                [0.16, 0.0, 0.6],
-                0.075,
-                0.01,
-                0xff8a20ff,
-                Mat::Glow,
-            );
-            prim(
-                &mut p,
-                [0.13, 0.0, 0.38],
-                [0.14, 0.0, 0.5],
-                0.045,
-                0.01,
-                0xffe070ff,
-                Mat::Glow,
-            );
+            if kind == P_TORCH_OUT {
+                prim(
+                    &mut p,
+                    [0.13, 0.0, 0.37],
+                    [0.135, 0.0, 0.41],
+                    0.04,
+                    0.03,
+                    0x141010ff,
+                    Mat::Matte,
+                );
+            } else {
+                prim(
+                    &mut p,
+                    [0.13, 0.0, 0.38],
+                    [0.16, 0.0, 0.6],
+                    0.075,
+                    0.01,
+                    0xff8a20ff,
+                    Mat::Glow,
+                );
+                prim(
+                    &mut p,
+                    [0.13, 0.0, 0.38],
+                    [0.14, 0.0, 0.5],
+                    0.045,
+                    0.01,
+                    0xffe070ff,
+                    Mat::Glow,
+                );
+            }
         }
         k if k == P_BANNER || k == P_BANNER + 1 => {
             // cloth hanging flat against a wall that faces +x
@@ -4623,8 +4639,9 @@ fn prop(kind: usize) -> Figure {
                 );
             }
         }
-        k if (P_LAMP..P_LAMP + 4).contains(&k) => {
-            // a stone pillar carrying a shallow iron fire bowl
+        k if (P_LAMP..P_LAMP + 4).contains(&k) || k == P_LAMP_OUT => {
+            // a stone pillar carrying a shallow iron fire bowl (by day, put
+            // out: grey ash and a few dark coals in it)
             let stone = 0x5e5a52ff;
             let iron = 0x2a2624ff;
             bx(
@@ -4674,16 +4691,41 @@ fn prop(kind: usize) -> Figure {
                     Mat::Metal,
                 );
             }
-            prim(
-                &mut p,
-                [0.0, 0.0, 1.31],
-                [0.0, 0.0, 1.33],
-                0.2,
-                0.2,
-                0xb0380cff,
-                Mat::Glow,
-            );
-            flames(&mut p, [0.0, 0.0, 1.33], 0.38, k - P_LAMP);
+            if k == P_LAMP_OUT {
+                prim(
+                    &mut p,
+                    [0.0, 0.0, 1.3],
+                    [0.0, 0.0, 1.34],
+                    0.2,
+                    0.19,
+                    0x5a5652ff,
+                    Mat::Matte,
+                );
+                for i in 0..5 {
+                    let a = i as f32 * 1.3;
+                    let c = [a.cos() * 0.1, a.sin() * 0.1, 1.35];
+                    prim(
+                        &mut p,
+                        c,
+                        [c[0], c[1], c[2] + 0.03],
+                        0.045,
+                        0.035,
+                        0x221c1aff,
+                        Mat::Matte,
+                    );
+                }
+            } else {
+                prim(
+                    &mut p,
+                    [0.0, 0.0, 1.31],
+                    [0.0, 0.0, 1.33],
+                    0.2,
+                    0.2,
+                    0xb0380cff,
+                    Mat::Glow,
+                );
+                flames(&mut p, [0.0, 0.0, 1.33], 0.38, k - P_LAMP);
+            }
         }
         P_BONES => {
             // the remains of someone who fell here: skull, ribs, spine and long bones

@@ -49,7 +49,9 @@ pub fn gate_name(to: u8) -> &'static str {
 /// The pairs of gates between the realms of the land: (realm, where the
 /// search for open ground starts) for each end. The Void's pair comes first
 /// in `Map::gates` and is made with the Void.
-const REALM_GATES: [((u8, (i32, i32)), (u8, (i32, i32))); 3] = [
+/// one end of a pair of gates: its realm, and where to look for ground
+type GateEnd = (u8, (i32, i32));
+const REALM_GATES: [(GateEnd, GateEnd); 3] = [
     ((R_NORTH, (118, 200)), (R_TROPICS, (122, 228))),
     ((R_NORTH, (52, 200)), (R_DESERT, (96, 338))),
     ((R_TROPICS, (58, 300)), (R_DESERT, (68, 334))),

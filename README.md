@@ -115,6 +115,18 @@ room is a little dimmer than the street so its hearths and candles tell, it
 stays lit by them through the night, and no mist, ash or fog drifts about
 inside.
 
+The street lamps' fire bowls, the wall torches and the lanterns in the great
+tree are **put out by day**: cold ash in the bowl, a charred torch head, dark
+lanterns. They are lit from dusk till dawn (campfires, forges, hearths and
+candles burn at every hour). The **night** is drawn as one layer over the
+frame (`Game::night_layer`): the dark, with the hour's tint, and a hole cut
+in it round every fire, lamp, torch and candle, in stepped rings, so what
+stands near a light is truly lit rather than washed warm; the flames' glow is
+added over that. **Indoors at night** only the house you are in is lit: its
+rooms are cut partly out of the dark and its own hearths and candles light
+them the rest of the way, while the street outside stays as dark as the
+hour.
+
 Fires **smoke**: a campfire sends up a column of wood smoke, a forge thick
 dark coal smoke, a fire bowl or a wall torch a thin wisp (a fire under a
 roof smokes up its chimney). The puffs are born dark at the flame, swell,

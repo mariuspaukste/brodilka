@@ -1785,6 +1785,11 @@ impl Game {
             (1.0 - (ph - 0.92) / 0.08) * 0.62
         }
     }
+    /// Are the lamps, the wall torches and the lanterns lit? From dusk till
+    /// dawn: by day they stand put out.
+    pub fn lamps_lit(&self) -> bool {
+        self.view_light().0 > 0.15
+    }
     pub fn is_night(&self) -> bool {
         self.darkness() > 0.3
     }
@@ -2965,9 +2970,15 @@ impl Game {
             let (ax, ay) = bake::PROP_ANCHOR;
             if k < 3 {
                 let (tx, ty) = (cx, cy - 14.0 * z);
+                // the torches burn from dusk till dawn
+                let lit = self.lamps_lit();
                 c.sprite(
                     pid,
-                    bake::P_TORCH,
+                    if lit {
+                        bake::P_TORCH
+                    } else {
+                        bake::P_TORCH_OUT
+                    },
                     bake::PROP_FW,
                     bake::PROP_FH,
                     ax,
@@ -2981,13 +2992,15 @@ impl Game {
                     + (t * 11.0 + (x * 3 + y) as f32).sin() * 0.1
                     + (t * 23.0 + x as f32).sin() * 0.05;
                 let fxo = if flip { -4.0 } else { 4.0 } * z;
-                c.outline(0, 0.0);
-                c.alpha(0.5);
-                c.glow(tx + fxo, ty - 11.0 * z, 16.0 * z * fl, 0xff8a30ff);
-                c.alpha(1.0);
-                c.outline(INK, self.pix.max(z));
-                lights.push((tx + fxo, ty - 11.0 * z, 110.0, 0xff9040ff));
-                self.smoke_from(x, y, tx + fxo, ty - 15.0 * z, 0.3, SMOKE_TORCH);
+                if lit {
+                    c.outline(0, 0.0);
+                    c.alpha(0.5);
+                    c.glow(tx + fxo, ty - 11.0 * z, 16.0 * z * fl, 0xff8a30ff);
+                    c.alpha(1.0);
+                    c.outline(INK, self.pix.max(z));
+                    lights.push((tx + fxo, ty - 11.0 * z, 110.0, 0xff9040ff));
+                    self.smoke_from(x, y, tx + fxo, ty - 15.0 * z, 0.3, SMOKE_TORCH);
+                }
             } else if k < 5 && style != 4 && !southern(style) {
                 let v = bake::P_BANNER + ((x + y) as usize & 1);
                 c.sprite(
@@ -3044,6 +3057,7 @@ impl Game {
         if let Some(pid) = self.sprites.props {
             let flip_v = sh & 4 != 0;
             let anim4 = ((t * 9.0) as usize + (x * 3 + y) as usize) % 4;
+            let lamps = self.lamps_lit();
             let pick = match o {
                 // the desert's date palms; any other tree there is a dead
                 // thorn
@@ -3142,7 +3156,8 @@ impl Game {
                 O_TENT => Some((bake::P_TENT, flip_v)),
                 O_FIRE => Some((bake::P_FIRE + anim4, false)),
                 O_ANKH => Some((bake::P_ANKH, false)),
-                O_LAMP => Some((bake::P_LAMP + anim4, false)),
+                O_LAMP if lamps => Some((bake::P_LAMP + anim4, false)),
+                O_LAMP => Some((bake::P_LAMP_OUT, false)),
                 O_BONES => Some((bake::P_BONES, flip_v)),
                 O_BUSH => Some((bake::P_BUSH + (sh as usize % 2), flip_v)),
                 O_BOULDER => Some((bake::P_BOULDER + (sh as usize % 2), flip_v)),
@@ -3178,7 +3193,7 @@ impl Game {
                         lights.push((sx, sy - 6.0 * z, 140.0, 0xff9040ff));
                         self.smoke_from(x, y, sx, sy - 14.0 * z, 1.0, SMOKE_FIRE);
                     }
-                    O_LAMP => {
+                    O_LAMP if lamps => {
                         glow(c, 31.0, 22.0, 0xff8030ff, 0.5);
                         lights.push((sx, sy - 31.0 * z, 150.0, 0xffa050ff));
                         self.smoke_from(x, y, sx, sy - 36.0 * z, 0.45, SMOKE_FIRE);
@@ -3588,7 +3603,8 @@ impl Game {
                 c.fill(0x2a2420ff);
                 c.ell(sx, sy - 22.0 * z, 10.0 * z, 4.5 * z);
                 c.outline(0, 0.0);
-                for k in 0..3 {
+                // put out by day
+                for k in 0..if self.lamps_lit() { 3 } else { 0 } {
                     let kf = k as f32;
                     let fl = (t * 11.0 + kf * 2.3 + x as f32).sin() * 2.5 * z;
                     c.fill(if k == 2 { 0xffe070ff } else { 0xff6a18e0 });
@@ -3600,7 +3616,9 @@ impl Game {
                     );
                 }
                 c.outline(INK, self.pix.max(z));
-                lights.push((sx, sy - 26.0 * z, 150.0, 0xffa050ff));
+                if self.lamps_lit() {
+                    lights.push((sx, sy - 26.0 * z, 150.0, 0xffa050ff));
+                }
             }
             O_MUSHROOM => {
                 let big = 0.8 + h2(x, y, 5) * 0.6;
@@ -6044,16 +6062,22 @@ impl Game {
             let a = k as f32 / 7.0 * std::f32::consts::TAU + 0.3;
             let (lx, ly) = (sx + a.cos() * 56.0 * z, sy - 70.0 * z + a.sin() * 18.0 * z);
             let fl = 0.8 + (t * 5.0 + k as f32).sin() * 0.15;
-            c.alpha(0.5);
-            c.glow(lx, ly, 10.0 * z * fl, 0xffb050ff);
-            c.alpha(1.0);
-            c.fill(if golden {
+            // lit from dusk till dawn
+            let lit = self.lamps_lit();
+            if lit {
+                c.alpha(0.5);
+                c.glow(lx, ly, 10.0 * z * fl, 0xffb050ff);
+                c.alpha(1.0);
+            }
+            c.fill(if !lit {
+                0x6a5a48ff
+            } else if golden {
                 [0xe0f0ffff, 0xc0d8ffff, 0xffffffff][k % 3]
             } else {
                 [0xffd070ff, 0xff9050ff, 0xfff0a0ff][k % 3]
             });
             c.ell(lx, ly, 2.5 * z, 3.0 * z);
-            if k % 2 == 0 {
+            if lit && k % 2 == 0 {
                 lights.push((lx, ly, 60.0, if golden { 0xc0d8ffff } else { 0xffb050ff }));
             }
         }
@@ -6443,14 +6467,110 @@ impl Game {
         lights.push((sx, sy - 12.0 * z, 70.0, col));
     }
 
+    /// The night, laid over the frame as one layer drawn aside: the dark
+    /// (with the hour's tint) over everything, and holes cut in it wherever
+    /// a fire, lamp or candle burns, stepped in rings as Pagan's light fell
+    /// off, so what stands near a light is truly lit and not just washed
+    /// warm. Under a roof only the house is lit: its rooms are cut out of the
+    /// dark in part, and its own hearths and candles light them the rest of
+    /// the way, while the street outside stays as dark as the hour. The
+    /// lights' warm glow is added on top.
+    fn night_layer(
+        &self,
+        c: &mut Canvas,
+        z: f32,
+        t: f32,
+        dark: f32,
+        tint: u32,
+        lights: &[(f32, f32, f32, u32)],
+    ) {
+        static LAYER: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+        let id = *LAYER.get_or_init(chunk_id);
+        let pix = self.pix.max(0.01);
+        let (aw, ah) = ((self.w / pix).ceil() as u32, (self.h / pix).ceil() as u32);
+        if aw == 0 || ah == 0 {
+            return;
+        }
+        let full = |c: &mut Canvas| c.rect(-10.0, -10.0, self.w + 20.0, self.h + 20.0);
+        c.outline(0, 0.0);
+        c.chunk_begin(id, aw, ah);
+        c.outline(0, 0.0);
+        // the canvas is kept from frame to frame: clear it
+        c.erase(true);
+        c.fill(0xffffffff);
+        full(c);
+        c.erase(false);
+        if tint != 0 {
+            c.fill(with_a(tint, dark * 0.35));
+            full(c);
+        }
+        c.fill(with_a(0x04060eff, dark));
+        full(c);
+        c.erase(true);
+        // the house the player is in, lit from within
+        let (px, py) = self.ents[0].tile();
+        if let Some(at) = self.map.building_at(px, py) {
+            let home = self.map.house_of(at);
+            c.fill(with_a(0xffffffff, 0.62));
+            for (bi, b) in self.map.buildings.iter().enumerate() {
+                if self.map.house_of(bi) != home {
+                    continue;
+                }
+                let base = self.map.surface(b.x, b.y);
+                let (x0, y0) = (b.x as f32 - 0.5, b.y as f32 - 0.5);
+                let (x1, y1) = (x0 + b.w as f32, y0 + b.h as f32);
+                let up = b.storeys() as f32 * STOREY_PX * z;
+                let top = self.scr_h(x0, y0, base);
+                let right = self.scr_h(x1, y0, base);
+                let bottom = self.scr_h(x1, y1, base);
+                let left = self.scr_h(x0, y1, base);
+                c.poly(&[
+                    (left.0, left.1 - up),
+                    (top.0, top.1 - up),
+                    (right.0, right.1 - up),
+                    right,
+                    bottom,
+                    left,
+                ]);
+            }
+        }
+        // the lights: rings, each cutting the dark a little further
+        const RINGS: usize = 5;
+        for (n, &(lx, ly, r, _)) in lights.iter().enumerate() {
+            let rr = r * z * 0.6 * (1.0 + (t * 9.0 + n as f32 * 1.7).sin() * 0.03);
+            if lx < -rr || lx > self.w + rr || ly < -rr || ly > self.h + rr * 1.5 {
+                continue;
+            }
+            c.fill(with_a(0xffffffff, 0.27));
+            for k in 0..RINGS {
+                let f = 1.0 - k as f32 / RINGS as f32;
+                c.ell(lx, ly + 8.0 * z, rr * f, rr * f * 0.8);
+            }
+        }
+        // enough to see one's own feet by
+        let (sx, sy) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
+        c.fill(with_a(0xffffffff, 0.14));
+        for k in 0..3 {
+            let f = 1.0 - k as f32 / 3.0;
+            c.ell(sx, sy - 10.0 * z, 60.0 * z * f, 48.0 * z * f);
+        }
+        c.erase(false);
+        c.chunk_end();
+        c.chunk_draw(id, 0.0, 0.0);
+        // and the fires' warm glow over what they light
+        for &(lx, ly, r, col) in lights {
+            c.alpha((dark * 0.8).min(0.42));
+            c.glow(lx, ly, r * z * 0.7, col);
+        }
+        c.alpha(1.0);
+    }
+
     fn draw_sky(&self, c: &mut Canvas, z: f32, t: f32, lights: &[(f32, f32, f32, u32)]) {
         use crate::game::sky::Weather;
         let (px, py) = self.ents[0].tile();
         let indoors = self.map.building_at(px, py).is_some();
         let (w, k) = self.weather();
         let (dark, tint) = self.view_light();
-        // under a roof the night is kept out by the walls and the fires
-        let dark = if indoors { dark * 0.6 } else { dark };
         let fv = self.forest_view;
         let full = |c: &mut Canvas| c.rect(-10.0, -10.0, self.w + 20.0, self.h + 20.0);
         c.outline(0, 0.0);
@@ -6494,21 +6614,7 @@ impl Game {
         }
         // night: dark, the lamps and fires shining through it
         if dark > 0.01 {
-            if tint != 0 {
-                c.fill(with_a(tint, dark * 0.35));
-                full(c);
-            }
-            c.fill(with_a(0x04060eff, dark));
-            full(c);
-            for &(lx, ly, r, col) in lights {
-                c.alpha((dark * 1.1).min(0.65));
-                c.glow(lx, ly, r * z * 0.75, col);
-            }
-            // enough to see one's own feet by
-            let (sx, sy) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
-            c.alpha(dark * 0.55);
-            c.glow(sx, sy - 16.0 * z, 80.0 * z, 0x9aa4c0ff);
-            c.alpha(1.0);
+            self.night_layer(c, z, t, dark, tint, lights);
         }
         if indoors || k <= 0.0 {
             return;

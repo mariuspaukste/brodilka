@@ -228,7 +228,7 @@ impl Game {
 
     /// The fires' light on the ground and on whoever stands near, flickering:
     /// faint in broad day, stronger as the light goes and under a grey sky
-    /// (at night the sky pass lights them through the dark), haloed wide in
+    /// (at night the night layer also cuts the dark away round them), haloed wide in
     /// fog and guttering in wind and rain; and a room dimmer than the street.
     pub(super) fn light_pools(&self, c: &mut Canvas, lights: &[Light], z: f32, t: f32) {
         let indoors = self.player_indoors();
@@ -245,12 +245,13 @@ impl Game {
         } else {
             0.3 + cloud * 0.35 + night * 0.5
         };
-        // out of doors at night the sky pass lights them through the dark;
-        // a room keeps its fires lit at every hour
+        // out of doors at night the night layer cuts the dark away round
+        // them, and the pools keep only their warmth; a room keeps its fires
+        // lit at every hour
         let k = if indoors {
             base
         } else {
-            base * (1.0 - night * night)
+            base * (1.0 - 0.55 * night * night)
         };
         if k <= 0.02 {
             return;
