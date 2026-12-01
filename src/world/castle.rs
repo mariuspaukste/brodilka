@@ -21,6 +21,13 @@ use super::*;
 pub const GLOAM: (i32, i32, i32, i32) = (171, 162, 20, 16);
 
 impl Map {
+    /// On a round tower (one of `turrets`).
+    pub fn in_turret(&self, x: i32, y: i32) -> bool {
+        self.turrets
+            .iter()
+            .any(|&(tx, ty, n)| x >= tx && y >= ty && x < tx + n && y < ty + n)
+    }
+
     /// Within Gloamhold's walls.
     pub fn in_gloam(&self, x: i32, y: i32) -> bool {
         let (x0, y0, w, h) = GLOAM;
@@ -77,18 +84,23 @@ impl Map {
         self.castle_wall((x0, y0), (x0, y1));
         self.castle_wall((x1, y0), (x1, gy - 1));
         self.castle_wall((x1, gy + 2), (x1, y1));
+        // (round, under conical roofs: `render/castle.rs` draws them whole)
         for (tx, ty) in [(x0, y0), (x1 - 2, y0), (x0, y1 - 2), (x1 - 2, y1 - 2)] {
             self.tower(tx, ty, 3);
+            self.turrets.push((tx, ty, 3));
         }
-        self.tower(x1 - 1, gy - 2, 2);
-        self.tower(x1 - 1, gy + 2, 2);
+        for (tx, ty) in [(x1 - 1, gy - 2), (x1 - 1, gy + 2)] {
+            self.tower(tx, ty, 2);
+            self.turrets.push((tx, ty, 2));
+        }
         for y in gy..gy + 2 {
             self.t[idx(x1, y)] = T_COBBLE;
         }
 
         // ---- the keep, its back to the north wall, the castellan in its hall
         let (kx, ky) = (x0 + 4, y0 + 1);
-        self.keep_styled(kx, ky, V_CASTELLAN, WALL_CASTLE);
+        // (in tower stone: it stands taller than the curtain walls)
+        self.keep_styled(kx, ky, V_CASTELLAN, WALL_TOWER);
         let kdoor = kx + 6;
 
         // ---- the path: cobbles in from the gate to the keep's step

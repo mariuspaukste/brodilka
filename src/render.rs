@@ -7,6 +7,7 @@ use crate::tex::*;
 use crate::world::*;
 use std::collections::{HashMap, VecDeque};
 
+mod castle;
 mod desert;
 mod farms;
 mod gothic;
@@ -3380,6 +3381,10 @@ impl Game {
                 }
             }
             O_WALL if style == WALL_BURROW => self.burrow_wall(c, x, y, sx, sy, z),
+            // Gloamhold's round towers, drawn whole from their front tile
+            O_WALL if style == WALL_TOWER && self.map.in_turret(x, y) => {
+                self.gloam_tower_tile(c, x, y, sx, sy, z, t, lights)
+            }
             O_WALL => {
                 // the dwarves' gate walls are battlemented; their halls are not
                 let castle = matches!(
@@ -3472,6 +3477,9 @@ impl Game {
                 c.outline(INK, self.pix.max(z));
                 // battlements on the open walls; the keep's lie under its roof
                 if castle && self.map.tile(x, y) != T_FLOOR {
+                    if self.map.in_gloam(x, y) {
+                        self.gloam_wall(c, x, y, sx, sy, hgt, z);
+                    }
                     self.battlements(c, x, y, sx, sy, style, hgt, z);
                 } else if style != 4 {
                     if style == 3 {
@@ -3907,6 +3915,9 @@ impl Game {
             return;
         }
         if self.gothic_roof(c, b, z, if behind || side { 0.3 } else { 1.0 }) {
+            return;
+        }
+        if self.gloam_keep_roof(c, b, z, if behind || side { 0.3 } else { 1.0 }) {
             return;
         }
         let (x0, y0, x1, y1) = (

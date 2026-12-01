@@ -301,7 +301,14 @@ impl Game {
 
     /// One slope of black slate: courses of fish-scale slates parallel to
     /// the eave, the odd one slipped or green with moss.
-    fn slates(&self, c: &mut Canvas, pts: &[(f32, f32); 4], k: f32, b: &Building, z: f32) {
+    pub(super) fn slates(
+        &self,
+        c: &mut Canvas,
+        pts: &[(f32, f32); 4],
+        k: f32,
+        b: &Building,
+        z: f32,
+    ) {
         let ink = self.pix.max(z);
         c.outline(INK, ink);
         c.fill(shade(SLATE, k));

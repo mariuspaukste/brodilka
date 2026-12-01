@@ -392,6 +392,9 @@ pub struct Map {
     pub isles: Vec<Isle>,
     /// the middles of the bamboo groves in the tropic hills (`world/bamboo.rs`)
     pub groves: Vec<(i32, i32)>,
+    /// round towers with conical roofs, drawn whole rather than tile by
+    /// tile: each one's corner and size (Gloamhold's, `world/castle.rs`)
+    pub turrets: Vec<(i32, i32, i32)>,
     // pathfinding scratch
     pf_g: Vec<f32>,
     pf_par: Vec<i32>,
@@ -2019,6 +2022,7 @@ pub fn generate(seed: u32) -> Map {
         gates: vec![],
         isles: vec![],
         groves: vec![],
+        turrets: vec![],
         pf_g: vec![0.0; N],
         pf_par: vec![-1; N],
         pf_stamp: vec![0; N],
