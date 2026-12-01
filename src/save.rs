@@ -68,6 +68,7 @@ impl Game {
         kv("dice", (pl.dice_log as u8).to_string());
         kv("spells", pl.spells.to_string());
         kv("ghost", (pl.ghost as u8).to_string());
+        kv("lamp", format!("{:.0},{}", pl.lamp_fuel, pl.lamp_off as u8));
         kv(
             "pos",
             format!("{},{}", p.x.round() as i32, p.y.round() as i32),
@@ -124,6 +125,7 @@ impl Game {
         let mut corpse: Option<(i32, i32, i64, Vec<Item>)> = None;
         let mut horse_pos: Option<(i32, i32)> = None;
         let mut ver = 1;
+        let mut lamp = false;
         for line in s.lines() {
             let Some((k, v)) = line.split_once('=') else {
                 continue;
@@ -166,6 +168,12 @@ impl Game {
                 "dice" => pl.dice_log = v != "0",
                 "spells" => pl.spells = v.parse().unwrap_or(0),
                 "ghost" => pl.ghost = v == "1",
+                "lamp" => {
+                    lamp = true;
+                    let (f, off) = v.split_once(',').unwrap_or((v, "0"));
+                    pl.lamp_fuel = f.parse::<f32>().unwrap_or(0.0).clamp(0.0, lamp::FLASK);
+                    pl.lamp_off = off == "1";
+                }
                 "pos" => {
                     let n = nums(v);
                     if n.len() == 2 {
@@ -233,6 +241,18 @@ impl Game {
         }
         if !ok {
             return false;
+        }
+        // a save from before lanterns were carried: hand one over, filled
+        if !lamp {
+            for (id, q) in [("lantern", 1), ("oil", 2)] {
+                let id = item_idx(id);
+                if pl.count(id) == 0 {
+                    let mut it = Item::new(id, q);
+                    it.blessed = true;
+                    pl.add(it);
+                }
+            }
+            pl.lamp_fuel = lamp::FLASK;
         }
         // a save from an older map may stand where it can no longer get out
         // (one saved up on a range's lower slopes stays there)

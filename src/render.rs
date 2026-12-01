@@ -6898,7 +6898,8 @@ impl Game {
             }
         }
         // the player's lantern, its pool falling off like the others'; a
-        // ghost carries none, and sees only by its own faint glimmer
+        // ghost carries none, nor does one without a lantern or oil, and
+        // they see only as far as eyes grown used to the dark
         let lantern = self.lantern_at(z);
         if let Some((lx, ly)) = lantern {
             let rr = LANTERN_R * z * (1.0 + (t * 11.0).sin() * 0.025 + (t * 23.0).sin() * 0.015);
@@ -6932,15 +6933,15 @@ impl Game {
         c.alpha(1.0);
     }
 
-    /// Whether the player carries a lit lantern: from dusk till dawn, unless
-    /// a ghost.
+    /// Whether the player carries a lit lantern: from dusk till dawn, while
+    /// there is oil in it (`game/lamp.rs`).
     pub(crate) fn lantern_lit(&self) -> bool {
-        !self.pl.ghost && self.daylight().0 > 0.15
+        self.lamp_lit()
     }
 
     /// Where on the screen the player's lantern hangs, if lit: at the left
     /// hand (or the right hip, behind a shield), about knee high.
-    fn lantern_at(&self, z: f32) -> Option<(f32, f32)> {
+    pub(super) fn lantern_at(&self, z: f32) -> Option<(f32, f32)> {
         if !self.lantern_lit() {
             return None;
         }

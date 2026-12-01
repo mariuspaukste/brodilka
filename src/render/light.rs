@@ -117,7 +117,8 @@ impl Game {
         }
         let upstairs = self.floor_view().filter(|&(_, f)| f > 0);
         // the objects, drawn aside: their sprites and their lights
-        let mut casters: Vec<([u32; 10], bool)> = vec![];
+        // (sprite, under a roof, the player's own)
+        let mut casters: Vec<([u32; 10], bool, bool)> = vec![];
         let mut scratch = Canvas::default();
         for s in s0..=s1 {
             for d in d0..=d1 {
@@ -159,12 +160,12 @@ impl Game {
                     &mut lights,
                 );
                 for sp in sprites_in(&scratch.cmd) {
-                    casters.push((sp, roofed.is_some()));
+                    casters.push((sp, roofed.is_some(), false));
                 }
             }
         }
         // whoever is about
-        for e in self.ents.iter() {
+        for (n, e) in self.ents.iter().enumerate() {
             if e.dead || e.fl > 0 || !self.ent_visible(e) {
                 continue;
             }
@@ -177,14 +178,25 @@ impl Game {
             let (tx, ty) = e.tile();
             let roofed = self.map.building_at(tx, ty).is_some();
             for sp in sprites_in(&scratch.cmd) {
-                casters.push((sp, roofed));
+                casters.push((sp, roofed, n == 0));
             }
+        }
+        // the player's lantern throws shadows too, from about knee high: of
+        // whatever stands near, and of the player, long across the ground
+        // from the side it hangs on
+        let lamp = self.lantern_at(z).map(|(lx, ly)| {
+            let lift = if self.pl.riding { 30.0 } else { 16.0 };
+            (lx, ly + lift * z)
+        });
+        let mut shining = lights.clone();
+        if let Some((lx, ly)) = lamp {
+            shining.push((lx, ly - 12.0 * z, super::LANTERN_R * 0.9, 0));
         }
         let (sun, sunx, suny) = self.sun();
         let (dark, _) = self.view_light();
         let cloud = self.cloud();
         let indoors = self.player_indoors();
-        for (sp, roofed) in casters {
+        for (sp, roofed, mine) in casters {
             let flags = sp[9];
             // ghosts cast none
             if flags & 2 != 0 {
@@ -194,8 +206,26 @@ impl Game {
             if !roofed && sun > 0.01 {
                 c.shadow_sprite(&sp, sunx, suny, sun);
             }
-            // the two nearest lights throw it away from themselves
-            let mut near: Vec<(f32, f32, f32)> = lights
+            if mine {
+                if let Some((gx, gy)) = lamp {
+                    let (dx, dy) = (fx - gx, fy - gy);
+                    let dist = (dx * dx + dy * dy).sqrt().max(0.01);
+                    let k = if roofed || indoors {
+                        0.4
+                    } else {
+                        (0.15 + dark * 0.7).min(0.5)
+                    };
+                    c.shadow_sprite(&sp, dx / dist * 1.3, dy / dist * 1.3, k);
+                }
+            }
+            // the two nearest lights throw it away from themselves (the
+            // player's own lantern aside, cast above)
+            let lights_here = if mine && lamp.is_some() {
+                &shining[..lights.len()]
+            } else {
+                &shining[..]
+            };
+            let mut near: Vec<(f32, f32, f32)> = lights_here
                 .iter()
                 .filter_map(|&(lx, ly, r, _)| {
                     // the flame stands a little above the ground it lights

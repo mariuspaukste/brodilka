@@ -9,6 +9,7 @@ pub mod climb;
 pub mod critters;
 pub mod deep;
 pub mod dice;
+pub mod lamp;
 pub mod lines;
 pub mod market;
 pub mod panda;
@@ -495,6 +496,12 @@ pub struct Pl {
     pub horse: Option<Steed>,
     /// in the saddle: the horse is part of the player until they get down
     pub riding: bool,
+    /// seconds of oil left in the lantern (`game/lamp.rs`)
+    pub lamp_fuel: f32,
+    /// the lantern shuttered by hand
+    pub lamp_off: bool,
+    /// the player has been told tonight that there is no light to be had
+    pub lamp_told: bool,
 }
 
 impl Pl {
@@ -541,6 +548,9 @@ impl Pl {
             kick_cd: 0.0,
             horse: None,
             riding: false,
+            lamp_fuel: 0.0,
+            lamp_off: false,
+            lamp_told: false,
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -1124,6 +1134,9 @@ impl Game {
             }
             items.push(("leather", 1));
         }
+        // a lantern and oil for the nights
+        items.extend_from_slice(&[("lantern", 1), ("oil", 2)]);
+        pl.lamp_fuel = lamp::FLASK;
         for (id, q) in items {
             let mut it = Item::new(item_idx(id), q);
             it.blessed = true;
@@ -1627,6 +1640,7 @@ impl Game {
             }
         }
         self.pl.potion_cd = (self.pl.potion_cd - dt).max(0.0);
+        self.lamp_tick(dt);
 
         // arrival at pending interaction
         if self.ents[0].path.is_empty() && self.pl.pending != Pending::None {
@@ -3248,6 +3262,10 @@ impl Game {
             return;
         }
         let d = self.pl.pack[k].def();
+        if d.id == "lantern" {
+            self.toggle_lamp();
+            return;
+        }
         match d.k {
             K::Weapon | K::Armor | K::Shield => self.equip(k),
             K::Book => {
@@ -3275,6 +3293,7 @@ impl Game {
             K::Consumable => match d.id {
                 "bandage" => self.bandage(),
                 "healpotion" => self.drink_potion(),
+                "oil" => self.pour_oil(),
                 "fish" => {
                     let id = self.pl.pack[k].id;
                     self.pl.take(id, 1);

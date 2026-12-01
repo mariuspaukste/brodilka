@@ -347,6 +347,25 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "lantern",
+        name: "lantern",
+        k: K::Tool,
+        price: 24,
+        icon: "🏮",
+        ..B
+    },
+    ItemDef {
+        id: "oil",
+        name: "flask of lamp oil",
+        k: K::Consumable,
+        price: 3,
+        stack: true,
+        icon: "🫗",
+        color: 0xc8902cff,
+        plural: "flasks of lamp oil",
+        ..B
+    },
+    ItemDef {
         id: "fish",
         name: "raw fish",
         k: K::Consumable,
@@ -1616,6 +1635,8 @@ static VENDORS_DEF: &[VendorDef] = &[
         names: &["Tobin", "Wenna", "Corwin"],
         sells: &[
             "bandage",
+            "lantern",
+            "oil",
             "hatchet",
             "fishingpole",
             "leather",

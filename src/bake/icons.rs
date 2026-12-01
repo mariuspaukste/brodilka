@@ -56,6 +56,8 @@ pub const ICONS: &[&str] = &[
     "ale",
     "bread",
     "horse",
+    "lantern",
+    "oil",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -430,7 +432,7 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             m.seg((0.0, 0.3), (0.0, 0.42), 0.075, 0.07, 0x8a6a40ff, Mat::Matte);
             m.ball((-0.09, -0.06), 0.05, 0xffd0c0ff, Mat::Glow);
         }
-        "help" => {
+        "help" | "lantern" => {
             // a lantern
             m.seg((0.0, 0.32), (0.0, 0.45), 0.05, 0.03, IRON, Mat::Metal);
             for k in 0..8 {
@@ -676,6 +678,24 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 Mat::Matte,
             );
             m.ball((-0.12, 0.3), 0.07, 0xf0e8d0ff, Mat::Matte);
+        }
+        "oil" => {
+            // a squat stoneware flask, glazed dark, a twist of rag in its neck
+            let clay = 0x6a4a30ff;
+            m.ball((0.0, -0.12), 0.3, clay, Mat::Matte);
+            m.seg((0.0, -0.32), (0.0, -0.02), 0.27, 0.29, clay, Mat::Matte);
+            m.seg3(
+                [0.0, -0.05, 0.0],
+                [0.0, 0.0, 0.0],
+                0.3,
+                0.3,
+                shade_col(clay, 0.75),
+                Mat::Matte,
+            );
+            m.seg((0.0, 0.12), (0.0, 0.3), 0.1, 0.08, shade_col(clay, 0.9), Mat::Matte);
+            m.seg((0.0, 0.3), (0.0, 0.42), 0.07, 0.05, 0xb8a888ff, Mat::Hair);
+            // oil sheen down the side
+            m.seg((-0.18, -0.05), (-0.2, -0.25), 0.03, 0.02, 0xd8a040ff, Mat::Metal);
         }
         "bread" => {
             // a dark round loaf, scored across the top
