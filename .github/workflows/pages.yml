@@ -18,7 +18,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -27,7 +27,7 @@ jobs:
         run: cargo test --release
       - name: Build wasm
         run: cargo build --release --target wasm32-unknown-unknown --lib
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Smoke-test the wasm
@@ -38,7 +38,7 @@ jobs:
           cp -r web/* dist/
           cp target/wasm32-unknown-unknown/release/brodilka.wasm dist/
           ls -la dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: site
           path: dist
