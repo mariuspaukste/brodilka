@@ -3634,7 +3634,7 @@ impl Game {
                 c.outline(INK, self.pix.max(z));
                 // battlements on the open walls; the keep's lie under its roof
                 if castle && self.map.tile(x, y) != T_FLOOR {
-                    if self.map.in_gloam(x, y) {
+                    if style == WALL_CASTLE {
                         self.gloam_wall(c, x, y, sx, sy, hgt, z);
                     }
                     self.battlements(c, x, y, sx, sy, style, hgt, z);

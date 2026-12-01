@@ -1,9 +1,11 @@
-//! Drawing Gloamhold so it reads as a castle and not a stone box: round
+//! Drawing the castles (Gloamhold, and Duskhold in the city) so they read
+//! as castles and not stone boxes: round
 //! towers under tall conical roofs of blue slate, each with a plum pennant,
 //! corbelled out at the top, slit windows lit at night; pepper-pot turrets
-//! at the corners of the keep and a steeper roof on it; and along the
-//! curtain walls a corbel table under the battlements, arrow slits, weather
-//! staining and ivy.
+//! at the corners of the keep and a steep roof set back behind a
+//! battlemented wall-walk; and along the curtain walls a corbel table under
+//! the battlements, arrow slits, weather staining and ivy. Gloamhold flies
+//! plum under blue slate, Duskhold crimson under grey.
 
 use super::*;
 use std::f32::consts::PI;
@@ -12,6 +14,9 @@ use std::f32::consts::PI;
 const STONE: u32 = 0x6a6a70ff;
 const CONE: u32 = 0x3a3c52ff;
 const PENNANT: u32 = 0x6a2a5aff;
+/// Duskhold's slate and its lord's crimson
+const DUSK_CONE: u32 = 0x3c3e44ff;
+const DUSK_PENNANT: u32 = 0x8a1c18ff;
 const IVY: u32 = 0x2e4a24ff;
 
 /// a face of a wall tile: whether it is seen, a point on it (across, up),
@@ -32,10 +37,22 @@ struct Turret {
     corbel: bool,
     /// slit windows: how many rows
     slits: u8,
+    /// the slate of its cone and the colour it flies
+    roof: u32,
+    flag: u32,
 }
 
 impl Game {
-    /// One tile of a Gloamhold tower: nothing, but for the tower's front
+    /// The slate and the pennant of the castle at (x, y).
+    fn castle_colours(&self, x: i32, y: i32) -> (u32, u32) {
+        if self.map.in_gloam(x, y) {
+            (CONE, PENNANT)
+        } else {
+            (DUSK_CONE, DUSK_PENNANT)
+        }
+    }
+
+    /// One tile of a castle's tower: nothing, but for the tower's front
     /// tile, where the whole round tower is drawn.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn gloam_tower_tile(
@@ -75,6 +92,8 @@ impl Game {
             cone: if n > 2 { 70.0 } else { 46.0 } * z,
             corbel: false,
             slits: 2,
+            roof: self.castle_colours(tx, ty).0,
+            flag: self.castle_colours(tx, ty).1,
         };
         self.turret(c, &tw, tx * 7 + ty, z, t, lights);
         if behind {
@@ -235,7 +254,7 @@ impl Game {
         let apex = (cx, cy - top - tw.cone);
         let base = arc(k3, top);
         c.outline(INK, ink);
-        c.fill(shade(CONE, 0.85));
+        c.fill(shade(tw.roof, 0.85));
         let mut cone = base.clone();
         cone.push(apex);
         c.poly(&cone);
@@ -251,7 +270,7 @@ impl Game {
             c.poly(&[base[i], base[i + 1], apex]);
         }
         // courses of slate, rings shrinking to the point
-        c.stroke(shade(CONE, 0.55), ink);
+        c.stroke(shade(tw.roof, 0.55), ink);
         for k in 1..6 {
             let f = k as f32 / 6.0;
             let pts: Vec<(f32, f32)> = base
@@ -269,7 +288,7 @@ impl Game {
             c.ell(p.0, p.1, 2.0 * z, 1.2 * z);
         }
         // the eave's lip
-        c.stroke(shade(CONE, 0.4), 1.5 * ink);
+        c.stroke(shade(tw.roof, 0.4), 1.5 * ink);
         c.poly_s(&base);
         c.outline(INK, ink);
 
@@ -289,12 +308,12 @@ impl Game {
             (tip.0, tip.1 + 5.0 * z),
         ];
         c.outline(INK, ink);
-        c.fill(PENNANT);
+        c.fill(tw.flag);
         c.poly(&pennant);
         c.outline(INK, ink);
     }
 
-    /// The marks of Gloamhold's curtain walls on one tile: a corbel table
+    /// The marks of a castle's curtain walls on one tile: a corbel table
     /// under the battlements, an arrow slit now and then, weather stains,
     /// and ivy climbing from the foot. Only the faces that are seen.
     #[allow(clippy::too_many_arguments)]
@@ -396,12 +415,15 @@ impl Game {
         c.outline(INK, ink);
     }
 
-    /// Gloamhold's keep: a steep hipped roof with a pepper-pot turret at
-    /// each corner. True when drawn (this is that keep).
+    /// A castle keep (Gloamhold's, or the lord's in Duskhold): a steep
+    /// hipped roof set back behind a battlemented wall-walk, with a
+    /// pepper-pot turret at each corner. True when drawn (this is a keep).
     pub(super) fn gloam_keep_roof(&self, c: &mut Canvas, b: &Building, z: f32, a: f32) -> bool {
-        if !matches!(b.style, WALL_CASTLE | WALL_TOWER) || !self.map.in_gloam(b.x, b.y) {
+        let keep = self.map.in_gloam(b.x, b.y) || b.vendor == V_LORD;
+        if !matches!(b.style, WALL_CASTLE | WALL_TOWER) || !keep {
             return false;
         }
+        let (roof, flag) = self.castle_colours(b.x, b.y);
         let (bw, bh) = (b.w - 1, b.h - 1);
         let eave = STOREY_PX * z * wall_h(b.style) * b.storeys() as f32;
         let floor = self.map.level(b.x + 1, b.y + 1) as f32 * LH * z;
@@ -412,11 +434,19 @@ impl Game {
         if a < 1.0 {
             c.alpha(a);
         }
+        // the wall-walk round the top of the walls, and the roof standing
+        // back from it on the inner faces
+        let (o0, p0, o1, p1) = (
+            b.x as f32 - 0.5,
+            b.y as f32 - 0.5,
+            (b.x + bw) as f32 + 0.5,
+            (b.y + bh) as f32 + 0.5,
+        );
         let (x0, y0, x1, y1) = (
-            b.x as f32 - 0.2,
-            b.y as f32 - 0.2,
-            (b.x + bw) as f32 + 0.2,
-            (b.y + bh) as f32 + 0.2,
+            b.x as f32 + 0.45,
+            b.y as f32 + 0.45,
+            (b.x + bw) as f32 - 0.45,
+            (b.y + bh) as f32 - 0.45,
         );
         let ym = (y0 + y1) / 2.0;
         let half = (y1 - y0) / 2.0;
@@ -434,11 +464,62 @@ impl Game {
                     cone: 46.0 * z,
                     corbel: true,
                     slits: 1,
+                    roof,
+                    flag,
                 };
                 self.turret(c, &tw, b.x * 5 + k, z, self.clock, lights);
             };
-        // the far turret, then the roof, then the side and near turrets
+        let ink = self.pix.max(z);
+        // a parapet along one outer edge, from (ax, ay) to (bx, by): a low
+        // breastwork with merlons, `k` how lit its face is
+        let parapet = |c: &mut Canvas, a: (f32, f32), e: (f32, f32), k: f32| {
+            let (low, high) = (eave + 6.0 * z, eave + 12.0 * z);
+            let pt = |s: f32, h: f32| sp(a.0 + (e.0 - a.0) * s, a.1 + (e.1 - a.1) * s, h);
+            c.outline(INK, ink);
+            c.fill(shade(STONE, k));
+            c.poly(&[pt(0.0, eave), pt(1.0, eave), pt(1.0, low), pt(0.0, low)]);
+            let len = ((e.0 - a.0).abs() + (e.1 - a.1).abs()).max(1.0);
+            let n = (len * 2.0).round() as i32;
+            for i in 0..n {
+                let s0 = (i as f32 + 0.2) / n as f32;
+                let s1 = (i as f32 + 0.72) / n as f32;
+                c.poly(&[pt(s0, low), pt(s1, low), pt(s1, high), pt(s0, high)]);
+            }
+            c.outline(0, 0.0);
+            c.stroke(shade(STONE, k * 1.35), ink);
+            let (l0, l1) = (pt(0.0, low), pt(1.0, low));
+            c.line(l0.0, l0.1, l1.0, l1.1);
+        };
+        // the far turret, the walk and the far parapets, then the roof, then
+        // the near parapets and the side and near turrets
         corner(c, b.x as f32, b.y as f32, 0, &mut lights);
+        c.outline(INK, ink);
+        c.fill(shade(STONE, 0.72));
+        c.poly(&[
+            sp(o0, p0, eave),
+            sp(o1, p0, eave),
+            sp(o1, p1, eave),
+            sp(o0, p1, eave),
+        ]);
+        c.outline(0, 0.0);
+        // flagstones, and the shadow the roof lays on the walk
+        c.stroke(0x00000038, ink);
+        for k in 1..((o1 - o0) * 2.0) as i32 {
+            let x = o0 + k as f32 * 0.5;
+            let (q0, q1) = (sp(x, p0, eave), sp(x, p0 + 0.95, eave));
+            c.line(q0.0, q0.1, q1.0, q1.1);
+            let (q0, q1) = (sp(x, p1 - 0.95, eave), sp(x, p1, eave));
+            c.line(q0.0, q0.1, q1.0, q1.1);
+        }
+        c.fill(0x0a0a1048);
+        c.poly(&[
+            sp(x0, y0, eave),
+            sp(x0, y1, eave),
+            sp(x0 - 0.5, y1 + 0.3, eave),
+            sp(x0 - 0.5, y0 - 0.2, eave),
+        ]);
+        parapet(c, (o0, p0), (o1, p0), 0.55);
+        parapet(c, (o0, p1), (o0, p0), 0.9);
         let faces: [([(f32, f32); 4], f32); 4] = [
             (
                 [
@@ -502,6 +583,8 @@ impl Game {
                 (2.0 + t * 4.0) * z,
             );
         }
+        parapet(c, (o1, p0), (o1, p1), 0.65);
+        parapet(c, (o0, p1), (o1, p1), 1.0);
         corner(c, (b.x + bw) as f32, b.y as f32, 1, &mut lights);
         corner(c, b.x as f32, (b.y + bh) as f32, 2, &mut lights);
         corner(c, (b.x + bw) as f32, (b.y + bh) as f32, 3, &mut lights);

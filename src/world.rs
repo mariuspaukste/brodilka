@@ -1608,8 +1608,10 @@ impl Map {
             }
         }
     }
-    /// A square tower of `n`×`n` wall tiles with its corner at (x, y).
+    /// A tower on `n`×`n` wall tiles with its corner at (x, y), drawn round
+    /// under a cone (`render/castle.rs`).
     fn tower(&mut self, x: i32, y: i32, n: i32) {
+        self.turrets.push((x, y, n));
         for ty in y..y + n {
             for tx in x..x + n {
                 if inb(tx, ty) {

@@ -87,11 +87,9 @@ impl Map {
         // (round, under conical roofs: `render/castle.rs` draws them whole)
         for (tx, ty) in [(x0, y0), (x1 - 2, y0), (x0, y1 - 2), (x1 - 2, y1 - 2)] {
             self.tower(tx, ty, 3);
-            self.turrets.push((tx, ty, 3));
         }
         for (tx, ty) in [(x1 - 1, gy - 2), (x1 - 1, gy + 2)] {
             self.tower(tx, ty, 2);
-            self.turrets.push((tx, ty, 2));
         }
         for y in gy..gy + 2 {
             self.t[idx(x1, y)] = T_COBBLE;
