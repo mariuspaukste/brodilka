@@ -1828,15 +1828,30 @@ impl Map {
         }
         // join any walkable area the town cannot reach with one more slope
         let start = self.start;
+        self.join_reach(&[start]);
+    }
+
+    /// Mark what can be walked to from `seeds` on the land (`reach`),
+    /// joining any walkable area they cannot reach with one more slope where
+    /// a single ledge stands in the way. The Void's band is left as it is.
+    pub(super) fn join_reach(&mut self, seeds: &[(i32, i32)]) {
         for _ in 0..400 {
             let mut seen = vec![false; N];
             let mut q = std::collections::VecDeque::new();
-            seen[idx(start.0, start.1)] = true;
-            q.push_back(start);
+            for &(sx, sy) in seeds {
+                if inb(sx, sy) && sy < LAND_H && !seen[idx(sx, sy)] {
+                    seen[idx(sx, sy)] = true;
+                    q.push_back((sx, sy));
+                }
+            }
             while let Some((x, y)) = q.pop_front() {
                 for &(dx, dy) in DIRS.iter() {
                     let (nx, ny) = (x + dx, y + dy);
-                    if inb(nx, ny) && !seen[idx(nx, ny)] && self.can_step(x, y, dx, dy) {
+                    if inb(nx, ny)
+                        && ny < LAND_H
+                        && !seen[idx(nx, ny)]
+                        && self.can_step(x, y, dx, dy)
+                    {
                         seen[idx(nx, ny)] = true;
                         q.push_back((nx, ny));
                     }
@@ -1850,7 +1865,11 @@ impl Map {
                     }
                     for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
                         let (nx, ny) = (x + dx, y + dy);
-                        if !inb(nx, ny) || seen[idx(nx, ny)] || !self.passable(nx, ny) {
+                        if !inb(nx, ny)
+                            || ny >= LAND_H
+                            || seen[idx(nx, ny)]
+                            || !self.passable(nx, ny)
+                        {
                             continue;
                         }
                         let (a, b) = (self.lv[idx(x, y)], self.lv[idx(nx, ny)]);
@@ -1863,7 +1882,7 @@ impl Map {
                     }
                 }
             }
-            self.reach = seen;
+            self.reach[..LAND_N].copy_from_slice(&seen[..LAND_N]);
             if !fixed {
                 break;
             }
@@ -1938,12 +1957,14 @@ mod desert;
 mod drowned;
 mod dwarves;
 mod farms;
+mod realms;
 mod south;
 mod void;
 pub use desert::{OASIS, PALM, SHABWA};
 pub use drowned::SALT;
 pub use dwarves::HOLD;
 pub use farms::*;
+pub use realms::*;
 pub use south::{KANAK, SURYA};
 pub use void::{isle_ids, Isle, ISLE_KEYS, ISLE_LV};
 
@@ -2556,8 +2577,12 @@ pub fn generate(seed: u32) -> Map {
     }
     // bamboo in the tropic hills, with its pandas
     m.bamboo_groves(seed);
+    // the North, the tropics and the desert are worlds apart: nothing joins
+    // them but the moongates (`world/realms.rs`)
+    m.split_realms();
     // and last, below it all, the Ethereal Void
     m.make_void(seed);
+    m.realm_gates();
     m.rock_depths();
     m
 }

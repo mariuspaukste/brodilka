@@ -599,7 +599,11 @@ impl Game {
                 w.tabs.push(("Places".into(), "open:map".into(), true));
                 w.tabs
                     .push(("Chronicle".into(), "open:chronicle".into(), false));
-                for (name, x, y) in self.map.pois.iter() {
+                // only what lies in this realm: the others are beyond the
+                // moongates
+                let realm = self.view_realm();
+                let here = |x: i32, y: i32| self.map.realm(x, y) == realm;
+                for (name, x, y) in self.map.pois.iter().filter(|p| here(p.1, p.2)) {
                     let (dx, dy) = (*x as f32 - p.x, *y as f32 - p.y);
                     let d = (dx * dx + dy * dy).sqrt();
                     w.rows.push(Row::new(
@@ -608,7 +612,7 @@ impl Game {
                         &format!("{} paces {}", d as i32, dir_name(dx, dy)),
                     ));
                 }
-                for (x, y) in self.map.ankhs.iter() {
+                for (x, y) in self.map.ankhs.iter().filter(|a| here(a.0, a.1)) {
                     let (dx, dy) = (*x as f32 - p.x, *y as f32 - p.y);
                     let d = (dx * dx + dy * dy).sqrt();
                     w.rows.push(Row::new(
@@ -620,11 +624,15 @@ impl Game {
                 if let Some(c) = self.corpses.iter().find(|c| c.player) {
                     let (dx, dy) = (c.x as f32 - p.x, c.y as f32 - p.y);
                     let d = (dx * dx + dy * dy).sqrt();
-                    w.rows.push(Row::new(
-                        "☠️",
-                        "Thy corpse",
-                        &format!("{} paces {}", d as i32, dir_name(dx, dy)),
-                    ));
+                    let sub = if here(c.x, c.y) {
+                        format!("{} paces {}", d as i32, dir_name(dx, dy))
+                    } else {
+                        format!(
+                            "in {}, beyond a moongate",
+                            crate::pack::t(REALM_NAMES[self.map.realm(c.x, c.y) as usize])
+                        )
+                    };
+                    w.rows.push(Row::new("☠️", "Thy corpse", &sub));
                 }
                 w
             }

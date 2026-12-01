@@ -120,7 +120,7 @@ impl Game {
                     self.map.withered[i] = false;
                 }
             }
-            let c = mini_color(&self.map, i);
+            let c = self.mini_px(i);
             self.mini[i * 4..i * 4 + 4].copy_from_slice(&c);
         }
         if !changed.is_empty() {

@@ -224,8 +224,20 @@ pub extern "C" fn map_w() -> i32 {
 }
 #[no_mangle]
 pub extern "C" fn map_h() -> i32 {
-    // the minimap and the big map show the land; the Void is on neither
-    world::LAND_H
+    // the minimap covers the whole map, but shows only the player's realm
+    world::H
+}
+/// the rows of the realm the player is in, first and one past the last:
+/// the big map keeps to them
+#[no_mangle]
+pub extern "C" fn realm_y0() -> i32 {
+    let g = g();
+    g.map.realm_rows(g.view_realm()).0
+}
+#[no_mangle]
+pub extern "C" fn realm_y1() -> i32 {
+    let g = g();
+    g.map.realm_rows(g.view_realm()).1
 }
 #[no_mangle]
 pub extern "C" fn px() -> f32 {
@@ -269,8 +281,10 @@ pub extern "C" fn radar_dots() -> usize {
     let g = g();
     let (px, py) = (g.ents[0].x, g.ents[0].y);
     let mut s = String::new();
+    let realm = g.view_realm();
     for e in g.ents.iter().skip(1) {
-        if e.dead || e.dist(px, py) > 40.0 {
+        let (tx, ty) = e.tile();
+        if e.dead || e.dist(px, py) > 40.0 || g.map.realm(tx, ty) != realm {
             continue;
         }
         let k = match e.k {
@@ -283,9 +297,10 @@ pub extern "C" fn radar_dots() -> usize {
     out(s)
 }
 
-/// What the big map shows besides the land: the places of note (named as the
-/// world pack names them, the larger ones marked), where the player is, the
-/// way they are walking and their corpse. JSON in OUT.
+/// What the big map shows besides the land: the places of note in the
+/// player's realm (named as the world pack names them, the larger ones
+/// marked), its moongates (where each leads, and whether it is open), where
+/// the player is, the way they are walking and their corpse. JSON in OUT.
 #[no_mangle]
 pub extern "C" fn map_marks() -> usize {
     let g = g();
@@ -307,10 +322,13 @@ pub extern "C" fn map_marks() -> usize {
         "Dragon Lair",
         "West river",
     ];
+    let realm = g.view_realm();
+    let here = |x: i32, y: i32| g.map.realm(x, y) == realm;
     let pois: Vec<String> = g
         .map
         .pois
         .iter()
+        .filter(|&&(n, x, y)| here(x, y) && !n.starts_with("Moongate"))
         .map(|&(n, x, y)| {
             format!(
                 "[{},{},{},{}]",
@@ -326,13 +344,30 @@ pub extern "C" fn map_marks() -> usize {
         Some((x, y)) => format!("[{x},{y}]"),
         None => "null".into(),
     };
-    let corpse = match g.corpses.iter().find(|c| c.player) {
+    let corpse = match g.corpses.iter().find(|c| c.player && here(c.x, c.y)) {
         Some(c) => format!("[{},{}]", c.x, c.y),
         None => "null".into(),
     };
+    let gates: Vec<String> = g
+        .map
+        .gates
+        .iter()
+        .enumerate()
+        .filter(|&(_, &(x, y))| here(x, y))
+        .map(|(k, &(x, y))| {
+            format!(
+                "[{},{},{},{}]",
+                ui::esc(&pack::t(world::gate_name(g.map.gate_leads_to(k)))),
+                x,
+                y,
+                g.gate_open(k) as u8
+            )
+        })
+        .collect();
     out(format!(
-        "{{\"pois\":[{}],\"me\":[{:.2},{:.2}],\"dest\":{},\"corpse\":{}}}",
+        "{{\"pois\":[{}],\"gates\":[{}],\"me\":[{:.2},{:.2}],\"dest\":{},\"corpse\":{}}}",
         pois.join(","),
+        gates.join(","),
         p.x,
         p.y,
         dest,

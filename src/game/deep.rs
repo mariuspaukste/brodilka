@@ -523,7 +523,8 @@ mod tests {
             assert!(walls > 40, "seed {seed}: {walls} walls");
             assert_eq!(g.map.t[idx(x0 + w + 4, y0 + 2)], T_WATER);
             assert!(!g.map.guarded(x0 + 15, y0 + 10));
-            let (sx, sy) = g.map.start;
+            // from the tropics' moongate: the realms are parted
+            let (sx, sy) = g.map.way_in(g.map.realm(x0 + 15, y0 + 10));
             assert!(
                 g.map
                     .find_path_as(sx, sy, x0 + 15, y0 + 10, 1, PERSON)

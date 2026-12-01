@@ -210,7 +210,6 @@ impl Map {
         let land = self.land_gate_spot();
         self.clear_void(land.0, land.1, 1);
         self.o[idx(land.0, land.1)] = O_MOONGATE;
-        self.pois.push(("Moongate", land.0, land.1));
         self.gates = vec![land, gate];
     }
 
@@ -232,40 +231,10 @@ impl Map {
         }
     }
 
-    /// Open ground on the land for the gate: walkable from the town, off
-    /// the roads and out of every building, with walkable ground at one
-    /// level all round it; the nearest such to `LAND_GATE_NEAR`.
+    /// Open ground on the land for the gate, in the North, nearest to
+    /// `LAND_GATE_NEAR`.
     fn land_gate_spot(&self) -> (i32, i32) {
-        let (cx, cy) = LAND_GATE_NEAR;
-        let ok = |x: i32, y: i32| {
-            if !inb(x, y) || !self.reach[idx(x, y)] || self.guarded(x, y) {
-                return false;
-            }
-            let l = self.level(x, y);
-            (-2..=2).all(|dy| {
-                (-2..=2).all(|dx| {
-                    let (nx, ny) = (x + dx, y + dy);
-                    let i = idx(nx, ny);
-                    inb(nx, ny)
-                        && matches!(self.t[i], T_GRASS | T_DIRT)
-                        && self.lv[i] == l
-                        && !self.ramp[i]
-                        && !self.road[i]
-                        && self.bld[i] == 0
-                        && matches!(self.o[i], O_NONE | O_TREE | O_BUSH | O_FLOWERS)
-                })
-            })
-        };
-        for r in 0..60 {
-            for y in cy - r..=cy + r {
-                for x in cx - r..=cx + r {
-                    if (x - cx).abs().max((y - cy).abs()) == r && ok(x, y) {
-                        return (x, y);
-                    }
-                }
-            }
-        }
-        self.start
+        self.gate_spot(LAND_GATE_NEAR, R_NORTH)
     }
 }
 
@@ -277,7 +246,7 @@ mod tests {
     fn the_void_has_its_isles_gates_and_ways() {
         for seed in [1, 42, 1997] {
             let mut m = generate(seed);
-            assert_eq!(m.gates.len(), 2);
+            assert_eq!(m.gates.len(), 8);
             let (land, gate) = (m.gates[0], m.gates[1]);
             assert!(land.1 < LAND_H && gate.1 >= VOID_Y0);
             assert_eq!(m.obj(land.0, land.1), O_MOONGATE);

@@ -125,7 +125,7 @@ impl Game {
                     continue;
                 }
                 let (x, y) = ((s + d) / 2, (s - d) / 2);
-                if !inb(x, y) {
+                if !self.seen(x, y) {
                     continue;
                 }
                 let i = idx(x, y);

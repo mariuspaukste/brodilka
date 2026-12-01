@@ -140,6 +140,10 @@ impl Game {
             return true;
         }
         let (x, y) = e.tile();
+        // nothing in another realm is seen
+        if !self.seen(x, y) {
+            return false;
+        }
         let here = self.map.building_at(x, y);
         match self.floor_view() {
             Some((b, f)) if here == Some(b) => e.fl == f,

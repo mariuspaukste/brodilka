@@ -80,8 +80,9 @@ impl Default for SpriteCache {
 /// as holes in the chunks and drawn live underneath, so it still flows.
 pub struct GroundCache {
     pub enabled: bool,
-    /// (zoom, pix) the chunks were drawn at; any change redraws them all
-    key: (u32, u32),
+    /// (zoom, pix, realm) the chunks were drawn at; any change redraws
+    /// them all
+    key: (u32, u32, u8),
     /// chunk (column, row) -> (host id, frame last on screen)
     chunks: HashMap<(i32, i32), (u32, u32)>,
     frame: u32,
@@ -100,7 +101,7 @@ impl Default for GroundCache {
     fn default() -> Self {
         GroundCache {
             enabled: true,
-            key: (0, 0),
+            key: (0, 0, 0),
             chunks: HashMap::new(),
             frame: 0,
             zoomed: 0,
@@ -517,7 +518,7 @@ impl Game {
     fn ground_chunks(&mut self, c: &mut Canvas) -> Option<Vec<(u32, f32, f32)>> {
         self.ground.frame = self.ground.frame.wrapping_add(1);
         let frame = self.ground.frame;
-        let key = (self.zoom.to_bits(), self.pix.to_bits());
+        let key = (self.zoom.to_bits(), self.pix.to_bits(), self.view_realm());
         if !self.ground.enabled || key != self.ground.key {
             for (_, (id, _)) in self.ground.chunks.drain() {
                 c.chunk_free(id);
@@ -780,6 +781,7 @@ impl Game {
     fn ground_pass(&self, c: &mut Canvas, s0: i32, s1: i32, d0: i32, d1: i32, holes: bool) {
         let z = self.zoom;
         let t = self.clock;
+        let void = self.in_void();
         let scr = |x: i32, y: i32| self.to_screen(x as f32, y as f32);
         // ---- flat ground; terraces are gathered and drawn on hex cells
         let mut erasing = false;
@@ -791,7 +793,17 @@ impl Game {
                 }
                 let (x, y) = ((s + d) / 2, (s - d) / 2);
                 let (sx, sy) = scr(x, y);
-                let tl = self.map.tile(x, y);
+                // the other realms are not seen: nothing there
+                let tl = if inb(x, y) && !self.seen(x, y) {
+                    T_VOID
+                } else {
+                    self.map.tile(x, y)
+                };
+                // on the land, where it falls away into the Void (and beyond)
+                // there is only darkness, left as the chunk's ground colour
+                if tl == T_VOID && !void {
+                    continue;
+                }
                 // the water is drawn live under the ground chunks, and the
                 // stars under the Void
                 if holes && (tl == T_WATER || tl == T_VOID) {
@@ -840,6 +852,9 @@ impl Game {
                     continue;
                 }
                 let (x, y) = ((s + d) / 2, (s - d) / 2);
+                if inb(x, y) && !self.seen(x, y) {
+                    continue;
+                }
                 let tl = self.map.tile(x, y);
                 let pr = self.prio_at(x, y);
                 if !(1..10).contains(&pr) {
@@ -867,7 +882,7 @@ impl Game {
         for b in &self.map.buildings {
             let (bs0, bs1) = (b.x + b.y, b.x + b.y + b.w + b.h);
             let (bd0, bd1) = (b.x - b.y - b.h, b.x - b.y + b.w);
-            if bs1 < s0 || bs0 > s1 || bd1 < d0 || bd0 > d1 {
+            if bs1 < s0 || bs0 > s1 || bd1 < d0 || bd0 > d1 || !self.seen(b.x, b.y) {
                 continue;
             }
             self.rug(c, b, z);
@@ -880,7 +895,7 @@ impl Game {
                     continue;
                 }
                 let (x, y) = ((s + d) / 2, (s - d) / 2);
-                if !inb(x, y) || self.map.tile(x, y) != T_WATER {
+                if !inb(x, y) || self.map.tile(x, y) != T_WATER || !self.seen(x, y) {
                     continue;
                 }
                 let (gx, gy) = self.to_screen(x as f32, y as f32);
@@ -896,7 +911,7 @@ impl Game {
                 ] {
                     let (nx, ny) = (x + dx, y + dy);
                     let t = self.map.tile(nx, ny);
-                    if t == T_WATER || t == T_BRIDGE || !inb(nx, ny) {
+                    if t == T_WATER || t == T_BRIDGE || t == T_VOID || !inb(nx, ny) {
                         continue;
                     }
                     // a terraced bank has its foam on its hex edges
@@ -938,7 +953,7 @@ impl Game {
                     continue;
                 }
                 let (x, y) = ((s + d) / 2, (s - d) / 2);
-                if !inb(x, y) {
+                if !self.seen(x, y) {
                     continue;
                 }
                 let g = self.map.gloom[idx(x, y)];
@@ -1832,6 +1847,9 @@ impl Game {
 
         // ---- blood and gore on the ground
         for d in self.decals.iter() {
+            if !self.seen(d.x.round() as i32, d.y.round() as i32) {
+                continue;
+            }
             let (dx, dy) = self.scr_h(
                 d.x,
                 d.y,
@@ -1903,7 +1921,7 @@ impl Game {
                     continue;
                 }
                 let (x, y) = ((s + d) / 2, (s - d) / 2);
-                if !inb(x, y) {
+                if !self.seen(x, y) {
                     continue;
                 }
                 let i = idx(x, y);
@@ -1983,7 +2001,11 @@ impl Game {
                     }
                 }
             }
-            for cp in self.corpses.iter().filter(|cp| cp.x + cp.y == s) {
+            for cp in self
+                .corpses
+                .iter()
+                .filter(|cp| cp.x + cp.y == s && self.seen(cp.x, cp.y))
+            {
                 let (sx, sy) = self.scr_h(cp.x as f32, cp.y as f32, self.map.surface(cp.x, cp.y));
                 self.corpse(c, cp, sx, sy, z);
             }
@@ -1999,7 +2021,7 @@ impl Game {
             }
             // roofs close over everything inside once their front corner is reached
             for b in self.map.buildings.iter() {
-                if b.x + b.w - 1 + b.y + b.h - 1 == s {
+                if b.x + b.w - 1 + b.y + b.h - 1 == s && self.seen(b.x, b.y) {
                     self.roof(c, b, z);
                 }
             }
@@ -2010,6 +2032,9 @@ impl Game {
 
         // ---- effects
         for f in self.fx.iter() {
+            if !self.seen(f.x0.round() as i32, f.y0.round() as i32) {
+                continue;
+            }
             self.effect(c, f, z, t);
         }
 
@@ -6163,8 +6188,11 @@ impl Game {
         let open = self.gate_open(k);
         let ink = self.pix.max(z);
         // the stones, the back half before the gate and the front half after
+        // a ring of standing stones round every gate on the land; the Void's
+        // hangs in the starlight alone
+        let in_void = y >= LAND_H;
         let stones = |c: &mut Canvas, front: bool| {
-            if k % 2 == 1 {
+            if in_void {
                 return;
             }
             for i in 0..8 {

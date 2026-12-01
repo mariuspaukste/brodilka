@@ -160,12 +160,40 @@ Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, E mount/dismoun
 
 ## The map
 
-Tap the radar (or press M) for a map of the whole land, drawn the same way
-round as the game: pinch or scroll to zoom, drag to look about, and tap a spot
-to walk there. It names the places of note (the great ones always, the small
-ones close up, as the world pack names them), shows folk and creatures near
-the player as the radar does, and marks where they are walking and their
-corpse. Its buttons open the list of places (L) and the Chronicle (C).
+Tap the radar (or press M) for a map of the realm you are in (see The
+realms and the moongates), drawn the same way round as the game: pinch or
+scroll to zoom, drag to look about, and tap a spot to walk there. It names
+the places of note (the great ones always, the small ones close up, as the
+world pack names them), marks the realm's **moongates** as rings of standing
+stones about a blue gate (grey while it is shut), each named for where it
+leads, shows folk and creatures near the player as the radar does, and marks
+where they are walking and their corpse. Its buttons open the list of places
+(L) and the Chronicle (C).
+
+## The realms and the moongates
+
+**The Waning North** is the world, and the only one to choose on the title
+screen. The tropics, the desert and the Ethereal Void are realms of their
+own within it (`src/world/realms.rs`), and nothing joins them but the
+**moongates**: where the tropics and the desert begin, the land falls away
+into a seam of nothing that no one walks, swims or climbs over and no eye
+sees across. The game draws only the realm you stand in, and the radar, the
+big map and the list of places show only it. The old roads over the southern
+passes run out at the edge.
+
+The gates stand in pairs, each a ring of standing stones about an oval of
+blue light; step into one and you come out beside its pair, on horseback or
+on foot, alive or a ghost, and the journal says where you are:
+
+- **the North and the Void**: the ring east of the town, which opens only at
+  night (see The Ethereal Void);
+- **the North and the tropics**: below the eastern pass over the southern
+  range, where the road went down to Kanakpur;
+- **the North and the desert**: below the western pass;
+- **the tropics and the desert**, on the incense road between Suryagarh's
+  sea gate and Shabwa.
+
+All but the Void's ring stand open at every hour.
 
 ## Mountains and the elves
 
@@ -252,7 +280,8 @@ ground is a few stumps for four minutes until it grows again. Pandas are
 gentle: struck, they lope away, and killing one costs karma and weakens no
 place of the wild.
 
-Both old tracks over the southern range come down to its two cities, built
+The tropics are a realm of their own, reached by the moongate below the
+southern range (see The realms and the moongates). Its two cities are built
 in the Indian style, and a road joins them:
 
 - **Suryagarh**, a fort city of red sandstone: curtain walls with rounded
@@ -438,8 +467,10 @@ In the middle are the square with its cistern and the souq set out round it,
 with date palms in the yards. The people go in long white robes with a
 headcloth wound about the head, the women in black veiled to the eyes, and
 the Qayl's guard in indigo. They have their own names and talk of towers,
-caravans and frankincense. A road with a guard post comes down from
-Suryagarh's sea gate, and another runs out of the east gate to the oasis.
+caravans and frankincense. The desert is a realm of its own: moongates lead
+to it from the North and from the incense road out of Suryagarh's sea gate,
+and a road with a guard post runs from the city's north gate towards them;
+another runs out of the east gate to the oasis.
 
 ## The Ethereal Void
 
@@ -464,7 +495,7 @@ counts against the wild in the world's chronicle.
 
 The Void is in its own band of the map (rows 440–519, past the land's 400),
 so walking, fighting, spawning and saving all work there as on the land;
-the radar and the big map show only the land. The isles are left bare for
+out there the radar and the big map show the isles. The isles are left bare for
 peoples to come: a world pack can rename an isle and settle a people on it
 (see World packs).
 
@@ -619,15 +650,14 @@ lifts as one when you walk in.
 
 ## World packs
 
-The engine plays its own world, but a **world pack** can rename and
-re-flavour it without touching the code: one text file, a small subset of
-TOML. On the title screen, **World** picks one: the engine's own, a world
-that ships with the game (`web/packs/`, listed in `web/packs/index.json`), or
-**From a file…** for a pack on the player's device, which never has to be in
-this repository. The game checks the pack, keeps the choice in this browser
-and reloads into that world. Each world keeps its own saved hero.
+A **world pack** renames and re-flavours the engine's world without
+touching the code: one text file, a small subset of TOML. The game plays one
+world, **The Waning North** (`web/packs/waning-north.toml`, also listed in
+`web/packs/index.json`): `web/main.js` fetches it at each start, keeps the
+last copy for offline play, and keeps its hero under the pack's own save key.
+There is no choice of world on the title screen.
 
-Shipped worlds:
+The world:
 
 - **The Waning North** (`web/packs/waning-north.toml`): an old northern
   kingdom in its last age. Thornmere at the crossroads, the King's seat at

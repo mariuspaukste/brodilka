@@ -727,6 +727,8 @@ pub struct Game {
     pub keys: u8,
     pub cmds: Canvas,
     pub mini: Vec<u8>,
+    /// the realm the minimap shows (`world/realms.rs`)
+    pub mini_realm: u8,
     pub dest: Option<(i32, i32)>,
     pub seed: u32,
     pub tab: u8,
@@ -796,7 +798,8 @@ impl Game {
             steering: false,
             keys: 0,
             cmds: Canvas::default(),
-            mini: vec![0; LAND_N * 4],
+            mini: vec![0; N * 4],
+            mini_realm: 0,
             dest: None,
             seed,
             tab: 0,
@@ -919,11 +922,23 @@ impl Game {
         self.next_id
     }
 
+    /// The minimap: the realm the player is in, and nothing of the others.
     pub fn build_minimap(&mut self) {
-        // the land only: the Void is on no map
-        for i in 0..LAND_N {
-            let c = mini_color(&self.map, i);
+        self.mini_realm = self.view_realm();
+        for i in 0..N {
+            let c = self.mini_px(i);
             self.mini[i * 4..i * 4 + 4].copy_from_slice(&c);
+        }
+    }
+
+    /// A tile's colour on the minimap: clear where it is not in the realm
+    /// shown, or falls away into the Void.
+    pub fn mini_px(&self, i: usize) -> [u8; 4] {
+        let (x, y) = (i as i32 % W, i as i32 / W);
+        if self.map.realm(x, y) != self.mini_realm || self.map.t[i] == T_VOID {
+            [0, 0, 0, 0]
+        } else {
+            mini_color(&self.map, i)
         }
     }
 
@@ -3813,6 +3828,8 @@ mod tests {
             if n.contains("river") || n.contains("range") {
                 continue;
             }
+            // from the town, or from the gate into its realm
+            let (sx, sy) = g.map.way_in(g.map.realm(x, y));
             let p = g.map.find_path_as(sx, sy, x, y, 4, PERSON);
             assert!(p.is_some(), "poi at {x},{y} unreachable");
         }
@@ -3821,6 +3838,7 @@ mod tests {
             if g.map.in_void(x, y) {
                 continue;
             }
+            let (sx, sy) = g.map.way_in(g.map.realm(x, y));
             assert!(g.map.find_path_as(sx, sy, x, y, 1, PERSON).is_some());
         }
         assert!(g.ents.len() > 30);
@@ -3983,6 +4001,7 @@ mod tests {
                     .filter(|e| (e.home.0 - px).abs() <= 3 && (e.home.1 - py).abs() <= 3)
                     .count();
                 assert_eq!(guards, 2, "seed {seed}: post at ({px},{py})");
+                let (sx, sy) = g.map.way_in(g.map.realm(px, py));
                 assert!(g.map.find_path_as(sx, sy, px, py, 1, PERSON).is_some());
             }
             // the graveyard and hill roads' posts stand out on open road

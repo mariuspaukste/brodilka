@@ -6,10 +6,8 @@ const WORLD_SEED = 1997;
 // Pagan's 320×200 filled a 4:3 screen, so its pixels stood 20% taller than
 // wide; the world is drawn squeezed and stretched back by this much.
 const ASPECT = 1.2;
-// each world pack keeps its own save, so heroes never cross between worlds
+// the save, under the world's own key (see usePack)
 let SAVE_KEY = 'brodilka.save.v1';
-// the world pack picked on the title screen: its text, kept in this browser
-const PACK_KEY = 'brodilka.pack';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c');
 const txt = $('txt');
@@ -590,26 +588,17 @@ function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return n
 function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
 function lsDel(k) { try { localStorage.removeItem(k); } catch (_) { /* storage may be unavailable */ } }
 
-// ------------------------------------------------------------------ world packs
-let packInfo = null, packError = '';
-// A bundled world is stored as "bundled:<file>" and fetched fresh at each
-// start (the last copy is kept for offline play); a world from the player's
-// own file is stored as its text.
-const BUNDLED = 'bundled:';
+// ------------------------------------------------------------------ the world
+// The Waning North is the only world: its pack (web/packs/waning-north.toml)
+// is fetched fresh at each start, and the last copy is kept for offline play.
+// The tropics, the desert and the Void are realms within it, reached by its
+// moongates.
+let packInfo = null;
+const WORLD_FILE = 'waning-north.toml';
 const PACK_CACHE = 'brodilka.pack.cache';
-let bundledPacks = [];
-async function loadPackList() {
-  try {
-    const r = await fetch('packs/index.json', { cache: 'no-cache' });
-    if (r.ok) bundledPacks = await r.json();
-  } catch (_) { /* offline: only the default world and files */ }
-}
 async function packSource() {
-  const src = lsGet(PACK_KEY);
-  if (!src || !src.startsWith(BUNDLED)) return src;
-  const file = src.slice(BUNDLED.length);
   try {
-    const r = await fetch('packs/' + encodeURIComponent(file), { cache: 'no-cache' });
+    const r = await fetch('packs/' + WORLD_FILE, { cache: 'no-cache' });
     if (r.ok) { const t = await r.text(); lsSet(PACK_CACHE, t); return t; }
   } catch (_) { /* offline */ }
   return lsGet(PACK_CACHE);
@@ -621,56 +610,13 @@ async function usePack() {
     if (r.ok) {
       packInfo = r.pack;
       if (r.warnings.length) console.warn('World pack: ' + r.warnings.join('\n'));
-    } else {
-      packError = r.error;
-      console.error('World pack not used: ' + r.error);
-    }
+    } else console.error('World pack not used: ' + r.error);
   }
   if (!packInfo) packInfo = JSON.parse(outStr(ex.pack_info()));
   if (packInfo.id !== 'brodilka') SAVE_KEY += '.' + packInfo.id;
   document.title = packInfo.subtitle ? `${packInfo.name} — ${packInfo.subtitle}` : packInfo.name;
   document.querySelector('.create h1').textContent = packInfo.name;
   document.querySelector('.create .sub').textContent = packInfo.subtitle;
-}
-function switchWorld(stored, name) {
-  if (!confirm(`Play in the world "${name}"? Each world keeps its own hero.`)) return false;
-  saveGame();
-  if (stored === null) lsDel(PACK_KEY);
-  else if (!lsSet(PACK_KEY, stored)) return false;
-  location.reload();
-  return true;
-}
-function setupWorld() {
-  const msg = (t) => { $('worldmsg').textContent = t; $('worldmsg').classList.toggle('hidden', !t); };
-  if (packError) msg('Thy world pack could not be read, so the default world is in play: ' + packError);
-  const sel = $('selworld');
-  const opt = (value, label) => { const o = el('option', '', label); o.value = value; sel.appendChild(o); return o; };
-  const stored = lsGet(PACK_KEY) || '';
-  opt('', 'Brodilka');
-  for (const p of bundledPacks) opt(BUNDLED + p.file, p.name);
-  if (stored && !stored.startsWith(BUNDLED)) opt('custom', `${packInfo.name} (from a file)`);
-  opt('file', 'From a file…');
-  sel.value = !stored ? '' : stored.startsWith(BUNDLED) ? stored : 'custom';
-  const keep = sel.value;
-  sel.onchange = () => {
-    const v = sel.value;
-    sel.value = keep;
-    if (v === keep || v === 'custom') return;
-    if (v === 'file') { $('fworld').click(); return; }
-    if (v === '') { switchWorld(null, 'Brodilka'); return; }
-    const p = bundledPacks.find((b) => BUNDLED + b.file === v);
-    switchWorld(v, p ? p.name : v);
-  };
-  $('fworld').onchange = async () => {
-    const f = $('fworld').files[0];
-    $('fworld').value = '';
-    if (!f) return;
-    const text = await f.text();
-    const r = packCall('pack_check', text);
-    if (!r.ok) { msg('That pack cannot be read: ' + r.error); return; }
-    if (r.warnings.length) console.warn('World pack: ' + r.warnings.join('\n'));
-    if (!switchWorld(text, r.pack.name)) msg('This browser would not store the pack.');
-  };
 }
 function cmd(s) {
   ex.ui_cmd(writeIn(s));
@@ -700,9 +646,11 @@ const radar = $('radar');
 const rctx = radar.getContext('2d');
 const mapCanvas = document.createElement('canvas');
 let miniVer = -1;
-// the land is taller than it is wide (the tropics lie to the south); an
-// older build without map_h was square
+// the minimap covers the whole map (the land and the Void below it), but
+// shows only the realm the player is in; the big map keeps to that realm's
+// rows. An older build without map_h was square.
 function mapH() { return ex.map_h ? ex.map_h() : ex.map_w(); }
+function realmRows() { return ex.realm_y0 ? [ex.realm_y0(), ex.realm_y1()] : [0, mapH()]; }
 function buildMinimap() {
   const W = ex.map_w(), H = mapH();
   mapCanvas.width = W; mapCanvas.height = H;
@@ -750,16 +698,18 @@ function bmSize() {
   bmc.height = Math.round(window.innerHeight * d);
 }
 function bmFit() {
-  // the land drawn as a diamond is (W + H) wide and half that tall, in tiles
-  const S = ex.map_w() + mapH();
+  // the realm drawn as a diamond is (W + its rows) wide and half that tall,
+  // in tiles
+  const [y0, y1] = realmRows();
+  const S = ex.map_w() + (y1 - y0);
   return Math.min(bmc.width / S, (2 * bmc.height) / S) * 0.94;
 }
 function bmClamp() {
   const fit = bmFit();
   bmS = Math.max(fit * 0.9, Math.min(fit * 14, bmS));
-  const W = ex.map_w(), H = mapH();
+  const W = ex.map_w(), [y0, y1] = realmRows();
   bmCx = Math.max(0, Math.min(W, bmCx));
-  bmCy = Math.max(0, Math.min(H, bmCy));
+  bmCy = Math.max(y0, Math.min(y1, bmCy));
 }
 // tile -> screen, and back
 function bmOrigin() {
@@ -813,6 +763,29 @@ function drawBigMap() {
   if (marks.corpse) {
     const [X, Y] = bmToScreen(marks.corpse[0], marks.corpse[1]);
     c.fillStyle = '#ffd040'; c.fillRect(X - 3 * d, Y - 3 * d, 6 * d, 6 * d);
+  }
+  // the moongates: a ring of standing stones about a blue gate (grey while
+  // it is shut), named for where it leads, always shown
+  for (const [name, x, y, open] of marks.gates || []) {
+    const [X, Y] = bmToScreen(x, y);
+    const r = Math.max(7 * d, bmS * 1.4);
+    c.fillStyle = open ? 'rgba(90,130,255,.35)' : 'rgba(140,150,180,.2)';
+    c.beginPath(); c.ellipse(X, Y, r * 1.5, r * 0.85, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#b8b4a8'; c.strokeStyle = '#000'; c.lineWidth = 1 * d;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const sx = X + Math.cos(a) * r * 1.2, sy = Y + Math.sin(a) * r * 0.65;
+      c.fillRect(sx - 1.2 * d, sy - 3.5 * d, 2.4 * d, 4.5 * d);
+      c.strokeRect(sx - 1.2 * d, sy - 3.5 * d, 2.4 * d, 4.5 * d);
+    }
+    c.fillStyle = open ? '#7aa0ff' : '#6a7088'; c.strokeStyle = open ? '#e8f0ff' : '#2a2e3a'; c.lineWidth = 1.5 * d;
+    c.beginPath(); c.ellipse(X, Y - 3 * d, 3.2 * d, 6 * d, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.font = `bold ${12 * d}px Georgia, serif`;
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.lineWidth = 3 * d; c.strokeStyle = 'rgba(0,0,0,.85)';
+    c.strokeText(name, X, Y + r + 8 * d);
+    c.fillStyle = open ? '#b8ccff' : '#a8acbc';
+    c.fillText(name, X, Y + r + 8 * d);
   }
   // the names of places: the great ones always, the small ones close up
   const close = bmS > bmFit() * 2.5;
@@ -875,8 +848,8 @@ function bmUp(ev) {
   if (bmPtrs.size < 2) bmPinch = null;
   if (ev.type === 'pointerup' && bmTap && !bmTap.moved && performance.now() - bmTap.t < 500) {
     const [x, y] = bmToTile(bmTap.xy[0], bmTap.xy[1]);
-    const W = ex.map_w(), H = mapH();
-    if (x >= 0 && y >= 0 && x < W && y < H) {
+    const W = ex.map_w(), [y0, y1] = realmRows();
+    if (x >= 0 && y >= y0 && x < W && y < y1) {
       cmd(`goto:${Math.round(x)}:${Math.round(y)}`);
       closeBigMap();
     }
@@ -1261,7 +1234,6 @@ let createReady = false, gender = 'm', hair = 0, tmpl = 'warrior';
 function setupCreate(u) {
   if (createReady) return;
   createReady = true;
-  setupWorld();
   const save = lsGet(SAVE_KEY);
   if (save) {
     const m = save.match(/^name=(.*)$/m);
@@ -1426,7 +1398,6 @@ async function boot() {
   const bytes = await res.arrayBuffer();
   const { instance } = await WebAssembly.instantiate(bytes, imports);
   ex = instance.exports;
-  await loadPackList();
   await usePack();
   ex.init(WORLD_SEED);
   const texs = [];

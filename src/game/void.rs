@@ -1,9 +1,12 @@
 //! The moongates and the Ethereal Void (`world/void.rs` makes it).
 //!
-//! - **The gates** come in pairs (`Map::gates`): step into one and you come
-//!   out beside the other, on horseback or on foot, alive or a ghost. The
-//!   land's gate, in its ring of standing stones east of the town, opens
-//!   only at night; by day the stones stand silent. The Void's never closes.
+//! - **The gates** come in pairs (`Map::gates`; `world/realms.rs` sets
+//!   those between the realms of the land): step into one and you come out
+//!   beside the other, on horseback or on foot, alive or a ghost. The ring of
+//!   standing stones east of the town that leads into the Void opens only at
+//!   night; by day the stones stand silent. Every other gate never closes.
+//! - **Only the player's realm is seen**: `seen` and `view_realm` keep the
+//!   renderer, the radar and the map to it.
 //! - **In the Void** there is no weather and no day: a cold violet starlight
 //!   all the while. Coming to an isle is told in the journal.
 //!
@@ -20,10 +23,22 @@ impl Game {
         self.map.in_void(x, y)
     }
 
-    /// Is the moongate at `gates[k]` open? The Void's always is; the land's
-    /// only at night.
+    /// Is the moongate at `gates[k]` open? The ring of stones by the town
+    /// that leads into the Void opens only at night; every other gate, the
+    /// Void's own and those between the realms of the land, never closes.
     pub fn gate_open(&self, k: usize) -> bool {
-        k % 2 == 1 || self.daylight().0 > 0.3
+        k != 0 || self.daylight().0 > 0.3
+    }
+
+    /// The realm the player stands in: only it is drawn and mapped.
+    pub fn view_realm(&self) -> u8 {
+        let (x, y) = self.ents[0].tile();
+        self.map.realm(x, y)
+    }
+
+    /// Is tile (x, y) on the map and in the player's realm, so drawn?
+    pub fn seen(&self, x: i32, y: i32) -> bool {
+        inb(x, y) && self.map.realm(x, y) == self.view_realm()
     }
 
     /// The light the player sees by: the hour's on the land, starlight in
@@ -38,6 +53,11 @@ impl Game {
 
     pub(super) fn void_tick(&mut self) {
         let (x, y) = self.ents[0].tile();
+        // a new realm: the radar and the map show it, and only it
+        if self.map.realm(x, y) != self.mini_realm {
+            self.build_minimap();
+            self.mini_ver += 1;
+        }
         // the isles, by name, as you come to them
         let isle = if self.map.in_void(x, y) {
             self.map.isle_at(x, y)
@@ -120,16 +140,22 @@ impl Game {
         }
         self.isle_seen = None;
         self.gate_seen = true;
-        if k % 2 == 0 {
+        let to = self.map.gate_leads_to(k);
+        if to == R_VOID {
             self.msg(
                 "The gate takes you. You stand among the stars, in the Ethereal Void.",
                 C_LORE,
             );
         } else {
+            let name = crate::pack::t(REALM_NAMES[to as usize]);
             self.msg(
-                "The gate takes you, and sets you down on the land again.",
+                &format!("The gate takes you, and sets you down in {name}."),
                 C_LORE,
             );
+        }
+        if self.mini_realm != to {
+            self.build_minimap();
+            self.mini_ver += 1;
         }
         self.touch_ui();
     }
@@ -181,6 +207,43 @@ mod tests {
         assert!(!g.in_void());
         let (x, y) = g.ents[0].tile();
         assert!((x - land.0).abs() <= 1 && (y - land.1).abs() <= 1);
+    }
+
+    #[test]
+    fn the_gates_between_the_realms_stand_open_by_day() {
+        let mut g = Game::new(1997);
+        g.create("Wanderer", false, 0, "warrior", [0, 0, 0]);
+        g.ents[0].hp = 5000;
+        g.ents[0].mhp = 5000;
+        g.time = 0.2 * DAY;
+        assert_eq!(g.view_realm(), R_NORTH);
+        // the North's map shows none of the tropics
+        let (kx, ky, _, _) = KANAK;
+        assert_eq!(g.mini[idx(kx, ky) * 4 + 3], 0);
+        assert!(!g.seen(kx, ky));
+        let (north, south) = (g.map.gates[2], g.map.gates[3]);
+        assert!(g.gate_open(2) && g.gate_open(3));
+        g.ents[0].x = north.0 as f32;
+        g.ents[0].y = north.1 as f32 + 2.0;
+        g.ents[0].path.clear();
+        g.snap_camera();
+        assert!(g.walk_to(north.0, north.1, 0));
+        run(&mut g, 3.0);
+        assert_eq!(g.view_realm(), R_TROPICS, "at {:?}", g.ents[0].tile());
+        let (x, y) = g.ents[0].tile();
+        assert!((x - south.0).abs() <= 1 && (y - south.1).abs() <= 1);
+        assert!(g.journal.iter().any(|j| j.1.contains("the Tropics")));
+        // now the map is the tropics', and the town is unseen
+        let (sx, sy) = g.map.start;
+        assert_eq!(g.mini_realm, R_TROPICS);
+        assert_eq!(g.mini[idx(sx, sy) * 4 + 3], 0);
+        assert!(g.mini[idx(kx, ky) * 4 + 3] > 0);
+        assert!(g.seen(kx, ky) && !g.seen(sx, sy));
+        // nobody in the North is drawn
+        assert!((1..g.ents.len()).all(|i| {
+            let (ex, ey) = g.ents[i].tile();
+            g.map.realm(ex, ey) == R_TROPICS || !g.ent_visible(&g.ents[i])
+        }));
     }
 
     #[test]

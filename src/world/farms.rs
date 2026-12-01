@@ -98,6 +98,7 @@ impl Map {
     /// clear of water, rock, roads, buildings, walls and the guarded places.
     fn farm_site(&self, want: (i32, i32)) -> Option<(i32, i32)> {
         let mut best: Option<((i32, i32), i32)> = None;
+        let wr = self.realm(want.0, want.1);
         for oy in -40..=40 {
             for ox in -40..=40 {
                 let (x0, y0) = (want.0 + ox - FW / 2, want.1 + oy - FH / 2);
@@ -135,7 +136,12 @@ impl Map {
                             || self.in_village(x, y)
                             || self.in_raj(x, y)
                             || self.in_elf(x, y)
-                            || self.in_desert(x, y);
+                            || self.in_desert(x, y)
+                            // all in one realm, clear of the seam between
+                            || DIRS
+                                .iter()
+                                .chain([(0, 0)].iter())
+                                .any(|&(dx, dy)| self.realm(x + dx, y + dy) != wr);
                         if hard {
                             cost += 1000;
                             break 'scan;

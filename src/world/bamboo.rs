@@ -108,7 +108,7 @@ mod tests {
                     .iter()
                     .any(|s| s.0 == "panda" && (s.1, s.2) == (x, y)));
                 // bamboo is walked through
-                let (sx, sy) = m.start;
+                let (sx, sy) = m.way_in(m.realm(x, y));
                 let mut m = generate(seed);
                 assert!(m.find_path(sx, sy, x, y, 1).is_some(), "seed {seed}");
             }
