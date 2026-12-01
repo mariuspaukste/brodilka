@@ -4,7 +4,9 @@
 //!   those between the realms of the land): step into one and you come out
 //!   beside the other, on horseback or on foot, alive or a ghost. The ring of
 //!   standing stones east of the town that leads into the Void opens only at
-//!   night; by day the stones stand silent. Every other gate never closes.
+//!   night, and so do the tropics' and the desert's gates into it; by day
+//!   the stones stand silent. Every other gate never closes. The Isle of the
+//!   Gate in the Void is the crossroads: a gate there to every realm.
 //! - **Only the player's realm is seen**: `seen` and `view_realm` keep the
 //!   renderer, the radar and the map to it.
 //! - **In the Void** there is no weather and no day: a cold violet starlight
@@ -23,11 +25,13 @@ impl Game {
         self.map.in_void(x, y)
     }
 
-    /// Is the moongate at `gates[k]` open? The ring of stones by the town
-    /// that leads into the Void opens only at night; every other gate, the
+    /// Is the moongate at `gates[k]` open? The gates on the land that lead
+    /// into the Void (the ring of stones by the town, and those in the
+    /// tropics and the desert) open only at night; every other gate, the
     /// Void's own and those between the realms of the land, never closes.
     pub fn gate_open(&self, k: usize) -> bool {
-        k != 0 || self.daylight().0 > 0.3
+        let into_void = self.map.gates[k].1 < LAND_H && self.map.gate_leads_to(k) == R_VOID;
+        !into_void || self.daylight().0 > 0.3
     }
 
     /// The realm the player stands in: only it is drawn and mapped.

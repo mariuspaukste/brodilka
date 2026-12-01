@@ -16,9 +16,15 @@
 //!   range, where the road went down to Kanakpur;
 //! - the North and the desert: below the western pass;
 //! - the tropics and the desert, on the incense road from Suryagarh's sea
-//!   gate to Shabwa.
+//!   gate to Shabwa;
+//! - the Void and the tropics, and the Void and the desert: two gates on the
+//!   Isle of the Gate, beside the one home to the North, so the Void is a
+//!   crossroads from which every realm can be reached; their pairs on the
+//!   land stand between Suryagarh and Kanakpur, and out on the open sands
+//!   east of the oasis.
 //!
-//! The North is the hub: every other realm has a gate home to it.
+//! Every realm has a gate home to the North, and one into the Void; the
+//! gates on the land that lead into the Void open only at night.
 
 use super::*;
 
@@ -55,6 +61,14 @@ const REALM_GATES: [(GateEnd, GateEnd); 3] = [
     ((R_NORTH, (118, 200)), (R_TROPICS, (122, 228))),
     ((R_NORTH, (52, 200)), (R_DESERT, (96, 338))),
     ((R_TROPICS, (58, 300)), (R_DESERT, (68, 334))),
+];
+
+/// The crossroads' other gates, after the North's: the realm each leads to,
+/// where it stands from the middle of the Isle of the Gate, and where on
+/// the land its pair is looked for.
+const HUB_GATES: [(u8, (i32, i32), (i32, i32)); 2] = [
+    (R_TROPICS, (-4, 5), (100, 262)),
+    (R_DESERT, (4, 5), (140, 352)),
 ];
 
 impl Map {
@@ -148,6 +162,24 @@ impl Map {
             self.gates.push(a);
             self.gates.push(b);
         }
+        // the crossroads in the Void: a gate to each realm of the land
+        let (hx, hy) = (self.isles[0].x, self.isles[0].y);
+        for (r, (dx, dy), near) in HUB_GATES {
+            let v = (hx + dx, hy + dy);
+            for yy in v.1 - 1..=v.1 + 1 {
+                for xx in v.0 - 1..=v.0 + 1 {
+                    self.ground_void(xx, yy);
+                    let i = idx(xx, yy);
+                    self.o[i] = O_NONE;
+                    self.reach[i] = true;
+                }
+            }
+            self.o[idx(v.0, v.1)] = O_MOONGATE;
+            let land = self.gate_spot(near, r);
+            self.clear_ring(land);
+            self.gates.push(v);
+            self.gates.push(land);
+        }
         let mut seeds = vec![self.start];
         seeds.extend(self.gates.iter().copied().filter(|&(_, y)| y < LAND_H));
         // the doors stood open while the world was made, so the houses
@@ -158,12 +190,11 @@ impl Map {
         }
         self.join_reach(&seeds);
         self.door = shut;
-        // name each gate on the land after where it leads
+        // name each gate after where it leads (the Void's too: at the
+        // crossroads it matters which is which)
         for k in 0..self.gates.len() {
             let (x, y) = self.gates[k];
-            if y < LAND_H {
-                self.pois.push((gate_name(self.gate_leads_to(k)), x, y));
-            }
+            self.pois.push((gate_name(self.gate_leads_to(k)), x, y));
         }
     }
 
@@ -229,7 +260,7 @@ mod tests {
     fn the_realms_are_parted_and_joined_only_by_the_gates() {
         for seed in [1, 42, 1997, 7, 640] {
             let mut m = generate(seed);
-            assert_eq!(m.gates.len(), 8, "seed {seed}");
+            assert_eq!(m.gates.len(), 12, "seed {seed}");
             // each gate stands in open ground in its own realm, and each
             // pair joins two realms
             let want = [
@@ -237,6 +268,8 @@ mod tests {
                 (R_NORTH, R_TROPICS),
                 (R_NORTH, R_DESERT),
                 (R_TROPICS, R_DESERT),
+                (R_VOID, R_TROPICS),
+                (R_VOID, R_DESERT),
             ];
             for (p, &(ra, rb)) in want.iter().enumerate() {
                 let (a, b) = (m.gates[2 * p], m.gates[2 * p + 1]);
@@ -252,6 +285,25 @@ mod tests {
                         "seed {seed}: {g:?}"
                     );
                 }
+            }
+            // the crossroads: from the Void's gate home, a walk to the gates
+            // to the other realms; and their pairs on the land are a walk
+            // from those realms' own ways in
+            let home = m.gates[1];
+            for k in [8, 10] {
+                let v = m.gates[k];
+                assert!(m.isle_at(v.0, v.1) == Some(0), "seed {seed}");
+                assert!(
+                    m.find_path(home.0, home.1 + 1, v.0, v.1, 0).is_some(),
+                    "seed {seed}: crossroads gate {k}"
+                );
+                let land = m.gates[k + 1];
+                let (wx, wy) = m.way_in(m.realm(land.0, land.1));
+                assert!(
+                    m.find_path(wx, wy + 1, land.0, land.1, 0).is_some(),
+                    "seed {seed}: the Void's gate in {:?} is cut off",
+                    REALM_NAMES[m.realm(land.0, land.1) as usize]
+                );
             }
             // nothing on the land walks from one realm into another
             for y in 0..LAND_H {

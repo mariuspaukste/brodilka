@@ -3,10 +3,12 @@
 //!
 //! It lies in its own band of the map (`VOID_Y0..H`), so everything that
 //! works on the land works there too: walking, fighting, spawning, saving.
-//! Nothing joins it to the land but the two moongates (`Map::gates`): a ring
-//! of standing stones east of the town whose gate opens at night, and the
-//! gate on the Isle of the Gate in the Void, which never closes
-//! (`game/void.rs` carries the traveller across).
+//! Nothing joins it to the land but the moongates (`Map::gates`). The Isle of
+//! the Gate is the crossroads of the realms: its gate in the middle leads to
+//! the ring of standing stones east of the town, and two more on its south
+//! side lead to the Tropics and the Desert (`world/realms.rs` sets those).
+//! The gates on the land that lead into the Void open only at night; the
+//! Void's own never close (`game/void.rs` carries the traveller across).
 //!
 //! The isles (`ISLES`) hang at one height with sheer rock below them, and
 //! are joined by narrow starways from the Isle of the Gate. The Gate isle
@@ -214,7 +216,7 @@ impl Map {
     }
 
     /// Lay the Void's pale stone on (x, y), at the isles' height.
-    fn ground_void(&mut self, x: i32, y: i32) {
+    pub(super) fn ground_void(&mut self, x: i32, y: i32) {
         let i = idx(x, y);
         self.t[i] = T_ASTRAL;
         self.lv[i] = ISLE_LV;
@@ -246,7 +248,7 @@ mod tests {
     fn the_void_has_its_isles_gates_and_ways() {
         for seed in [1, 42, 1997] {
             let mut m = generate(seed);
-            assert_eq!(m.gates.len(), 8);
+            assert_eq!(m.gates.len(), 12);
             let (land, gate) = (m.gates[0], m.gates[1]);
             assert!(land.1 < LAND_H && gate.1 >= VOID_Y0);
             assert_eq!(m.obj(land.0, land.1), O_MOONGATE);

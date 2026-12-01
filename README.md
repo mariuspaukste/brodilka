@@ -226,8 +226,10 @@ big map and the list of places show only it. The old roads over the southern
 passes run out at the edge.
 
 The gates stand in pairs, each a ring of standing stones about an oval of
-blue light; step into one and you come out beside its pair, on horseback or
-on foot, alive or a ghost, and the journal says where you are:
+light the colour of where it leads (blue to the North, green to the tropics,
+amber to the desert, violet to the Void); step into one and you come out
+beside its pair, on horseback or on foot, alive or a ghost, and the journal
+says where you are:
 
 - **the North and the Void**: the ring east of the town, which opens only at
   night (see The Ethereal Void);
@@ -235,9 +237,15 @@ on foot, alive or a ghost, and the journal says where you are:
   range, where the road went down to Kanakpur;
 - **the North and the desert**: below the western pass;
 - **the tropics and the desert**, on the incense road between Suryagarh's
-  sea gate and Shabwa.
+  sea gate and Shabwa;
+- **the Void and the tropics**, between Suryagarh and Kanakpur, and **the
+  Void and the desert**, out on the open sands east of the oasis.
 
-All but the Void's ring stand open at every hour.
+The Void is the crossroads of the realms: on the Isle of the Gate, beside
+the gate home to the North, stand gates to the tropics and the desert, so
+from any realm you can go into the Void and out again to any other. The
+gates on the land that lead into the Void open only at night; all the
+others stand open at every hour.
 
 ## Mountains and the elves
 
@@ -539,7 +547,9 @@ The way in is a **moongate** (marked on the map): a ring of standing stones in t
 between the town and Duskhold's eastern wall. By day the stones stand silent; at night a tall
 oval of blue light turns between them, and stepping into it sets you down on
 **the Isle of the Gate**, beside the gate that leads back, which never
-closes. You go through on horseback or on foot, alive or as a ghost, and the
+closes. The isle is the crossroads of the realms: on its south side stand
+two more gates, green to the tropics and amber to the desert, whose pairs
+on the land open into the Void by night as the town's ring does. You go through on horseback or on foot, alive or as a ghost, and the
 Gate isle has an ankh for anyone who dies out there. The journal names each
 isle as you come to it: the Isle of Echoes, the Glass Shoals, the Hanging
 Pillars, the Ember Reach, the Hollow Star and the Farthest Isle. Starbats,

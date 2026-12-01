@@ -6534,6 +6534,23 @@ impl Game {
             .unwrap_or(1);
         let open = self.gate_open(k);
         let ink = self.pix.max(z);
+        // its light is the colour of where it leads: blue to the North,
+        // green to the Tropics, amber to the Desert, violet to the Void
+        // (glow, rim, body, swirls, core, light, rune ring)
+        let hue: [u32; 7] = match self.map.gate_leads_to(k) {
+            R_TROPICS => [
+                0x3ac86aff, 0x0e6a3ad0, 0x2aba6ac0, 0xb0ffc8ff, 0xf0ffe8d0, 0x5ae08aff, 0x80e0a0a0,
+            ],
+            R_DESERT => [
+                0xffa03aff, 0x8a3a0ad0, 0xe08a2ac0, 0xffe0a0ff, 0xfff8e0d0, 0xffb05aff, 0xffc080a0,
+            ],
+            R_VOID => [
+                0x9a4affff, 0x3a1a8ad0, 0x7a4ae8c0, 0xd8b8ffff, 0xf4ecffd0, 0xa070ffff, 0xb090ffa0,
+            ],
+            _ => [
+                0x4a6affff, 0x1a2aa0d0, 0x3a6affc0, 0xa8c8ffff, 0xe8f0ffd0, 0x6a8affff, 0x80a0ffa0,
+            ],
+        };
         // the stones, the back half before the gate and the front half after
         // a ring of standing stones round every gate on the land; the Void's
         // hangs in the starlight alone
@@ -6573,7 +6590,7 @@ impl Game {
         stones(c, false);
         // the rune ring on the ground
         c.outline(0, 0.0);
-        c.stroke(if open { 0x80a0ffa0 } else { 0x8088a040 }, 1.5 * ink);
+        c.stroke(if open { hue[6] } else { 0x8088a040 }, 1.5 * ink);
         c.poly_s(
             &(0..24)
                 .map(|i| {
@@ -6586,17 +6603,17 @@ impl Game {
         let oval = |c: &mut Canvas, rx: f32, ry: f32| c.ell(gx, gy, rx * z, ry * z);
         if open {
             c.alpha(0.55);
-            c.glow(gx, gy, 46.0 * z, 0x4a6aff_ff);
+            c.glow(gx, gy, 46.0 * z, hue[0]);
             c.alpha(1.0);
-            c.fill(0x1a2aa0d0);
+            c.fill(hue[1]);
             oval(c, 12.0, 26.0);
-            c.fill(0x3a6affc0);
+            c.fill(hue[2]);
             oval(c, 9.5, 22.0);
             // light turning inside it
             for j in 0..3 {
                 let ph = t * 1.6 + j as f32 * 2.1;
                 let w = (ph.sin() * 0.5 + 0.5) * 7.0 + 1.5;
-                c.fill(with_a(0xa8c8ffff, 0.35 + 0.15 * (ph * 1.3).cos()));
+                c.fill(with_a(hue[3], 0.35 + 0.15 * (ph * 1.3).cos()));
                 c.ell(
                     gx + ph.cos() * 3.0 * z,
                     gy + (ph * 0.7).sin() * 6.0 * z,
@@ -6604,9 +6621,9 @@ impl Game {
                     16.0 * z,
                 );
             }
-            c.fill(0xe8f0ffd0);
+            c.fill(hue[4]);
             oval(c, 2.0, 12.0);
-            lights.push((gx, gy, 150.0, 0x6a8affff));
+            lights.push((gx, gy, 150.0, hue[5]));
         } else {
             let a = 0.08 + 0.04 * (t * 1.5).sin();
             c.fill(with_a(0x8aa0d8ff, a));
