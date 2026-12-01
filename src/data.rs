@@ -2269,6 +2269,76 @@ pub fn south_folk(
 
 /// The dwarves of Karak Dhum, the hold in the eastern range: for each trade,
 /// their names, title and talk (empty for a kind with none of its own there).
+/// The star-folk of Asterhal, in the Ethereal Void (`world/astral.rs`):
+/// their names, what they are called, and what they say.
+pub fn star_folk(
+    v: usize,
+) -> (
+    &'static [&'static str],
+    &'static str,
+    &'static [&'static str],
+) {
+    match v {
+        V_MAGE => (
+            &["Ithrel", "Saelune", "Orvane"],
+            "the starwright",
+            &[
+                "Every spell thou knowest was a star's name once. We still remember some.",
+                "Reagents gathered where the light falls slowest. They keep.",
+                "Read the scroll aloud, and the sky will listen.",
+            ],
+        ),
+        V_HEALER => (
+            &["Aelis", "Venn", "Sorrowmere"],
+            "the lightmender",
+            &[
+                "Out here a wound bleeds starlight. I can close it.",
+                "Should the dark take thee, the ankh at the crossroads will give thee back.",
+                "Rest a while. Time runs slow in Asterhal.",
+            ],
+        ),
+        V_PROV => (
+            &["Quill", "Thessaly", "Moth"],
+            "the outfitter",
+            &[
+                "Lamp oil from the land below: it burns, out here, like nowhere else.",
+                "Rope for the starways. Do not look down.",
+                "We trade with all who come through the gate. Few do.",
+            ],
+        ),
+        V_BARKEEP => (
+            &["Hollin", "Mira of the Lamps"],
+            "the innkeeper",
+            &[
+                "Wine of the pale vines. It tastes of nothing, and then of everything.",
+                "There is no night here, nor day. Sleep when thou art tired.",
+                "Sit. Tell me of the land below. Is it true thy sky is blue?",
+            ],
+        ),
+        V_GUARD => (
+            &["Warden"],
+            "",
+            &[
+                "Pass in peace, landwalker.",
+                "Nothing crosses the gulf to Asterhal but by the gate. We watch the gate.",
+                "Mind the edge. The fall is very long.",
+            ],
+        ),
+        V_FOLK => (
+            &["Ilen", "Sarith", "Vael", "Corrin", "Lyse", "Taurin", "Elowen"],
+            "",
+            &[
+                "Thou art from below? Thy shadow falls so strangely.",
+                "We came here when the stars were young. Or they came to us.",
+                "The orrery turns by itself. No one remembers who wound it.",
+                "Listen. That is the sound the stars make, between the words.",
+                "The wraiths keep to their isles. They fear the lamps.",
+            ],
+        ),
+        _ => (&[], "", &[]),
+    }
+}
+
 pub fn dwarf_folk(
     v: usize,
 ) -> (

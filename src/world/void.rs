@@ -248,7 +248,7 @@ mod tests {
     fn the_void_has_its_isles_gates_and_ways() {
         for seed in [1, 42, 1997] {
             let mut m = generate(seed);
-            assert_eq!(m.gates.len(), 12);
+            assert_eq!(m.gates.len(), 14);
             let (land, gate) = (m.gates[0], m.gates[1]);
             assert!(land.1 < LAND_H && gate.1 >= VOID_Y0);
             assert_eq!(m.obj(land.0, land.1), O_MOONGATE);

@@ -1448,6 +1448,48 @@ impl Game {
                         };
                     }
                 }
+                // the star-folk of Asterhal: tall and pale, silver-haired,
+                // robed in the deep sky's blue; their wardens in silvered
+                // mail with long blades
+                if self.map.in_astra(e.home.0, e.home.1) {
+                    const SKY: [u32; 5] = [0x1a2050ff, 0x22285aff, 0x2a2048ff, 0x182a4aff, 0x30305aff];
+                    l.skin = [0xd8dce8ff, 0xc8d0e0ff, 0xe0e0ecff][(r(1) % 3) as usize];
+                    l.hair = [0xe8ecf4ff, 0xc8ccd8ff, 0xb0b8d0ff][(r(3) % 3) as usize];
+                    l.long_hair = r(4) % 3 != 0;
+                    l.eyes = 0x80b0ffff;
+                    l.scale = 104 + (r(7) % 8) as u16;
+                    l.bulk = (r(6) % 8) as u8;
+                    l.turban = 0;
+                    l.sash = 0;
+                    l.furs = 0;
+                    l.hat = 0;
+                    l.hood = 0;
+                    l.beard = 0;
+                    l.boots = 0x2a2a3aff;
+                    if v == V_GUARD {
+                        l.metal_body = true;
+                        l.body = 0xb8c0d8ff;
+                        l.legs = 0x2a2e4aff;
+                        l.helm = 0xd0d8e8ff;
+                        l.shield = 0x1a2050ff;
+                        l.weapon = Weapon::Halberd;
+                    } else {
+                        l.metal_body = false;
+                        l.skirt = false;
+                        l.robe = true;
+                        l.body = SKY[(r(8) % 5) as usize];
+                        l.legs = l.body;
+                        l.sash = 0xc8ccd8ff;
+                        l.weapon = if v == V_MAGE {
+                            Weapon::Staff
+                        } else {
+                            Weapon::None
+                        };
+                        if v == V_MAGE {
+                            l.hat = 0x10143aff;
+                        }
+                    }
+                }
                 // the dwarves of Karak Dhum: short and broad, ruddy and
                 // bearded, in leather, wool and mail of earth colours
                 if self.map.in_hold(e.home.0, e.home.1) || v == V_THANE {
@@ -6569,7 +6611,16 @@ impl Game {
         // its light is the colour of where it leads: blue to the North,
         // green to the Tropics, amber to the Desert, violet to the Void
         // (glow, rim, body, swirls, core, light, rune ring)
+        let astra = |k: usize| {
+            let (gx, gy) = self.map.gates[k];
+            self.map.in_astra(gx, gy)
+        };
+        let to_astra = k < self.map.gates.len() && (astra(k) || astra(k ^ 1));
         let hue: [u32; 7] = match self.map.gate_leads_to(k) {
+            // the way to Asterhal and back shines silver-white
+            _ if to_astra => [
+                0xd0d8ffff, 0x3a4a7ad0, 0xa8b8f0c0, 0xf0f4ffff, 0xffffffd0, 0xc8d4ffff, 0xe0e8ffa0,
+            ],
             R_TROPICS => [
                 0x3ac86aff, 0x0e6a3ad0, 0x2aba6ac0, 0xb0ffc8ff, 0xf0ffe8d0, 0x5ae08aff, 0x80e0a0a0,
             ],

@@ -395,6 +395,8 @@ pub struct Map {
     pub gates: Vec<(i32, i32)>,
     /// the isles of the Ethereal Void, the Isle of the Gate first
     pub isles: Vec<Isle>,
+    /// Asterhal, the star-folk's city in the Void: x0, y0, x1, y1
+    pub astra: (i32, i32, i32, i32),
     /// the middles of the bamboo groves in the tropic hills (`world/bamboo.rs`)
     pub groves: Vec<(i32, i32)>,
     /// round towers with conical roofs, drawn whole rather than tile by
@@ -1362,6 +1364,11 @@ impl Map {
     /// outer edges instead (`wall_between`), and what stood a step in from
     /// the back and left walls is set back against them.
     pub fn thin_walls(&mut self) {
+        self.thin_walls_from(0);
+    }
+    /// As `thin_walls`, thinning only the buildings from `first` on (those
+    /// put up after the rest were thinned); all are indexed again.
+    pub fn thin_walls_from(&mut self, first: usize) {
         self.bld = vec![0; N];
         for (k, b) in self.buildings.iter().enumerate() {
             for y in b.y..b.y + b.h {
@@ -1372,7 +1379,7 @@ impl Map {
                 }
             }
         }
-        for k in 0..self.buildings.len() {
+        for k in first..self.buildings.len() {
             if !self.buildings[k].thin() {
                 continue;
             }
@@ -1981,6 +1988,7 @@ const TOWER_TOP: &[(i32, i32, bool, u8)] = &[
     (1, 4, false, O_ORRERY),
 ];
 
+mod astral;
 mod bamboo;
 mod castle;
 mod cemetery;
@@ -2046,6 +2054,7 @@ pub fn generate(seed: u32) -> Map {
         rlyeh: None,
         gates: vec![],
         isles: vec![],
+        astra: (0, 0, 0, 0),
         groves: vec![],
         turrets: vec![],
         pf_g: vec![0.0; N],
@@ -2630,6 +2639,8 @@ pub fn generate(seed: u32) -> Map {
     // and last, below it all, the Ethereal Void
     m.make_void(seed);
     m.realm_gates();
+    // and apart from it, the star-folk's city (`world/astral.rs`)
+    m.star_city(seed);
     m.rock_depths();
     m
 }

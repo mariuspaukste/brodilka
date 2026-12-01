@@ -257,7 +257,8 @@ mod tests {
         let void: Vec<usize> = (1..g.ents.len())
             .filter(|&i| {
                 let (x, y) = g.ents[i].tile();
-                g.map.in_void(x, y)
+                // (Asterhal's people aside)
+                g.map.in_void(x, y) && !g.map.in_astra(x, y)
             })
             .collect();
         assert!(void.len() >= 10, "{}", void.len());

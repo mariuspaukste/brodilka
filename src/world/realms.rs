@@ -260,7 +260,7 @@ mod tests {
     fn the_realms_are_parted_and_joined_only_by_the_gates() {
         for seed in [1, 42, 1997, 7, 640] {
             let mut m = generate(seed);
-            assert_eq!(m.gates.len(), 12, "seed {seed}");
+            assert_eq!(m.gates.len(), 14, "seed {seed}");
             // each gate stands in open ground in its own realm, and each
             // pair joins two realms
             let want = [

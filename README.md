@@ -57,11 +57,18 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   altar is long cold; an **old mage** lives there among his books, skulls and
   brews, hooded and white-bearded with a green gleam under the hood, and
   sells rare reagents and the great scrolls. After dark his candles show
-  green-gold through the glass.
+  green-gold through the glass. **By night the dead rise** there and walk
+  among the stones, skeletons and zombies held within the railings by the
+  old mage's wards, and at dawn they sink back into their graves. Ask him of
+  the dead and he will send you after **Sir Aldric the Unquiet**, a knight
+  buried in haste who rises by the chapel every night: bring back his
+  tarnished signet and the old man sings him down for good (300 gold, fame
+  and karma), and fewer of the dead rise after (`src/game/quests.rs`).
 - **Gloamhold**, a small castle in a clearing of the deep wood north of the
   elves' golden trees, a short lane off their road: battlemented walls with
   towers at the corners and over the east gate, and a keep where the
-  castellan sits in the hall. Its towers are round, under tall cones of
+  castellan sits in the hall. Its towers are round (as are Duskhold's, under
+  grey slate flying its lord's crimson), under tall cones of
   blue slate with plum pennants, corbelled out at the top and slit for
   bowmen (lit at night); the keep stands taller than the walls with a
   pepper-pot turret at each corner; the curtain walls carry a corbel table
@@ -72,7 +79,19 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   water. Its folk all look alike, the same pale face and plum wool; they
   stand about smiling, stop and turn to watch whoever comes near, all at
   once, and say things that are not right ("I have always lived here. Since
-  Tuesday."). Nobody keeps the peace there.
+  Tuesday."). Nobody keeps the peace there. There is no cellar, they say.
+  There is a **hatch** in the keep's floor. Haul it up and something comes
+  up the steps after you, and the castlefolk stop smiling ("You opened it.");
+  kill it, and the castellan pays 500 gold for it never to be spoken of.
+  The keep's steep roof stands back behind a battlemented **wall-walk** at
+  the top of its walls.
+- **Asterhal**, the city of the **star-folk**, on an isle of the Ethereal
+  Void that no starway reaches: its own silver moongate on the Isle of the
+  Gate takes you there (see The Ethereal Void).
+- **The dacoits of the ghats**: the Rao (or Rani) of either hill fort in the
+  tropics asks for a sword against a band of dacoits camped on the hills
+  below the fort, turbaned hillmen with bared blades and their chief, Jaggu.
+  Scatter them all and go back for 400 gold, a ruby, fame and karma.
 - **Places**: a haunted graveyard (skeletons, zombies, a lich), an orc camp,
   troll hills and a dragon's lair. Karma, fame and a day/night cycle.
 - Autosaves to the browser's localStorage.
@@ -150,11 +169,19 @@ out in the open away from any light, and a hole cut in it round every fire,
 lamp, torch and candle that thins the dark gradually over many fine rings
 (the screen's dither blends them) from the pool's soft edge to the flame,
 so what stands near a light is truly lit rather than washed warm; the
-flames' glow is added over that. From dusk till dawn you carry a **lantern**,
-baked into your figure (iron frame, a flame behind the glass) in your left
-hand, or hooked to your right hip when a shield is on your arm; it throws a
-flickering pool of warm light round you that falls off into the dark like
-the others. **Indoors at night** only the house you are in is lit: its
+flames' glow is added over that. You carry a **lantern** (`src/game/lamp.rs`),
+and from dusk till dawn it is lit, baked into your figure (iron frame, a
+flame behind the glass) in your left hand, or hooked to your right hip when
+a shield is on your arm; it throws a flickering pool of warm light round you
+that falls off into the dark like the others, and casts your **shadow** long
+across the ground from the side it hangs on (and the shadows of whatever
+stands near). It is a real thing in your pack: it **burns lamp oil**, a
+flask lasting about a night, and fills itself from your pack when it runs
+dry; with no flask left it gutters out and the night is black but for eyes
+grown used to it. Use it from the pack to shutter it or open it again, and
+a flask to fill it. Provisioners sell lanterns (24 gold) and oil (3 gold);
+every new character sets out with a lantern and two flasks, and an older
+save is handed them. **Indoors at night** only the house you are in is lit: its
 rooms are cut partly out of the dark and its own hearths and candles light
 them the rest of the way, while the street outside stays as dark as the
 hour.
@@ -556,6 +583,16 @@ Pillars, the Ember Reach, the Hollow Star and the Farthest Isle. Starbats,
 star-stalkers (indigo hunting beasts flecked with starlight) and
 voidwraiths (hooded things of bone that cast) live on them; none of them
 counts against the wild in the world's chronicle.
+
+Apart from the rest, on an isle no starway reaches, stands **Asterhal**, the
+city of the star-folk (`src/world/astral.rs`). A gate of its own on the north
+rim of the Isle of the Gate, burning silver-white, takes you there and back.
+The star-folk are tall and pale and silver-haired, robed in the deep sky's
+blue, and their halls are pale stone round a plaza with an orrery and a
+fountain: a starwright sells reagents and scrolls, a lightmender heals, an
+outfitter keeps lamp oil and rope, and the inn serves a wine that "tastes of
+nothing, and then of everything". Wardens in silvered mail keep the gate.
+Nothing hunts there.
 
 The Void is in its own band of the map (rows 440–519, past the land's 400),
 so walking, fighting, spawning and saving all work there as on the land;

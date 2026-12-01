@@ -656,9 +656,15 @@ impl Game {
                     }
                     return Some(w);
                 }
+                let (hx, hy) = e.home;
+                let lines = if self.map.in_astra(hx, hy) && !star_folk(v).2.is_empty() {
+                    star_folk(v).2
+                } else {
+                    vd.chatter
+                };
                 w.head.push(format!(
                     "\"{}\"",
-                    vd.chatter[(self.clock as usize / 4) % vd.chatter.len()]
+                    lines[(self.clock as usize / 4) % lines.len()]
                 ));
                 let (lines, asks) = self.quest_talk(v);
                 w.head.extend(lines);

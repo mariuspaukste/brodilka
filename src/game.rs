@@ -863,6 +863,15 @@ impl Game {
                 } else {
                     format!("{n} {}", crate::pack::t(title))
                 }
+            } else if g.map.in_astra(x, y) && !star_folk(v).0.is_empty() {
+                // the star-folk of Asterhal
+                let (names, title, _) = star_folk(v);
+                let n = g.rng.pick(names);
+                if title.is_empty() {
+                    n.to_string()
+                } else {
+                    format!("{n} {}", crate::pack::t(title))
+                }
             } else if g.map.in_raj(x, y) && !south_folk(v).0.is_empty() {
                 // the southern cities' own people
                 let (names, title, _) = south_folk(v);
@@ -2325,6 +2334,8 @@ impl Game {
                     crate::pack::t(self.rng.pick(dwarf))
                 } else if self.map.in_shabwa(hx, hy) && !desert.is_empty() {
                     crate::pack::t(self.rng.pick(desert))
+                } else if self.map.in_astra(hx, hy) && !star_folk(v).2.is_empty() {
+                    crate::pack::t(self.rng.pick(star_folk(v).2))
                 } else if self.map.in_raj(hx, hy) && !south.is_empty() {
                     crate::pack::t(self.rng.pick(south))
                 } else {
@@ -2984,7 +2995,12 @@ impl Game {
                     if self.ents[i].dist(px, py) <= 3.0 {
                         // they speak their line aloud, over their head, as in Pagan
                         if let EK::Npc(v) = self.ents[i].k {
-                            let ch = VENDORS[v].chatter;
+                            let (hx, hy) = self.ents[i].home;
+                            let ch = if self.map.in_astra(hx, hy) && !star_folk(v).2.is_empty() {
+                                star_folk(v).2
+                            } else {
+                                VENDORS[v].chatter
+                            };
                             if !self.pl.ghost && !ch.is_empty() {
                                 let line = ch[(self.clock as usize / 4) % ch.len()];
                                 self.ents[i].talk(line, 0xf0ead8ff);
@@ -3893,8 +3909,13 @@ mod tests {
             if n.contains("river") || n.contains("range") {
                 continue;
             }
-            // from the town, or from the gate into its realm
-            let (sx, sy) = g.map.way_in(g.map.realm(x, y));
+            // from the town, or from the gate into its realm (or for
+            // Asterhal, its own gate)
+            let (sx, sy) = if g.map.in_astra(x, y) {
+                *g.map.gates.iter().find(|&&(gx, gy)| g.map.in_astra(gx, gy)).unwrap()
+            } else {
+                g.map.way_in(g.map.realm(x, y))
+            };
             let p = g.map.find_path_as(sx, sy, x, y, 4, PERSON);
             assert!(p.is_some(), "poi at {x},{y} unreachable");
         }
