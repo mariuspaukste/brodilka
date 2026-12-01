@@ -38,11 +38,11 @@ jobs:
           cp -r web/* dist/
           cp target/wasm32-unknown-unknown/release/brodilka.wasm dist/
           ls -la dist
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: site
           path: dist
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
