@@ -1472,6 +1472,9 @@ pub const V_OLDMAGE: usize = 16;
 pub const V_ODDFOLK: usize = 17;
 /// Gloamhold's castellan, in the hall of its keep
 pub const V_CASTELLAN: usize = 18;
+/// the lords and ladies of the tropics' hill forts and lake palace: a Rao,
+/// a Rana or a Rani, in the palace hall
+pub const V_RAO: usize = 19;
 
 /// What each kind of market stall sells, by its style.
 pub const STALL_WARES: [&[&str]; 6] = [
@@ -1970,6 +1973,31 @@ static VENDORS_DEF: &[VendorDef] = &[
             "We keep the candles lit by day. The night has its own arrangements.",
         ],
     },
+    VendorDef {
+        title: "",
+        names: &[
+            "Rao Jodha",
+            "Rana Kumbha",
+            "Rao Maldev",
+            "Rana Hammir",
+            "Rani Durgavati",
+            "Rani Karnavati",
+        ],
+        sells: &[],
+        buys: &[],
+        buys_ids: &[],
+        robe: 0x2a5a3aff,
+        chatter: &[
+            "From these walls one sees three days' ride in every direction. Nothing comes unseen.",
+            "My fathers held this hill against the Sultan's elephants. The gates still wear the spikes.",
+            "The road turns back on itself at every gate. An elephant cannot charge round a corner.",
+            "The monsoon fills the tanks, and the fort drinks all year. Water is the true wall.",
+            "Suryagarh's Raja calls me cousin when he wants soldiers, and rebel when he wants taxes.",
+            "In the hot months the court goes down to the lake palace. The water keeps it cool.",
+            "Peacocks on the battlements mean rain. Peacocks in the kitchen mean a careless cook.",
+            "Sit. Thou hast climbed far. Bring our guest water, and something sweet.",
+        ],
+    },
 ];
 
 /// The southern cities' own people: their names by trade (none: the trade's
@@ -2375,7 +2403,7 @@ pub const HAIR: [u32; 6] = [
 
 // ---------------------------------------------------------------- world packs
 /// Vendor ids as a world pack names them in `[vendor.<id>]`, by V_* index.
-pub const VENDOR_IDS: [&str; 19] = [
+pub const VENDOR_IDS: [&str; 20] = [
     "smith",
     "mage",
     "provisioner",
@@ -2395,6 +2423,7 @@ pub const VENDOR_IDS: [&str; 19] = [
     "oldmage",
     "castlefolk",
     "castellan",
+    "rao",
 ];
 
 /// A game table built once from the engine's data and the active world pack

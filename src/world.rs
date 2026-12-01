@@ -374,6 +374,9 @@ pub struct Map {
     pub farms: Vec<(i32, i32, i32, i32)>,
     /// the southern cities, Suryagarh and Kanakpur: x0, y0, x1, y1 (guarded ground)
     pub raj: Vec<(i32, i32, i32, i32)>,
+    /// the hill forts and the lake palace of the tropics: x0, y0, x1, y1
+    /// (guarded ground, kept like the cities; `world/forts.rs`)
+    pub forts: Vec<(i32, i32, i32, i32)>,
     /// Karak Dhum, the dwarf hold in the eastern range, with its gate
     /// forecourt and mines: x0, y0, x1, y1 (guarded ground)
     pub hold: (i32, i32, i32, i32),
@@ -1965,6 +1968,7 @@ mod desert;
 mod drowned;
 mod dwarves;
 mod farms;
+mod forts;
 mod realms;
 mod south;
 mod void;
@@ -2017,6 +2021,7 @@ pub fn generate(seed: u32) -> Map {
         shabwa: (0, 0, 0, 0),
         farms: vec![],
         raj: vec![],
+        forts: vec![],
         hold: (0, 0, 0, 0),
         rlyeh: None,
         gates: vec![],
@@ -2504,6 +2509,8 @@ pub fn generate(seed: u32) -> Map {
 
     // --- the tropics south of the southern range, and their cities
     m.tropics(&mut elev, &moist, seed);
+    // and their hill forts and the lake palace
+    m.hill_forts(&mut elev, seed);
 
     // --- the desert south of them, its stone city and its oasis
     m.desert(&mut elev, seed);
@@ -2544,7 +2551,7 @@ pub fn generate(seed: u32) -> Map {
         ("troll", 120, 176, 12, 2),
         ("mongbat", 210, 100, 10, 3),
         ("rabbit", 130, 160, 10, 5),
-        ("rabbit", 30, 220, 10, 4),
+        ("rabbit", 18, 236, 10, 4),
         ("horse", 150, 206, 12, 4),
         ("slime", 100, 215, 10, 3),
         ("rat", 140, 120, 9, 3),
@@ -2568,10 +2575,10 @@ pub fn generate(seed: u32) -> Map {
         ("tiger", 96, 262, 14, 3),
         ("tiger", 186, 268, 14, 3),
         ("tiger", 70, 296, 10, 2),
-        ("spider", 150, 248, 12, 3),
+        ("spider", 194, 244, 12, 3),
         ("spider", 20, 280, 10, 2),
         ("slime", 112, 302, 10, 3),
-        ("rabbit", 96, 224, 10, 4),
+        ("rabbit", 104, 232, 10, 4),
         ("rabbit", 200, 300, 10, 4),
         // the desert: jackals on the sand, scorpions among the stones
         ("jackal", 120, 345, 14, 4),

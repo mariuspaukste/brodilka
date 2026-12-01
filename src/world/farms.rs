@@ -59,7 +59,7 @@ const FARMS: [FarmPlan; 4] = [
     },
     FarmPlan {
         name: "Ganna Farm",
-        want: (96, 232),
+        want: (94, 302),
         paddock: "cow",
         crops: [CROP_CANE, CROP_RICE, CROP_MAIZE, CROP_RICE],
     },

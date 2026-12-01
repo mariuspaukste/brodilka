@@ -328,6 +328,16 @@ in the Indian style, and a road joins them:
   temple, a stepped tank in the square, and the trades in havelis round it.
 - **Kanakpur**, a temple town on a bay: a great temple, ghats stepping down
   into the sea, a tank, havelis and a bazaar along the cross street.
+- **Hill forts** (`src/world/forts.rs`): **Kesargarh** on the jungle hill
+  north-east of Suryagarh and **Meghgarh** on the heights above Kanakpur.
+  Each hilltop is levelled into a plateau and ringed by a red sandstone
+  wall that follows the brow, with round bastions along it and a pair at
+  the gate; the road climbs the terraced flank in switchbacks. Inside, the
+  palace under its white dome where a Rao, a Rana or a Rani holds court, a
+  stepped tank, an armoury, a shrine, the garrison's tents and fire.
+- **Kamal Mahal**, the lotus palace, on an island terrace in the lake north
+  of Suryagarh, a causeway out to it from the road: a domed palace with
+  kiosks at its corners, a fountain and lamps on the terrace.
 
 Havelis are lime-washed under flat roof terraces behind pierced parapets,
 with domed kiosks (chhatris) at the corners, a stair hut, water pots and

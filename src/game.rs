@@ -2272,7 +2272,7 @@ impl Game {
             let day = crate::sim::Sim::day(self.time);
             let pick = self.rng.next_u32();
             let rumour = match v {
-                V_GUARD | V_FOLK | V_BARKEEP | V_LORD | V_RAJA | V_THANE
+                V_GUARD | V_FOLK | V_BARKEEP | V_LORD | V_RAJA | V_THANE | V_RAO
                     if self.rng.chance(0.4) =>
                 {
                     self.sim.rumour(day, pick).map(|s| s.to_string())
@@ -2311,7 +2311,7 @@ impl Game {
         let r = match v {
             V_GUARD => 4,
             V_FOLK | V_VILLAGER | V_ELF => 6,
-            V_LORD | V_RAJA | V_THANE | V_CASTELLAN => 0,
+            V_LORD | V_RAJA | V_THANE | V_CASTELLAN | V_RAO => 0,
             _ => 1,
         };
         let (tx, ty) = (hx + self.rng.range(-r, r), hy + self.rng.range(-r, r));
@@ -3639,7 +3639,7 @@ impl Game {
                     }
                     if matches!(
                         v,
-                        V_GUARD | V_LORD | V_THANE | V_OLDMAGE | V_ODDFOLK | V_CASTELLAN
+                        V_GUARD | V_LORD | V_THANE | V_OLDMAGE | V_ODDFOLK | V_CASTELLAN | V_RAO
                     ) {
                         let (hx, hy) = self.ents[i].home;
                         let own = dwarf_folk(v).2;

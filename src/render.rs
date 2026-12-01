@@ -1317,6 +1317,28 @@ impl Game {
                         l.sash = 0x9a1a2aff;
                         l.weapon = Weapon::Sword;
                         l.scale = 104;
+                    } else if v == V_RAO && e.name.starts_with("Rani") {
+                        // a Rani of the hill forts: a deep red sari edged in
+                        // gold, its end over her head
+                        l.female = true;
+                        l.robe = true;
+                        l.body = 0x8a1a2aff;
+                        l.legs = l.body;
+                        l.sash = 0xd8a840ff;
+                        l.hood = 0x8a1a2aff;
+                        l.long_hair = true;
+                        l.scale = 102;
+                    } else if v == V_RAO {
+                        // a Rao or Rana: a long green angarkha, a saffron
+                        // Rajput turban, a sash of gold and a sword
+                        l.female = false;
+                        l.robe = true;
+                        l.body = vd.robe;
+                        l.legs = 0xe8e0d0ff;
+                        l.turban = 0xe8901aff;
+                        l.sash = 0xd8a840ff;
+                        l.weapon = Weapon::Sword;
+                        l.scale = 104;
                     } else if v == V_HEALER {
                         // the priest: saffron, a white thread, a bare head
                         l.female = false;

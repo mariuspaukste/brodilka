@@ -27,11 +27,13 @@ impl Map {
         !self.tropic_line.is_empty() && y >= self.tropic_line[xi] && y < self.desert_y(x)
     }
 
-    /// In one of the southern cities (with a margin): guarded ground.
+    /// In one of the southern cities (with a margin), or one of the hill
+    /// forts or the lake palace: guarded ground.
     pub fn in_raj(&self, x: i32, y: i32) -> bool {
         self.raj
             .iter()
             .any(|&(x0, y0, x1, y1)| x >= x0 - 3 && y >= y0 - 3 && x < x1 + 3 && y < y1 + 3)
+            || self.in_fort(x, y)
     }
 
     /// Lay out the tropics: where they begin, their beaches and jungle, the
@@ -136,7 +138,7 @@ impl Map {
     }
 
     /// a run of sandstone fort wall from a to b (inclusive), along x or y
-    fn fort_wall(&mut self, a: (i32, i32), b: (i32, i32)) {
+    pub(super) fn fort_wall(&mut self, a: (i32, i32), b: (i32, i32)) {
         for y in a.1.min(b.1)..=a.1.max(b.1) {
             for x in a.0.min(b.0)..=a.0.max(b.0) {
                 if inb(x, y) && self.style[idx(x, y)] != WALL_BASTION {
