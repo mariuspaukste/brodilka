@@ -132,6 +132,10 @@ mod tests {
     fn pandas_eat_the_bamboo_down_and_it_grows_again() {
         let mut g = Game::new(1997);
         g.create("Watcher", false, 0, "warrior", [0, 0, 0]);
+        // in the tropics: only the realm the player is in lives
+        let (x, y) = g.map.way_in(crate::world::R_TROPICS);
+        g.ents[0].x = x as f32;
+        g.ents[0].y = y as f32 + 3.0;
         let pandas: Vec<u32> = g
             .ents
             .iter()

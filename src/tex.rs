@@ -326,14 +326,40 @@ fn dirt(base: u32, s: u32) -> Texture {
 
 fn sand() -> Texture {
     let mut m = Img::new(128, 64);
-    m.fill_noise(0x7e6e44, 0.85, 1.15, 5);
+    m.fill_noise(0x7e6e44, 0.88, 1.12, 5);
+    let tau = std::f32::consts::TAU;
     for y in 0..64 {
         for x in 0..128 {
-            // ripples running along the iso x axis
-            let r = ((y as f32 - x as f32 * 0.5) * std::f32::consts::PI / 8.0).sin();
-            m.mul(x, y, 1.0 + r * 0.06);
-            if hash(x, y, 6) < 0.03 {
-                m.mul(x, y, 1.2);
+            let (fx, fy) = (x as f32 / 128.0, y as f32 / 64.0);
+            // wind ripples running along the iso x axis, but wavering and
+            // broken, never ruled like planks (every term repeats with the
+            // tile, so it still tiles)
+            let wob =
+                3.0 * (tau * (2.0 * fx + fy)).sin() + 2.0 * (tau * (3.0 * fx - 2.0 * fy)).sin();
+            let u = y as f32 - x as f32 * 0.5 + wob;
+            let r = (u * std::f32::consts::PI / 8.0).sin();
+            let amp = 0.55 + 0.45 * (tau * (fx + 2.0 * fy)).sin() * (tau * (2.0 * fx - fy)).cos();
+            m.mul(x, y, 1.0 + r * 0.035 * amp);
+            // the crests catch the light, the lee falls dark, in short runs
+            if hash(x / 6, y, 7) < 0.7 * amp {
+                if r > 0.88 {
+                    m.mul(x, y, 1.07);
+                } else if r < -0.9 {
+                    m.mul(x, y, 0.94);
+                }
+            }
+            // damp and dry patches
+            let blot = (tau * (fx * 2.0 + fy)).sin() * (tau * (fy * 2.0 - fx * 3.0)).cos();
+            m.mul(x, y, 1.0 + blot * 0.04);
+            // grains: dark grit, pale shell, the odd pebble
+            let g = hash(x, y, 6);
+            if g < 0.045 {
+                m.mul(x, y, 0.84);
+            } else if g > 0.975 {
+                m.mul(x, y, 1.18);
+            }
+            if hash(x / 2, y / 2, 9) < 0.006 {
+                m.mul(x, y, 0.7);
             }
         }
     }

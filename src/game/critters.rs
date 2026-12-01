@@ -800,6 +800,10 @@ mod tests {
     fn a_monkey_left_alone_eats_what_it_took() {
         let mut g = Game::new(1);
         g.create("Walker", false, 0, "warrior", [0, 0, 0]);
+        // in the tropics: only the realm the player is in lives
+        let (x, y) = g.map.way_in(crate::world::R_TROPICS);
+        g.ents[0].x = x as f32;
+        g.ents[0].y = y as f32 + 3.0;
         let m = of(&g, "monkey")[0];
         let id = g.ents[m].id;
         g.ents[m].stolen = Some(Item::new(item_idx("fish"), 1));

@@ -3360,8 +3360,17 @@ impl Game {
                 );
                 if o == O_SIGN {
                     if let Some(l) = self.sign_label(x, y) {
+                        // (the words float over the world: faint while
+                        // someone stands in front of the board)
+                        let hid = self.sign_hidden(x, y);
+                        if hid {
+                            c.alpha(0.18);
+                        }
                         c.fill(0xf0e0b0ff);
                         c.text(sx + 2.0 * z, sy - 23.0 * z, 6.5 * z, 0, l, 0x00000000);
+                        if hid {
+                            c.alpha(1.0);
+                        }
                     }
                 }
                 if o == O_HOARD && (t * 3.0 + x as f32).sin() > 0.6 {
@@ -3931,12 +3940,33 @@ impl Game {
                 c.fill(0x8a6238ff);
                 c.rect(sx - 10.0 * z, sy - 30.0 * z, 20.0 * z, 10.0 * z);
                 if let Some(l) = self.sign_label(x, y) {
+                    let hid = self.sign_hidden(x, y);
+                    if hid {
+                        c.alpha(0.18);
+                    }
                     c.fill(0xf0e0b0ff);
                     c.text(sx, sy - 22.0 * z, 6.5 * z, 0, l, 0x00000000);
+                    if hid {
+                        c.alpha(1.0);
+                    }
                 }
             }
             _ => {}
         }
+    }
+
+    /// Whether someone stands just in front of the sign at (x, y), so that
+    /// their figure covers its board: its words, drawn over the world for
+    /// crispness, would show through them.
+    fn sign_hidden(&self, x: i32, y: i32) -> bool {
+        let (sd, sc) = ((x + y) as f32, (x - y) as f32);
+        self.ents.iter().any(|e| {
+            if e.dead {
+                return false;
+            }
+            let (d, col) = (e.x + e.y - sd, e.x - e.y - sc);
+            d > 0.4 && d < 3.2 && col.abs() < 1.2
+        })
     }
 
     /// A hipped roof over a building: lifted away while the player is inside,

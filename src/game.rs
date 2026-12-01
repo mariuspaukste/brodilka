@@ -1299,8 +1299,16 @@ impl Game {
         self.player_input(dt);
         self.player_tick(dt);
         let n = self.ents.len();
+        // only the realm the player is in lives: the others, beyond the
+        // moongates, wait as they were until the player comes through
+        let (px, py) = self.ents[0].tile();
+        let here = self.map.realm(px, py);
         for i in 1..n {
             if self.ents[i].dead {
+                continue;
+            }
+            let (ex, ey) = self.ents[i].tile();
+            if self.map.realm(ex, ey) != here {
                 continue;
             }
             match self.ents[i].k {
