@@ -57,6 +57,9 @@ pub struct SpriteCache {
     pub jobs: Vec<(u64, Look, bake::Atlas, usize)>,
     /// the shared atlas of baked props (furniture, trees, mushrooms...)
     pub props: Option<u32>,
+    /// what each figure was last drawn as, by entity id: shown while a new
+    /// look of it (fresh armour, a lantern lit) is still being baked
+    pub shown: std::cell::RefCell<HashMap<u32, Look>>,
 }
 impl Default for SpriteCache {
     fn default() -> Self {
@@ -70,6 +73,7 @@ impl Default for SpriteCache {
             bake_ms: 5.0,
             jobs: vec![],
             props: None,
+            shown: Default::default(),
         }
     }
 }
@@ -1645,6 +1649,17 @@ impl Game {
                 info.last = now;
                 continue;
             }
+            // while it waits, its kind's stock figure stands in: that is
+            // baked first, ahead of everything
+            if let Some(s) = stand_in(&l) {
+                let sk = s.key();
+                if let Some(info) = self.sprites.ids.get_mut(&sk) {
+                    info.last = now;
+                } else if !self.sprites.jobs.iter().any(|j| j.0 == sk) {
+                    let atlas = bake::new_atlas(&s);
+                    self.sprites.jobs.insert(0, (sk, s, atlas, 0));
+                }
+            }
             if self.sprites.jobs.iter().any(|j| j.0 == k) || self.sprites.jobs.len() >= 3 {
                 continue;
             }
@@ -1820,6 +1835,29 @@ impl Game {
     /// Draw an entity as its baked figure; false if it has none (yet).
     fn draw_sprite(&self, c: &mut Canvas, e: &Ent, sx: f32, sy: f32, z: f32) -> bool {
         let Some(look) = self.look_for_ent(e) else {
+            return false;
+        };
+        // not baked yet: what it last looked like, or a stock figure of its
+        // kind, rather than a crude stand-in drawn by hand
+        let look = if self.sprites.ids.contains_key(&look.key()) {
+            let mut shown = self.sprites.shown.borrow_mut();
+            if shown.len() > 4096 {
+                shown.clear();
+            }
+            shown.insert(e.id, look.clone());
+            look
+        } else if let Some(prev) = self
+            .sprites
+            .shown
+            .borrow()
+            .get(&e.id)
+            .filter(|l| l.role == look.role && self.sprites.ids.contains_key(&l.key()))
+        {
+            prev.clone()
+        } else if let Some(s) = stand_in(&look).filter(|s| self.sprites.ids.contains_key(&s.key()))
+        {
+            s
+        } else {
             return false;
         };
         let Some(info) = self.sprites.ids.get(&look.key()) else {
@@ -5189,6 +5227,26 @@ impl Game {
 }
 
 /// How tall a wall of this style stands, relative to a house wall.
+/// A stock figure to show in place of a townsperson whose own look is still
+/// being baked: of the same build (man or woman, robed or not) in plain
+/// homespun, so the crowd never shows crude placeholders.
+fn stand_in(l: &Look) -> Option<Look> {
+    if l.body_type != bake::Body::Human || l.role != 1 || l.mount != 0 {
+        return None;
+    }
+    let mut s = Look::human(0xd09a74ff, 0x5a4a38ff, 0x3a3028ff);
+    s.role = 1;
+    s.female = l.female;
+    s.robe = l.robe;
+    if s.robe {
+        s.legs = s.body;
+    }
+    s.hair = 0x3a2a1aff;
+    s.long_hair = l.female;
+    s.boots = 0x2a1e14ff;
+    Some(s)
+}
+
 fn wall_h(style: u8) -> f32 {
     match style & !FACE_S {
         WALL_CASTLE => 1.45,

@@ -4461,17 +4461,59 @@ fn prop(kind: usize) -> Figure {
         }
         k if k == P_GRAVE || k == P_GRAVE + 1 => {
             let stone = 0x7a7872ff;
-            // the mound in front (+x), sunken earth
-            prim(
-                &mut p,
-                [0.15, 0.0, 0.0],
-                [0.75, 0.0, 0.0],
-                0.2,
-                0.2,
-                0x4a3a28ff,
+            // the plot in front of the stone (+x): a long low mound of
+            // earth, flat-topped and settled, with grass at its edges
+            let earth = if k == P_GRAVE { 0x4a3a28ff } else { 0x52402aff };
+            bx(
+                &mut b,
+                [0.47, 0.0, 0.035],
+                [0.33, 0.21, 0.035],
+                shade_col(earth, 0.85),
                 Mat::Matte,
             );
+            bx(
+                &mut b,
+                [0.47, 0.0, 0.085],
+                [0.29, 0.17, 0.03],
+                earth,
+                Mat::Matte,
+            );
+            // a crumb of turned earth and a stone or two on top
+            for (x, y, r, c) in [
+                (0.32f32, 0.06f32, 0.03f32, shade_col(earth, 1.15)),
+                (0.58, -0.08, 0.025, shade_col(earth, 1.2)),
+                (0.66, 0.09, 0.022, 0x6a6862ff),
+            ] {
+                prim(&mut p, [x, y, 0.12], [x, y, 0.12], r, r, c, Mat::Matte);
+            }
+            // tufts of grass along the edges
+            for (x, y) in [
+                (0.18f32, 0.2f32),
+                (0.42, 0.22),
+                (0.7, 0.2),
+                (0.78, -0.12),
+                (0.3, -0.22),
+                (0.6, -0.21),
+            ] {
+                prim(
+                    &mut p,
+                    [x, y, 0.0],
+                    [x + 0.01, y, 0.09],
+                    0.025,
+                    0.012,
+                    0x4a6a2aff,
+                    Mat::Matte,
+                );
+            }
             if k == P_GRAVE {
+                // a kerb of dressed stone round the plot
+                for (c, h) in [
+                    ([0.47f32, 0.235f32, 0.05f32], [0.34f32, 0.025f32, 0.05f32]),
+                    ([0.47, -0.235, 0.05], [0.34, 0.025, 0.05]),
+                    ([0.83, 0.0, 0.05], [0.025, 0.26, 0.05]),
+                ] {
+                    bx(&mut b, c, h, shade_col(stone, 0.92), Mat::Matte);
+                }
                 bx(
                     &mut b,
                     [-0.2, 0.0, 0.38],
