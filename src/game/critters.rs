@@ -2,7 +2,7 @@
 //! and the village, and in Suryagarh and Kanakpur cows, pigs and monkeys as
 //! well.
 //!
-//! They are `MonDef::domestic`: passive, at home on guarded ground (the
+//! They are `MonDef::domestic`: passive, at home on guarded ground or a farm (the
 //! guards leave them be) and out of doors, each kind with its own habits:
 //!
 //! - **pigeons** potter about the squares in flocks, pecking at the ground,
@@ -119,17 +119,19 @@ impl Game {
             "monkey" => self.monkey_tick(i, pd),
             _ => {
                 self.ents[i].running = false;
-                // cows amble, pigs bustle
-                let (pause, go) = if d.id == "cow" {
-                    (4.0, 0.45)
-                } else {
-                    (1.8, 0.6)
+                // cows amble, sheep drift, pigs and hens bustle
+                let (pause, go) = match d.id {
+                    "cow" => (4.0, 0.45),
+                    "sheep" => (3.0, 0.5),
+                    "hen" => (1.2, 0.7),
+                    _ => (1.8, 0.6),
                 };
                 if self.potter(i, pause, go, 2) && pd < 9.0 && self.rng.chance(0.12) {
-                    let say = if d.id == "cow" {
-                        "*moo*"
-                    } else {
-                        *self.rng.pick(&["*oink*", "*grunts*", "*snuffles*"])
+                    let say = match d.id {
+                        "cow" => "*moo*",
+                        "sheep" => *self.rng.pick(&["*baa*", "*maa*"]),
+                        "hen" => *self.rng.pick(&["*cluck*", "*bok bok*", "*clucks*"]),
+                        _ => *self.rng.pick(&["*oink*", "*grunts*", "*snuffles*"]),
                     };
                     self.ents[i].talk(say, C_BEAST);
                 }
@@ -154,7 +156,7 @@ impl Game {
             .unwrap_or(4)
             + extra;
         let (x, y) = self.ents[i].tile();
-        if (x - hx).abs() > r || (y - hy).abs() > r || !self.map.guarded(x, y) {
+        if (x - hx).abs() > r || (y - hy).abs() > r || !self.map.homely(x, y) {
             // never in through a door that someone has left open
             let step = self
                 .street_step(i, hx as f32, hy as f32, false)
@@ -173,7 +175,7 @@ impl Game {
         if (nx - hx).abs() <= r
             && (ny - hy).abs() <= r
             && self.map.outdoors(nx, ny)
-            && self.map.guarded(nx, ny)
+            && self.map.homely(nx, ny)
             && self.map.can_step(x, y, dx, dy)
             && !self.occupied(nx, ny, i)
             && (nx, ny) != self.ents[0].tile()
@@ -192,7 +194,7 @@ impl Game {
         for &(dx, dy) in DIRS.iter() {
             let (nx, ny) = (x + dx, y + dy);
             if !self.map.outdoors(nx, ny)
-                || !self.map.guarded(nx, ny)
+                || !self.map.homely(nx, ny)
                 || !self.map.can_step(x, y, dx, dy)
                 || self.occupied(nx, ny, i)
             {
@@ -322,7 +324,7 @@ impl Game {
             if (lx - hx).abs() > r
                 || (ly - hy).abs() > r
                 || !self.map.outdoors(lx, ly)
-                || !self.map.guarded(lx, ly)
+                || !self.map.homely(lx, ly)
                 || !self.map.reach[idx(lx, ly)]
                 || self.occupied(lx, ly, i)
             {
@@ -607,18 +609,19 @@ mod tests {
                 for &i in &all {
                     let (x, y) = g.ents[i].tile();
                     assert!(
-                        g.map.guarded(x, y) && g.map.outdoors(x, y),
+                        g.map.homely(x, y) && g.map.outdoors(x, y),
                         "{id} at {x},{y}"
                     );
                     assert!(street_look_ok(&g, i));
                 }
             }
-            // cows, pigs and monkeys only in the cities of the south;
-            // pigeons, dogs and cats in the north's town and city too
+            // cows, pigs and monkeys only in the cities of the south (and
+            // the cows and pigs on the farms); pigeons, dogs and cats in the
+            // north's town and city too
             for id in ["cow", "pig", "monkey"] {
                 assert!(of(&g, id).iter().all(|&i| {
                     let (x, y) = g.ents[i].tile();
-                    g.map.in_raj(x, y)
+                    g.map.in_raj(x, y) || (id != "monkey" && g.map.in_farm(x, y))
                 }));
             }
             for id in ["pigeon", "dog", "cat"] {
@@ -649,7 +652,7 @@ mod tests {
                 for i in of(&g, id) {
                     let (x, y) = g.ents[i].tile();
                     assert!(g.map.outdoors(x, y), "seed {seed}: {id} indoors at {x},{y}");
-                    assert!(g.map.guarded(x, y), "seed {seed}: {id} strayed to {x},{y}");
+                    assert!(g.map.homely(x, y), "seed {seed}: {id} strayed to {x},{y}");
                 }
             }
         }
@@ -767,14 +770,21 @@ mod tests {
                 .count(),
             1
         );
-        // it makes off out of reach
-        for _ in 0..30 * 3 {
+        // it makes off out of reach (at everyone's pace)
+        for _ in 0..(30.0 * 3.0 / crate::game::PACE) as i32 {
             g.ents[0].path.clear();
             g.update(1.0 / 30.0);
         }
         let tid = g.ents[thief].id;
         let t = g.find(tid).unwrap();
-        assert!(g.ents[t].dist(g.ents[0].x, g.ents[0].y) > 2.5);
+        let gone = g.ents[t].dist(g.ents[0].x, g.ents[0].y);
+        // (a wall may corner it a couple of steps off)
+        assert!(
+            gone >= 2.0,
+            "{gone} at {:?}, player {:?}",
+            g.ents[t].tile(),
+            g.ents[0].tile()
+        );
         // struck, it lets go
         g.damage(t, 1, true);
         g.update(1.0 / 30.0);

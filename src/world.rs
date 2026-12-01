@@ -125,6 +125,8 @@ pub const O_GAMEBOARD: u8 = 57;
 /// a stand of bamboo in a grove of the tropic hills; the pandas eat it
 /// down (its `res`) and it grows again (`game/panda.rs`)
 pub const O_BAMBOO: u8 = 58;
+/// a crop growing in a field; its kind in the tile's style (`world/farms.rs`)
+pub const O_CROP: u8 = 59;
 /// O_RUIN styles: R'lyeh's monolith, door and jumble (0–2), the idol in
 /// drowned Saltgrave, a wrecked boat
 pub const RUIN_IDOL: u8 = 3;
@@ -365,6 +367,8 @@ pub struct Map {
     pub desert_line: Vec<i32>,
     /// Shabwa, the stone city of the desert: x0, y0, x1, y1 (guarded ground)
     pub shabwa: (i32, i32, i32, i32),
+    /// the farms: x0, y0, x1, y1 (guarded ground; `world/farms.rs`)
+    pub farms: Vec<(i32, i32, i32, i32)>,
     /// the southern cities, Suryagarh and Kanakpur: x0, y0, x1, y1 (guarded ground)
     pub raj: Vec<(i32, i32, i32, i32)>,
     /// Karak Dhum, the dwarf hold in the eastern range, with its gate
@@ -537,6 +541,7 @@ pub fn blocks(o: u8) -> bool {
             | O_MOONGATE
             | O_BAMBOO
             | O_TREE
+            | O_CROP
     )
 }
 
@@ -1932,11 +1937,13 @@ mod bamboo;
 mod desert;
 mod drowned;
 mod dwarves;
+mod farms;
 mod south;
 mod void;
 pub use desert::{OASIS, PALM, SHABWA};
 pub use drowned::SALT;
 pub use dwarves::HOLD;
+pub use farms::*;
 pub use south::{KANAK, SURYA};
 pub use void::{isle_ids, Isle, ISLE_KEYS, ISLE_LV};
 
@@ -1977,6 +1984,7 @@ pub fn generate(seed: u32) -> Map {
         tropic_line: vec![],
         desert_line: vec![],
         shabwa: (0, 0, 0, 0),
+        farms: vec![],
         raj: vec![],
         hold: (0, 0, 0, 0),
         rlyeh: None,
@@ -2471,10 +2479,14 @@ pub fn generate(seed: u32) -> Map {
     // --- Karak Dhum, the dwarf hold in the eastern range
     m.dwarf_hold(&mut elev, seed);
 
+    // --- the farms that feed the towns
+    m.farms(&mut elev, seed);
+
     m.thin_walls();
-    // --- spawn regions (monster, x, y, radius, max)
+    // --- spawn regions (monster, x, y, radius, max) (the farms' beasts
+    // are already in)
     m.assign_levels(&elev);
-    m.spawns = vec![
+    m.spawns.extend([
         ("rabbit", 82, 116, 9, 5),
         ("rabbit", 48, 80, 10, 4),
         ("rabbit", 108, 70, 9, 4),
@@ -2527,7 +2539,7 @@ pub fn generate(seed: u32) -> Map {
         ("scorpion", 150, 360, 14, 3),
         ("scorpion", 200, 350, 12, 3),
         ("scorpion", 95, 385, 10, 2),
-    ];
+    ]);
     let beasts = street_beasts(&m, town_c);
     m.spawns.extend(beasts);
     // drowned Saltgrave: its folk in the street, their priest at the idol,
@@ -2875,6 +2887,7 @@ pub fn mini_color(m: &Map, i: usize) -> [u8; 4] {
         (_, O_STALL) => 0xb05a30ff,
         (_, O_TREE) => 0x2e5a22ff,
         (_, O_BAMBOO) => 0x6a8a2aff,
+        (_, O_CROP) => 0x9a8a3aff,
         (T_WATER, _) => 0x2a5582ff,
         (T_SAND, _) => 0xcdb882ff,
         (T_GRASS, _) => 0x5b8a38ff,

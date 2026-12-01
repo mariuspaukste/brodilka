@@ -977,12 +977,13 @@ impl Game {
         for _ in 0..30 {
             let x = sx + self.rng.range(-r, r);
             let y = sy + self.rng.range(-r, r);
-            if !self.map.passable(x, y) || !self.map.reach[idx(x, y)] {
+            // (a farm's beasts are penned in, out of the wild's reach)
+            if !self.map.passable(x, y) || (!tame && !self.map.reach[idx(x, y)]) {
                 continue;
             }
-            // the wild keeps off guarded ground; the street beasts live on
-            // it, out of doors
-            if tame != self.map.guarded(x, y) || (tame && !self.map.outdoors(x, y)) {
+            // the wild keeps off guarded ground and the farms; the street
+            // and farm beasts live there, out of doors
+            if tame != self.map.homely(x, y) || (tame && !self.map.outdoors(x, y)) {
                 continue;
             }
             // drowned Saltgrave's streets are its folk's: the jungle's

@@ -370,6 +370,32 @@ The dice can also keep you out of a fight:
   enrages it past talking for half a minute. Slimes and the walking dead
   cannot be reasoned with.
 
+## Farms
+
+Farms feed the towns (`src/world/farms.rs`): a few steadings on open
+ground south and east of the town and in the tropics, each placed where the
+ground is clearest near where it is wanted, away from the lairs of the
+wild. A farm has its fields, four furrowed plots with tracks between them
+(a stream or a road may run through them), and its steading: the farmhouse
+where the farmer and their hands are at home, a barn of hay and feed, a
+fenced paddock of cattle or sheep, a pigsty, a yard of hens with a coop, a
+well, a cart and a stack of fodder. The pens' gates are doors a person opens
+and a beast can't, so the beasts keep to their pens. The northern cattle are
+humpless, black-and-white, red-and-white or brown, unlike the south's zebu.
+The sheep are woolly, some with black faces, and the hens plump with red
+combs. They graze, root and peck, and moo, baa, grunt and cluck. No guards
+keep a farm: a warband marching on the town may pass it by.
+
+The fields go with the year (`src/render/farms.rs`). Wheat and barley lie
+ploughed and bare in winter, come up in spring, stand green, turn gold over
+the summer (barley a little sooner and paler) and are cut at harvest, their
+sheaves stooked on the stubble. Flax flowers blue in June, and cabbages
+stand in their rows through the summer. In the tropics the seasons are the
+rains: sugarcane stands tall all year and is cut in the dry winter, maize
+sends up its tassels in autumn, and rice grows green out of flooded paddies.
+A standing crop is drawn as a mass of stalks lit on top, rows across it and
+ears speckled over it, leaning in the wind.
+
 ## Lines at the pub
 
 Every pub has a little table with a board of Lines on it, by the door.

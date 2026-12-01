@@ -148,9 +148,13 @@ const RIDER_ANIMS: &[(Anim, usize)] = &[
 pub fn anims(look: &Look) -> &'static [(Anim, usize)] {
     match look.body_type {
         Body::Horse => return HORSE_ANIMS,
-        Body::Dog | Body::Cat | Body::Cow | Body::Pig | Body::Monkey | Body::Panda => {
-            return STREET_ANIMS
-        }
+        Body::Dog
+        | Body::Cat
+        | Body::Cow
+        | Body::Pig
+        | Body::Sheep
+        | Body::Monkey
+        | Body::Panda => return STREET_ANIMS,
         Body::Bird => return BIRD_ANIMS,
         Body::Cthulhu => return CTHULHU_ANIMS,
         _ => {}
@@ -244,6 +248,8 @@ pub enum Body {
     Cat,
     Cow,
     Pig,
+    /// a sheep of the farms
+    Sheep,
     /// a pigeon
     Bird,
     /// a monkey of the southern cities: a macaque or a langur
@@ -399,6 +405,7 @@ impl Look {
             Body::Cow => (1.5, 1.4),
             Body::Cthulhu => (1.3, 0.85),
             Body::Pig => (1.1, 1.2),
+            Body::Sheep => (1.15, 1.25),
             Body::Dog => (1.0, 1.15),
             // small beasts drawn large: their frames needn't be
             Body::Bird => (0.6, 0.55),
@@ -424,7 +431,10 @@ impl Look {
             20.0
         } else if self.body_type == Body::Cow {
             24.0
-        } else if matches!(self.body_type, Body::Dog | Body::Pig | Body::Panda) {
+        } else if matches!(
+            self.body_type,
+            Body::Dog | Body::Pig | Body::Sheep | Body::Panda
+        ) {
             16.0
         } else if self.body_type == Body::Monkey {
             // a sitting langur's tail lies out towards the viewer
@@ -1583,7 +1593,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     // heads down to graze, root or sniff the ground
     let lp = f as f32 / n.max(1) as f32;
     let sit = a == Anim::Look && kind == Body::Cat;
-    let graze = a == Anim::Look && matches!(kind, Body::Dog | Body::Cow | Body::Pig);
+    let graze = a == Anim::Look && matches!(kind, Body::Dog | Body::Cow | Body::Pig | Body::Sheep);
     let hoof = 0x2a2420ff;
     // body length, shoulder height, body radii, leg radius, neck length, head radius
     let (len, hgt, rb, rf, lr, neck, hr) = match kind {
@@ -1594,6 +1604,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         Body::Cat => (0.34, 0.2, 0.075, 0.07, 0.022, 0.07, 0.068),
         Body::Cow => (0.95, 0.92, 0.26, 0.28, 0.05, 0.36, 0.15),
         Body::Pig => (0.7, 0.36, 0.21, 0.19, 0.042, 0.07, 0.13),
+        Body::Sheep => (0.58, 0.4, 0.2, 0.19, 0.028, 0.12, 0.08),
         _ => (0.62, 0.42, 0.15, 0.16, 0.045, 0.18, 0.11),
     };
     let crouch_k = 1.0 - 0.12 * crouch.max(0.0);
@@ -1664,8 +1675,42 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         );
     }
     match kind {
-        // the zebu's hump over the shoulders
-        Body::Cow => {
+        // the fleece: a fat round coat of curls over the body
+        Body::Sheep => {
+            for (t, side, up) in [
+                (0.05, 0.0f32, 0.55),
+                (0.3, 0.0, 0.75),
+                (0.6, 0.0, 0.75),
+                (0.9, 0.0, 0.55),
+                (0.2, 1.0, 0.25),
+                (0.2, -1.0, 0.25),
+                (0.55, 1.0, 0.3),
+                (0.55, -1.0, 0.3),
+                (0.85, 1.0, 0.2),
+                (0.85, -1.0, 0.2),
+            ] {
+                let c = lerp3(hip, sho, t);
+                let r = rb + (rf - rb) * t;
+                let p = add(c, [0.0, side * r * 0.62, r * 0.62 * up]);
+                prim(&mut v, p, p, r * 0.62, r * 0.62, col, Mat::Hair);
+            }
+        }
+        // spotted cattle of the north
+        Body::Cow if look.patch != 0 => {
+            for (t, side, up) in [
+                (0.2, 1.0f32, 0.3),
+                (0.6, -1.0, 0.5),
+                (0.75, 1.0, 0.2),
+                (0.4, 1.0, 0.8),
+            ] {
+                let c = lerp3(hip, sho, t);
+                let r = rb + (rf - rb) * t;
+                let p = add(c, [0.0, side * r * 0.72 * (1.0 - up * 0.5), r * 0.72 * up]);
+                prim(&mut v, p, p, r * 0.48, r * 0.48, look.patch, Mat::Matte);
+            }
+        }
+        // the zebu's hump over the shoulders (the cattle of the north have none)
+        Body::Cow if look.hunch == 0 => {
             let h = add(sho, [-0.05, 0.0, rf * 0.95]);
             prim(
                 &mut v,
@@ -1750,6 +1795,8 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         let foot = add(knee, mul([b2.sin(), 0.0, -b2.cos()], l2));
         let shin = if kind == Body::Dog && look.patch != 0 {
             col
+        } else if kind == Body::Sheep && look.patch != 0 {
+            look.patch
         } else {
             dark
         };
@@ -1820,8 +1867,15 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     let head = add(neck_top, [hr * 0.5 * pc, 0.0, hr * 0.5 * ps]);
     // a point on the head: forward, to the side, up, turned with its pitch
     let hoff = |x: f32, y: f32, z: f32| add(head, [x * pc - z * ps, y, x * ps + z * pc]);
-    prim(&mut v, head, head, hr, hr, col, Mat::Matte);
+    // a sheep's face is bare, dark on some breeds
+    let headc = if kind == Body::Sheep && look.patch != 0 {
+        look.patch
+    } else {
+        col
+    };
+    prim(&mut v, head, head, hr, hr, headc, Mat::Matte);
     let (snout, snr) = match kind {
+        Body::Sheep => (0.075, 0.04),
         Body::Rabbit => (0.05, 0.045),
         Body::Rat => (0.09, 0.035),
         Body::Dragon => (0.32, 0.12),
@@ -1833,6 +1887,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     };
     let muzzle = match kind {
         Body::Cow => 0x5a5250ff,
+        Body::Sheep => headc,
         Body::Dog if look.patch != 0 => look.patch,
         _ => col,
     };
@@ -2268,6 +2323,30 @@ fn bird(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     let rear = [-0.07 - 0.02 * recoil, 0.0, 0.135 + lean];
     let breast = [0.04 - 0.02 * recoil, 0.0, 0.13 - lean];
     prim(&mut v, rear, breast, 0.048, 0.06, col, Mat::Matte);
+    // a hen (her comb's colour in `horns`): plumper, her tail cocked up
+    let hen = look.horns != 0;
+    if hen {
+        prim(&mut v, rear, breast, 0.068, 0.072, col, Mat::Hair);
+        let t0 = add(rear, [-0.02, 0.0, 0.03]);
+        prim(
+            &mut v,
+            t0,
+            add(t0, [-0.05, 0.0, 0.08]),
+            0.04,
+            0.018,
+            wingc,
+            Mat::Hair,
+        );
+        prim(
+            &mut v,
+            t0,
+            add(t0, [-0.07, 0.0, 0.05]),
+            0.035,
+            0.015,
+            wingc,
+            Mat::Hair,
+        );
+    }
     // the neck and head: thrust forward and back with each step
     let bobx = if walk { 0.022 * ph.sin() } else { 0.0 };
     let idle_t = if a == Anim::Idle {
@@ -2302,6 +2381,27 @@ fn bird(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         Mat::Matte,
     );
     prim(&mut v, head, head, 0.044, 0.044, col, Mat::Matte);
+    if hen {
+        // the comb along the crown, the wattle under the beak
+        prim(
+            &mut v,
+            add(head, [-0.015, 0.0, 0.04]),
+            add(head, [0.025, 0.0, 0.045]),
+            0.018,
+            0.014,
+            look.horns,
+            Mat::Matte,
+        );
+        prim(
+            &mut v,
+            add(head, [0.03, 0.0, -0.025]),
+            add(head, [0.035, 0.0, -0.045]),
+            0.012,
+            0.01,
+            look.horns,
+            Mat::Matte,
+        );
+    }
     // the beak, with its white cere, points along the line of the neck
     let dir = {
         let d = [head[0] - neck0[0], 0.0, head[2] - neck0[2]];

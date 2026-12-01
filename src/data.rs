@@ -1285,6 +1285,34 @@ static MONS_DEF: &[MonDef] = &[
         domestic: true,
         ..MB
     },
+    // the farms': sheep in the paddocks, hens in the yards
+    MonDef {
+        id: "sheep",
+        name: "a sheep",
+        hp: 22,
+        dmg: (1, 3),
+        skill: 12,
+        mv: 1.5,
+        passive: true,
+        size: 0.75,
+        color: 0xe6e0d0ff,
+        karma: 15,
+        domestic: true,
+        ..MB
+    },
+    MonDef {
+        id: "hen",
+        name: "a hen",
+        hp: 6,
+        dmg: (1, 1),
+        skill: 5,
+        mv: 1.7,
+        passive: true,
+        size: 0.4,
+        color: 0xc8823aff,
+        domestic: true,
+        ..MB
+    },
     MonDef {
         id: "pig",
         name: "a pig",

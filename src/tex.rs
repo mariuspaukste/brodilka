@@ -36,6 +36,8 @@ pub const TEX_HAMADA: u32 = 22;
 pub const TEX_YSTONE: u32 = 23;
 /// Shabwa's paving
 pub const TEX_DFLAG: u32 = 24;
+/// a ploughed field: furrows of turned earth
+pub const TEX_FIELD: u32 = 25;
 
 pub struct Texture {
     pub w: usize,
@@ -626,6 +628,37 @@ fn ashlar_of(base: u32) -> Texture {
     m.done()
 }
 
+/// A ploughed field: ridges of turned earth lit along their tops, the
+/// furrows between them in shade, clods here and there.
+fn field() -> Texture {
+    let (w, h) = (128usize, 64usize);
+    let mut m = Img::new(w, h);
+    let b = rgb(0x5e4430);
+    for y in 0..h {
+        for x in 0..w {
+            let (fx, fy) = (x as f32, y as f32);
+            let n = pnoise(fx, fy, 16.0, w, h, 91) * 0.16;
+            // the furrows run along the tile's x, 6 px apart
+            let r = (fy + fx * 0.5).rem_euclid(6.0);
+            let k = if r < 1.0 {
+                1.2
+            } else if r < 2.5 {
+                1.0
+            } else if r < 4.0 {
+                0.86
+            } else {
+                0.64
+            } + n;
+            m.px[y * w + x] = [b[0] * k, b[1] * k, b[2] * k];
+            if hash(x as i32, y as i32, 92) < 0.03 {
+                m.mul(x as i32, y as i32, 1.25);
+                m.mul(x as i32, y as i32 + 1, 0.6);
+            }
+        }
+    }
+    m.done()
+}
+
 /// Wind-rippled sand: broad swells of light and shade, the ripples on
 /// them in hard little steps, their crests catching the light, and here
 /// and there a darker grain.
@@ -782,6 +815,7 @@ pub fn textures() -> Vec<Texture> {
         hamada(),
         coursed_stone(0x8c6c4c, 91),
         flag_of(0x8a6c4a, 29),
+        field(),
     ]
 }
 
@@ -894,7 +928,7 @@ mod tests {
     #[test]
     fn textures_are_periodic_sized() {
         let t = textures();
-        assert_eq!(t.len(), TEX_DFLAG as usize + 1);
+        assert_eq!(t.len(), TEX_FIELD as usize + 1);
         for x in t.iter() {
             assert_eq!(x.rgba.len(), x.w * x.h * 4);
             assert_eq!(x.w % 64, 0);

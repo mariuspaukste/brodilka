@@ -8,6 +8,7 @@ use crate::world::*;
 use std::collections::{HashMap, VecDeque};
 
 mod desert;
+mod farms;
 mod light;
 use light::{SMOKE_FIRE, SMOKE_FORGE, SMOKE_TORCH};
 mod south;
@@ -357,6 +358,10 @@ pub fn with_a(c: u32, a: f32) -> u32 {
 impl Game {
     /// The ground's texture on a tile: the tropics have their own.
     fn ground_tex(&self, x: i32, y: i32, t: u8) -> u32 {
+        // a field's furrows
+        if t == T_DIRT && self.map.obj(x, y) == O_CROP {
+            return TEX_FIELD;
+        }
         if self.map.in_desert(x, y) {
             match t {
                 T_SAND => return TEX_DUNE,
@@ -1417,7 +1422,14 @@ impl Game {
                         t.stripes = 0x1a1008ff;
                         return Some(t);
                     }
-                    "pigeon" | "dog" | "cat" | "cow" | "pig" | "monkey" => {
+                    // the cattle of the farms in the north are not zebu
+                    "cow"
+                        if !self.map.tropic(e.home.0, e.home.1)
+                            && !self.map.in_desert(e.home.0, e.home.1) =>
+                    {
+                        return street_look("northcow", e.look)
+                    }
+                    "pigeon" | "dog" | "cat" | "cow" | "pig" | "monkey" | "sheep" | "hen" => {
                         return street_look(d.id, e.look)
                     }
                     "panda" => return Some(panda_look()),
@@ -1683,6 +1695,8 @@ impl Game {
                 "pigeon" => Some((0.2, 0.45, 1.5)),
                 "cat" => Some((0.035, 0.6, 0.4)),
                 "cow" => Some((0.04, 0.6, 0.6)),
+                "sheep" => Some((0.05, 0.7, 0.7)),
+                "hen" => Some((0.18, 0.5, 1.4)),
                 "pig" => Some((0.08, 0.5, 1.0)),
                 "dog" => Some((0.07, 0.3, 1.2)),
                 // a monkey with something to eat does nothing else
@@ -2982,6 +2996,11 @@ impl Game {
         t: f32,
         lights: &mut Vec<(f32, f32, f32, u32)>,
     ) {
+        // a field's crop, as the year has it
+        if o == O_CROP {
+            self.crop(c, x, y, sx, sy, style & 0x7f, z, t);
+            return;
+        }
         // a house's door is drawn in its thin wall, and swung in when open
         if o == O_DOOR && self.map.thin_at(x, y).is_some() {
             if !self.map.door_shut(x, y) {
@@ -4195,10 +4214,10 @@ impl Game {
                         self.quad(c, e, sx, sy, z * s, col, d.id, wk, t)
                     }
                     // until their figures are baked
-                    "tiger" | "dog" | "cow" | "pig" => {
+                    "tiger" | "dog" | "cow" | "pig" | "sheep" | "jackal" => {
                         self.quad(c, e, sx, sy, z * s, col, "wolf", wk, t)
                     }
-                    "cat" | "pigeon" | "monkey" => {
+                    "cat" | "pigeon" | "monkey" | "hen" => {
                         self.quad(c, e, sx, sy, z * s, col, "rabbit", wk, t)
                     }
                     "crab" => self.slime(c, e, sx, sy, z * s, col, t),
@@ -6636,6 +6655,49 @@ pub fn street_look(id: &str, seed: u32) -> Option<Look> {
     use bake::Body;
     let k = seed as usize;
     let l = match id {
+        "hen" => {
+            // body, wings and tail, neck: brown, white, speckled grey, black
+            const COATS: [(u32, u32, u32); 4] = [
+                (0xb0682aff, 0x8a4a1cff, 0xc87a3aff),
+                (0xeae6dcff, 0xdedad0ff, 0xf0ece4ff),
+                (0x9a968eff, 0x6e6a64ff, 0xb8b4aaff),
+                (0x2a2626ff, 0x1a2430ff, 0x3a3434ff),
+            ];
+            let (b, w, n) = COATS[k % 4];
+            let mut l = Look::creature(Body::Bird, b, 175);
+            l.body = w;
+            l.legs = n;
+            l.horns = 0xc8281eff;
+            l
+        }
+        "sheep" => {
+            // fleece and face: white with a black face, all cream, brown
+            const COATS: [(u32, u32); 4] = [
+                (0xe6e0d0ff, 0x24201eff),
+                (0xe0d8c4ff, 0),
+                (0xd8d0bcff, 0x3a2e28ff),
+                (0x7a5a3eff, 0x3a2a22ff),
+            ];
+            let (c, f) = COATS[k % 4];
+            let mut l = Look::creature(Body::Sheep, c, 100);
+            l.patch = f;
+            l
+        }
+        // the cattle of the north: no hump, black and white or red and white
+        // or plain brown
+        "northcow" => {
+            const COATS: [(u32, u32); 4] = [
+                (0xe8e4dcff, 0x1e1c1cff),
+                (0xe8e4dcff, 0x8a3a1eff),
+                (0x7a4a2aff, 0),
+                (0x2a2626ff, 0xe8e4dcff),
+            ];
+            let (c, p) = COATS[k % 4];
+            let mut l = Look::creature(Body::Cow, c, 100);
+            l.patch = p;
+            l.hunch = 1;
+            l
+        }
         "pigeon" => {
             // body, wings, neck: blue-bar grey, purple-necked, white, brown
             const COATS: [(u32, u32, u32); 4] = [
