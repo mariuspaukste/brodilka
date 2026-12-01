@@ -145,10 +145,13 @@ The street lamps' fire bowls, the wall torches and the lanterns in the great
 tree are **put out by day**: cold ash in the bowl, a charred torch head, dark
 lanterns. They are lit from dusk till dawn (campfires, forges, hearths and
 candles burn at every hour). The **night** is drawn as one layer over the
-frame (`Game::night_layer`): the dark, with the hour's tint, and a hole cut
-in it round every fire, lamp, torch and candle, in stepped rings, so what
-stands near a light is truly lit rather than washed warm; the flames' glow is
-added over that. **Indoors at night** only the house you are in is lit: its
+frame (`Game::night_layer`): the dark, with the hour's tint, nearly black
+out in the open away from any light, and a hole cut in it round every fire,
+lamp, torch and candle that thins the dark gradually over many fine rings
+(the screen's dither blends them) from the pool's soft edge to the flame,
+so what stands near a light is truly lit rather than washed warm; the
+flames' glow is added over that. You carry a faint glow of your own, enough
+to see your feet by. **Indoors at night** only the house you are in is lit: its
 rooms are cut partly out of the dark and its own hearths and candles light
 them the rest of the way, while the street outside stays as dark as the
 hour.

@@ -6599,9 +6599,11 @@ impl Game {
     }
 
     /// The night, laid over the frame as one layer drawn aside: the dark
-    /// (with the hour's tint) over everything, and holes cut in it wherever
-    /// a fire, lamp or candle burns, stepped in rings as Pagan's light fell
-    /// off, so what stands near a light is truly lit and not just washed
+    /// (with the hour's tint) over everything, deep out of doors, and holes
+    /// cut in it wherever a fire, lamp or candle burns, the dark thinning
+    /// gradually towards the flame over many fine steps (the screen's
+    /// dither smooths them into a fall-off), so what stands near a light is
+    /// truly lit and not just washed
     /// warm. Under a roof only the house is lit: its rooms are cut out of the
     /// dark in part, and its own hearths and candles light them the rest of
     /// the way, while the street outside stays as dark as the hour. The
@@ -6635,7 +6637,10 @@ impl Game {
             c.fill(with_a(tint, dark * 0.35));
             full(c);
         }
-        c.fill(with_a(0x04060eff, dark));
+        // the hour's darkness (up to `NIGHT`), deepened: the open night is
+        // nearly black away from the lights
+        let deep = (dark * 1.62).min(0.85);
+        c.fill(with_a(0x03040bff, deep));
         full(c);
         c.erase(true);
         // the house the player is in, lit from within
@@ -6665,25 +6670,30 @@ impl Game {
                 ]);
             }
         }
-        // the lights: rings, each cutting the dark a little further
-        const RINGS: usize = 5;
+        // the lights: many fine rings, each cutting the dark a little
+        // further, so it thins gradually from the pool's edge to the flame
+        // (small lights, a window or a candle, take fewer)
         for (n, &(lx, ly, r, _)) in lights.iter().enumerate() {
-            let rr = r * z * 0.6 * (1.0 + (t * 9.0 + n as f32 * 1.7).sin() * 0.03);
+            let rr = r * z * 0.95 * (1.0 + (t * 9.0 + n as f32 * 1.7).sin() * 0.03);
             if lx < -rr || lx > self.w + rr || ly < -rr || ly > self.h + rr * 1.5 {
                 continue;
             }
-            c.fill(with_a(0xffffffff, 0.27));
-            for k in 0..RINGS {
-                let f = 1.0 - k as f32 / RINGS as f32;
+            // the outer rings barely thin the dark, the inner ones more and
+            // more, so the light dies away softly into the night
+            let rings = if r >= 40.0 { 14 } else { 7 };
+            for k in 0..rings {
+                let s = k as f32 / rings as f32;
+                c.fill(with_a(0xffffffff, 0.035 + 0.3 * s * s));
+                let f = 1.0 - s;
                 c.ell(lx, ly + 8.0 * z, rr * f, rr * f * 0.8);
             }
         }
-        // enough to see one's own feet by
+        // enough to see one's own feet by, fading out a few steps off
         let (sx, sy) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
-        c.fill(with_a(0xffffffff, 0.14));
-        for k in 0..3 {
-            let f = 1.0 - k as f32 / 3.0;
-            c.ell(sx, sy - 10.0 * z, 60.0 * z * f, 48.0 * z * f);
+        c.fill(with_a(0xffffffff, 0.1));
+        for k in 0..6 {
+            let f = 1.0 - k as f32 / 6.0;
+            c.ell(sx, sy - 10.0 * z, 76.0 * z * f, 60.0 * z * f);
         }
         c.erase(false);
         c.chunk_end();
