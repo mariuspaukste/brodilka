@@ -40,6 +40,24 @@ pub struct SpriteInfo {
     pub fh: usize,
     pub ax: f32,
     pub ay: f32,
+    /// which of the rendered directions are baked (a bit each): the one the
+    /// figure faced when first seen comes first, the rest follow
+    pub dirs: u8,
+}
+
+/// A figure's atlas being baked: frames go direction by direction, the
+/// first in the order being the way the figure faced when it was wanted.
+/// Once that direction is done the atlas is handed over as it stands, so
+/// the figure shows within a fifth of the time; the rest follows, and the
+/// finished atlas (trimmed) replaces it.
+pub struct BakeJob {
+    pub key: u64,
+    pub look: Look,
+    pub atlas: bake::Atlas,
+    pub done: usize,
+    pub order: [usize; bake::RDIRS],
+    /// the id it was handed over under, after its first direction
+    pub id: Option<u32>,
 }
 
 /// Baked character atlases: baked on first sight, handed to the host once,
@@ -54,7 +72,7 @@ pub struct SpriteCache {
     pub budget: usize,
     /// and the milliseconds a game frame may spend baking them
     pub bake_ms: f64,
-    pub jobs: Vec<(u64, Look, bake::Atlas, usize)>,
+    pub jobs: Vec<BakeJob>,
     /// the shared atlas of baked props (furniture, trees, mushrooms...)
     pub props: Option<u32>,
     /// what each figure was last drawn as, by entity id: shown while a new
@@ -1611,7 +1629,7 @@ impl Game {
 
     /// Bake atlases for figures on screen that have none yet (a few per frame).
     fn prebake(&mut self) {
-        let mut want: Vec<(f32, Look)> = vec![];
+        let mut want: Vec<(f32, Look, u8)> = vec![];
         let onscreen = |g: &Game, x: f32, y: f32| {
             let (sx, sy) = g.to_screen(x, y);
             sx > -200.0 && sx < g.w + 200.0 && sy > -200.0 && sy < g.h + 300.0
@@ -1622,14 +1640,14 @@ impl Game {
                 continue;
             }
             if let Some(l) = self.look_for(i) {
-                want.push((e.dist(self.ents[0].x, self.ents[0].y), l));
+                want.push((e.dist(self.ents[0].x, self.ents[0].y), l, e.anim.vdir));
             }
         }
         for c in self.corpses.iter() {
             if let Some(l) = &c.look {
                 if onscreen(self, c.x as f32, c.y as f32) {
                     let (dx, dy) = (c.x as f32 - self.ents[0].x, c.y as f32 - self.ents[0].y);
-                    want.push(((dx * dx + dy * dy).sqrt(), l.clone()));
+                    want.push(((dx * dx + dy * dy).sqrt(), l.clone(), 3));
                 }
             }
         }
@@ -1643,7 +1661,29 @@ impl Game {
         // the nearest first: they're the ones looked at
         want.sort_by(|a, b| a.0.total_cmp(&b.0));
         let now = self.clock;
-        for (_, l) in want {
+        let first_dir = |vdir: u8| bake::dir_frame(vdir).0;
+        let job = |key: u64, look: Look, vdir: u8| {
+            let r0 = first_dir(vdir);
+            let mut order = [0; bake::RDIRS];
+            order[0] = r0;
+            let mut k = 1;
+            for r in 0..bake::RDIRS {
+                if r != r0 {
+                    order[k] = r;
+                    k += 1;
+                }
+            }
+            let atlas = bake::new_atlas(&look);
+            BakeJob {
+                key,
+                look,
+                atlas,
+                done: 0,
+                order,
+                id: None,
+            }
+        };
+        for (_, l, vdir) in want {
             let k = l.key();
             if let Some(info) = self.sprites.ids.get_mut(&k) {
                 info.last = now;
@@ -1655,47 +1695,87 @@ impl Game {
                 let sk = s.key();
                 if let Some(info) = self.sprites.ids.get_mut(&sk) {
                     info.last = now;
-                } else if !self.sprites.jobs.iter().any(|j| j.0 == sk) {
-                    let atlas = bake::new_atlas(&s);
-                    self.sprites.jobs.insert(0, (sk, s, atlas, 0));
+                } else if !self.sprites.jobs.iter().any(|j| j.key == sk) {
+                    self.sprites.jobs.insert(0, job(sk, s, vdir));
                 }
             }
-            if self.sprites.jobs.iter().any(|j| j.0 == k) || self.sprites.jobs.len() >= 3 {
+            let fresh = self.sprites.jobs.iter().filter(|j| j.id.is_none()).count();
+            if self.sprites.jobs.iter().any(|j| j.key == k) || fresh >= 3 {
                 continue;
             }
-            let atlas = bake::new_atlas(&l);
-            self.sprites.jobs.push((k, l, atlas, 0));
+            self.sprites.jobs.push(job(k, l, vdir));
         }
         // bake a slice of frames per game frame so play never stalls: so many
         // frames, and no longer than so long (zoomed out, many new figures
-        // come into view at once and a slow device would stutter for seconds)
+        // come into view at once and a slow device would stutter for seconds).
+        // A figure not yet shown at all goes first; the rest of an atlas
+        // already shown in one direction can wait its turn.
         let mut left = self.sprites.budget;
         let t0 = crate::now_ms();
         while left > 0
             && !self.sprites.jobs.is_empty()
             && (left == self.sprites.budget || crate::now_ms() - t0 < self.sprites.bake_ms)
         {
-            let job = &mut self.sprites.jobs[0];
-            let cost = if job.1.scale > 130 {
+            let ji = self
+                .sprites
+                .jobs
+                .iter()
+                .position(|j| j.id.is_none())
+                .unwrap_or(0);
+            let job = &mut self.sprites.jobs[ji];
+            let cost = if job.look.scale > 130 {
                 4
-            } else if job.1.equine() {
+            } else if job.look.equine() {
                 2
             } else {
                 1
             };
-            bake::bake_frame(&job.1, &mut job.2, job.3);
-            job.3 += 1;
+            let fpd = bake::frames_per_dir(&job.look);
+            let frame = job.order[job.done / fpd] * fpd + job.done % fpd;
+            bake::bake_frame(&job.look, &mut job.atlas, frame);
+            job.done += 1;
             left = left.saturating_sub(cost);
-            if job.3 >= bake::total_frames(&job.1) {
-                let (k, l, atlas, _) = self.sprites.jobs.remove(0);
+            let total = bake::total_frames(&job.look);
+            if job.done == fpd && job.done < total {
+                // its first direction is done: show it as it stands
                 let id = self.sprites.next;
                 self.sprites.next += 1;
-                // handed over cut down to what its frames hold
-                let (atlas, dx, dy) = bake::trim(atlas);
-                let (ax, ay) = l.anchor();
+                job.id = Some(id);
+                let (ax, ay) = job.look.anchor();
+                self.sprites.ids.insert(
+                    job.key,
+                    SpriteInfo {
+                        id,
+                        last: now,
+                        fw: job.atlas.fw,
+                        fh: job.atlas.fh,
+                        ax,
+                        ay,
+                        dirs: 1 << job.order[0],
+                    },
+                );
+                let copy = bake::Atlas {
+                    w: job.atlas.w,
+                    h: job.atlas.h,
+                    fw: job.atlas.fw,
+                    fh: job.atlas.fh,
+                    rgba: job.atlas.rgba.clone(),
+                };
+                self.sprites.pending.push_back((id, copy));
+            } else if job.done >= total {
+                let job = self.sprites.jobs.remove(ji);
+                let id = job.id.unwrap_or_else(|| {
+                    let id = self.sprites.next;
+                    self.sprites.next += 1;
+                    id
+                });
+                // handed over cut down to what its frames hold, in place of
+                // the first direction's
+                let (atlas, dx, dy) = bake::trim(job.atlas);
+                let (ax, ay) = job.look.anchor();
                 let (ax, ay) = (ax - dx as f32, ay - dy as f32);
                 self.sprites.ids.insert(
-                    k,
+                    job.key,
                     SpriteInfo {
                         id,
                         last: now,
@@ -1703,6 +1783,7 @@ impl Game {
                         fh: atlas.fh,
                         ax,
                         ay,
+                        dirs: (1 << bake::RDIRS) - 1,
                     },
                 );
                 self.sprites.pending.push_back((id, atlas));
@@ -1865,6 +1946,7 @@ impl Game {
         };
         let (a, ph) = self.anim_of(e);
         let (frame, flip) = bake::frame_index(&look, a, ph, e.anim.vdir);
+        let frame = ready_frame(info, &look, frame);
         let ghost = e.k == EK::Player && self.pl.ghost;
         let lift = if ghost {
             4.0 * z + (self.clock * 2.0).sin() * 2.0 * z
@@ -4218,6 +4300,7 @@ impl Game {
             if let Some(info) = self.sprites.ids.get(&l.key()) {
                 let (frame, flip) =
                     bake::frame_index(l, Anim::Die, (cp.age / 0.6).min(1.0), cp.dir8);
+                let frame = ready_frame(info, l, frame);
                 c.sprite(
                     info.id,
                     frame,
@@ -5257,6 +5340,21 @@ impl Game {
 }
 
 /// How tall a wall of this style stands, relative to a house wall.
+/// `frame` of `look`'s atlas, or the same frame in the nearest direction
+/// already baked while the atlas is still being finished.
+pub(crate) fn ready_frame(info: &SpriteInfo, look: &Look, frame: usize) -> usize {
+    let fpd = bake::frames_per_dir(look);
+    let r = frame / fpd;
+    if info.dirs & (1 << r) != 0 {
+        return frame;
+    }
+    let near = (0..bake::RDIRS)
+        .filter(|&d| info.dirs & (1 << d) != 0)
+        .min_by_key(|&d| d.abs_diff(r))
+        .unwrap_or(r);
+    near * fpd + frame % fpd
+}
+
 /// A stock figure to show in place of a townsperson whose own look is still
 /// being baked: of the same build (man or woman, robed or not) in plain
 /// homespun, so the crowd never shows crude placeholders.

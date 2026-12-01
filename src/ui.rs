@@ -317,6 +317,7 @@ impl Game {
                     if let Some(info) = self.sprites.ids.get(&look.key()) {
                         let (f, _) =
                             crate::bake::frame_index(&look, crate::bake::Anim::Idle, 0.0, 3);
+                        let f = crate::render::ready_frame(info, &look, f);
                         w.doll = Some((info.id, f, info.fw, info.fh, info.ax, info.ay));
                     }
                 }

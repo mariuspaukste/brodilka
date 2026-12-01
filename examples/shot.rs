@@ -100,7 +100,14 @@ fn main() {
         }
         while let Some((id, a)) = g.sprites.pending.pop_front() {
             fs::write(format!("{dir}/atlas{id}.rgba"), &a.rgba).unwrap();
-            let mut list = fs::read_to_string(format!("{dir}/atlases.txt")).unwrap_or_default();
+            // an atlas may come twice (its first direction, then whole):
+            // the later one stands
+            let old = fs::read_to_string(format!("{dir}/atlases.txt")).unwrap_or_default();
+            let mut list: String = old
+                .lines()
+                .filter(|l| l.split(' ').next() != Some(&id.to_string()))
+                .map(|l| format!("{l}\n"))
+                .collect();
             list.push_str(&format!("{id} {} {}\n", a.w, a.h));
             fs::write(format!("{dir}/atlases.txt"), list).unwrap();
         }
