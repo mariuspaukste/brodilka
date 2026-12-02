@@ -581,6 +581,8 @@ pub struct Pl {
     pub furniture: Vec<(i32, i32, u8)>,
     /// the rest of the way, held while knocked down or blocking
     pub held: Vec<(i32, i32)>,
+    /// seconds before the player can be knocked down again
+    pub steady_t: f32,
 }
 
 impl Pl {
@@ -640,6 +642,7 @@ impl Pl {
             serpent_t: 30.0,
             furniture: vec![],
             held: vec![],
+            steady_t: 0.0,
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -1559,6 +1562,40 @@ impl Game {
         let Some(&(tx, ty)) = self.ents[i].path.first() else {
             return false;
         };
+        // the player does not walk into a creature: chasing, they have come
+        // to it and strike from beside it; going somewhere, they wait for it
+        // to move (the beasts of the streets give way, so they don't count)
+        if i == 0 && !self.pl.ghost && self.ents[0].tile() != (tx, ty) {
+            let at = (self.ents[0].x - self.ents[0].x.round()).abs() < 0.02
+                && (self.ents[0].y - self.ents[0].y.round()).abs() < 0.02;
+            let fl = self.ents[0].fl;
+            let blocked = at
+                && self.ents.iter().skip(1).any(|e| {
+                    !e.dead
+                        && e.fl == fl
+                        && e.tile() == (tx, ty)
+                        && matches!(e.k, EK::Mon(m) if !MONS[m].domestic && !MONS[m].flies)
+                        && e.pet == 0
+                        && e.tame() == 0
+                });
+            if blocked {
+                if self.pl.chase {
+                    self.ents[0].path.clear();
+                }
+                return false;
+            }
+        }
+        // nor does a creature: a path planned a moment ago may now run into
+        // the player, a townsperson or another beast; it stops and thinks again
+        if i != 0
+            && matches!(self.ents[i].k, EK::Mon(_))
+            && self.ents[i].tame() == 0
+            && self.ents[i].tile() != (tx, ty)
+            && self.occupied_now(tx, ty, i)
+        {
+            self.ents[i].path.clear();
+            return false;
+        }
         // a shut door: people open it, beasts are stopped by it
         if self.ents[i].fl == 0 && self.map.door_shut(tx, ty) && self.ents[i].tile() != (tx, ty) {
             if self.walker(i).doors {
@@ -1713,6 +1750,7 @@ impl Game {
         self.pl.climb_told = (self.pl.climb_told - dt).max(0.0);
         self.pl.parley_t = (self.pl.parley_t - dt).max(0.0);
         self.pl.tips_t = (self.pl.tips_t - dt).max(0.0);
+        self.pl.steady_t = (self.pl.steady_t - dt).max(0.0);
         if self.ents[0].down_t > 0.0 || self.pl.blocking {
             // finish the step in progress, then stand still: the rest of
             // the way is held, and taken up again on getting back up
@@ -2271,9 +2309,13 @@ impl Game {
             self.kill_player();
         } else if !self.pl.blocking
             && self.ents[0].down_t <= 0.0
+            && self.pl.steady_t <= 0.0
             && dmg * 100 >= self.ents[0].mhp * 22
             && self.rng.chance(0.5)
         {
+            // a few seconds on their feet before they can be thrown again,
+            // so a great beast cannot keep them down for good
+            self.pl.steady_t = 1.9 + 4.0;
             if self.pl.riding {
                 self.dismount();
                 self.msg("Thou art thrown from the saddle!", C_WARN);
@@ -2612,15 +2654,46 @@ impl Game {
         // the beasts of the streets give way to everyone else
         let tame = |e: &Ent| matches!(e.k, EK::Mon(m) if MONS[m].domestic);
         let small = self.ents.get(me).is_some_and(tame);
+        // a creature never steps onto the player or a townsperson: it
+        // stands beside them (to fight, or to go round)
+        let mon = self.ents.get(me).is_some_and(|e| matches!(e.k, EK::Mon(_)));
+        let ghost = self.pl.ghost;
         self.ents.iter().enumerate().any(|(j, e)| {
             j != me
                 && !e.dead
                 && e.fl == fl
-                && matches!(e.k, EK::Mon(_))
-                && (small || !tame(e))
-                && (e.tile() == (x, y) || e.path.first() == Some(&(x, y)))
+                && match e.k {
+                    EK::Mon(_) => {
+                        (small || !tame(e))
+                            && (e.tile() == (x, y) || e.path.first() == Some(&(x, y)))
+                    }
+                    EK::Player => {
+                        mon && !ghost && (e.tile() == (x, y) || e.path.first() == Some(&(x, y)))
+                    }
+                    EK::Npc(_) => mon && e.tile() == (x, y),
+                }
         })
     }
+    /// Someone else stands on (x, y), for a creature about to step onto it
+    /// (unlike `occupied`, the steps others are about to take don't count).
+    fn occupied_now(&self, x: i32, y: i32, me: usize) -> bool {
+        let fl = self.ents[me].fl;
+        let tame = |e: &Ent| matches!(e.k, EK::Mon(m) if MONS[m].domestic);
+        let small = tame(&self.ents[me]);
+        let ghost = self.pl.ghost;
+        self.ents.iter().enumerate().any(|(j, e)| {
+            j != me
+                && !e.dead
+                && e.fl == fl
+                && match e.k {
+                    EK::Mon(_) => e.tile() == (x, y) && (small || !tame(e)),
+                    // the player, and the tile they are stepping into
+                    EK::Player => !ghost && (e.tile() == (x, y) || e.path.first() == Some(&(x, y))),
+                    EK::Npc(_) => e.tile() == (x, y),
+                }
+        })
+    }
+
     fn greedy_step(&self, i: usize, gx: f32, gy: f32, away: bool) -> Option<(i32, i32)> {
         let (x, y) = self.ents[i].tile();
         let cur = ((x as f32 - gx).powi(2) + (y as f32 - gy).powi(2)).sqrt();
