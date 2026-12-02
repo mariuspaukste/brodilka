@@ -115,6 +115,7 @@ impl Game {
     /// The lantern used from the pack: shutter it, or open it again.
     pub(crate) fn toggle_lamp(&mut self) {
         self.pl.lamp_off = !self.pl.lamp_off;
+        self.sfx_me(super::sfx::S_CLICK);
         let hours = (self.pl.lamp_fuel / (crate::sim::DAY / 24.0)).round() as i32;
         let line = if self.pl.lamp_off {
             "You shutter thy lantern.".to_string()

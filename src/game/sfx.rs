@@ -1,0 +1,145 @@
+//! Sounds. The game only says what was heard and where; the browser host
+//! (`web/audio.js`) makes every sound itself with the Web Audio API, from
+//! noise and oscillators, so there are no sound files to fetch.
+//!
+//! Each frame's sounds are queued here with their place relative to the
+//! player (for loudness and pan) and drained by the host after the frame;
+//! what is too far off to hear is never queued. The ambience (wind, rain,
+//! crickets at night, birds in the woods, running water, the Void's hum) is
+//! read by the host from `ambience_json` now and then.
+use super::*;
+
+pub const S_SWING: u8 = 0;
+pub const S_HIT: u8 = 1;
+pub const S_CLANG: u8 = 2;
+pub const S_DIE: u8 = 3;
+pub const S_HURT: u8 = 4;
+pub const S_SPELL: u8 = 5;
+pub const S_HEAL: u8 = 6;
+pub const S_COIN: u8 = 7;
+pub const S_DOOR: u8 = 8;
+pub const S_CHOP: u8 = 9;
+pub const S_MINE: u8 = 10;
+pub const S_SPLASH: u8 = 11;
+pub const S_GATE: u8 = 12;
+pub const S_GAIN: u8 = 13;
+pub const S_ZAP: u8 = 14;
+pub const S_DEATH: u8 = 15;
+pub const S_KICK: u8 = 16;
+pub const S_GROAN: u8 = 17;
+pub const S_CREAK: u8 = 18;
+pub const S_BELL: u8 = 19;
+pub const S_CLICK: u8 = 20;
+pub const S_GULP: u8 = 21;
+
+/// how far off (tiles) a sound can be heard
+const HEAR: f32 = 16.0;
+/// at most this many sounds wait to be played
+const QUEUE: usize = 32;
+
+impl Game {
+    /// A sound at (x, y).
+    pub fn sfx(&mut self, k: u8, x: f32, y: f32) {
+        let Some(p) = self.ents.first() else {
+            return;
+        };
+        let (dx, dy) = (x - p.x, y - p.y);
+        if dx * dx + dy * dy > HEAR * HEAR || self.sfx.len() >= QUEUE {
+            return;
+        }
+        // another realm's noise does not carry
+        let (tx, ty) = (x.round() as i32, y.round() as i32);
+        let (px, py) = p.tile();
+        if self.map.realm(tx, ty) != self.map.realm(px, py) {
+            return;
+        }
+        self.sfx.push((k, dx, dy));
+    }
+    /// A sound at entity `i`.
+    pub fn sfx_at(&mut self, k: u8, i: usize) {
+        let (x, y) = (self.ents[i].x, self.ents[i].y);
+        self.sfx(k, x, y);
+    }
+    /// A sound of the player's own.
+    pub fn sfx_me(&mut self, k: u8) {
+        self.sfx_at(k, 0);
+    }
+
+    /// The sounds queued since last asked: "kind,dx,dy;..."
+    pub fn drain_sfx(&mut self) -> String {
+        let s = self
+            .sfx
+            .iter()
+            .map(|&(k, x, y)| format!("{k},{x:.1},{y:.1}"))
+            .collect::<Vec<_>>()
+            .join(";");
+        self.sfx.clear();
+        s
+    }
+
+    /// What the air sounds like where the player stands: indoors or out,
+    /// how dark, the weather and how strong, the realm, and how much water,
+    /// wood and town is about.
+    pub fn ambience_json(&self) -> String {
+        let (px, py) = self.ents[0].tile();
+        use sky::Weather;
+        let (mut water, mut wood) = (0, 0);
+        for y in py - 6..=py + 6 {
+            for x in px - 6..=px + 6 {
+                if !inb(x, y) {
+                    continue;
+                }
+                match self.map.tile(x, y) {
+                    T_WATER => water += 1,
+                    _ if self.map.in_wood(x, y) => wood += 1,
+                    _ => {}
+                }
+            }
+        }
+        let (w, k) = self.weather();
+        let wi = match w {
+            Weather::Clear => 0,
+            Weather::Rain => 1,
+            Weather::Storm => 2,
+            Weather::Fog => 3,
+            Weather::Snow => 4,
+        };
+        let indoors = self.map.building_at(px, py).is_some() || self.ents[0].fl > 0;
+        format!(
+            "{{\"in\":{},\"dark\":{:.2},\"w\":{},\"wk\":{:.2},\"realm\":{},\"water\":{:.2},\"wood\":{:.2},\"town\":{},\"ghost\":{}}}",
+            indoors,
+            self.daylight().0,
+            wi,
+            k,
+            self.map.realm(px, py),
+            (water as f32 / 40.0).min(1.0),
+            (wood as f32 / 80.0).min(1.0),
+            self.map.guarded(px, py),
+            self.pl.ghost,
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sounds_near_are_queued_and_far_ones_are_not() {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "warrior", [0, 0, 0]);
+        g.sfx.clear();
+        let (x, y) = (g.ents[0].x, g.ents[0].y);
+        g.sfx(S_HIT, x + 3.0, y);
+        g.sfx(S_HIT, x + 60.0, y);
+        let s = g.drain_sfx();
+        assert_eq!(s, "1,3.0,0.0");
+        assert!(g.drain_sfx().is_empty());
+        for _ in 0..100 {
+            g.sfx(S_COIN, x, y);
+        }
+        assert_eq!(g.sfx.len(), QUEUE);
+        let a = g.ambience_json();
+        assert!(a.starts_with("{\"in\":") && a.ends_with('}'), "{a}");
+    }
+}

@@ -599,7 +599,7 @@ haunt the other isles (they leave them only while she wants them); bring
 them and she fills your lantern with **starlight**, cold white behind the
 glass, which never needs oil again.
 
-The **journal** lists the tales under way (the Unquiet of Hollowmere, the
+The big map marks where each tale under way leads with a gold star. The **journal** lists the tales under way (the Unquiet of Hollowmere, the
 cellar at Gloamhold, the dacoits of the ghats, the starwright's shrouds)
 and where each stands, and the ones you have finished.
 
@@ -646,6 +646,28 @@ and thunderstorms with lightning in spring and autumn, fewer in summer, fog,
 and snow in winter. It fades in and out, shows beside the hour in the HUD, and
 the journal says when it turns; under a roof nothing falls. Walking into thick
 forest dims the light to a green gloom, with sun coming through in patches.
+
+## Sound
+
+Everything you hear is made on the spot in the browser with the Web Audio
+API (`web/audio.js`), from noise and oscillators shaped by filters and
+envelopes: there are no sound files. The game only says what was heard and
+where (`src/game/sfx.rs`), and it is played quieter with distance and panned
+left or right as it lies on the screen: the whoosh of a swing, the thud of a
+blow and the clang of one caught on a shield, death cries, the shimmer of a
+spell and the rising chime of a heal, coins at the counter, a door, the axe
+and the pick, the splash of a line, the rush of a moongate, the tick of a
+skill rising, the guards' lightning, the toll for your own death, the groan
+of the dead rising in Hollowmere, the creak of the hatch at Gloamhold, a bell
+when a tale is done.
+
+Under it runs the ambience, from where you stand: wind (stronger in storms,
+snow and the desert), rain, and thunder rolling now and then in a storm;
+running water near rivers and lakes; crickets by night and birds in the
+woods by day; and in the Ethereal Void, no wind at all, only a low, slowly
+beating hum. Indoors it is all muffled. Sound starts with your first touch
+or key (as browsers require); **N**, or the button in How to play, turns it
+off and on, and the choice is remembered.
 
 ## Art details
 

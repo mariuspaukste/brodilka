@@ -630,6 +630,8 @@ async function usePack() {
   document.querySelector('.create .sub').textContent = packInfo.subtitle;
 }
 function cmd(s) {
+  // sound is the host's own (web/audio.js)
+  if (s === 'sound') { if (typeof Sound !== 'undefined') Sound.toggle(); refreshUI(true); return; }
   ex.ui_cmd(writeIn(s));
   refreshUI(true);
 }
@@ -809,6 +811,24 @@ function drawBigMap() {
     c.strokeText(name, X, Y);
     c.fillStyle = major ? '#f0e2b8' : '#d8ccb0';
     c.fillText(name, X, Y);
+  }
+  // where the tales under way lead: a gold star with its name
+  for (const [name, x, y] of marks.tales || []) {
+    const [X, Y] = bmToScreen(x, y);
+    const r = 7 * d;
+    c.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? r * 0.45 : r;
+      c.lineTo(X + Math.cos(a) * rr, Y + Math.sin(a) * rr);
+    }
+    c.closePath();
+    c.fillStyle = '#ffd24a'; c.strokeStyle = '#3a2400'; c.lineWidth = 1.5 * d;
+    c.fill(); c.stroke();
+    c.font = `italic bold ${11 * d}px Georgia, serif`;
+    c.lineWidth = 3 * d; c.strokeStyle = 'rgba(0,0,0,.85)';
+    c.strokeText(name, X, Y - r - 7 * d);
+    c.fillStyle = '#ffe08a';
+    c.fillText(name, X, Y - r - 7 * d);
   }
   // the player
   const [px, py] = bmToScreen(marks.me[0], marks.me[1]);
@@ -1024,7 +1044,7 @@ function renderUI(u) {
   }
   if (w.foot.length) {
     const f = el('div', 'foot');
-    for (const [l, c] of w.foot) f.appendChild(btn(l, c));
+    for (const [l, c] of w.foot) f.appendChild(btn(c === 'sound' ? (typeof Sound !== 'undefined' && Sound.on ? '🔊 Sound: on' : '🔇 Sound: off') : l, c));
     win.appendChild(f);
   }
 }
@@ -1360,6 +1380,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'Tab') { e.preventDefault(); cmd('war'); }
   else if (k === 'KeyB') cmd('bandage');
   else if (k === 'KeyO') cmd('lamp');
+  else if (k === 'KeyN') cmd('sound');
   else if (k === 'KeyP' || k === 'KeyI') cmd('toggle:pack');
   else if (k === 'KeyK') cmd('toggle:skills');
   else if (k === 'KeyM') { if (bmOpen) closeBigMap(); else openBigMap(); }
@@ -1396,6 +1417,12 @@ function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   ex.frame(dt);
+  if (created && ex.sfx_drain && typeof Sound !== 'undefined') {
+    const n = ex.sfx_drain();
+    if (n) Sound.play(outStr(n));
+    if (frameNo % 30 === 0) { try { Sound.setAmbience(JSON.parse(outStr(ex.ambience()))); } catch (_) {} }
+    Sound.tick();
+  }
   pollAtlases();
   const U = new Uint32Array(mem(), ex.cmd_ptr(), ex.cmd_len());
   const F = new Float32Array(mem(), ex.cmd_ptr(), ex.cmd_len());

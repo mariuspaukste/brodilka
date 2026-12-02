@@ -52,11 +52,16 @@ let baked = 0;
 for (const t of ['warrior', 'mage', 'blacksmith', 'woodsman']) {
   ex.init(1997);
   cmd(`create:Smoke:f:2:${t}`);
+  let heard = 0;
   for (let k = 0; k < 400; k++) {
     ex.frame(1 / 30);
+    // the sounds and the air (web/audio.js plays them)
+    const sn = ex.sfx_drain();
+    if (sn) heard += out(sn).split(';').filter((x) => x.split(',').length === 3).length;
+    if (k % 50 === 0 && typeof JSON.parse(out(ex.ambience())).dark !== 'number') fail('ambience');
     while (ex.atlas_next() >= 0) { if (ex.atlas_w() * ex.atlas_h() === 0) fail('empty atlas'); baked++; }
     if (k % 40 === 0) { ex.ptr_down(200 + (k % 120), 560); ex.ptr_up(200 + (k % 120), 560); }
-    if (k % 97 === 0) { cmd('war'); cmd('bandage'); cmd('cast:0'); cmd('kick'); cmd('block:1'); cmd('ride'); }
+    if (k % 97 === 0) { cmd('war'); cmd('bandage'); cmd('cast:0'); cmd('kick'); cmd('block:1'); cmd('ride'); cmd('lamp'); }
     if (k % 97 === 20) cmd('block:0');
   }
   const hud = JSON.parse(out(ex.hud_json()));
@@ -78,7 +83,8 @@ for (const t of ['warrior', 'mage', 'blacksmith', 'woodsman']) {
   ex.frame(0.016);
   const hud2 = JSON.parse(out(ex.hud_json()));
   if (hud2.name !== 'Smoke') fail('save/load');
-  console.log(`${t}: ok, ${ops} draw ops, hp ${hud.hp}/${hud.mhp}, save ${n} bytes`);
+  if (heard === 0) fail('no sounds heard');
+  console.log(`${t}: ok, ${heard} sounds, ${ops} draw ops, hp ${hud.hp}/${hud.mhp}, save ${n} bytes`);
 }
 if (baked === 0) fail('no sprites baked');
 // world packs: read one, and refuse to swap packs once the world is built

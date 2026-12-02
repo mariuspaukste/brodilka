@@ -180,6 +180,7 @@ impl Game {
             let name = MONS[mon_idx(mon)].name.to_string();
             self.tale_mon(mon, at, HOLLOW_DEAD, &name, 0);
         }
+        self.sfx(sfx::S_GROAN, at.0 as f32, at.1 as f32);
         if !self.quests.risen {
             self.quests.risen = true;
             self.msg("The earth of Hollowmere stirs. The dead are rising.", C_LORE);
@@ -255,6 +256,8 @@ impl Game {
         match self.quests.cellar {
             0 => {
                 self.quests.cellar = 1;
+                let (hx, hy) = hatch_at();
+                self.sfx(sfx::S_CREAK, hx as f32, hy as f32);
                 self.msg(
                     "You haul up the hatch. Stone steps go down into a dark that breathes. Something below has heard you.",
                     C_LORE,
@@ -402,6 +405,7 @@ impl Game {
     }
 
     fn reward(&mut self, gold: i64, fame: i32, karma: i32) {
+        self.sfx_me(sfx::S_BELL);
         self.pl.gold += gold;
         self.pl.fame = (self.pl.fame + fame).min(15000);
         self.pl.karma = (self.pl.karma + karma).min(15000);
@@ -582,6 +586,51 @@ impl Game {
         );
         on.extend(done);
         on
+    }
+
+    /// Where the tales under way lead, for the big map: (what, x, y).
+    pub fn tale_marks(&self) -> Vec<(String, i32, i32)> {
+        let q = &self.quests;
+        let npc = |v: usize, astra: bool| {
+            self.ents
+                .iter()
+                .find(|e| e.k == EK::Npc(v) && self.map.in_astra(e.home.0, e.home.1) == astra)
+                .map(|e| e.home)
+        };
+        let mut m = vec![];
+        let mut put = |what: &str, at: Option<(i32, i32)>| {
+            if let Some((x, y)) = at {
+                m.push((what.to_string(), x, y));
+            }
+        };
+        match q.hollow {
+            1 if self.pl.count(item_idx("signet")) > 0 => put("the old mage", npc(V_OLDMAGE, false)),
+            1 => put(KNIGHT, Some(hollow_mid()).map(|(x, y)| (x as i32, y as i32))),
+            _ => {}
+        }
+        match q.cellar {
+            1 => put("the hatch", Some(hatch_at())),
+            2 => put("the castellan", npc(V_CASTELLAN, false)),
+            _ => {}
+        }
+        match q.dacoits {
+            1 => put("the dacoits' camp", Some(q.camp)),
+            2 => {
+                // the Rao nearest the camp
+                let rao = self
+                    .ents
+                    .iter()
+                    .filter(|e| e.k == EK::Npc(V_RAO))
+                    .min_by_key(|e| (e.home.0 - q.camp.0).abs() + (e.home.1 - q.camp.1).abs())
+                    .map(|e| e.home);
+                put("the Rao", rao)
+            }
+            _ => {}
+        }
+        if q.star == 1 && self.pl.count(item_idx("shroud")) >= SHROUDS {
+            put("the starwright", npc(V_MAGE, true));
+        }
+        m
     }
 
     /// What a slain creature of a tale leaves, and what it changes.
@@ -788,6 +837,7 @@ mod tests {
         assert_eq!(g.quests.dacoits, 1);
         let camp = g.quests.camp;
         assert!(!g.map.in_fort(camp.0, camp.1));
+        assert!(g.tale_marks().iter().any(|m| (m.1, m.2) == camp), "the camp is on the map");
         // the band is on the hills when the player comes near
         put(&mut g, (camp.0, camp.1 + 6));
         g.quest_tick(0.1);

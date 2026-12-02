@@ -119,6 +119,7 @@ impl Game {
         .find(|&(x, y)| self.map.passable(x, y) && !self.occupied(x, y, 0))
         .unwrap_or((gx, gy + 1));
         self.cancel_activity();
+        self.sfx_me(sfx::S_GATE);
         let p = &mut self.ents[0];
         let from = (p.x, p.y);
         p.x = out.0 as f32;

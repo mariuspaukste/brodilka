@@ -297,6 +297,18 @@ pub extern "C" fn radar_dots() -> usize {
     out(s)
 }
 
+/// The sounds heard since last asked, "kind,dx,dy;..." in OUT
+/// (`game/sfx.rs`; the host makes them, `web/audio.js`).
+#[no_mangle]
+pub extern "C" fn sfx_drain() -> usize {
+    out(g().drain_sfx())
+}
+/// What the air sounds like where the player stands, JSON in OUT.
+#[no_mangle]
+pub extern "C" fn ambience() -> usize {
+    out(g().ambience_json())
+}
+
 /// What the big map shows besides the land: the places of note in the
 /// player's realm (named as the world pack names them, the larger ones
 /// marked), its moongates (where each leads, and whether it is open), where
@@ -364,10 +376,18 @@ pub extern "C" fn map_marks() -> usize {
             )
         })
         .collect();
+    // where the tales under way lead (`game/quests.rs`)
+    let tales: Vec<String> = g
+        .tale_marks()
+        .into_iter()
+        .filter(|&(_, x, y)| here(x, y))
+        .map(|(n, x, y)| format!("[{},{},{}]", ui::esc(&n), x, y))
+        .collect();
     out(format!(
-        "{{\"pois\":[{}],\"gates\":[{}],\"me\":[{:.2},{:.2}],\"dest\":{},\"corpse\":{}}}",
+        "{{\"pois\":[{}],\"gates\":[{}],\"tales\":[{}],\"me\":[{:.2},{:.2}],\"dest\":{},\"corpse\":{}}}",
         pois.join(","),
         gates.join(","),
+        tales.join(","),
         p.x,
         p.y,
         dest,

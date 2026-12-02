@@ -14,6 +14,7 @@ pub mod lines;
 pub mod market;
 pub mod panda;
 pub mod quests;
+pub mod sfx;
 pub mod saltgrave;
 pub mod shadow;
 pub mod sky;
@@ -726,6 +727,8 @@ pub struct Game {
     pub created: bool,
     pub win: Win,
     pub hud_ver: u32,
+    /// sounds heard this frame, for the host to play (`game/sfx.rs`)
+    pub sfx: Vec<(u8, f32, f32)>,
     pub ui_ver: u32,
     pub w: f32,
     pub h: f32,
@@ -799,6 +802,7 @@ impl Game {
             created: false,
             win: Win::None,
             hud_ver: 1,
+            sfx: vec![],
             ui_ver: 1,
             w: 800.0,
             h: 600.0,
@@ -1239,6 +1243,7 @@ impl Game {
             return;
         }
         self.pl.skills[s] += 1;
+        self.sfx_me(sfx::S_GAIN);
         let val = self.pl.skills[s];
         self.msg(
             &format!(
@@ -1437,6 +1442,7 @@ impl Game {
         if self.ents[i].fl == 0 && self.map.door_shut(tx, ty) && self.ents[i].tile() != (tx, ty) {
             if self.walker(i).doors {
                 self.map.open_door(tx, ty);
+                self.sfx(sfx::S_DOOR, tx as f32, ty as f32);
             } else {
                 self.ents[i].path.clear();
                 return false;
@@ -1673,6 +1679,10 @@ impl Game {
         // actions
         match self.pl.action {
             Action::Gather { skill, x, y, t } => {
+                // the axe and the pick go on striking, about twice a second
+                if skill != FISHING && (t / 0.6).ceil() != ((t - dt) / 0.6).ceil() && t > dt {
+                    self.sfx(Self::gather_sound(skill), x as f32, y as f32);
+                }
                 let t = t - dt;
                 if t <= 0.0 {
                     self.pl.action = Action::None;
@@ -1779,6 +1789,7 @@ impl Game {
         let delay = wd.speed * 140.0 / (self.pl.dex as f32 + 100.0);
         self.ents[0].combat.swing = delay;
         self.ents[0].anim.atk = 1.0;
+        self.sfx_me(sfx::S_SWING);
         let mon = self.ents[ti].mon().unwrap_or(&MONS[0]);
         let atk = self.pl.sk(wskill);
         let def = mon.skill as f32;
@@ -1917,6 +1928,7 @@ impl Game {
                 });
         }
         self.pl.kick_cd = 1.4;
+        self.sfx_me(sfx::S_KICK);
         self.ents[0].anim.kick = 1.0;
         self.ents[0].combat.swing = self.ents[0].combat.swing.max(0.5);
         let Some(ti) = ti else {
@@ -1985,6 +1997,9 @@ impl Game {
         let (x, y) = (self.ents[i].x, self.ents[i].y);
         self.float(x, y, &dmg.to_string(), 0xffe060ff);
         self.bleed(i, dmg);
+        if dmg > 0 {
+            self.sfx(sfx::S_HIT, x, y);
+        }
         let pid = self.ents[0].id;
         let e = &mut self.ents[i];
         e.hp -= dmg;
@@ -2019,6 +2034,7 @@ impl Game {
             self.gain(PARRY, true);
             if self.rng.chance(parry / 100.0 * 0.35) {
                 self.msg("You block the attack.", C_SYS);
+                self.sfx_me(sfx::S_CLANG);
                 dmg /= 3;
             }
         }
@@ -2040,6 +2056,7 @@ impl Game {
         self.float(x, y, &dmg.to_string(), 0xff5040ff);
         if dmg > 0 {
             self.bleed(0, dmg);
+            self.sfx_me(sfx::S_HURT);
         }
         let p = self.pm();
         p.hp -= dmg;
@@ -2067,6 +2084,7 @@ impl Game {
             EK::Mon(m) => m,
             _ => return,
         };
+        self.sfx_at(sfx::S_DIE, i);
         let d = &MONS[mi];
         self.ents[i].dead = true;
         // the beasts of the streets and the things of the deep and of the
@@ -2174,6 +2192,7 @@ impl Game {
     }
 
     fn kill_player(&mut self) {
+        self.sfx_me(sfx::S_DEATH);
         // the rider falls; the horse stays where they died
         if self.pl.riding {
             self.dismount();
@@ -2593,6 +2612,7 @@ impl Game {
         } else if self.ents[i].combat.swing <= 0.0 {
             self.ents[i].combat.swing = d.speed;
             self.ents[i].anim.atk = 1.0;
+            self.sfx_at(sfx::S_SWING, i);
             let def = self.pl.sk(self.pl.weapon_def().skill);
             let wsk = self.pl.weapon_def().skill;
             self.gain(wsk, def < d.skill as f32 + 30.0);
@@ -2610,6 +2630,7 @@ impl Game {
                     if self.rng.chance(0.5 + parry / 250.0 + shield) {
                         dmg /= 5;
                         self.msg("You block the blow.", C_SYS);
+                        self.sfx_me(sfx::S_CLANG);
                         let (x, y) = (self.ents[0].x, self.ents[0].y);
                         self.fx.push(Fx {
                             kind: FX_SPARK,
@@ -2663,6 +2684,7 @@ impl Game {
 
     fn guard_strike(&mut self, i: usize) {
         let (mx, my) = (self.ents[i].x, self.ents[i].y);
+        self.sfx(sfx::S_ZAP, mx, my);
         // the nearest guard answers, so the town's guards stay in the town
         if let Some(gi) = self
             .ents
@@ -2868,6 +2890,11 @@ impl Game {
                 return;
             }
         }
+        self.sfx_me(if s.name.contains("Heal") || s.name.contains("Cure") {
+            sfx::S_HEAL
+        } else {
+            sfx::S_SPELL
+        });
         let min = CIRCLE_MIN[s.circle];
         let mag = self.pl.skills[MAGERY];
         let chance = ((mag - min + 200) as f32 / 400.0).clamp(0.0, 1.0);
@@ -2980,6 +3007,7 @@ impl Game {
             return;
         }
         self.pl.potion_cd = 8.0;
+        self.sfx_me(sfx::S_GULP);
         let amt = self.rng.range(18, 30);
         let p = self.pm();
         let healed = amt.min(p.mhp - p.hp);
@@ -3096,6 +3124,7 @@ impl Game {
         }
         let t = if skill == FISHING { 3.0 } else { 1.8 };
         self.pl.action = Action::Gather { skill, x, y, t };
+        self.sfx(Self::gather_sound(skill), x as f32, y as f32);
         let (px, py) = (self.ents[0].x, self.ents[0].y);
         let sdx = (x - y) as f32 - (px - py);
         if sdx.abs() > 0.05 {
@@ -3104,6 +3133,14 @@ impl Game {
         self.ents[0].dir8 = dir8_of(x as f32 - px, y as f32 - py);
         self.ents[0].anim.atk = 1.0;
         self.hud_ver += 1;
+    }
+
+    fn gather_sound(skill: usize) -> u8 {
+        match skill {
+            LUMBER => sfx::S_CHOP,
+            MINING => sfx::S_MINE,
+            _ => sfx::S_SPLASH,
+        }
     }
 
     fn do_gather(&mut self, skill: usize, x: i32, y: i32) {

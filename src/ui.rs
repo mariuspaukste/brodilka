@@ -534,10 +534,12 @@ impl Game {
                     ("🛡️", "In war mode hold BLOCK to catch blows; KICK shoves a foe back and may floor it. Heavy blows can knock thee down."),
                     ("🎲", "Every blow is a d20 roll against Armour Class: a 20 is a critical, a 1 a miss. Spells allow a saving throw for half. At peace thou mayst go unseen, or tap a monster that hunts thee to talk it down."),
                     ("🗺️", "Tap the radar for the map of the whole land: pinch or scroll to zoom, drag to look about, tap a spot to walk there."),
-                    ("⌨️", "Keys: WASD/arrows move · Tab war · Space block · F kick · B bandage · O lantern · P pack · K skills · E mount · M map · L places · C chronicle · 1-9 cast · Esc close"),
+                    ("⌨️", "Keys: WASD/arrows move · Tab war · Space block · F kick · B bandage · O lantern · N sound · P pack · K skills · E mount · M map · L places · C chronicle · 1-9 cast · Esc close"),
                 ] {
                     w.rows.push(Row::new(i, t, ""));
                 }
+                // sound is the host's (`web/audio.js`): it names the button
+                w.foot("Sound", "sound");
                 w
             }
             Win::Chronicle => {
@@ -1094,6 +1096,7 @@ impl Game {
         self.pl.add(Item::new(ix, n));
         let label = Item::new(ix, n).label();
         self.msg(&format!("You buy {} for {} gold.", label, cost), C_GOLD);
+        self.sfx_me(crate::game::sfx::S_COIN);
     }
 
     fn sell(&mut self, k: usize, n: u32) {
@@ -1118,6 +1121,7 @@ impl Game {
             self.pl.pack.remove(k);
         }
         self.pl.gold += gold;
+        self.sfx_me(crate::game::sfx::S_COIN);
         self.msg(
             &format!(
                 "You sell {} for {} gold.",
