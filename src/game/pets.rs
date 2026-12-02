@@ -578,6 +578,29 @@ mod tests {
         g
     }
 
+    #[test]
+    fn bandages_mend_a_pet() {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "tamer", [0, 0, 0]);
+        let i = beast(&mut g, "wolf");
+        g.ents[i].pet = P_FOLLOW;
+        g.ents[i].loyal = 100.0;
+        let (x, y) = g.ents[0].tile();
+        g.ents[i].x = (x + 1) as f32;
+        g.ents[i].y = y as f32;
+        g.ents[i].hp = 3;
+        g.pl.skills[HEALING] = 1000;
+        let id = g.ents[i].id;
+        for _ in 0..6 {
+            g.bandage();
+            for _ in 0..120 {
+                g.update(0.05);
+            }
+        }
+        let i = g.find(id).expect("the wolf");
+        assert!(g.ents[i].hp > 3, "the wolf is mended");
+    }
+
     fn beast(g: &mut Game, id: &str) -> usize {
         let mi = mon_idx(id);
         let nid = g.nid();

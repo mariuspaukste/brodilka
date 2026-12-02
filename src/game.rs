@@ -598,6 +598,8 @@ pub struct Pl {
     pub tracked: Vec<u32>,
     /// campfires the player has lit: (x, y, seconds left) (`game/camping.rs`)
     pub fires: Vec<(i32, i32, f32)>,
+    /// the pet being bandaged, if the bandage is for a pet
+    pub bandage_pet: Option<u32>,
 }
 
 impl Pl {
@@ -662,6 +664,7 @@ impl Pl {
             hidden: false,
             tracked: vec![],
             fires: vec![],
+            bandage_pet: None,
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -3480,9 +3483,22 @@ impl Game {
             self.msg("Thou art already applying a bandage.", C_WARN);
             return;
         }
+        // unhurt, the bandage goes to a hurt pet beside the player
+        self.pl.bandage_pet = None;
         if self.ents[0].hp >= self.ents[0].mhp {
-            self.msg("Thou art not hurt.", C_SYS);
-            return;
+            let (px, py) = (self.ents[0].x, self.ents[0].y);
+            let pet = self
+                .ents
+                .iter()
+                .find(|e| !e.dead && e.pet != 0 && e.hp < e.mhp && e.dist(px, py) <= 2.5)
+                .map(|e| e.id);
+            match pet {
+                Some(id) => self.pl.bandage_pet = Some(id),
+                None => {
+                    self.msg("Thou art not hurt.", C_SYS);
+                    return;
+                }
+            }
         }
         if !self.pl.take(item_idx("bandage"), 1) {
             self.msg("Thou hast no bandages.", C_WARN);
@@ -3503,6 +3519,24 @@ impl Game {
         let amt = self
             .rng
             .range((s / 5.0 + 3.0) as i32, (s / 2.5 + 6.0) as i32);
+        // a pet bound up, if it is still beside the player
+        if let Some(id) = self.pl.bandage_pet.take() {
+            let (px, py) = (self.ents[0].x, self.ents[0].y);
+            if let Some(i) = self
+                .find(id)
+                .filter(|&i| !self.ents[i].dead && self.ents[i].dist(px, py) <= 3.0)
+            {
+                let e = &mut self.ents[i];
+                let healed = amt.min(e.mhp - e.hp);
+                e.hp += healed;
+                let (x, y, nm) = (e.x, e.y, e.name.clone());
+                self.float(x, y, &format!("+{}", healed), 0x70ff90ff);
+                self.msg(&format!("You bind {nm}'s wounds."), C_GOOD);
+            } else {
+                self.msg("The beast has wandered off.", C_WARN);
+            }
+            return;
+        }
         let p = self.pm();
         let healed = amt.min(p.mhp - p.hp);
         p.hp += healed;

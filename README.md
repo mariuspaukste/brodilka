@@ -899,6 +899,9 @@ hungry, you are warned as it grows restless, and a beast left unfed long
 enough goes back to the wild. A meal mends it too. **Name** gives it a name
 of your choosing. Pets are saved with you. The new **Tamer** starts with Animal Taming, Healing and Wrestling.
 
+Bandages mend pets too: unhurt yourself, the Bandage button binds the
+wounds of a hurt pet beside you, by your Healing.
+
 ## Sound
 
 Everything you hear is made on the spot in the browser with the Web Audio
