@@ -7,6 +7,50 @@
 use super::*;
 
 impl Game {
+    /// How the player reckons a fight with creature `i` would go, from its
+    /// strength against theirs: an easy kill, a fair fight, dangerous, deadly.
+    pub fn threat_word(&self, i: usize) -> &'static str {
+        let Some(d) = self.ents[i].mon() else {
+            return "";
+        };
+        if d.passive || d.domestic {
+            return "harmless";
+        }
+        // the player's chance to hit and the blows each side lands, roughly
+        let wd = self.pl.weapon_def();
+        let bonus = self.player_attack_bonus(wd.skill);
+        let hit = ((21 + bonus - Self::mon_ac(d)) as f32 / 20.0).clamp(0.05, 0.95);
+        let mine = hit * ((wd.dmg.0 + wd.dmg.1) as f32 / 2.0) * (0.5 + self.pl.sk(TACTICS) / 100.0)
+            / wd.speed.max(0.5);
+        // a mage fights with spells: the best attack in their book
+        let mag = self.pl.skills[MAGERY];
+        let spells = SPELLS
+            .iter()
+            .enumerate()
+            .filter(|(k, sp)| sp.hostile && self.pl.spells & (1 << k) != 0)
+            .map(|(_, sp)| {
+                let ok = ((mag - CIRCLE_MIN[sp.circle] + 200) as f32 / 400.0).clamp(0.0, 1.0);
+                (sp.amt.0 + sp.amt.1) as f32 / 2.0 * (0.7 + mag as f32 / 1000.0 * 0.6) * ok / 2.5
+            })
+            .fold(0.0f32, f32::max);
+        let mine = mine.max(spells);
+        let theirs = ((d.dmg.0 + d.dmg.1) as f32 / 2.0) * 0.6 / d.speed.max(0.5)
+            * if d.breath || !d.caster.is_empty() {
+                1.6
+            } else {
+                1.0
+            };
+        // seconds each needs to bring the other down
+        let me_down = self.ents[0].mhp as f32 / theirs.max(0.1);
+        let it_down = self.ents[i].hp.max(1) as f32 / mine.max(0.1);
+        match me_down / it_down {
+            r if r > 4.0 => "an easy kill",
+            r if r > 1.6 => "a fair fight",
+            r if r > 0.7 => "dangerous",
+            _ => "deadly",
+        }
+    }
+
     /// How far (in tiles) the player can read the ground.
     pub fn track_range(&self) -> f32 {
         12.0 + self.pl.skills[TRACKING] as f32 / 25.0
@@ -107,6 +151,19 @@ mod tests {
             h.contains("\"track\":true") && h.contains("\"hide\":"),
             "{h}"
         );
+        let w = g.find(id).unwrap();
+        assert!(!g.threat_word(w).is_empty());
+        let did = g.nid();
+        g.ents.push(Ent::new(
+            did,
+            EK::Mon(mon_idx("dragon")),
+            "a dragon".into(),
+            x + 9,
+            y,
+            650,
+        ));
+        let dr = g.ents.len() - 1;
+        assert_eq!(g.threat_word(dr), "deadly", "a beginner and a dragon");
         g.follow_track(id);
         assert_eq!(g.dest, Some((x + 6, y)));
     }

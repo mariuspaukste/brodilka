@@ -825,7 +825,9 @@ Press **T** (or Track on the Tracking skill) to read the ground
 nearest first, each with which way it lies and how many paces off. The skill
 widens how far you can read and how much you notice (big creatures near by
 are easy, small ones far off want skill). **Follow** one to mark the way to
-it on the ground.
+it on the ground. Each row, and the journal when you tap a creature at peace,
+says how a fight with it would go by your reckoning: an easy kill, a fair
+fight, dangerous or deadly (by your weapon and skill, or your spells).
 
 ## Carpentry
 

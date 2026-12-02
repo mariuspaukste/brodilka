@@ -4503,6 +4503,13 @@ impl Game {
                 EK::Mon(m) if !self.pl.war => {
                     let nm = self.ents[i].name.clone();
                     self.ents[i].talk(&nm, 0xd8d0c0ff);
+                    // and how a fight with it would go, by the player's reckoning
+                    if !self.pl.ghost && self.ents[i].pet == 0 && self.ents[i].tame() == 0 {
+                        let w = self.threat_word(i);
+                        if w != "harmless" {
+                            self.msg(&format!("{}: {w}.", cap(&nm)), C_SYS);
+                        }
+                    }
                     let d = &MONS[m];
                     let hunting = self.ents[i].combat.target == self.ents[0].id;
                     if !self.pl.ghost && hunting {

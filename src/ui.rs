@@ -999,8 +999,12 @@ impl Game {
                     let e = &self.ents[i];
                     let d = e.dist(px, py);
                     let dir = self.compass_to(e.tile());
-                    let r = Row::new("", &cap(&e.name), &format!("{dir}, {:.0} paces", d))
-                        .btn("Follow", &format!("trackto:{id}"));
+                    let r = Row::new(
+                        "",
+                        &cap(&e.name),
+                        &format!("{dir}, {:.0} paces · {}", d, self.threat_word(i)),
+                    )
+                    .btn("Follow", &format!("trackto:{id}"));
                     w.rows.push(r);
                 }
                 w.foot("Look again", "track");
