@@ -913,6 +913,25 @@ impl Game {
                 }
                 w
             }
+            Win::Alchemy => {
+                let mut w = WinJ::new("alchemy", "Alchemy");
+                w.head.push(format!("Alchemy {:.1}", pl.sk(ALCHEMY)));
+                for &(id, regs, min) in crate::game::alchemy::BREWS {
+                    let d = &ITEMS[item_idx(id)];
+                    let ch = self.brew_chance(min);
+                    let names: Vec<&str> = regs.iter().map(|r| ITEMS[item_idx(r)].name).collect();
+                    let have = regs.iter().all(|r| pl.count(item_idx(r)) > 0);
+                    let mut r = Row::new(
+                        &icon(d),
+                        d.name,
+                        &format!("{} · {:.0}% success", names.join(" + "), ch * 100.0),
+                    )
+                    .btn("Brew", &format!("brew:{id}"));
+                    r.dim = !have || ch <= 0.0;
+                    w.rows.push(r);
+                }
+                w
+            }
             // the host puts the game itself up for this one (web/lines98)
             Win::Lines => {
                 let mut w = WinJ::new("lines", "Lines");
@@ -1082,6 +1101,7 @@ impl Game {
                 }
             }
             "craft" => self.craft(arg(1)),
+            "brew" => self.brew(arg(1)),
             "smelt" => self.smelt(),
             "res_yes" => {
                 let ok = self.near_npc(V_HEALER) || self.near_obj(O_ANKH, 3);

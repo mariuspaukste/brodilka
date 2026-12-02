@@ -16,7 +16,8 @@ pub const CLIMBING: usize = 12;
 pub const TAMING: usize = 13;
 pub const ARCHERY: usize = 14;
 pub const COOKING: usize = 15;
-pub const N_SKILLS: usize = 16;
+pub const ALCHEMY: usize = 16;
+pub const N_SKILLS: usize = 17;
 
 pub const SKILL_ID: [&str; N_SKILLS] = [
     "swords",
@@ -35,6 +36,7 @@ pub const SKILL_ID: [&str; N_SKILLS] = [
     "taming",
     "archery",
     "cooking",
+    "alchemy",
 ];
 pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Swordsmanship",
@@ -53,9 +55,10 @@ pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Animal Taming",
     "Archery",
     "Cooking",
+    "Alchemy",
 ];
 /// Primary stat trained by the skill: 0 str, 1 dex, 2 int.
-pub const SKILL_STAT: [usize; N_SKILLS] = [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1, 2];
+pub const SKILL_STAT: [usize; N_SKILLS] = [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1, 2, 2];
 pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Swordsman",
     "Armsman",
@@ -73,6 +76,7 @@ pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Tamer",
     "Bowman",
     "Cook",
+    "Alchemist",
 ];
 pub const STAT_NAME: [&str; 3] = ["strength", "dexterity", "intelligence"];
 /// Skill values are stored in tenths: 1000 = 100.0
@@ -387,6 +391,34 @@ static ITEMS_DEF: &[ItemDef] = &[
         price: 20,
         stack: true,
         icon: "🧪",
+        ..B
+    },
+    ItemDef {
+        id: "manapotion",
+        name: "mana potion",
+        k: K::Consumable,
+        price: 24,
+        stack: true,
+        icon: "🧪",
+        color: 0x2a5ad8ff,
+        ..B
+    },
+    ItemDef {
+        id: "nightsight",
+        name: "nightsight potion",
+        k: K::Consumable,
+        price: 18,
+        stack: true,
+        icon: "🧪",
+        color: 0x3ab84aff,
+        ..B
+    },
+    ItemDef {
+        id: "mortar",
+        name: "mortar and pestle",
+        k: K::Tool,
+        price: 14,
+        icon: "⚗️",
         ..B
     },
     ItemDef {
@@ -1754,6 +1786,9 @@ static VENDORS_DEF: &[VendorDef] = &[
         names: &["Mirelle", "Aldous", "Theron"],
         sells: &[
             "spellbook",
+            "mortar",
+            "manapotion",
+            "nightsight",
             "bp",
             "bm",
             "ga",

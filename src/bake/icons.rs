@@ -67,6 +67,9 @@ pub const ICONS: &[&str] = &[
     "tmap",
     "cookedfish",
     "deed",
+    "manapotion",
+    "nightsight",
+    "mortar",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -430,7 +433,7 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 Mat::Matte,
             );
         }
-        "potion" | "healpotion" => {
+        "potion" | "healpotion" | "manapotion" | "nightsight" => {
             let liquid = if name == "potion" || name == "healpotion" {
                 0xc02818ff
             } else {
@@ -506,6 +509,13 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             }
             m.seg(pt(0.0), pt(1.0), 0.008, 0.008, 0xe0d8c0ff, Mat::Matte);
             m.seg((-0.07, 0.03), (0.07, -0.03), 0.05, 0.05, 0x3a2414ff, Mat::Matte);
+        }
+        "mortar" => {
+            // a stone bowl and its pestle
+            let stone = 0x8a8478ff;
+            m.seg((0.0, -0.3), (0.0, -0.05), 0.3, 0.36, stone, Mat::Matte);
+            m.seg3([0.0, -0.05, 0.0], [0.0, -0.02, 0.0], 0.34, 0.33, shade_col(stone, 0.6), Mat::Matte);
+            m.seg((0.1, 0.0), (0.32, 0.38), 0.07, 0.05, shade_col(stone, 1.2), Mat::Matte);
         }
         "deed" => {
             // a rolled deed with a red wax seal and a ribbon

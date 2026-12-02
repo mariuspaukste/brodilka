@@ -679,9 +679,21 @@ it raw; the skill decides whether it comes off done or burnt to a cinder,
 and rises as you cook. Cooked fish mends far more than raw (more still for
 a good cook), and pets eat it too.
 
+## Alchemy
+
+**Alchemy** is a skill: buy a **mortar and pestle** from the mage and use it
+from the pack for its window, where each potion shows its reagents and the
+chance of it; the skill decides whether the mixture takes or curdles (the
+reagents are spent either way), and rises with brewing. A **heal potion**
+is ginseng and garlic; a blue **mana potion** (black pearl and nightshade)
+gives mana back; a green **nightsight potion** (mandrake root and spiders'
+silk) thins the dark about you for about a night, as if your eyes were a
+cat's. The mage sells the finished potions too.
+
 ## Treasure maps
 
-As in Ultima Online, the strong creatures of the land (orc lords, trolls,
+Good fishers now and then pull up a stoppered bottle with a map rolled
+inside it, and now and then an old boot. As in Ultima Online, the strong creatures of the land (orc lords, trolls,
 ettins, liches, dragons, dacoit chiefs and the like) now and then carry a
 **tattered treasure map** (`src/game/treasure.rs`). Read it from the pack and
 it shows a spot somewhere in your realm, thirty to seventy paces off,

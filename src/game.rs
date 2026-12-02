@@ -19,6 +19,7 @@ pub mod pets;
 pub mod treasure;
 pub mod house;
 pub mod bounty;
+pub mod alchemy;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
@@ -399,6 +400,8 @@ pub enum Win {
     Bank,
     Loot(u32),
     Craft,
+    /// the mortar's recipes (`game/alchemy.rs`)
+    Alchemy,
     Res,
     Ctx(u32),
     /// at a pub's Lines table: the host shows the game itself
@@ -527,6 +530,8 @@ pub struct Pl {
     pub starlamp: bool,
     /// the player's house: its corner (`game/house.rs`)
     pub house: Option<(i32, i32)>,
+    /// seconds of a nightsight potion left (`game/alchemy.rs`)
+    pub nightsight: f32,
 }
 
 impl Pl {
@@ -578,6 +583,7 @@ impl Pl {
             lamp_told: false,
             starlamp: false,
             house: None,
+            nightsight: 0.0,
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -1693,6 +1699,7 @@ impl Game {
             }
         }
         self.pl.potion_cd = (self.pl.potion_cd - dt).max(0.0);
+        self.pl.nightsight = (self.pl.nightsight - dt).max(0.0);
         self.lamp_tick(dt);
 
         // arrival at pending interaction
@@ -3365,6 +3372,16 @@ impl Game {
                             &format!("You fish up a shimmering {}!", ITEMS[item_idx(g)].name),
                             C_GOLD,
                         );
+                    } else if s >= 50.0 && self.rng.chance(0.012 + (s - 50.0) / 4000.0) {
+                        // a stoppered bottle, and a map rolled up inside it
+                        // (`game/treasure.rs`)
+                        self.pl.add(Item::new(item_idx("tmap"), 1));
+                        self.msg(
+                            "You fish up a stoppered bottle. Inside, rolled tight, is a tattered map!",
+                            C_GOLD,
+                        );
+                    } else if self.rng.chance(0.02) {
+                        self.msg("You fish up an old boot. You throw it back.", C_SYS);
                     } else {
                         self.pl.add(Item::new(item_idx("fish"), 1));
                         self.msg("You pull out a nice fish!", C_SYS);
@@ -3508,6 +3525,11 @@ impl Game {
             self.use_deed();
             return;
         }
+        if d.id == "mortar" {
+            self.win = Win::Alchemy;
+            self.touch_ui();
+            return;
+        }
         // a pickaxe used on the spot a map shows digs there
         if d.id == "pickaxe" && self.at_treasure() {
             self.dig_treasure();
@@ -3540,6 +3562,8 @@ impl Game {
             K::Consumable => match d.id {
                 "bandage" => self.bandage(),
                 "healpotion" => self.drink_potion(),
+                "manapotion" => self.drink_mana(),
+                "nightsight" => self.drink_nightsight(),
                 "oil" => self.pour_oil(),
                 // by a fire, raw fish is cooked; away from one, eaten raw
                 "fish" if self.near_fire() => self.cook_fish(),
@@ -5475,6 +5499,7 @@ region = "dark"
             Win::Help,
             Win::Bank,
             Win::Craft,
+            Win::Alchemy,
             Win::Res,
             Win::Map,
             Win::Chronicle,

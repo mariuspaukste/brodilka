@@ -7000,7 +7000,10 @@ impl Game {
         }
         // the hour's darkness (up to `NIGHT`), deepened: the open night is
         // nearly black away from the lights
-        let deep = (dark * 1.62).min(0.85);
+        let mut deep = (dark * 1.62).min(0.85);
+        // a nightsight potion thins it (fading as it wears off)
+        let ns = (self.pl.nightsight / 20.0).min(1.0);
+        deep *= 1.0 - 0.55 * ns;
         c.fill(with_a(0x03040bff, deep));
         full(c);
         c.erase(true);
