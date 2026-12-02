@@ -14,6 +14,7 @@ pub mod climb;
 pub mod critters;
 pub mod deep;
 pub mod dice;
+pub mod hiding;
 pub mod house;
 pub mod lamp;
 pub mod lines;
@@ -588,6 +589,8 @@ pub struct Pl {
     pub steady_t: f32,
     /// seconds the player has waited for a creature in their way
     pub wait_t: f32,
+    /// hidden from sight (`game/hiding.rs`)
+    pub hidden: bool,
 }
 
 impl Pl {
@@ -649,6 +652,7 @@ impl Pl {
             held: vec![],
             steady_t: 0.0,
             wait_t: 0.0,
+            hidden: false,
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -1705,6 +1709,9 @@ impl Game {
             e.y = ty as f32;
             e.path.remove(0);
             self.on_arrive(i, tx, ty);
+            if i == 0 {
+                self.hidden_step();
+            }
         } else {
             e.x += dx / d * step;
             e.y += dy / d * step;
@@ -1866,6 +1873,9 @@ impl Game {
         self.pl.parley_t = (self.pl.parley_t - dt).max(0.0);
         self.pl.tips_t = (self.pl.tips_t - dt).max(0.0);
         self.pl.steady_t = (self.pl.steady_t - dt).max(0.0);
+        if self.pl.ghost {
+            self.pl.hidden = false;
+        }
         if self.ents[0].down_t > 0.0 || self.pl.blocking {
             // finish the step in progress, then stand still: the rest of
             // the way is held, and taken up again on getting back up
@@ -2387,6 +2397,7 @@ impl Game {
         if self.pl.ghost {
             return;
         }
+        self.reveal("The blow drives you out of hiding!");
         if self.pl.shield.is_some() {
             let parry = self.pl.sk(PARRY);
             self.gain(PARRY, true);
@@ -3343,6 +3354,7 @@ impl Game {
     }
 
     pub fn start_cast(&mut self, sp: usize, tgt: u32) {
+        self.reveal("You come out of hiding to cast.");
         let s = &SPELLS[sp];
         self.pl.targeting = -1;
         self.pl.action = Action::Cast {
@@ -3548,6 +3560,7 @@ impl Game {
             Pending::Talk(id) => {
                 if let Some(i) = self.find(id) {
                     if self.ents[i].dist(px, py) <= 3.0 {
+                        self.reveal("You step out of hiding to speak.");
                         // they speak their line aloud, over their head, as in Pagan
                         if let EK::Npc(v) = self.ents[i].k {
                             let (hx, hy) = self.ents[i].home;
@@ -4538,6 +4551,7 @@ impl Game {
 
     /// Go into combat stance, drawing the weapon (Pagan's readyWeapon).
     pub fn enter_war(&mut self) {
+        self.reveal("You come out of hiding, ready to fight.");
         if !self.pl.war {
             self.pl.war = true;
             self.ents[0].anim.ready = 1.0;

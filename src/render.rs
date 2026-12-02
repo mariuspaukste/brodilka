@@ -2057,6 +2057,11 @@ impl Game {
             let a = e.anim.air;
             a * a * (3.0 - 2.0 * a) * crate::game::critters::FLIGHT * LH * z
         };
+        // hidden, the player shows only as a faint shape
+        let faint = e.k == EK::Player && self.pl.hidden;
+        if faint {
+            c.alpha(0.3);
+        }
         c.sprite(
             info.id,
             frame,
@@ -2069,6 +2074,9 @@ impl Game {
             z,
             flip as u32 | if ghost { 2 } else { 0 },
         );
+        if faint {
+            c.alpha(1.0);
+        }
         true
     }
 

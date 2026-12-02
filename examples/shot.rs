@@ -152,6 +152,9 @@ fn main() {
             _ => Weather::Fog,
         });
     }
+    if std::env::var("SHOT_HIDDEN").is_ok() {
+        g.pl.hidden = true;
+    }
     if std::env::var("SHOT_SAIL").is_ok() {
         g.pl.sailing = true;
     }

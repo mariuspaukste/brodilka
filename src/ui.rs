@@ -262,6 +262,7 @@ impl Game {
             Action::Play { .. } => "Playing…",
             Action::Cast { .. } => "Casting…",
             Action::None if self.poisoned() => "Poisoned",
+            Action::None if self.pl.hidden => "Hidden",
             Action::None => "",
         };
         let mut j = String::from("[");
@@ -504,6 +505,9 @@ impl Game {
                     );
                     r.bar = v as f32 / 1000.0;
                     r.dim = v == 0;
+                    if s == HIDING && !pl.hidden && !pl.ghost {
+                        r = r.btn("Hide", "hide");
+                    }
                     w.rows.push(r);
                 }
                 w
@@ -590,6 +594,7 @@ impl Game {
                     ("🔮", "The mage sells Recall and Mark scrolls and recall runes: Mark a rune where thou standest, and Recall takes thee back there from anywhere."),
                     ("🏠", "A provisioner sells a deed to a house: use it on open, level ground away from towns and roads. Its strongbox opens on thy bank box."),
                     ("🍳", "Use a raw fish by a forge, campfire or hearth to cook it: cooked fish mends far more than raw."),
+                    ("👤", "At peace, with nothing close on thy heels, press X (or Hide in the skills) to hide: creatures lose thee. Walk softly; running, fighting, casting or a blow brings thee out."),
                     ("🔨", "Smelt ore at the forge, craft arms at the anvil (needs a smith's hammer)."),
                     ("📖", "Spells need reagents and mana. Buy scrolls from the mage to learn more."),
                     ("☠️", "Death leaves thy belongings on thy corpse. Find a healer or an ankh, then go back for them."),
@@ -1239,6 +1244,7 @@ impl Game {
             "scribe" => self.scribe(arg(1)),
             "join" => self.join(arg(1)),
             "unfurnish" => self.take_up_furniture(),
+            "hide" => self.hide(),
             "smelt" => self.smelt(),
             "res_yes" => {
                 let ok = self.near_npc(V_HEALER) || self.near_obj(O_ANKH, 3);

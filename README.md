@@ -11,7 +11,7 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
 
 ## What's in it
 
-- **Use-based skills** (24 of them, 0–100, 700 total cap) and stats that grow
+- **Use-based skills** (25 of them, 0–100, 700 total cap) and stats that grow
   with the skills you use, with titles like *Journeyman Swordsman*.
 - **Melee** with war mode, swing timers, hit chance from skill vs. skill,
   Tactics damage, armour and shield parrying, plus Pagan's moves: **hold
@@ -786,6 +786,17 @@ ones. The orc camp keeps **orc archers** now too, who stand off
 at a distance and shoot (and drop arrows when slain). The new **Ranger** starts with Archery, Tactics and Animal
 Taming, a bow and eighty arrows: an archer with a beast at heel.
 
+## Hiding
+
+At peace, with no creature close on your heels, press **X** (or Hide on the
+Hiding skill in the skills window) to slip out of sight
+(`src/game/hiding.rs`). Creatures after you lose you, and the rest don't spot
+you; you show only as a faint shape and the HUD says Hidden. You may walk on
+hidden, though each step risks showing yourself, the less so the better you
+hide; running or riding, going to war, casting, speaking to someone or taking
+a blow brings you out at once, and a creature that stumbles right onto you
+finds you. The **Rogue** now starts with Lockpicking, Hiding and Poisoning.
+
 ## Carpentry
 
 Buy a **saw** from the provisioner (`src/game/carpentry.rs`). Use it for
@@ -847,8 +858,8 @@ provisioner and tap the chest: you work at the lock for a few seconds, and
 your Lockpicking against the lock decides whether it clicks open. A failed
 try may snap the pick. The skill rises as you work, and some locks are
 beyond a beginner's hand altogether.
-The new **Rogue** starts with Lockpicking, Poisoning and Swordsmanship,
-with picks and poison in the pack. A custom character who picks one of the
+The new **Rogue** starts with Lockpicking, Hiding and Poisoning, with picks
+and poison in the pack. A custom character who picks one of the
 newer crafts starts with its tools.
 
 ## Animal Taming

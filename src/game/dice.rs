@@ -225,6 +225,15 @@ impl Game {
     /// close by, always; otherwise every couple of seconds it rolls its
     /// Perception against the player's Stealth.
     pub(super) fn notices(&mut self, i: usize, pd: f32) -> bool {
+        // hidden, only a creature that stumbles right onto the player finds
+        // them (`game/hiding.rs`)
+        if self.pl.hidden {
+            if pd < 1.2 {
+                self.reveal("You have been discovered!");
+                return true;
+            }
+            return false;
+        }
         if self.pl.war || pd < 2.0 {
             return true;
         }
