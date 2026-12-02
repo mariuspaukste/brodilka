@@ -729,6 +729,8 @@ pub struct Game {
     pub hud_ver: u32,
     /// sounds heard this frame, for the host to play (`game/sfx.rs`)
     pub sfx: Vec<(u8, f32, f32)>,
+    /// the walk's phase at the last footfall (`game/sfx.rs`)
+    pub step_ph: f32,
     pub ui_ver: u32,
     pub w: f32,
     pub h: f32,
@@ -803,6 +805,7 @@ impl Game {
             win: Win::None,
             hud_ver: 1,
             sfx: vec![],
+            step_ph: 0.0,
             ui_ver: 1,
             w: 800.0,
             h: 600.0,
@@ -1333,6 +1336,7 @@ impl Game {
         self.world_tick(dt);
         self.player_input(dt);
         self.player_tick(dt);
+        self.step_tick();
         self.quest_tick(dt);
         let n = self.ents.len();
         // only the realm the player is in lives: the others, beyond the
@@ -2528,6 +2532,9 @@ impl Game {
             && self.notices(i, pd)
         {
             self.ents[i].combat.target = pid;
+            if let Some(v) = sfx::voice_of(MONS[mi].id) {
+                self.sfx_at(v, i);
+            }
         }
         if self.ents[i].combat.target != 0 && (ghost || home_d > 22.0 || pd > 16.0) {
             self.ents[i].combat.target = 0;

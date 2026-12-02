@@ -31,6 +31,36 @@ pub const S_CREAK: u8 = 18;
 pub const S_BELL: u8 = 19;
 pub const S_CLICK: u8 = 20;
 pub const S_GULP: u8 = 21;
+/// footsteps, by what is underfoot, and a horse's hooves
+pub const S_STEP_GRASS: u8 = 22;
+pub const S_STEP_STONE: u8 = 23;
+pub const S_STEP_SAND: u8 = 24;
+pub const S_STEP_SNOW: u8 = 25;
+pub const S_STEP_WOOD: u8 = 26;
+pub const S_HOOF: u8 = 27;
+/// what a creature gives voice to as it turns on the player
+pub const S_GROWL: u8 = 28;
+pub const S_RATTLE: u8 = 29;
+pub const S_MOAN: u8 = 30;
+pub const S_SHOUT: u8 = 31;
+pub const S_HISS: u8 = 32;
+pub const S_ROAR: u8 = 33;
+pub const S_SHRIEK: u8 = 34;
+
+/// The cry of a creature by its kind, if it has one.
+pub fn voice_of(id: &str) -> Option<u8> {
+    Some(match id {
+        "wolf" | "jackal" | "dog" => S_GROWL,
+        "skeleton" => S_RATTLE,
+        "zombie" | "lich" | "voidwraith" => S_MOAN,
+        "orc" | "orclord" | "troll" | "ettin" | "dacoit" | "dacoitchief" | "deepone"
+        | "deeppriest" | "saltfolk" => S_SHOUT,
+        "spider" | "scorpion" | "crab" | "slime" | "stalker" => S_HISS,
+        "dragon" | "tiger" | "cthulhu" => S_ROAR,
+        "mongbat" | "starbat" | "rat" => S_SHRIEK,
+        _ => return None,
+    })
+}
 
 /// how far off (tiles) a sound can be heard
 const HEAR: f32 = 16.0;
@@ -63,6 +93,35 @@ impl Game {
     /// A sound of the player's own.
     pub fn sfx_me(&mut self, k: u8) {
         self.sfx_at(k, 0);
+    }
+
+    /// The player's footfalls: one each half stride (the walk's phase
+    /// passing a multiple of pi), by what is underfoot.
+    pub(crate) fn step_tick(&mut self) {
+        let w = self.ents[0].anim.walk;
+        let was = std::mem::replace(&mut self.step_ph, w);
+        let pi = std::f32::consts::PI;
+        if (w / pi).floor() == (was / pi).floor() || self.pl.ghost || self.ents[0].anim.air > 0.0 {
+            return;
+        }
+        let (x, y) = self.ents[0].tile();
+        let k = if self.pl.riding {
+            S_HOOF
+        } else if self.ents[0].fl > 0 {
+            S_STEP_WOOD
+        } else {
+            match self.map.tile(x, y) {
+                T_FLOOR if self.map.building_at(x, y).is_some() => S_STEP_WOOD,
+                T_BRIDGE => S_STEP_WOOD,
+                T_FLOOR | T_COBBLE | T_CAVE | T_MOUNT | T_ASTRAL => S_STEP_STONE,
+                T_SAND => S_STEP_SAND,
+                _ if self.weather().0 == sky::Weather::Snow && self.weather().1 > 0.5 => {
+                    S_STEP_SNOW
+                }
+                _ => S_STEP_GRASS,
+            }
+        };
+        self.sfx_me(k);
     }
 
     /// The sounds queued since last asked: "kind,dx,dy;..."
@@ -105,8 +164,34 @@ impl Game {
             Weather::Snow => 4,
         };
         let indoors = self.map.building_at(px, py).is_some() || self.ents[0].fl > 0;
+        // the music's place (`web/audio.js`), and whether something is on
+        // the player
+        let zone = if self.map.in_astra(px, py) {
+            "astra"
+        } else if self.map.in_hollow(px, py) || self.map.in_gloam(px, py) {
+            "eerie"
+        } else if self.map.in_hold(px, py) {
+            "hold"
+        } else {
+            match self.map.realm(px, py) {
+                R_VOID => "void",
+                R_DESERT => "desert",
+                R_TROPICS if self.map.guarded(px, py) || self.map.in_raj(px, py) => "raj",
+                R_TROPICS => "tropics",
+                _ if self.map.guarded(px, py) || self.map.in_farm(px, py) => "town",
+                _ => "wild",
+            }
+        };
+        let me = self.ents[0].id;
+        let fight = !self.pl.ghost
+            && self.ents.iter().any(|e| {
+                !e.dead
+                    && e.combat.target == me
+                    && matches!(e.k, EK::Mon(m) if !MONS[m].passive)
+                    && e.dist(self.ents[0].x, self.ents[0].y) < 12.0
+            });
         format!(
-            "{{\"in\":{},\"dark\":{:.2},\"w\":{},\"wk\":{:.2},\"realm\":{},\"water\":{:.2},\"wood\":{:.2},\"town\":{},\"ghost\":{}}}",
+            "{{\"in\":{},\"dark\":{:.2},\"w\":{},\"wk\":{:.2},\"realm\":{},\"water\":{:.2},\"wood\":{:.2},\"town\":{},\"ghost\":{},\"zone\":\"{}\",\"fight\":{}}}",
             indoors,
             self.daylight().0,
             wi,
@@ -116,6 +201,8 @@ impl Game {
             (wood as f32 / 80.0).min(1.0),
             self.map.guarded(px, py),
             self.pl.ghost,
+            zone,
+            fight,
         )
     }
 }
@@ -139,7 +226,18 @@ mod tests {
             g.sfx(S_COIN, x, y);
         }
         assert_eq!(g.sfx.len(), QUEUE);
+        // walking: footfalls, about two a stride
+        g.sfx.clear();
+        let (tx, ty) = g.ents[0].tile();
+        g.ents[0].path = (1..=6).map(|k| (tx + k, ty)).filter(|&(x, y)| g.map.passable(x, y)).collect();
+        for _ in 0..60 {
+            g.update(1.0 / 30.0);
+        }
+        let steps = g.sfx.iter().filter(|s| (S_STEP_GRASS..=S_HOOF).contains(&s.0)).count();
+        assert!(steps >= 2, "{steps} footfalls");
+        assert_eq!(voice_of("wolf"), Some(S_GROWL));
+        assert_eq!(voice_of("cow"), None);
         let a = g.ambience_json();
-        assert!(a.starts_with("{\"in\":") && a.ends_with('}'), "{a}");
+        assert!(a.starts_with("{\"in\":") && a.contains("\"zone\":\"town\""), "{a}");
     }
 }

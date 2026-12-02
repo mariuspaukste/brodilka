@@ -73,6 +73,7 @@ const Sound = (() => {
     if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
     o.connect(env(dest, t0, a, dur, peak));
     o.start(t0); o.stop(t0 + a + dur + 0.05);
+    return o;
   }
   const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -100,7 +101,38 @@ const Sound = (() => {
     /* bell */ (o, t) => { for (const [f, v] of [[660, 0.3], [1320, 0.15], [1985, 0.1], [2640, 0.05]]) tone(o, t, 2.2, 'sine', f, f, 0.005, v); },
     /* click */ (o, t) => noise(o, t, 0.03, 'highpass', 3000, 3000, 1, 0.001, 0.5),
     /* gulp */ (o, t) => { tone(o, t, 0.08, 'sine', 300, 520, 0.005, 0.5); tone(o, t + 0.13, 0.08, 'sine', 280, 500, 0.005, 0.5); },
+    // footfalls: grass, stone, sand, snow, wood, and hooves
+    /* grass */ (o, t) => noise(o, t, rnd(0.05, 0.08), 'lowpass', rnd(800, 1100), 350, 0.7, 0.008, 0.22),
+    /* stone */ (o, t) => { noise(o, t, 0.035, 'bandpass', rnd(2200, 2800), 1800, 1.5, 0.002, 0.25); tone(o, t, 0.04, 'sine', 190, 120, 0.001, 0.12); },
+    /* sand */ (o, t) => noise(o, t, rnd(0.07, 0.1), 'bandpass', rnd(3200, 4200), 2500, 0.8, 0.01, 0.16),
+    /* snow */ (o, t) => { noise(o, t, 0.11, 'lowpass', 1500, 600, 1, 0.02, 0.22); noise(o, t + 0.03, 0.06, 'bandpass', 3000, 2600, 2, 0.005, 0.08); },
+    /* wood */ (o, t) => { tone(o, t, 0.07, 'sine', rnd(150, 175), 105, 0.002, 0.3); noise(o, t, 0.05, 'bandpass', 650, 500, 1.5, 0.002, 0.2); },
+    /* hoof */ (o, t) => { for (const dt of [0, 0.085]) { tone(o, t + dt, 0.05, 'triangle', rnd(480, 560), 280, 0.001, 0.3); noise(o, t + dt, 0.03, 'bandpass', 1800, 1200, 1.5, 0.001, 0.25); } },
+    // a creature's cry as it turns on the player
+    /* growl */ (o, t) => { const f = lp(o, 520); const g = trem(f, t, 1.0, 23); tone(g, t, 0.9, 'sawtooth', rnd(85, 100), 68, 0.08, 0.7); },
+    /* rattle */ (o, t) => { for (let k = 0; k < 14; k++) noise(o, t + k * rnd(0.025, 0.04), 0.02, 'bandpass', rnd(2400, 3400), 2400, 3, 0.001, 0.5); },
+    /* moan */ (o, t) => { const f = lp(o, 750); const v = vib(t, 1.5, 5, 9); const osc = tone(f, t, 1.5, 'sawtooth', rnd(200, 240), 150, 0.35, 0.5); v.connect(osc.frequency); },
+    /* shout */ (o, t) => { const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 850; f.Q.value = 2.5; f.connect(o); tone(f, t, 0.35, 'sawtooth', rnd(170, 200), 140, 0.03, 0.9); tone(f, t + 0.42, 0.3, 'sawtooth', rnd(180, 210), 130, 0.03, 0.7); },
+    /* hiss */ (o, t) => noise(o, t, 0.9, 'highpass', 4200, 5200, 0.8, 0.12, 0.35),
+    /* roar */ (o, t) => { const f = lp(o, 650); tone(f, t, 1.6, 'sawtooth', 75, 42, 0.12, 0.9); tone(f, t, 1.6, 'sawtooth', 112, 64, 0.15, 0.5); noise(o, t, 1.5, 'lowpass', 700, 200, 0.7, 0.15, 0.5); },
+    /* shriek */ (o, t) => { tone(o, t, 0.12, 'sine', 2400, 3900, 0.005, 0.25); tone(o, t + 0.12, 0.18, 'sine', 3900, 1900, 0.005, 0.2); },
   ];
+  function lp(dest, f) { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.connect(dest); return n; }
+  // tremolo: a gain swayed by a fast oscillator
+  function trem(dest, t, dur, rate) {
+    const g = ctx.createGain(); g.gain.value = 0.6; g.connect(dest);
+    const o = ctx.createOscillator(); o.frequency.value = rate;
+    const d = ctx.createGain(); d.gain.value = 0.4; o.connect(d); d.connect(g.gain);
+    o.start(t); o.stop(t + dur + 0.1);
+    return g;
+  }
+  // vibrato: an oscillator to connect to a frequency, depth in Hz
+  function vib(t, dur, rate, depth) {
+    const o = ctx.createOscillator(); o.frequency.value = rate;
+    const d = ctx.createGain(); d.gain.value = depth; o.connect(d);
+    o.start(t); o.stop(t + dur + 0.1);
+    return d;
+  }
   function thunder(o, t, v) {
     noise(o, t, rnd(1.5, 3), 'lowpass', 220, 50, 0.7, 0.04, v);
     noise(o, t + rnd(0.1, 0.4), rnd(1, 2), 'lowpass', 140, 40, 0.7, 0.2, v * 0.8);
@@ -154,6 +186,7 @@ const Sound = (() => {
   // the game's ambience every half second or so (src/game/sfx.rs)
   function setAmbience(a) {
     ambState = a;
+    Music.set(a);
     if (!ctx || !amb) return;
     const outside = a.in ? 0.3 : 1;
     const voidy = a.realm === 3;
@@ -207,6 +240,211 @@ const Sound = (() => {
     return g;
   }
 
+  // ---------------------------------------------------------------- music
+  // A quiet score made as it plays: for each kind of place a mode, a pace
+  // and its instruments; a melody wanders the mode in phrases (a phrase is
+  // often answered by a varied repeat of itself), over a drone or pads that
+  // follow a slow round of chords, with a drum where the place has one.
+  // It turns darker and slower at night, and when something is on the
+  // player the fight's own drums and ostinato take over.
+  const MKEY = 'brodilka.music';
+  const SCALES = {
+    dorian: [0, 2, 3, 5, 7, 9, 10], aeolian: [0, 2, 3, 5, 7, 8, 10], phrygian: [0, 1, 3, 5, 7, 8, 10],
+    lydian: [0, 2, 4, 6, 7, 9, 11], bhairav: [0, 1, 4, 5, 7, 8, 11], kafi: [0, 2, 3, 5, 7, 9, 10],
+    hijaz: [0, 1, 4, 5, 7, 8, 10], minor: [0, 2, 3, 5, 7, 8, 11],
+  };
+  const THEMES = {
+    town:    { sc: 'dorian',   root: 50, bpm: 88, lead: 'pluck', pad: true,  drone: false, dens: 0.62, chords: [0, 3, 4, 0, 5, 3, 4, 4] },
+    wild:    { sc: 'aeolian',  root: 45, bpm: 64, lead: 'flute', pad: false, drone: true,  dens: 0.4,  chords: [0, 5, 3, 4] },
+    eerie:   { sc: 'phrygian', root: 38, bpm: 50, lead: 'bell',  pad: true,  drone: true,  dens: 0.26, chords: [0, 1, 0, 6] },
+    hold:    { sc: 'minor',    root: 36, bpm: 70, lead: 'horn',  pad: true,  drone: true,  dens: 0.4,  chords: [0, 5, 3, 4], perc: 'frame' },
+    raj:     { sc: 'bhairav',  root: 49, bpm: 76, lead: 'sitar', pad: false, tanpura: true, dens: 0.55, chords: [0], perc: 'tabla' },
+    tropics: { sc: 'kafi',     root: 49, bpm: 58, lead: 'flute', pad: false, tanpura: true, dens: 0.38, chords: [0] },
+    desert:  { sc: 'hijaz',    root: 50, bpm: 80, lead: 'oud',   pad: false, drone: true,  dens: 0.5,  chords: [0, 6, 0, 1], perc: 'frame' },
+    void:    { sc: 'lydian',   root: 48, bpm: 44, lead: 'bell',  pad: true,  drone: false, dens: 0.22, chords: [0, 1, 0, 4] },
+    astra:   { sc: 'lydian',   root: 53, bpm: 58, lead: 'harp',  pad: true,  drone: false, dens: 0.55, chords: [0, 4, 1, 0] },
+    fight:   { sc: 'phrygian', root: 40, bpm: 126, lead: 'ostinato', pad: false, drone: true, dens: 1, chords: [0, 0, 1, 0], perc: 'toms' },
+  };
+  const PERC = {
+    frame: [1, 0, 0, 2, 0, 0, 2, 0],
+    tabla: [1, 0, 3, 2, 0, 3, 2, 3],
+    toms:  [1, 0, 2, 0, 1, 1, 2, 0],
+  };
+  const OSTINATO = [0, 0, 1, 0, 0, 0, 3, 1];
+  const Music = (() => {
+    let mOn = (() => { try { return localStorage.getItem(MKEY) !== 'off'; } catch (_) { return true; } })();
+    let bus = null, verb = null, layer = null, theme = null, name = '', night = false;
+    let next = 0, step = 0, timer = 0, deg = 2, phrase = [], memory = null, phraseNo = 0;
+    const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    function init() {
+      if (bus || !ctx) return;
+      bus = ctx.createGain(); bus.gain.value = mOn ? 0.26 : 0; bus.connect(master);
+      // a hall's reverb from decaying noise
+      verb = ctx.createConvolver();
+      const n = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); }
+      verb.buffer = ir;
+      const wet = ctx.createGain(); wet.gain.value = 0.45; verb.connect(wet); wet.connect(bus);
+      timer = setInterval(schedule, 60);
+    }
+    function set(a) {
+      if (!ctx) return;
+      init();
+      const want = a.fight ? 'fight' : (a.zone || 'wild');
+      const dark = a.dark > 0.45 && want !== 'fight';
+      if (want === name && dark === night) return;
+      name = want; night = dark;
+      theme = THEMES[want] || THEMES.wild;
+      // cross-fade: the old layer dies away, a new one rises
+      if (layer) { layer.gain.setTargetAtTime(0, ctx.currentTime, 1.2); const old = layer; setTimeout(() => old.disconnect(), 6000); }
+      layer = ctx.createGain(); layer.gain.value = 0; layer.connect(bus); layer.connect(verb);
+      layer.gain.setTargetAtTime(1, ctx.currentTime + 0.3, want === 'fight' ? 0.4 : 1.8);
+      next = Math.max(next, ctx.currentTime + 0.1); step = 0; memory = null; phrase = [];
+    }
+    function midi(d) {
+      const sc = SCALES[theme.sc], n = sc.length;
+      const o = Math.floor(d / n), k = ((d % n) + n) % n;
+      return theme.root + 12 * o + sc[k];
+    }
+    // ---- instruments
+    function voice(t, m, dur, kind, vol) {
+      const f = hz(m), o = layer;
+      switch (kind) {
+        case 'pluck': case 'oud': case 'harp': case 'ostinato': {
+          const flt = ctx.createBiquadFilter(); flt.type = 'lowpass';
+          const top = kind === 'oud' ? 2200 : kind === 'harp' ? 5000 : kind === 'ostinato' ? 1400 : 3600;
+          flt.frequency.setValueAtTime(top, t); flt.frequency.exponentialRampToValueAtTime(kind === 'harp' ? 1400 : 500, t + 0.35);
+          flt.connect(o);
+          const d = kind === 'harp' ? 2.2 : kind === 'ostinato' ? 0.35 : 1.3;
+          tone(flt, t, d, 'triangle', f, f, 0.003, vol);
+          tone(flt, t, d * 0.6, 'sawtooth', f, f, 0.003, vol * (kind === 'harp' ? 0.15 : 0.4));
+          break;
+        }
+        case 'sitar': {
+          const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = f * 3; flt.Q.value = 1.2; flt.connect(o);
+          const osc = tone(flt, t, 1.6, 'sawtooth', f * 0.985, f, 0.004, vol * 1.6);
+          osc.frequency.setValueAtTime(f * 0.985, t); osc.frequency.exponentialRampToValueAtTime(f, t + 0.08);
+          noise(o, t, 0.05, 'highpass', 5000, 5000, 1, 0.002, vol * 0.3);
+          break;
+        }
+        case 'flute': {
+          const osc = tone(o, t, dur, 'sine', f, f, 0.09, vol);
+          vib(t + 0.15, dur, 5.2, f * 0.004).connect(osc.frequency);
+          tone(o, t, dur, 'triangle', f * 2, f * 2, 0.1, vol * 0.08);
+          noise(o, t, 0.12, 'bandpass', f * 2, f * 2, 4, 0.03, vol * 0.25);
+          break;
+        }
+        case 'horn': {
+          const flt = lp(o, 750);
+          tone(flt, t, dur, 'sawtooth', f, f, 0.12, vol * 0.8);
+          tone(flt, t, dur, 'sawtooth', f * 1.003, f * 1.003, 0.14, vol * 0.5);
+          break;
+        }
+        case 'bell': {
+          for (const [k, v, d] of [[1, 1, 3.2], [2.76, 0.35, 1.8], [5.4, 0.15, 0.9]]) tone(o, t, d, 'sine', f * k, f * k, 0.004, vol * v);
+          break;
+        }
+      }
+    }
+    function pad(t, ms, dur, vol) {
+      const flt = lp(layer, night ? 650 : 950);
+      for (const m of ms) for (const det of [-0.004, 0.004]) {
+        const fr = hz(m) * (1 + det);
+        const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.35);
+        g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.4);
+        o.connect(g); g.connect(flt); o.start(t); o.stop(t + dur + 0.5);
+      }
+    }
+    function drone(t, dur, vol) {
+      for (const m of [theme.root - 12, theme.root - 5]) {
+        const o = tone(lp(layer, 500), t, dur, 'sawtooth', hz(m), hz(m), dur * 0.3, vol);
+        o.detune.value = rnd(-4, 4);
+      }
+    }
+    function tanpura(t, beat, vol) {
+      // Pa, Sa', Sa', Sa: one pluck each half beat
+      [7, 12, 12, 0].forEach((iv, k) => {
+        const m = theme.root - 12 + iv, f = hz(m);
+        const flt = lp(layer, 1800);
+        tone(flt, t + k * beat / 2, beat * 2.5, 'sawtooth', f, f, 0.01, vol);
+      });
+    }
+    function drum(t, hit, kind) {
+      const o = layer;
+      if (kind === 'tabla') {
+        if (hit === 1) { const g = tone(o, t, 0.5, 'sine', 95, 70, 0.003, 0.5); g.frequency.setValueAtTime(95, t); g.frequency.linearRampToValueAtTime(110, t + 0.15); }
+        else if (hit === 2) tone(o, t, 0.18, 'sine', rnd(380, 420), 360, 0.002, 0.25);
+        else noise(o, t, 0.04, 'bandpass', 3200, 3000, 3, 0.001, 0.15);
+      } else if (kind === 'toms') {
+        tone(o, t, 0.28, 'sine', hit === 1 ? 105 : 150, hit === 1 ? 55 : 80, 0.002, hit === 1 ? 0.7 : 0.45);
+        noise(o, t, 0.05, 'lowpass', 900, 300, 1, 0.001, 0.2);
+      } else {
+        tone(o, t, 0.3, 'sine', hit === 1 ? 85 : 120, 60, 0.003, hit === 1 ? 0.45 : 0.25);
+        noise(o, t, 0.08, 'bandpass', 1200, 700, 1, 0.002, 0.12);
+      }
+    }
+    // ---- the score, an eighth note at a time
+    function schedule() {
+      if (!ctx || !theme || !mOn || !layer) return;
+      // back from a pause: start afresh rather than catch up
+      if (next < ctx.currentTime - 0.5) next = ctx.currentTime + 0.05;
+      const beat = 60 / (theme.bpm * (night ? 0.85 : 1));
+      const e8 = beat / 2;
+      while (next < ctx.currentTime + 0.25) {
+        const t = next, bar = Math.floor(step / 8), s8 = step % 8;
+        const ch = theme.chords[bar % theme.chords.length];
+        if (s8 === 0) {
+          if (theme.pad && bar % 1 === 0) pad(t, [midi(ch) - 12, midi(ch + 2) - 12, midi(ch + 4) - 12], e8 * 8, night ? 0.035 : 0.045);
+          if (theme.drone && bar % 2 === 0) drone(t, e8 * 16, 0.05);
+          if (theme.tanpura) tanpura(t, beat, 0.035);
+          // phrases: four bars; the second of each pair often answers the
+          // first; now and then a bar's rest
+          if (bar % 4 === 0) { phraseNo++; if (phraseNo % 2 === 0) memory = phrase.slice(); else memory = null; phrase = []; }
+        }
+        if (theme.perc && !(night && theme.perc !== 'toms')) {
+          const p = PERC[theme.perc][s8];
+          if (p) drum(t, p, theme.perc);
+        }
+        // the lead
+        if (theme.lead === 'ostinato') {
+          voice(t, midi(ch + OSTINATO[s8]) - 12, e8, 'ostinato', 0.22);
+          if (s8 === 0 || s8 === 6) voice(t, midi(ch + 4), e8 * 2, 'ostinato', 0.12);
+        } else if (phraseNo % 5 !== 4) {
+          const idx = step % 32;
+          let note = null;
+          if (memory && memory[idx] !== undefined && Math.random() < 0.8) note = memory[idx];
+          else {
+            const strong = s8 === 0 || s8 === 4;
+            const dens = theme.dens * (night ? 0.7 : 1) * (strong ? 1.4 : s8 % 2 ? 0.55 : 0.9);
+            if (Math.random() < dens) {
+              deg += [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)];
+              if (strong && Math.random() < 0.6) { const tones = [ch, ch + 2, ch + 4, ch + 7]; deg = tones.reduce((a, b) => Math.abs(b - deg) < Math.abs(a - deg) ? b : a); }
+              deg = Math.max(-2, Math.min(10, deg));
+              note = deg;
+            } else note = -99;
+          }
+          phrase[idx] = note;
+          if (note !== null && note !== -99) {
+            const len = theme.lead === 'flute' || theme.lead === 'horn' ? e8 * (Math.random() < 0.5 ? 2 : 3) : e8 * 2;
+            voice(t, midi(note) + (night ? -12 : 0) + (theme.lead === 'bell' ? 12 : 0), len, theme.lead, theme.lead === 'bell' ? 0.12 : 0.16);
+          }
+        }
+        next += e8 * (s8 % 2 ? 0.94 : 1.06); // a little swing
+        step++;
+      }
+    }
+    function toggle() {
+      mOn = !mOn;
+      try { localStorage.setItem(MKEY, mOn ? 'on' : 'off'); } catch (_) {}
+      if (bus) bus.gain.setTargetAtTime(mOn ? 0.26 : 0, ctx.currentTime, 0.5);
+      if (mOn && ctx) next = ctx.currentTime + 0.1;
+      return mOn;
+    }
+    return { set, toggle, get on() { return mOn; } };
+  })();
+
   function toggle() {
     on = !on;
     store.set(on ? 'on' : 'off');
@@ -220,5 +458,5 @@ const Sound = (() => {
   window.addEventListener('pointerdown', wake, { passive: true });
   window.addEventListener('keydown', wake);
 
-  return { play, setAmbience, tick, toggle, get on() { return on; } };
+  return { play, setAmbience, tick, toggle, toggleMusic: () => Music.toggle(), get on() { return on; }, get music() { return Music.on; } };
 })();

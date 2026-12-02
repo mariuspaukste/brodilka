@@ -632,6 +632,7 @@ async function usePack() {
 function cmd(s) {
   // sound is the host's own (web/audio.js)
   if (s === 'sound') { if (typeof Sound !== 'undefined') Sound.toggle(); refreshUI(true); return; }
+  if (s === 'music') { if (typeof Sound !== 'undefined') Sound.toggleMusic(); refreshUI(true); return; }
   ex.ui_cmd(writeIn(s));
   refreshUI(true);
 }
@@ -1044,7 +1045,8 @@ function renderUI(u) {
   }
   if (w.foot.length) {
     const f = el('div', 'foot');
-    for (const [l, c] of w.foot) f.appendChild(btn(c === 'sound' ? (typeof Sound !== 'undefined' && Sound.on ? '🔊 Sound: on' : '🔇 Sound: off') : l, c));
+    for (const [l, c] of w.foot) f.appendChild(btn(c === 'sound' ? (typeof Sound !== 'undefined' && Sound.on ? '🔊 Sound: on' : '🔇 Sound: off')
+      : c === 'music' ? (typeof Sound !== 'undefined' && Sound.music ? '🎵 Music: on' : '🎵 Music: off') : l, c));
     win.appendChild(f);
   }
 }
@@ -1381,6 +1383,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'KeyB') cmd('bandage');
   else if (k === 'KeyO') cmd('lamp');
   else if (k === 'KeyN') cmd('sound');
+  else if (k === 'KeyU') cmd('music');
   else if (k === 'KeyP' || k === 'KeyI') cmd('toggle:pack');
   else if (k === 'KeyK') cmd('toggle:skills');
   else if (k === 'KeyM') { if (bmOpen) closeBigMap(); else openBigMap(); }
@@ -1420,7 +1423,7 @@ function loop(now) {
   if (created && ex.sfx_drain && typeof Sound !== 'undefined') {
     const n = ex.sfx_drain();
     if (n) Sound.play(outStr(n));
-    if (frameNo % 30 === 0) { try { Sound.setAmbience(JSON.parse(outStr(ex.ambience()))); } catch (_) {} }
+    if (frameNo % 20 === 0) { try { Sound.setAmbience(JSON.parse(outStr(ex.ambience()))); } catch (_) {} }
     Sound.tick();
   }
   pollAtlases();

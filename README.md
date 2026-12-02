@@ -661,13 +661,31 @@ skill rising, the guards' lightning, the toll for your own death, the groan
 of the dead rising in Hollowmere, the creak of the hatch at Gloamhold, a bell
 when a tale is done.
 
+Your **footfalls** change with the ground (grass, stone, sand, snow, the
+boards of a house or a bridge) and turn to hoofbeats in the saddle, and a
+creature gives voice as it turns on you: wolves growl, skeletons rattle,
+the dead moan, orcs, trolls and dacoits shout, spiders and scorpions hiss,
+bats shriek, and tigers and dragons roar.
+
 Under it runs the ambience, from where you stand: wind (stronger in storms,
 snow and the desert), rain, and thunder rolling now and then in a storm;
 running water near rivers and lakes; crickets by night and birds in the
 woods by day; and in the Ethereal Void, no wind at all, only a low, slowly
-beating hum. Indoors it is all muffled. Sound starts with your first touch
+beating hum. Indoors it is all muffled.
+
+Over it plays a quiet **score**, also made as it plays: each kind of place
+has its mode, pace and instruments, a melody wanders the mode in phrases
+(often answered by a varied repeat) over a drone or slow pads, and a drum
+keeps time where the place has one. The town has a lute in D Dorian; the
+wild a lone flute over a drone; Hollowmere and Gloamhold slow bells in the
+Phrygian dark; Karak Dhum low horns; the tropics' cities a sitar over a
+tanpura with tabla in raga Bhairav, their wilds a bansuri in Kafi; the desert
+an oud in Hijaz with a frame drum; the Void bells in Lydian, and Asterhal a
+harp. By night it slows and drops lower; when something is on you the
+fight's own drums and ostinato take over, and it all cross-fades as you
+go. **U**, or the button in How to play, turns the music off and on. Sound starts with your first touch
 or key (as browsers require); **N**, or the button in How to play, turns it
-off and on, and the choice is remembered.
+all off and on, and the choice is remembered.
 
 ## Art details
 
