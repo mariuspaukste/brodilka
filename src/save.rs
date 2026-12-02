@@ -73,6 +73,9 @@ impl Game {
         if let Some((x, y)) = self.pl.house {
             kv("house", format!("{x},{y}"));
         }
+        if let Some((x, y)) = self.pl.rune {
+            kv("rune", format!("{x},{y}"));
+        }
         kv(
             "lamp",
             format!("{:.0},{},{}", pl.lamp_fuel, pl.lamp_off as u8, pl.starlamp as u8),
@@ -180,6 +183,12 @@ impl Game {
                 "ghost" => pl.ghost = v == "1",
                 "quests" => quests = Some(quests::Quests::load_line(v)),
                 "pets" => pets = v.to_string(),
+                "rune" => {
+                    let n: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+                    if n.len() == 2 {
+                        pl.rune = Some((n[0], n[1]));
+                    }
+                }
                 "house" => {
                     let n: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
                     if n.len() == 2 {

@@ -679,6 +679,16 @@ it raw; the skill decides whether it comes off done or burnt to a cinder,
 and rises as you cook. Cooked fish mends far more than raw (more still for
 a good cook), and pets eat it too.
 
+## Mark and Recall
+
+Two spells of travel, as in Ultima Online (`src/game/runes.rs`), their
+scrolls sold by the mage with **recall runes**. Cast **Mark** (6th circle)
+with a rune in your pack and it takes the place where you stand; cast
+**Recall** (4th circle) from anywhere, even another realm, and the world
+folds and sets you down there again, your horse under you and your
+following beasts at your heel. One rune is kept marked at a time; marking
+again moves it. Mark it in your house and home is always a spell away.
+
 ## Alchemy
 
 **Alchemy** is a skill: buy a **mortar and pestle** from the mage and use it

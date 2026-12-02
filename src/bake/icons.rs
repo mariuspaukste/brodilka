@@ -70,6 +70,7 @@ pub const ICONS: &[&str] = &[
     "manapotion",
     "nightsight",
     "mortar",
+    "rune",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -509,6 +510,13 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             }
             m.seg(pt(0.0), pt(1.0), 0.008, 0.008, 0xe0d8c0ff, Mat::Matte);
             m.seg((-0.07, 0.03), (0.07, -0.03), 0.05, 0.05, 0x3a2414ff, Mat::Matte);
+        }
+        "rune" => {
+            // a smooth violet stone with a glowing glyph cut in it
+            m.ball((0.0, 0.0), 0.36, 0x6a4a9aff, Mat::Metal);
+            m.seg((-0.12, 0.14), (0.0, -0.16), 0.03, 0.03, 0xd8c8ffff, Mat::Glow);
+            m.seg((0.0, -0.16), (0.12, 0.14), 0.03, 0.03, 0xd8c8ffff, Mat::Glow);
+            m.seg((-0.08, 0.02), (0.08, 0.02), 0.03, 0.03, 0xd8c8ffff, Mat::Glow);
         }
         "mortar" => {
             // a stone bowl and its pestle

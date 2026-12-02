@@ -740,6 +740,35 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "scroll_recall",
+        name: "Recall scroll",
+        k: K::Scroll,
+        price: 60,
+        stack: true,
+        icon: "📜",
+        spell: 9,
+        ..B
+    },
+    ItemDef {
+        id: "scroll_mark",
+        name: "Mark scroll",
+        k: K::Scroll,
+        price: 110,
+        stack: true,
+        icon: "📜",
+        spell: 10,
+        ..B
+    },
+    ItemDef {
+        id: "rune",
+        name: "recall rune",
+        k: K::Resource,
+        price: 15,
+        icon: "🪨",
+        color: 0x8a6ac8ff,
+        ..B
+    },
+    ItemDef {
         id: "horse_bay",
         name: "bay horse",
         k: K::Mount,
@@ -929,6 +958,29 @@ static SPELLS_DEF: &[SpellDef] = &[
         amt: (28, 42),
         fx: FX_FLAMESTRIKE,
         range: 11.0,
+    },
+    // the travelling spells (`game/runes.rs`)
+    SpellDef {
+        id: "recall",
+        name: "Recall",
+        circle: 4,
+        words: "Kal Ort Por",
+        regs: &["bp", "bm", "mr"],
+        hostile: false,
+        amt: (0, 0),
+        fx: FX_RES,
+        range: 1.0,
+    },
+    SpellDef {
+        id: "mark",
+        name: "Mark",
+        circle: 6,
+        words: "Kal Por Ylem",
+        regs: &["bp", "bm", "mr"],
+        hostile: false,
+        amt: (0, 0),
+        fx: FX_RES,
+        range: 1.0,
     },
 ];
 pub const CIRCLE_MANA: [i32; 9] = [0, 4, 6, 9, 11, 14, 20, 40, 50];
@@ -1806,6 +1858,9 @@ static VENDORS_DEF: &[VendorDef] = &[
             "scroll_energybolt",
             "scroll_explosion",
             "scroll_flamestrike",
+            "scroll_recall",
+            "scroll_mark",
+            "rune",
         ],
         buys: &[K::Reagent, K::Scroll, K::Gem],
         buys_ids: &[],

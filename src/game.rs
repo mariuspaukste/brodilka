@@ -20,6 +20,7 @@ pub mod treasure;
 pub mod house;
 pub mod bounty;
 pub mod alchemy;
+pub mod runes;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
@@ -532,6 +533,8 @@ pub struct Pl {
     pub house: Option<(i32, i32)>,
     /// seconds of a nightsight potion left (`game/alchemy.rs`)
     pub nightsight: f32,
+    /// the place marked on the player's recall rune (`game/runes.rs`)
+    pub rune: Option<(i32, i32)>,
 }
 
 impl Pl {
@@ -584,6 +587,7 @@ impl Pl {
             starlamp: false,
             house: None,
             nightsight: 0.0,
+            rune: None,
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -3058,6 +3062,10 @@ impl Game {
             return;
         }
         self.pm().mana -= mana;
+        if self.travel_spell(sp) {
+            self.hud_ver += 1;
+            return;
+        }
         let scale = 0.7 + self.pl.sk(MAGERY) / 100.0 * 0.6;
         let amt = (self.rng.range(s.amt.0, s.amt.1) as f32 * scale).round() as i32;
         if s.hostile {
