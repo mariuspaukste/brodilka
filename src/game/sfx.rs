@@ -107,6 +107,13 @@ impl Game {
             return;
         }
         let (x, y) = self.ents[0].tile();
+        // afloat: the oars dip, every other stroke
+        if self.pl.sailing {
+            if (w / pi).floor() as i64 % 2 == 0 {
+                self.sfx_me(S_SPLASH);
+            }
+            return;
+        }
         let k = if self.pl.riding {
             S_HOOF
         } else if self.ents[0].fl > 0 {

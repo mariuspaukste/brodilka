@@ -580,6 +580,8 @@ impl Game {
                     ("🍺", "The pub sells ale and bread; the library sells spellbooks and scrolls, and buys the scrolls thou findest."),
                     ("🌲", "With a hatchet tap trees; with a pickaxe tap mountains; with a pole tap water."),
                     ("🧗", "Walk straight at a ledge or a mountain's lower slopes to climb it, on foot. A slip puts thee back down, hurt; Climbing rises with use."),
+                    ("🛶", "A provisioner sells a small boat: use it by open water to launch it, and tap the shore to land."),
+                    ("🔮", "The mage sells Recall and Mark scrolls and recall runes: Mark a rune where thou standest, and Recall takes thee back there from anywhere."),
                     ("🏠", "A provisioner sells a deed to a house: use it on open, level ground away from towns and roads. Its strongbox opens on thy bank box."),
                     ("🍳", "Use a raw fish by a forge, campfire or hearth to cook it: cooked fish mends far more than raw."),
                     ("🔨", "Smelt ore at the forge, craft arms at the anvil (needs a smith's hammer)."),
