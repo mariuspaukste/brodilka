@@ -405,6 +405,9 @@ pub struct Map {
     /// lie (`world/under.rs`)
     pub under_hatch: (i32, i32),
     pub under_chests: Vec<(i32, i32)>,
+    /// tiles a path being planned must keep off (creatures in the way);
+    /// set only for the moment of planning
+    pub avoid: Vec<(i32, i32)>,
     /// the old graveyard's crypt stair, and its end in the Undercroft's
     /// last hall
     pub crypt: ((i32, i32), (i32, i32)),
@@ -1088,7 +1091,7 @@ impl Map {
                 continue;
             }
             for &(dx, dy) in DIRS.iter() {
-                if !self.can_step_as(x, y, dx, dy, w) {
+                if !self.can_step_as(x, y, dx, dy, w) || self.avoid.contains(&(x + dx, y + dy)) {
                     continue;
                 }
                 let n = idx(x + dx, y + dy);
@@ -2099,6 +2102,7 @@ pub fn generate(seed: u32) -> Map {
         astra: (0, 0, 0, 0),
         under_hatch: (0, 0),
         under_chests: vec![],
+        avoid: vec![],
         crypt: ((0, 0), (0, 0)),
         groves: vec![],
         turrets: vec![],

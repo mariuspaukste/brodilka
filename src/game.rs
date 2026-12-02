@@ -583,6 +583,8 @@ pub struct Pl {
     pub held: Vec<(i32, i32)>,
     /// seconds before the player can be knocked down again
     pub steady_t: f32,
+    /// seconds the player has waited for a creature in their way
+    pub wait_t: f32,
 }
 
 impl Pl {
@@ -643,6 +645,7 @@ impl Pl {
             furniture: vec![],
             held: vec![],
             steady_t: 0.0,
+            wait_t: 0.0,
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -1581,11 +1584,22 @@ impl Game {
                         && e.pet == 0
                         && e.tame() == 0
                 });
-            if blocked {
-                if self.pl.chase {
-                    self.ents[0].path.clear();
+            if blocked && self.pl.chase {
+                self.ents[0].path.clear();
+                return false;
+            }
+            // going somewhere: wait a moment, then go round it; hemmed in
+            // with no way round, shove past after a couple of seconds
+            if blocked && self.pl.wait_t < 2.0 {
+                let before = self.pl.wait_t;
+                self.pl.wait_t += dt;
+                if before < 0.5 && self.pl.wait_t >= 0.5 {
+                    self.go_round(tx, ty);
                 }
                 return false;
+            }
+            if !blocked {
+                self.pl.wait_t = 0.0;
             }
         }
         // nor does a creature: a path planned a moment ago may now run into
@@ -1643,6 +1657,41 @@ impl Game {
             e.y += dy / d * step;
         }
         true
+    }
+
+    /// A creature stands on (bx, by), the next tile of the player's way:
+    /// step aside onto a clear neighbouring tile and find the way on from
+    /// there.
+    fn go_round(&mut self, bx: i32, by: i32) {
+        let Some(&goal) = self.ents[0].path.last() else {
+            return;
+        };
+        let (x, y) = self.ents[0].tile();
+        let w = self.walker(0);
+        let fl = self.ents[0].fl;
+        // plan the way on with the creatures near by standing in it
+        let near: Vec<(i32, i32)> = self
+            .ents
+            .iter()
+            .skip(1)
+            .filter(|e| {
+                !e.dead
+                    && e.fl == fl
+                    && matches!(e.k, EK::Mon(m) if !MONS[m].domestic && !MONS[m].flies)
+                    && e.pet == 0
+                    && e.tame() == 0
+                    && (e.x - x as f32).abs().max((e.y - y as f32).abs()) < 8.0
+            })
+            .map(|e| e.tile())
+            .filter(|&t| t != goal)
+            .collect();
+        let _ = (bx, by);
+        self.map.avoid = near;
+        let way = self.map.find_path_as(x, y, goal.0, goal.1, 0, w);
+        self.map.avoid.clear();
+        if let Some(way) = way {
+            self.ents[0].path = way;
+        }
     }
 
     /// convert a screen-space direction into a tile step

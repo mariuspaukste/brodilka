@@ -63,6 +63,25 @@ fn main() {
 
                     g.journal.back().map(|j| j.1.clone())
                 );
+                for e in g.ents.iter().skip(1) {
+                    if !e.dead && e.dist(p.x, p.y) < 2.5 {
+                        println!(
+                            "      near: {} at {:.1},{:.1} path {:?}",
+                            e.name,
+                            e.x,
+                            e.y,
+                            e.path.first()
+                        );
+                    }
+                }
+                if let Some(&(nx, ny)) = p.path.first() {
+                    println!(
+                        "      next {nx},{ny}: tile {} obj {} passable {}",
+                        g.map.tile(nx, ny),
+                        g.map.obj(nx, ny),
+                        g.map.passable(nx, ny)
+                    );
+                }
                 let n = g.journal.len();
                 for j in g.journal.iter().skip(n.saturating_sub(6)) {
                     println!("      | {}", j.1);
