@@ -41,6 +41,13 @@ impl Game {
                 climb: false,
                 sail: false,
             },
+            EK::Mon(m) if MONS[m].swims => Walker {
+                fl: 0,
+                doors: false,
+                stairs: false,
+                climb: false,
+                sail: true,
+            },
             _ => BEAST,
         }
     }

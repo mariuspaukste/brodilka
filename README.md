@@ -723,6 +723,14 @@ the realms' waters do not run together (the current turns you back at the
 edge of yours), and a gate or a Recall folds the boat away. A save made
 afloat is loaded afloat.
 
+### Sea serpents
+
+Out on open water, well away from any shore, a boat may draw up a **sea
+serpent** (`src/game/serpents.rs`): a long dark neck and two coils breaking
+the foam a little way off, and it comes for you. It swims and cannot leave
+the water, so you can fight it from the boat (a bow serves well) or row for
+the shore; once you're ashore and gone it sinks back into the deep.
+
 ## Mark and Recall
 
 Two spells of travel, as in Ultima Online (`src/game/runes.rs`), their

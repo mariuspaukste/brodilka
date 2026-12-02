@@ -1193,6 +1193,8 @@ pub struct MonDef {
     pub domestic: bool,
     /// a venomous bite: the level of poison it may give (`game/poison.rs`)
     pub venom: u8,
+    /// lives in the water and cannot leave it (`game/serpents.rs`)
+    pub swims: bool,
 }
 
 const MB: MonDef = MonDef {
@@ -1220,6 +1222,7 @@ const MB: MonDef = MonDef {
     flies: false,
     domestic: false,
     venom: 0,
+    swims: false,
 };
 
 static MONS_DEF: &[MonDef] = &[
@@ -1822,6 +1825,25 @@ static MONS_DEF: &[MonDef] = &[
         drops: &["gems", "gems", "gems", "gems"],
         ..MB
     },
+    // the serpents of the open sea, drawn up by boats (`game/serpents.rs`)
+    MonDef {
+        id: "seaserpent",
+        name: "a sea serpent",
+        hp: 120,
+        dmg: (8, 16),
+        skill: 70,
+        speed: 2.2,
+        mv: 3.4,
+        gold: (60, 160),
+        fame: 300,
+        karma: -200,
+        size: 1.6,
+        color: 0x2e5a56ff,
+        ar: 18,
+        drops: &["gems", "fish", "fish"],
+        swims: true,
+        ..MB
+    },
     // the Queen of the Dunes, who takes Shabwa's caravans (`game/quests.rs`)
     MonDef {
         id: "dunequeen",
@@ -1891,7 +1913,7 @@ pub fn of_the_deep(id: &str) -> bool {
 pub fn gentle_wild(id: &str) -> bool {
     matches!(
         id,
-        "panda" | "dacoit" | "dacoitchief" | "dunequeen" | "seamwyrm"
+        "panda" | "dacoit" | "dacoitchief" | "dunequeen" | "seamwyrm" | "seaserpent"
     )
 }
 

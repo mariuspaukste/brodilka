@@ -132,6 +132,16 @@ fn main() {
             eprintln!("sheep at {},{}", s.1, s.2);
         }
     }
+    // SHOT_SERPENT=x,y: a sea serpent in the water at x, y
+    if let Ok(v) = std::env::var("SHOT_SERPENT") {
+        let n: Vec<i32> = v.split(',').map(|x| x.parse().unwrap()).collect();
+        let mi = brodilka::data::mon_idx("seaserpent");
+        let id = g.nid();
+        let mut e =
+            brodilka::game::Ent::new(id, brodilka::game::EK::Mon(mi), "s".into(), n[0], n[1], 100);
+        e.dir8 = n.get(2).copied().unwrap_or(3) as u8;
+        g.ents.push(e);
+    }
     if std::env::var("SHOT_SAIL").is_ok() {
         g.pl.sailing = true;
     }

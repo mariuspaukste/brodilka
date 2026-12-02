@@ -612,3 +612,153 @@ pub(super) fn crab(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         lift: 0.0,
     }
 }
+
+/// A sea serpent, baked from the waterline up like Cthulhu: a long neck
+/// rising out of the foam to a narrow, fanged head with a fin down its back,
+/// and behind it two coils of its body arching out of the water. It
+/// undulates as it swims, strikes down with the head, and sinks as it dies.
+pub(super) fn serpent(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
+    let mut v = vec![];
+    let col = look.skin;
+    let belly = shade_col(col, 1.35);
+    let dark = shade_col(col, 0.6);
+    let (ph, lunge, recoil, die, _) = creature_phase(a, f, n);
+    let t = f as f32 / n.max(1) as f32;
+    let sink = die * 0.9;
+    let swim = if a == Anim::Walk { 1.0 } else { 0.35 };
+    let down = |q: V3| [q[0], q[1], q[2] - sink];
+    // foam where it breaks the water
+    foam(&mut v, [0.12, 0.0, 0.0], 0.16, 12, 0.03, t * 1.5);
+    // the coils behind, rising and falling in turn
+    for (k, x0) in [-0.22f32, -0.58].into_iter().enumerate() {
+        let rise = 0.17 + 0.05 * swim * (ph * 2.0 + k as f32 * 2.1).sin();
+        let span = 0.24;
+        let m = 6;
+        let mut p0 = down([x0 + span / 2.0, 0.0, -0.02]);
+        for j in 1..=m {
+            let u = j as f32 / m as f32;
+            let p1 = down([
+                x0 + span / 2.0 - span * u,
+                0.02 * (u * 3.0 + ph).sin(),
+                rise * (u * std::f32::consts::PI).sin() - 0.02,
+            ]);
+            let r = 0.06 - 0.008 * k as f32;
+            prim(&mut v, p0, p1, r, r, col, Mat::Matte);
+            // a ridge of fin along the coil's top
+            if j > 1 && j < m {
+                prim(
+                    &mut v,
+                    p1,
+                    add(p1, [0.0, 0.0, 0.05]),
+                    0.02,
+                    0.005,
+                    dark,
+                    Mat::Matte,
+                );
+            }
+            p0 = p1;
+        }
+        foam(
+            &mut v,
+            [x0 + span / 2.0, 0.0, 0.0],
+            0.07,
+            8,
+            0.02,
+            t + k as f32,
+        );
+        foam(
+            &mut v,
+            [x0 - span / 2.0, 0.0, 0.0],
+            0.07,
+            8,
+            0.02,
+            -t - k as f32,
+        );
+    }
+    // the tail's tip, flicking
+    let tip = down([-0.86, 0.06 * (ph * 2.0).sin(), 0.08]);
+    prim(
+        &mut v,
+        down([-0.74, 0.0, -0.02]),
+        tip,
+        0.035,
+        0.008,
+        col,
+        Mat::Matte,
+    );
+    // the neck: up out of the water and over toward the head
+    let strike = lunge * 0.22 - recoil * 0.1;
+    let sway = 0.03 * swim * (ph * 2.0).sin();
+    let base = down([0.12, 0.0, -0.02]);
+    let mid = down([0.18 + strike * 0.4, sway, 0.36 - lunge * 0.06]);
+    let head = down([0.3 + strike, sway * 1.5, 0.56 - lunge * 0.2 + recoil * 0.05]);
+    prim(&mut v, base, mid, 0.075, 0.062, col, Mat::Matte);
+    prim(&mut v, mid, head, 0.062, 0.05, col, Mat::Matte);
+    prim(
+        &mut v,
+        add(base, [0.04, 0.0, 0.02]),
+        add(mid, [0.035, 0.0, 0.0]),
+        0.05,
+        0.04,
+        belly,
+        Mat::Matte,
+    );
+    // the fin down the back of the neck
+    for k in 0..5 {
+        let q = lerp3(base, head, 0.2 + k as f32 * 0.15);
+        prim(
+            &mut v,
+            q,
+            add(q, [-0.07, 0.0, 0.05]),
+            0.025,
+            0.004,
+            dark,
+            Mat::Matte,
+        );
+    }
+    // the head: long and narrow, the jaws parting to strike
+    let snout = add(head, [0.17, 0.0, -0.03 - lunge * 0.04]);
+    prim(&mut v, head, snout, 0.055, 0.025, col, Mat::Matte);
+    let gape = 0.02 + 0.05 * lunge;
+    prim(
+        &mut v,
+        add(head, [0.02, 0.0, -0.04]),
+        add(snout, [-0.01, 0.0, -0.03 - gape]),
+        0.035,
+        0.015,
+        belly,
+        Mat::Matte,
+    );
+    for s in [-1.0f32, 1.0] {
+        // eyes, and a frill behind the jaw
+        let e = add(head, [0.06, s * 0.038, 0.03]);
+        prim(&mut v, e, e, 0.016, 0.016, 0xe0c040ff, Mat::Hair);
+        prim(
+            &mut v,
+            add(head, [-0.02, s * 0.04, 0.0]),
+            add(head, [-0.08, s * 0.09, 0.04]),
+            0.02,
+            0.004,
+            dark,
+            Mat::Matte,
+        );
+        // fangs
+        let fang = add(snout, [-0.04, s * 0.015, -0.03]);
+        prim(
+            &mut v,
+            fang,
+            add(fang, [0.0, 0.0, -0.03 - gape * 0.3]),
+            0.008,
+            0.002,
+            0xe8e0c8ff,
+            Mat::Matte,
+        );
+    }
+    Figure {
+        prims: v,
+        boxes: vec![],
+        pitch: 0.0,
+        roll: 0.0,
+        lift: 0.0,
+    }
+}

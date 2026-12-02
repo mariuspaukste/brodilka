@@ -156,7 +156,7 @@ pub fn anims(look: &Look) -> &'static [(Anim, usize)] {
         | Body::Monkey
         | Body::Panda => return STREET_ANIMS,
         Body::Bird => return BIRD_ANIMS,
-        Body::Cthulhu => return CTHULHU_ANIMS,
+        Body::Cthulhu | Body::Serpent => return CTHULHU_ANIMS,
         _ => {}
     }
     if look.body_type != Body::Human {
@@ -260,6 +260,8 @@ pub enum Body {
     Cthulhu,
     /// a great crab of the shore
     Crab,
+    /// a sea serpent, coiled in the water (`bake/deep.rs`)
+    Serpent,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -415,6 +417,7 @@ impl Look {
             Body::Spider => (1.35, 1.0),
             Body::Cow => (1.5, 1.4),
             Body::Cthulhu => (1.3, 0.85),
+            Body::Serpent => (1.5, 0.9),
             Body::Pig => (1.1, 1.2),
             Body::Sheep => (1.15, 1.25),
             Body::Dog => (1.0, 1.15),
@@ -1555,6 +1558,7 @@ fn figure_for(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
                 Body::Panda => panda::panda(look, a, f, n),
                 Body::Cthulhu => deep::cthulhu(a, f, n),
                 Body::Crab => deep::crab(look, a, f, n),
+                Body::Serpent => deep::serpent(look, a, f, n),
                 _ => quad(look, a, f, n),
             }
         }
@@ -6269,7 +6273,7 @@ pub fn bake_frame(look: &Look, atlas: &mut Atlas, idx: usize) {
     }
     let fig = figure_for(look, anim.0, anim.1, anim.2);
     let (fw, fh, w) = (atlas.fw, atlas.fh, atlas.w);
-    WATERLINE.with(|c| c.set(look.body_type == Body::Cthulhu));
+    WATERLINE.with(|c| c.set(matches!(look.body_type, Body::Cthulhu | Body::Serpent)));
     render_frame(
         look.s(),
         look.anchor(),

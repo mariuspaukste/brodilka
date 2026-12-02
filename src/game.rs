@@ -24,6 +24,7 @@ pub mod pets;
 pub mod poison;
 pub mod quests;
 pub mod runes;
+pub mod serpents;
 pub mod sfx;
 pub mod tailoring;
 pub mod treasure;
@@ -570,6 +571,8 @@ pub struct Pl {
     pub sailing: bool,
     /// strikes left of the poison on the player's blade (`game/poison.rs`)
     pub venom: u8,
+    /// seconds till the open sea may next send up a serpent (`game/serpents.rs`)
+    pub serpent_t: f32,
 }
 
 impl Pl {
@@ -626,6 +629,7 @@ impl Pl {
             rune: None,
             sailing: false,
             venom: 0,
+            serpent_t: 30.0,
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -1770,6 +1774,7 @@ impl Game {
         self.lamp_tick(dt);
         self.fleece_tick(dt);
         self.poison_tick(dt);
+        self.serpent_tick(dt);
 
         // arrival at pending interaction
         if self.ents[0].path.is_empty() && self.pl.pending != Pending::None {
@@ -2018,6 +2023,7 @@ impl Game {
             self.ents[i].mon().map(|m| m.id),
             Some("dragon")
                 | Some("seamwyrm")
+                | Some("seaserpent")
                 | Some("slime")
                 | Some("mongbat")
                 | Some("spider")
@@ -2893,9 +2899,15 @@ impl Game {
         let (x, y) = self.ents[i].tile();
         let (dx, dy) = *self.rng.pick(&DIRS);
         let (nx, ny) = (x + dx, y + dy);
+        let swims = matches!(self.ents[i].k, EK::Mon(m) if MONS[m].swims);
+        let step = if swims {
+            self.map.can_step_as(x, y, dx, dy, self.walker(i))
+        } else {
+            self.map.can_step(x, y, dx, dy)
+        };
         if (nx - hx).abs() <= r
             && (ny - hy).abs() <= r
-            && self.map.can_step(x, y, dx, dy)
+            && step
             && !self.map.guarded(nx, ny)
             && !self.occupied(nx, ny, i)
         {
