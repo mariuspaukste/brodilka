@@ -7404,15 +7404,51 @@ impl Game {
         }
         // what falls from the sky (thinner under the trees)
         let under = 1.0 - 0.6 * fv;
+        // by night it is all but lost in the dark, and glints where a lamp
+        // or a fire catches it
+        let lantern = self.lantern_at(z);
+        let lit = |x: f32, y: f32| -> Option<u32> {
+            if night < 0.05 {
+                return None;
+            }
+            let near = |lx: f32, ly: f32, r: f32| {
+                let (dx, dy) = ((x - lx) / r, (y - ly) / (r * 0.8));
+                dx * dx + dy * dy < 1.0
+            };
+            lights
+                .iter()
+                .find(|&&(lx, ly, r, _)| near(lx, ly, r * z * 0.8))
+                .map(|l| l.3)
+                .or_else(|| {
+                    lantern
+                        .filter(|&(lx, ly)| near(lx, ly, LANTERN_R * z * 0.7))
+                        .map(|_| 0xffb050ff)
+                })
+        };
         match w {
             Weather::Rain | Weather::Storm => {
                 let n = ((if w == Weather::Storm { 170.0 } else { 90.0 }) * k * under) as i32;
-                c.stroke(0x9ab0c8a8, self.pix.max(z));
+                // by night the rain is all but lost in the dark, and glints
+                // where a lamp or a fire catches it
+                let dim = with_a(
+                    mix(0x9ab0c8ff, 0x4a5a74ff, night),
+                    0.66 * (1.0 - 0.55 * night),
+                );
+                let pw = self.pix.max(z);
+                let mut cur = 0u32;
                 for i in 0..n {
                     let (a, b) = (h2(i, 41, 9), h2(i, 43, 10));
                     let sp = 520.0 + b * 200.0;
                     let x = (a * (self.w + 60.0) - t * 90.0).rem_euclid(self.w + 60.0);
                     let y = (b * self.h + t * sp).rem_euclid(self.h + 40.0) - 20.0;
+                    let col = match lit(x, y) {
+                        Some(lc) => with_a(mix(lc, 0xfff4e0ff, 0.5), 0.75),
+                        None => dim,
+                    };
+                    if col != cur {
+                        c.stroke(col, pw);
+                        cur = col;
+                    }
                     c.line(x, y, x - 4.0 * z, y + 13.0 * z);
                 }
                 if w == Weather::Storm {
@@ -7434,13 +7470,25 @@ impl Game {
             }
             Weather::Snow => {
                 let n = (140.0 * k * under) as i32;
-                c.fill(0xf4f8ffe0);
+                let dim = with_a(
+                    mix(0xf4f8ffff, 0x8a94a8ff, night),
+                    0.88 * (1.0 - 0.6 * night),
+                );
+                let mut cur = 0u32;
                 for i in 0..n {
                     let (a, b) = (h2(i, 51, 12), h2(i, 53, 13));
                     let x = (a * self.w + (t * 0.8 + i as f32).sin() * 14.0 * z - t * 12.0)
                         .rem_euclid(self.w);
                     let y = (b * self.h + t * (26.0 + a * 20.0)).rem_euclid(self.h);
                     let r = (1.0 + a * 1.2) * self.pix.max(1.0);
+                    let col = match lit(x, y) {
+                        Some(lc) => with_a(mix(lc, 0xfff8f0ff, 0.6), 0.9),
+                        None => dim,
+                    };
+                    if col != cur {
+                        c.fill(col);
+                        cur = col;
+                    }
                     c.rect(x, y, r, r);
                 }
             }
