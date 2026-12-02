@@ -2359,7 +2359,10 @@ impl Game {
         // ---- Pagan-style perpetual twilight: violet haze and a dark vignette
         // (no mist or ash drifts about under a roof)
         let house = self.house_shapes(z);
-        let layer = self.outdoors_begin(c, &house);
+        // (none of it under the ground or out among the stars: no open sky)
+        let (qx, qy) = self.ents[0].tile();
+        let sky = !self.map.in_under(qx, qy) && !self.map.in_void(qx, qy);
+        let layer = sky && self.outdoors_begin(c, &house);
         // drifting fog banks, thick and dark in the Shadow
         let gv = self.gloom_view;
         let fog = if gv > 0.02 {
@@ -2367,7 +2370,7 @@ impl Game {
         } else {
             0xa8a0900a
         };
-        for i in 0..6 + (gv * 6.0) as i32 {
+        for i in 0..if sky { 6 + (gv * 6.0) as i32 } else { 0 } {
             let fi = i as f32;
             let fx = (h2(i, 3, 1) * (self.w + 500.0) + t * (5.0 + fi)) % (self.w + 500.0) - 250.0;
             let fy = h2(i, 5, 2) * self.h;
@@ -2394,8 +2397,8 @@ impl Game {
         );
         // falling ash and the odd ember
         let px1 = self.pix.max(1.0);
-        let layer = self.outdoors_begin(c, &house);
-        for i in 0..44 + (gv * 90.0) as i32 {
+        let layer = sky && self.outdoors_begin(c, &house);
+        for i in 0..if sky { 44 + (gv * 90.0) as i32 } else { 0 } {
             let (a, b) = (h2(i, 11, 3), h2(i, 13, 4));
             let ax = (a * self.w + t * (6.0 + b * 10.0) + (t * 0.7 + fi32(i)).sin() * 12.0)
                 .rem_euclid(self.w);
@@ -3719,13 +3722,17 @@ impl Game {
                     c.poly(&left);
                     c.fill(0x10141a70);
                     c.poly(&right);
-                    let band = hgt * 0.8;
-                    c.stroke(0x8a6a2aff, 2.0 * self.pix.max(z));
-                    c.line(sx - hw, sy - band, sx, sy + hh - band);
-                    c.line(sx, sy + hh - band, sx + hw, sy - band);
-                    c.stroke(0xd8b050c0, self.pix.max(z));
-                    c.line(sx - hw, sy - band - z, sx, sy + hh - band - z);
-                    c.line(sx, sy + hh - band - z, sx + hw, sy - band - z);
+                    // (the Undercroft's granite is plain: no dwarf cut runes
+                    // in it, only the dark)
+                    if !self.map.in_under(x, y) {
+                        let band = hgt * 0.8;
+                        c.stroke(0x8a6a2aff, 2.0 * self.pix.max(z));
+                        c.line(sx - hw, sy - band, sx, sy + hh - band);
+                        c.line(sx, sy + hh - band, sx + hw, sy - band);
+                        c.stroke(0xd8b050c0, self.pix.max(z));
+                        c.line(sx - hw, sy - band - z, sx, sy + hh - band - z);
+                        c.line(sx, sy + hh - band - z, sx + hw, sy - band - z);
+                    }
                 } else {
                     c.fill(if style == 4 { 0x000000a0 } else { 0x00000068 });
                     c.poly(&left);
