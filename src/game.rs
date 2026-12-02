@@ -1602,6 +1602,17 @@ impl Game {
                 self.pl.wait_t = 0.0;
             }
         }
+        // townsfolk go round the player, not through them
+        if i != 0
+            && matches!(self.ents[i].k, EK::Npc(_))
+            && !self.pl.ghost
+            && self.ents[i].fl == self.ents[0].fl
+            && self.ents[i].tile() != (tx, ty)
+            && (self.ents[0].tile() == (tx, ty) || self.ents[0].path.first() == Some(&(tx, ty)))
+        {
+            self.ents[i].path.clear();
+            return false;
+        }
         // nor does a creature: a path planned a moment ago may now run into
         // the player, a townsperson or another beast; it stops and thinks again
         if i != 0
