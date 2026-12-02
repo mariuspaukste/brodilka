@@ -48,6 +48,9 @@ pub struct Quests {
     pub star: u8,
     /// a treasure map being followed: where, and its level (`game/treasure.rs`)
     pub tmap: Option<(i32, i32, u8)>,
+    /// a guards' bounty: on what, how many, how many slain, for what gold
+    /// (`game/bounty.rs`)
+    pub bounty: Option<bounty::Bounty>,
     /// where the dacoits camp
     pub camp: (i32, i32),
     /// seconds till another of the dead rises
@@ -61,7 +64,7 @@ pub struct Quests {
 impl Quests {
     pub fn save_line(&self) -> String {
         format!(
-            "{},{},{},{},{},{},{},{},{}",
+            "{},{},{},{},{},{},{},{},{},{}",
             self.hollow,
             self.cellar,
             self.dacoits,
@@ -71,10 +74,25 @@ impl Quests {
             self.tmap.map_or(0, |t| t.0),
             self.tmap.map_or(0, |t| t.1),
             self.tmap.map_or(0, |t| t.2),
+            self.bounty
+                .as_ref()
+                .map_or(String::new(), |b| format!("{}:{}:{}:{}", b.0, b.1, b.2, b.3)),
         )
     }
     pub fn load_line(v: &str) -> Quests {
-        let n: Vec<i32> = v.split(',').map(|x| x.trim().parse().unwrap_or(0)).collect();
+        let parts: Vec<&str> = v.split(',').collect();
+        let n: Vec<i32> = parts.iter().map(|x| x.trim().parse().unwrap_or(0)).collect();
+        let bounty = parts.get(9).and_then(|b| {
+            let f: Vec<&str> = b.split(':').collect();
+            (f.len() == 4 && MONS.iter().any(|m| m.id == f[0])).then(|| {
+                (
+                    f[0].to_string(),
+                    f[1].parse().unwrap_or(1),
+                    f[2].parse().unwrap_or(0),
+                    f[3].parse().unwrap_or(100),
+                )
+            })
+        });
         let g = |k: usize| n.get(k).copied().unwrap_or(0);
         Quests {
             hollow: g(0).clamp(0, 3) as u8,
@@ -83,6 +101,7 @@ impl Quests {
             camp: (g(3), g(4)),
             star: g(5).clamp(0, 3) as u8,
             tmap: (g(8) > 0).then(|| (g(6), g(7), g(8).clamp(1, 3) as u8)),
+            bounty,
             ..Quests::default()
         }
     }
@@ -369,6 +388,11 @@ impl Game {
             return (head, foot);
         }
         match v {
+            V_GUARD => {
+                let (line, (l, c)) = self.bounty_talk();
+                head.extend(line);
+                btn(&l, &c);
+            }
             V_OLDMAGE => match self.quests.hollow {
                 0 => btn("Ask of the dead", "quest:hollow"),
                 1 if self.pl.count(item_idx("signet")) > 0 => {
@@ -460,6 +484,7 @@ impl Game {
                 }
                 _ => {}
             },
+            "bounty" if self.teller(V_GUARD).is_some() => self.ask_bounty(),
             "star" => {
                 let Some(i) = self.teller(V_MAGE) else {
                     return;
@@ -595,6 +620,18 @@ impl Game {
             ),
             "Thy lantern burns with starlight.",
         );
+        if let Some((id, want, got, gold)) = &q.bounty {
+            let n = MONS[mon_idx(id)].name;
+            on.push((
+                format!("Bounty: {n}"),
+                if got >= want {
+                    format!("Done: go back to a guard for {gold} gold.")
+                } else {
+                    format!("Slay {want} for the guards: {got} so far. {gold} gold.")
+                },
+                false,
+            ));
+        }
         if let Some((x, y, lv)) = q.tmap {
             on.push((
                 format!("Buried treasure (a level {lv} map)"),

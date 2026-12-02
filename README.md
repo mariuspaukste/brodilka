@@ -647,6 +647,17 @@ and snow in winter. It fades in and out, shows beside the hour in the HUD, and
 the journal says when it turns; under a roof nothing falls. Walking into thick
 forest dims the light to a green gloom, with sun coming through in patches.
 
+## Bounties
+
+The guards of each realm's towns pay for the beasts and brigands that
+trouble the roads (`src/game/bounty.rs`). Tap a guard and **Ask for work**:
+they set a bounty on some creature of that realm (wolves at the flocks,
+orc archers shooting at carts, the graveyard's restless dead, a tiger
+taking goats at the jungle's edge, scorpions in the caravans' bedrolls) and
+say how many and for what gold. Kills by you or your beasts count; the
+journal keeps the tally, and any guard pays out when it is done. One at a
+time; claim it and ask for another.
+
 ## A house of your own
 
 As in Ultima Online, you can own a house (`src/game/house.rs`,

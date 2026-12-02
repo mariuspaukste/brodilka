@@ -18,6 +18,7 @@ pub mod sfx;
 pub mod pets;
 pub mod treasure;
 pub mod house;
+pub mod bounty;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
@@ -2249,6 +2250,7 @@ impl Game {
         });
         if by_player {
             self.pl.kills += 1;
+            self.bounty_kill(mi);
             if d.fame > 0 {
                 let g = (d.fame as f32 * (1.0 - self.pl.fame as f32 / 15000.0)).max(1.0) as i32;
                 self.pl.fame = (self.pl.fame + g).min(15000);
