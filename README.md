@@ -692,7 +692,10 @@ the dark and the slowest, lowest music. Skeletons, zombies, great spiders,
 slimes and trolls keep its halls, liches the far ones, and its strongboxes
 hold gold, gems and now and then a fine weapon or a treasure map (full
 again each time the world is loaded). A hatch in its first hall leads back
-up into Gloamhold's keep, where somebody has laid the table again.
+up into Gloamhold's keep, where somebody has laid the table again. At its far
+east end a **crypt stair** climbs to a slab by the old graveyard, north of
+the town, so the Undercroft can be gone through from end to end (and
+entered from the graveyard before Gloamhold's cellar is dealt with).
 
 ## Boats
 

@@ -101,6 +101,28 @@ impl Map {
             }
         }
         self.pois.push(("Undercroft", hatch.0 + 3, hatch.1 + 2));
+        // and at its far end, a stair up into the old graveyard's crypt
+        let (lx, ly, lw, _) = *halls.last().unwrap();
+        let below = (lx + lw - 2, ly + 1);
+        self.o[idx(below.0, below.1)] = O_HATCH;
+        let grave = (124, 32);
+        let above = (0..12)
+            .flat_map(|r| {
+                (-r..=r).flat_map(move |d| [(d, -r), (d, r), (-r, d), (r, d)])
+            })
+            .map(|(dx, dy)| (grave.0 + dx, grave.1 + dy))
+            .find(|&(x, y)| {
+                inb(x, y)
+                    && self.realm(x, y) == R_NORTH
+                    && self.o[idx(x, y)] == O_NONE
+                    && self.passable(x, y)
+                    && self.reach[idx(x, y)]
+                    && [(1, 0), (0, 1)].iter().all(|&(dx, dy)| self.passable(x + dx, y + dy))
+            })
+            .unwrap_or(grave);
+        self.o[idx(above.0, above.1)] = O_HATCH;
+        self.crypt = (above, below);
+        self.pois.push(("Crypt stair", above.0, above.1));
         for i in 0..N {
             let (x, y) = ((i % W as usize) as i32, (i / W as usize) as i32);
             if self.in_under(x, y) && self.t[i] == T_CAVE {
@@ -151,5 +173,11 @@ mod tests {
         assert!(m.find_path_as(h.0 + 1, h.1, far.0, far.1, 0, w).is_some());
         assert!(m.spawns.iter().any(|s| m.in_under(s.1, s.2)));
         assert!(!m.under_chests.is_empty());
+        // the crypt stair: on the land by the graveyard, and in the last hall
+        let (up, down) = m.crypt;
+        assert_eq!(m.obj(up.0, up.1), O_HATCH);
+        assert_eq!(m.realm(up.0, up.1), R_NORTH);
+        assert_eq!(m.obj(down.0, down.1), O_HATCH);
+        assert!(m.find_path_as(h.0 + 1, h.1, down.0 - 1, down.1, 1, w).is_some());
     }
 }

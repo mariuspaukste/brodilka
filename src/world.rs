@@ -405,6 +405,9 @@ pub struct Map {
     /// lie (`world/under.rs`)
     pub under_hatch: (i32, i32),
     pub under_chests: Vec<(i32, i32)>,
+    /// the old graveyard's crypt stair, and its end in the Undercroft's
+    /// last hall
+    pub crypt: ((i32, i32), (i32, i32)),
     /// the middles of the bamboo groves in the tropic hills (`world/bamboo.rs`)
     pub groves: Vec<(i32, i32)>,
     /// round towers with conical roofs, drawn whole rather than tile by
@@ -2070,6 +2073,7 @@ pub fn generate(seed: u32) -> Map {
         astra: (0, 0, 0, 0),
         under_hatch: (0, 0),
         under_chests: vec![],
+        crypt: ((0, 0), (0, 0)),
         groves: vec![],
         turrets: vec![],
         pf_g: vec![0.0; N],

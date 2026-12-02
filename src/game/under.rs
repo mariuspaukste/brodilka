@@ -24,10 +24,30 @@ impl Game {
         self.in_under().then_some(UNDER_LIGHT)
     }
 
+    /// The crypt stair by the old graveyard, or its foot below, if the
+    /// player stands by one: true when taken.
+    pub(crate) fn take_crypt(&mut self) -> bool {
+        let (up, down) = self.map.crypt;
+        let near = |g: &Game, p: (i32, i32)| g.ents[0].dist(p.0 as f32, p.1 as f32) <= 2.5;
+        if near(self, up) && !self.in_under() {
+            self.go_through(down, true);
+            true
+        } else if near(self, down) && self.in_under() {
+            self.go_through(up, false);
+            true
+        } else {
+            false
+        }
+    }
+
     /// Down through Gloamhold's hatch, or up through the Undercroft's.
     pub(crate) fn take_hatch(&mut self, down: bool) {
         let (gx, gy) = (GLOAM.0 + HATCH.0, GLOAM.1 + HATCH.1);
-        let (tx, ty) = if down { self.map.under_hatch } else { (gx, gy) };
+        let to = if down { self.map.under_hatch } else { (gx, gy) };
+        self.go_through(to, down);
+    }
+
+    fn go_through(&mut self, (tx, ty): (i32, i32), down: bool) {
         let to = [(1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (-1, 1), (1, -1)]
             .into_iter()
             .map(|(dx, dy)| (tx + dx, ty + dy))
@@ -56,10 +76,10 @@ impl Game {
             self.heel(i);
         }
         self.msg(
-            if down {
-                "You go down the steps into the dark. The air is cold and smells of old stone and older things."
-            } else {
-                "You climb back up into Gloamhold's hall. Someone has laid the table again."
+            match (down, self.map.in_gloam(tx, ty)) {
+                (true, _) => "You go down the steps into the dark. The air is cold and smells of old stone and older things.",
+                (false, true) => "You climb back up into Gloamhold's hall. Someone has laid the table again.",
+                (false, false) => "You climb the crypt stair and push up a slab into the grey air of the graveyard.",
             },
             C_LORE,
         );

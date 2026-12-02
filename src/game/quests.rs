@@ -283,6 +283,10 @@ impl Game {
 
     /// The hatch in Gloamhold's keep, tapped (or the Undercroft's, below).
     pub(crate) fn open_hatch(&mut self) {
+        // the old graveyard's crypt stair goes both ways at once
+        if self.take_crypt() {
+            return;
+        }
         if self.in_under() {
             self.take_hatch(false);
             return;
