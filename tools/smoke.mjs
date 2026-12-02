@@ -20,7 +20,7 @@ const fail = (m) => { console.error('SMOKE FAIL:', m); process.exit(1); };
 function checkDraw() {
   const n = ex.cmd_len();
   const U = new Uint32Array(ex.memory.buffer, ex.cmd_ptr(), n);
-  const sizes = { 1: 1, 2: 2, 6: 4, 5: 4, 7: 4, 8: 7, 9: 1, 10: 6, 11: 4, 12: 4, 13: 2, 14: 7, 15: 10, 16: 3, 17: 0, 18: 3, 19: 1, 20: 1, 21: 13 };
+  const sizes = { 1: 1, 2: 2, 6: 4, 5: 4, 7: 4, 8: 7, 9: 1, 10: 6, 11: 4, 12: 4, 13: 2, 14: 7, 15: 10, 16: 3, 17: 0, 18: 3, 19: 1, 20: 1, 21: 13, 22: 11 };
   let i = 0, ops = 0;
   while (i < n) {
     const op = U[i++];

@@ -277,6 +277,36 @@ impl Canvas {
     }
     /// a frame from a baked sprite atlas, anchored at the figure's feet
     #[allow(clippy::too_many_arguments)]
+    /// a frame drawn leaning: its top pushed sideways by `skew` (screen
+    /// pixels across per pixel up), its feet still (a tree in the wind)
+    #[allow(clippy::too_many_arguments)]
+    pub fn sprite_lean(
+        &mut self,
+        id: u32,
+        frame: usize,
+        fw: usize,
+        fh: usize,
+        ax: f32,
+        ay: f32,
+        x: f32,
+        y: f32,
+        scale: f32,
+        flags: u32,
+        skew: f32,
+    ) {
+        self.cmd.push(22);
+        self.cmd.push(id);
+        self.cmd.push(frame as u32);
+        self.cmd.push(fw as u32);
+        self.cmd.push(fh as u32);
+        self.f(ax);
+        self.f(ay);
+        self.f(x);
+        self.f(y);
+        self.f(scale);
+        self.cmd.push(flags);
+        self.f(skew);
+    }
     pub fn sprite(
         &mut self,
         id: u32,
@@ -3560,18 +3590,46 @@ impl Game {
                 } else {
                     (sx + back * 32.0 * z, sy - back * 16.0 * z)
                 };
-                c.sprite(
-                    pid,
-                    k,
-                    bake::PROP_FW,
-                    bake::PROP_FH,
-                    ax,
-                    ay,
-                    sx,
-                    sy,
-                    z,
-                    flip as u32,
-                );
+                // trees and bushes bend in the wind (`wind`), each in its own time
+                let lean = if matches!(o, O_TREE | O_BUSH | O_BAMBOO | O_FLOWERS) {
+                    let w = self.wind();
+                    let ph = (x * 7 + y * 13) as f32 * 0.37;
+                    let gust = 0.6 * (t * 1.6 + ph).sin() + 0.4 * (t * 2.9 + ph * 1.7).sin();
+                    let bend = if o == O_FLOWERS { 0.6 } else { 1.0 };
+                    w * bend
+                        * (0.35 + 0.65 * (gust * 0.5 + 0.5))
+                        * if gust < 0.0 { 0.6 } else { 1.0 }
+                } else {
+                    0.0
+                };
+                if lean.abs() > 0.002 {
+                    c.sprite_lean(
+                        pid,
+                        k,
+                        bake::PROP_FW,
+                        bake::PROP_FH,
+                        ax,
+                        ay,
+                        sx,
+                        sy,
+                        z,
+                        flip as u32,
+                        lean,
+                    );
+                } else {
+                    c.sprite(
+                        pid,
+                        k,
+                        bake::PROP_FW,
+                        bake::PROP_FH,
+                        ax,
+                        ay,
+                        sx,
+                        sy,
+                        z,
+                        flip as u32,
+                    );
+                }
                 if o == O_SIGN {
                     if let Some(l) = self.sign_label(x, y) {
                         // (the words float over the world: faint while
@@ -7232,6 +7290,26 @@ impl Game {
             c.glow(lx, ly + 8.0 * z, LANTERN_R * z * 0.9, col);
         }
         c.alpha(1.0);
+    }
+
+    /// How hard the wind blows where the player is: how far the trees lean
+    /// (screen pixels across per pixel up). A breath on a clear day, more in
+    /// rain and snow, hard in a storm; none under the ground or in the Void.
+    fn wind(&self) -> f32 {
+        use crate::game::sky::Weather;
+        let (x, y) = self.ents[0].tile();
+        if self.map.in_under(x, y) || self.map.in_void(x, y) {
+            return 0.0;
+        }
+        let (w, k) = self.weather();
+        let blow = match w {
+            Weather::Storm => 0.11,
+            Weather::Rain => 0.045,
+            Weather::Snow => 0.035,
+            Weather::Fog => 0.008,
+            Weather::Clear => 0.015,
+        };
+        0.015 + (blow - 0.015) * k
     }
 
     /// The house the player is in, as it stands on the screen: each room's

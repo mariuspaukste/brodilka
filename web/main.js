@@ -175,6 +175,19 @@ function replay(ctx, U, F, S, texts) {
         ctx.globalAlpha = ga;
         break;
       }
+      case 22: {
+        // a frame leaning in the wind: sheared about its feet
+        const cv = atlases.get(U[i]);
+        const fr = U[i + 1], fw = U[i + 2], fh = U[i + 3], ax = F[i + 4], ay = F[i + 5], x = F[i + 6], y = F[i + 7], sc = F[i + 8], fl = U[i + 9], sk = F[i + 10];
+        i += 11;
+        if (!cv) break;
+        const sx = (fr % 16) * fw, sy = Math.floor(fr / 16) * fh;
+        ctx.setTransform(base);
+        ctx.transform(fl & 1 ? -1 : 1, 0, -sk, 1, x, y);
+        ctx.drawImage(cv, sx, sy, fw, fh, -ax * sc, -ay * sc, fw * sc, fh * sc);
+        ctx.setTransform(base);
+        break;
+      }
       case 14: {
         const t = U[i], a = F[i + 1], b = F[i + 2], c = F[i + 3], d = F[i + 4], e = F[i + 5], f = F[i + 6];
         i += 7;
