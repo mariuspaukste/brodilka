@@ -401,6 +401,10 @@ pub struct Map {
     pub isles: Vec<Isle>,
     /// Asterhal, the star-folk's city in the Void: x0, y0, x1, y1
     pub astra: (i32, i32, i32, i32),
+    /// the Undercroft's hatch up to Gloamhold, and where its strongboxes
+    /// lie (`world/under.rs`)
+    pub under_hatch: (i32, i32),
+    pub under_chests: Vec<(i32, i32)>,
     /// the middles of the bamboo groves in the tropic hills (`world/bamboo.rs`)
     pub groves: Vec<(i32, i32)>,
     /// round towers with conical roofs, drawn whole rather than tile by
@@ -1997,6 +2001,7 @@ const TOWER_TOP: &[(i32, i32, bool, u8)] = &[
 
 mod astral;
 pub mod house;
+pub mod under;
 mod bamboo;
 mod castle;
 mod cemetery;
@@ -2063,6 +2068,8 @@ pub fn generate(seed: u32) -> Map {
         gates: vec![],
         isles: vec![],
         astra: (0, 0, 0, 0),
+        under_hatch: (0, 0),
+        under_chests: vec![],
         groves: vec![],
         turrets: vec![],
         pf_g: vec![0.0; N],
@@ -2650,6 +2657,8 @@ pub fn generate(seed: u32) -> Map {
     m.realm_gates();
     // and apart from it, the star-folk's city (`world/astral.rs`)
     m.star_city(seed);
+    // and under Gloamhold, the Undercroft (`world/under.rs`)
+    m.undercroft(seed);
     m.rock_depths();
     m
 }

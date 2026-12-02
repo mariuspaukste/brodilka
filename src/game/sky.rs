@@ -88,8 +88,8 @@ impl Game {
 
     fn weather_of(&self, slot: i64) -> Weather {
         let (x, y) = self.ents[0].tile();
-        // no weather in the Ethereal Void
-        if self.map.in_void(x, y) {
+        // no weather in the Ethereal Void, nor under the ground
+        if self.map.in_void(x, y) || self.map.in_under(x, y) {
             return Weather::Clear;
         }
         // a storm breaks over the tropics while R'lyeh stands

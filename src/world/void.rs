@@ -277,9 +277,10 @@ mod tests {
             }
             assert!(m.find_path(gate.0, gate.1 + 1, sx, sy, 0).is_none());
             // the gulf between: nothing walkable from the land's edge to the Void
+            // (the Undercroft's band aside, a realm of its own)
             for y in LAND_H..VOID_Y0 {
                 for x in 0..W {
-                    assert!(!m.passable(x, y));
+                    assert!(!m.passable(x, y) || m.in_under(x, y));
                 }
             }
             assert!(m.ankhs.iter().any(|&(x, y)| m.in_void(x, y)));

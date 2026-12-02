@@ -14,7 +14,7 @@ const Sound = (() => {
   };
   let on = store.get() !== 'off';
   let ctx = null, master = null, sfxBus = null, ambBus = null, noiseBuf = null;
-  let amb = null, ambState = null, nextCricket = 0, nextBird = 0, nextThunder = 0;
+  let amb = null, ambState = null, nextCricket = 0, nextBird = 0, nextThunder = 0, nextDrip = 0;
 
   function start() {
     if (!on) return;
@@ -190,7 +190,7 @@ const Sound = (() => {
     Music.set(a);
     if (!ctx || !amb) return;
     const outside = a.in ? 0.3 : 1;
-    const voidy = a.realm === 3;
+    const voidy = a.realm === 3 || a.realm === 4;
     const rain = a.w === 1 ? a.wk : a.w === 2 ? a.wk * 1.4 : 0;
     let wind = voidy ? 0 : 0.05 + (a.w === 2 ? 0.25 * a.wk : 0) + (a.w === 4 ? 0.14 * a.wk : 0) + (a.realm === 2 ? 0.08 : 0);
     if (a.ghost) wind += 0.06;
@@ -206,7 +206,14 @@ const Sound = (() => {
   function tick() {
     if (!ctx || !on || !ambState) return;
     const a = ambState, now = ctx.currentTime;
-    const land = a.realm !== 3, out = !a.in;
+    const land = a.realm < 3, out = !a.in;
+    // under the ground: water dripping somewhere in the dark
+    if (a.realm === 4 && now > nextDrip) {
+      nextDrip = now + rnd(1.2, 4.5);
+      const o = ambOut(rnd(0.04, 0.1), rnd(-0.9, 0.9));
+      const f = rnd(1400, 2400);
+      tone(o, now, 0.09, 'sine', f, f * 0.55, 0.002, 1);
+    }
     if (now > nextCricket) {
       nextCricket = now + rnd(0.25, 0.9);
       if (land && out && a.dark > 0.45 && a.w !== 4 && a.w !== 2 && a.realm !== 2) {
@@ -264,6 +271,7 @@ const Sound = (() => {
     desert:  { sc: 'hijaz',    root: 50, bpm: 80, lead: 'oud',   pad: false, drone: true,  dens: 0.5,  chords: [0, 6, 0, 1], perc: 'frame' },
     void:    { sc: 'lydian',   root: 48, bpm: 44, lead: 'bell',  pad: true,  drone: false, dens: 0.22, chords: [0, 1, 0, 4] },
     astra:   { sc: 'lydian',   root: 53, bpm: 58, lead: 'harp',  pad: true,  drone: false, dens: 0.55, chords: [0, 4, 1, 0] },
+    under:   { sc: 'phrygian', root: 33, bpm: 40, lead: 'bell',  pad: true,  drone: true,  dens: 0.16, chords: [0, 1, 0, 5] },
     fight:   { sc: 'phrygian', root: 40, bpm: 126, lead: 'ostinato', pad: false, drone: true, dens: 1, chords: [0, 0, 1, 0], perc: 'toms' },
   };
   const PERC = {

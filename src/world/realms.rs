@@ -33,13 +33,16 @@ pub const R_NORTH: u8 = 0;
 pub const R_TROPICS: u8 = 1;
 pub const R_DESERT: u8 = 2;
 pub const R_VOID: u8 = 3;
+/// the dark under Gloamhold (`world/under.rs`)
+pub const R_UNDER: u8 = 4;
 
 /// what each realm is called in the journal and on the map
-pub const REALM_NAMES: [&str; 4] = [
+pub const REALM_NAMES: [&str; 5] = [
     "the North",
     "the Tropics",
     "the Desert",
     "the Ethereal Void",
+    "the Undercroft",
 ];
 
 /// A moongate's name, after the realm it leads to.
@@ -74,7 +77,9 @@ const HUB_GATES: [(u8, (i32, i32), (i32, i32)); 2] = [
 impl Map {
     /// The realm (x, y) lies in.
     pub fn realm(&self, x: i32, y: i32) -> u8 {
-        if y >= LAND_H {
+        if (under::UNDER_Y0 - 1..=under::UNDER_Y1).contains(&y) {
+            R_UNDER
+        } else if y >= LAND_H {
             R_VOID
         } else if !self.desert_line.is_empty() && y >= self.desert_y(x) {
             R_DESERT
@@ -94,6 +99,7 @@ impl Map {
             R_NORTH => (0, hi(&self.tropic_line, LAND_H)),
             R_TROPICS => (lo(&self.tropic_line, LAND_H), hi(&self.desert_line, LAND_H)),
             R_DESERT => (lo(&self.desert_line, LAND_H), LAND_H),
+            R_UNDER => (under::UNDER_Y0 - 1, under::UNDER_Y1 + 1),
             _ => (VOID_Y0, H),
         }
     }

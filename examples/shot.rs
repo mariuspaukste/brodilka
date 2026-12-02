@@ -111,6 +111,10 @@ fn main() {
             eprintln!("house at {bx},{by}");
         }
     }
+    if std::env::var("SHOT_UNDER").is_ok() {
+        let (hx, hy) = g.map.under_hatch;
+        eprintln!("under hatch at {hx},{hy}");
+    }
     if std::env::var("SHOT_SAIL").is_ok() {
         g.pl.sailing = true;
     }

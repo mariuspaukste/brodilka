@@ -598,13 +598,14 @@ impl Game {
     /// A trapdoor in a floor: oak boards in iron straps with a ring to
     /// lift it by; standing open, a black square with steps going down and
     /// the lid propped back against the wall.
-    pub(super) fn hatch(&self, c: &mut Canvas, sx: f32, sy: f32, z: f32) {
+    pub(super) fn hatch(&self, c: &mut Canvas, x: i32, y: i32, sx: f32, sy: f32, z: f32) {
         let ink = self.pix.max(z);
         // a point on the floor, u to the right-down, v to the left-down
         let k = 0.36;
         let pt = |u: f32, v: f32| (sx + (u - v) * 32.0 * z, sy + (u + v) * 16.0 * z);
         let quad = [pt(-k, -k), pt(k, -k), pt(k, k), pt(-k, k)];
-        let open = self.quests.cellar == 1;
+        // open once it has been opened, and always from below
+        let open = self.quests.cellar >= 1 || self.map.in_under(x, y);
         c.outline(INK, ink);
         if open {
             c.fill(0x050406ff);

@@ -2096,12 +2096,18 @@ impl Game {
         // ---- the ground: live water under the cached chunks, or all of it;
         // in the Void, the stars under everything
         let void = self.in_void();
+        let under = self.in_under();
         if void {
             self.stars(c, t);
         }
+        if under {
+            // under the ground there is only the dark past the walls
+            c.fill(0x050406ff);
+            c.rect(0.0, 0.0, self.w, self.h);
+        }
         match chunks {
             Some(list) => {
-                if !void {
+                if !void && !under {
                     self.pat(c, TEX_WATER, 0.0);
                     c.rect(0.0, 0.0, self.w, self.h);
                 }
@@ -3309,7 +3315,7 @@ impl Game {
     ) {
         // the hatch in Gloamhold's keep
         if o == O_HATCH {
-            self.hatch(c, sx, sy, z);
+            self.hatch(c, x, y, sx, sy, z);
             return;
         }
         // a field's crop, as the year has it

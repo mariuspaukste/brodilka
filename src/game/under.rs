@@ -1,0 +1,136 @@
+//! Going down into the Undercroft and back up, and what waits there
+//! (`world/under.rs` hews it).
+//!
+//! Once the thing that came up through Gloamhold's hatch is dead, the hatch
+//! leads down: steps into the dark, to the Undercroft's first hall, where a
+//! hatch leads back up. It is never day there: a lantern (or a nightsight
+//! potion) is the only light. Its strongboxes hold gold and gems and a fine
+//! thing or two, and are full again each time the world is loaded.
+use super::*;
+use crate::world::{GLOAM, HATCH};
+
+/// the light underground: a night with no moon
+const UNDER_LIGHT: (f32, u32) = (0.62, 0x000000ff);
+
+impl Game {
+    /// Is the player in the Undercroft?
+    pub fn in_under(&self) -> bool {
+        let (x, y) = self.ents[0].tile();
+        self.map.in_under(x, y)
+    }
+
+    /// The light under the ground, if that is where the player is.
+    pub fn under_light(&self) -> Option<(f32, u32)> {
+        self.in_under().then_some(UNDER_LIGHT)
+    }
+
+    /// Down through Gloamhold's hatch, or up through the Undercroft's.
+    pub(crate) fn take_hatch(&mut self, down: bool) {
+        let (gx, gy) = (GLOAM.0 + HATCH.0, GLOAM.1 + HATCH.1);
+        let (tx, ty) = if down { self.map.under_hatch } else { (gx, gy) };
+        let to = [(1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (-1, 1), (1, -1)]
+            .into_iter()
+            .map(|(dx, dy)| (tx + dx, ty + dy))
+            .find(|&(x, y)| self.map.passable(x, y) && !self.occupied(x, y, 0))
+            .unwrap_or((tx + 1, ty));
+        let followers: Vec<usize> = self
+            .pets()
+            .into_iter()
+            .filter(|&i| self.ents[i].pet == pets::P_FOLLOW)
+            .collect();
+        if self.pl.riding {
+            self.msg("Thy horse will not take the steps. Get down first.", C_WARN);
+            return;
+        }
+        self.cancel_activity();
+        self.sfx_me(sfx::S_CREAK);
+        let p = &mut self.ents[0];
+        p.x = to.0 as f32;
+        p.y = to.1 as f32;
+        p.path.clear();
+        p.combat.target = 0;
+        self.pl.chase = false;
+        self.pl.pending = Pending::None;
+        self.snap_camera();
+        for i in followers {
+            self.heel(i);
+        }
+        self.msg(
+            if down {
+                "You go down the steps into the dark. The air is cold and smells of old stone and older things."
+            } else {
+                "You climb back up into Gloamhold's hall. Someone has laid the table again."
+            },
+            C_LORE,
+        );
+        self.build_minimap();
+        self.mini_ver += 1;
+        self.touch_ui();
+    }
+
+    /// The Undercroft's strongboxes, filled (at the start of a world).
+    pub(crate) fn fill_under_chests(&mut self) {
+        let spots = self.map.under_chests.clone();
+        for (k, (x, y)) in spots.into_iter().enumerate() {
+            let gold = self.rng.range(120, 400) as i64;
+            let mut items = vec![Item::new(item_idx(self.rng.pick(&GEMS)), self.rng.range(1, 3) as u32)];
+            if k % 2 == 0 {
+                items.push(Item::new(item_idx("healpotion"), 2));
+            }
+            if self.rng.chance(0.4) {
+                let w = *self.rng.pick(&["longsword", "warhammer", "longbow", "chainmail", "heater"]);
+                let mut it = Item::new(item_idx(w), 1);
+                it.exc = self.rng.chance(0.4);
+                items.push(it);
+            }
+            if self.rng.chance(0.25) {
+                items.push(Item::new(item_idx("tmap"), 1));
+            }
+            let id = self.nid();
+            self.corpses.push(Corpse {
+                id,
+                x,
+                y,
+                name: treasure::CHEST.into(),
+                items,
+                gold,
+                t: f32::INFINITY,
+                player: false,
+                size: 1.0,
+                color: 0x6a4628ff,
+                look: None,
+                dir8: 3,
+                age: 10.0,
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn down_the_hatch_and_back_up() {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "warrior", [0, 0, 0]);
+        assert!(g.corpses.iter().any(|c| c.name == treasure::CHEST && g.map.in_under(c.x, c.y)));
+        // before its thing is slain, the hatch only lets it up
+        let (hx, hy) = (GLOAM.0 + HATCH.0, GLOAM.1 + HATCH.1);
+        g.ents[0].x = hx as f32;
+        g.ents[0].y = (hy + 1) as f32;
+        g.quests.cellar = 3;
+        g.open_hatch();
+        assert!(g.in_under(), "down");
+        assert_eq!(g.view_realm(), R_UNDER);
+        assert!(g.under_light().is_some());
+        // dark at noon, so the lantern burns
+        g.time = 0.25 * crate::sim::DAY;
+        assert!(g.lamp_lit());
+        assert_eq!(g.weather().0, sky::Weather::Clear);
+        // and back up by its own hatch
+        g.open_hatch();
+        assert!(!g.in_under());
+        assert!(g.ents[0].dist(hx as f32, hy as f32) < 2.0);
+    }
+}

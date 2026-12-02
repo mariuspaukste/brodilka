@@ -679,6 +679,21 @@ it raw; the skill decides whether it comes off done or burnt to a cinder,
 and rises as you cook. Cooked fish mends far more than raw (more still for
 a good cook), and pets eat it too.
 
+## The Undercroft
+
+Gloamhold's cellar exists after all (`src/world/under.rs`,
+`src/game/under.rs`). Once the thing that came up through the hatch is
+dead, the hatch leads down: steps into **the Undercroft**, a realm of its
+own under the land, halls hewn from the rock in a chain running east and
+joined by passages, walled in black granite with a torch here and there.
+It is never day there, so your lantern burns all the while (or drink a
+nightsight potion); there is no weather, only water dripping somewhere in
+the dark and the slowest, lowest music. Skeletons, zombies, great spiders,
+slimes and trolls keep its halls, liches the far ones, and its strongboxes
+hold gold, gems and now and then a fine weapon or a treasure map (full
+again each time the world is loaded). A hatch in its first hall leads back
+up into Gloamhold's keep, where somebody has laid the table again.
+
 ## Boats
 
 A **small boat** (400 gold, from a provisioner) goes in the pack folded, as

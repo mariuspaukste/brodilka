@@ -23,6 +23,7 @@ pub mod alchemy;
 pub mod runes;
 pub mod bowcraft;
 pub mod boat;
+pub mod under;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
@@ -943,6 +944,7 @@ impl Game {
             e.fl = fl;
             g.ents.push(e);
         }
+        g.fill_under_chests();
         let sp = g.map.spawns.clone();
         for (m, x, y, r, max) in sp {
             g.spawners.push(Spawner {
@@ -4233,6 +4235,9 @@ mod tests {
             // Asterhal, its own gate)
             let (sx, sy) = if g.map.in_astra(x, y) {
                 *g.map.gates.iter().find(|&&(gx, gy)| g.map.in_astra(gx, gy)).unwrap()
+            } else if g.map.in_under(x, y) {
+                let (hx, hy) = g.map.under_hatch;
+                (hx + 1, hy)
             } else {
                 g.map.way_in(g.map.realm(x, y))
             };

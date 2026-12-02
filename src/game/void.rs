@@ -48,7 +48,9 @@ impl Game {
     /// The light the player sees by: the hour's on the land, starlight in
     /// the Void.
     pub fn view_light(&self) -> (f32, u32) {
-        if self.in_void() {
+        if let Some(l) = self.under_light() {
+            l
+        } else if self.in_void() {
             VOID_LIGHT
         } else {
             self.daylight()

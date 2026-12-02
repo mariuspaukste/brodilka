@@ -281,8 +281,12 @@ impl Game {
         self.ents[i].combat.target = self.ents[0].id;
     }
 
-    /// The hatch in Gloamhold's keep, tapped.
+    /// The hatch in Gloamhold's keep, tapped (or the Undercroft's, below).
     pub(crate) fn open_hatch(&mut self) {
+        if self.in_under() {
+            self.take_hatch(false);
+            return;
+        }
         match self.quests.cellar {
             0 => {
                 self.quests.cellar = 1;
@@ -294,8 +298,12 @@ impl Game {
                 );
                 self.cellar_rises();
             }
-            1 => self.msg("The hatch stands open. Nothing more comes up. Yet.", C_SYS),
-            _ => self.msg("The hatch has been nailed shut, and a rug laid over the nails.", C_SYS),
+            1 => self.msg(
+                "The hatch stands open. Nothing more comes up. Yet. Whatever came up, thou wilt want it dead before going down.",
+                C_SYS,
+            ),
+            // its thing slain, the steps lead down (`game/under.rs`)
+            _ => self.take_hatch(true),
         }
     }
 
