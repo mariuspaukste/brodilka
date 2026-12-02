@@ -73,6 +73,9 @@ impl Game {
         if let Some((x, y)) = self.pl.house {
             kv("house", format!("{x},{y}"));
         }
+        if pl.sailing {
+            kv("sail", "1".into());
+        }
         if let Some((x, y)) = self.pl.rune {
             kv("rune", format!("{x},{y}"));
         }
@@ -183,6 +186,7 @@ impl Game {
                 "ghost" => pl.ghost = v == "1",
                 "quests" => quests = Some(quests::Quests::load_line(v)),
                 "pets" => pets = v.to_string(),
+                "sail" => pl.sailing = v == "1",
                 "rune" => {
                     let n: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
                     if n.len() == 2 {
@@ -293,6 +297,7 @@ impl Game {
             doors: true,
             stairs: true,
             climb: true,
+            sail: false,
         };
         let on_rock = self.map.tile(pos.0, pos.1) == crate::world::T_MOUNT;
         if !self.map.passable_as(pos.0, pos.1, w)

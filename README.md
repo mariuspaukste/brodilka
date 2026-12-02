@@ -679,6 +679,18 @@ it raw; the skill decides whether it comes off done or burnt to a cinder,
 and rises as you cook. Cooked fish mends far more than raw (more still for
 a good cook), and pets eat it too.
 
+## Boats
+
+A **small boat** (400 gold, from a provisioner) goes in the pack folded, as
+a deed does in Ultima Online (`src/game/boat.rs`). Use it standing by open
+water and it is launched, with you aboard: then the water is your way and
+the land is not, rivers, lakes and the sea alike, and a tap on the shore
+rows you there to step off, the boat folding back into your pack. You sit
+in it as it bobs, its near gunwale over your legs. Horses will not board,
+the realms' waters do not run together (the current turns you back at the
+edge of yours), and a gate or a Recall folds the boat away. A save made
+afloat is loaded afloat.
+
 ## Mark and Recall
 
 Two spells of travel, as in Ultima Online (`src/game/runes.rs`), their

@@ -418,6 +418,15 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "boat",
+        name: "small boat",
+        k: K::Resource,
+        price: 400,
+        icon: "🛶",
+        color: 0x6a4628ff,
+        ..B
+    },
+    ItemDef {
         id: "fletchkit",
         name: "fletcher's kit",
         k: K::Tool,
@@ -1892,6 +1901,7 @@ static VENDORS_DEF: &[VendorDef] = &[
             "lantern",
             "oil",
             "arrow",
+            "boat",
             "deed",
             "hatchet",
             "fishingpole",

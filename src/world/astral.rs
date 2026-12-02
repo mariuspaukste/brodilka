@@ -185,6 +185,7 @@ mod tests {
             doors: true,
             stairs: false,
             climb: false,
+            sail: false,
         };
         assert!(m.find_path_as(n.0, n.1, a.0, a.1, 0, w0).is_some());
         // no starway reaches it
@@ -207,6 +208,7 @@ mod tests {
             doors: true,
             stairs: false,
             climb: false,
+            sail: false,
         };
         for (bx, by, bh, v) in halls {
             assert!(m

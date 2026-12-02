@@ -25,18 +25,21 @@ impl Game {
                 // no riding up the stairs
                 stairs: !self.pl.riding,
                 climb: false,
+                sail: self.pl.sailing,
             },
             EK::Npc(_) => Walker {
                 fl: e.fl,
                 doors: true,
                 stairs: false,
                 climb: false,
+                sail: false,
             },
             EK::Mon(_) if e.tame() != 0 => Walker {
                 fl: 0,
                 doors: false,
                 stairs: false,
                 climb: false,
+                sail: false,
             },
             _ => BEAST,
         }

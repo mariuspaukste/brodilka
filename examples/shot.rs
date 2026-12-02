@@ -111,6 +111,9 @@ fn main() {
             eprintln!("house at {bx},{by}");
         }
     }
+    if std::env::var("SHOT_SAIL").is_ok() {
+        g.pl.sailing = true;
+    }
     if std::env::var("SHOT_WAR").is_ok() {
         g.pl.war = true;
     }

@@ -69,6 +69,7 @@ impl Game {
         let realm_before = self.map.realm(self.ents[0].tile().0, self.ents[0].tile().1);
         self.cancel_activity();
         self.sfx_me(sfx::S_GATE);
+        self.fold_boat();
         let (fx0, fy0) = (self.ents[0].x, self.ents[0].y);
         let p = &mut self.ents[0];
         p.x = to.0 as f32;

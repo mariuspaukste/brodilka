@@ -22,6 +22,7 @@ pub mod bounty;
 pub mod alchemy;
 pub mod runes;
 pub mod bowcraft;
+pub mod boat;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
@@ -384,6 +385,8 @@ pub enum Pending {
     Station(u8, i32, i32),
     Ankh(i32, i32),
     Mount(u32),
+    /// row to the shore and step off there (`game/boat.rs`)
+    Land(i32, i32),
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -538,6 +541,8 @@ pub struct Pl {
     pub nightsight: f32,
     /// the place marked on the player's recall rune (`game/runes.rs`)
     pub rune: Option<(i32, i32)>,
+    /// afloat in the boat (`game/boat.rs`)
+    pub sailing: bool,
 }
 
 impl Pl {
@@ -591,6 +596,7 @@ impl Pl {
             house: None,
             nightsight: 0.0,
             rune: None,
+            sailing: false,
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -1370,6 +1376,7 @@ impl Game {
         self.map.tick(dt);
         self.world_tick(dt);
         self.player_input(dt);
+        self.sail_bounds();
         self.player_tick(dt);
         self.step_tick();
         self.quest_tick(dt);
@@ -3249,6 +3256,7 @@ impl Game {
                     self.mount(i);
                 }
             }
+            Pending::Land(x, y) => self.land(x, y),
             Pending::Ankh(_, _) => {
                 if self.pl.ghost {
                     self.win = Win::Res;
@@ -3541,6 +3549,10 @@ impl Game {
             self.touch_ui();
             return;
         }
+        if d.id == "boat" {
+            self.launch_boat();
+            return;
+        }
         if d.id == "fletchkit" {
             self.win = Win::Fletch;
             self.touch_ui();
@@ -3721,6 +3733,10 @@ impl Game {
     }
     /// Walk up to the player's horse (at `i`) and get on it.
     fn approach_horse(&mut self, i: usize) {
+        if self.pl.sailing {
+            self.msg("Land first.", C_SYS);
+            return;
+        }
         if self.pl.ghost {
             self.msg("Thy horse shies from thy spirit.", C_WARN);
             return;
@@ -4050,6 +4066,10 @@ impl Game {
         }
         let (wx, wy) = self.tap_tile(sx, sy);
         let (tx, ty) = (wx.round() as i32, wy.round() as i32);
+        // afloat, a tap on the land is a landing
+        if self.tap_while_sailing(tx, ty) {
+            return;
+        }
         // a door within reach opens or shuts
         if self.tap_door(tx, ty) {
             return;
@@ -5204,6 +5224,7 @@ region = "dark"
                 doors: true,
                 stairs: false,
                 climb: false,
+                sail: false,
             }
         ));
     }

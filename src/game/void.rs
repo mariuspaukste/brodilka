@@ -120,6 +120,7 @@ impl Game {
         .unwrap_or((gx, gy + 1));
         self.cancel_activity();
         self.sfx_me(sfx::S_GATE);
+        self.fold_boat();
         let followers: Vec<usize> = self
             .pets()
             .into_iter()

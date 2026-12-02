@@ -290,6 +290,8 @@ pub struct Walker {
     /// scrambles up ledges and onto a range's lower slopes (the player,
     /// climbing on purpose; never a path)
     pub climb: bool,
+    /// afloat in a boat: open water is the way, the land is not
+    pub sail: bool,
 }
 /// townsfolk: they open doors but keep to their own floor
 pub const PERSON: Walker = Walker {
@@ -297,6 +299,7 @@ pub const PERSON: Walker = Walker {
     doors: true,
     stairs: false,
     climb: false,
+    sail: false,
 };
 /// creatures of the wild: the ground floor only, and no doors
 pub const BEAST: Walker = Walker {
@@ -304,6 +307,7 @@ pub const BEAST: Walker = Walker {
     doors: false,
     stairs: false,
     climb: false,
+    sail: false,
 };
 
 /// A road as it was carved, tile by tile from `from` to `to` (place ids:
@@ -627,6 +631,9 @@ impl Map {
             return !blocks(o) && (w.stairs || o != O_STAIRS);
         }
         let (t, o) = (self.t[i], self.o[i]);
+        if w.sail {
+            return t == T_WATER && !blocks(o);
+        }
         if o == O_DOOR && self.door[i] <= 0.0 && !w.doors {
             return false;
         }

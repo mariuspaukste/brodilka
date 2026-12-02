@@ -4468,8 +4468,82 @@ impl Game {
         }
     }
 
+    /// The player's boat about them: its hull and floor under the figure
+    /// (`front` false), or its near gunwale over their legs (`front` true).
+    fn boat(&self, c: &mut Canvas, e: &Ent, sx: f32, sy: f32, z: f32, t: f32, front: bool) {
+        // the way it points, from the facing, in screen terms
+        let oct = (e.dir8 as i32 + 6) % 8;
+        let a = oct as f32 * std::f32::consts::FRAC_PI_4;
+        let (dx, dy) = (a.cos(), a.sin());
+        // along and across the keel, on the ground (so foreshortened)
+        let (ux, uy) = ((dx - dy) * 0.7071, (dx + dy) * 0.3536);
+        let (vx, vy) = ((-dy - dx) * 0.7071, (-dy + dx) * 0.3536);
+        let bob = (t * 2.1 + e.x * 0.7).sin() * 1.2 * z;
+        let (cx, cy) = (sx, sy + bob);
+        let len = 26.0 * z;
+        let wid = 11.0 * z;
+        // the outline, bow to stern down one side and back up the other
+        let k = 10;
+        let side = |s: f32| -> Vec<(f32, f32)> {
+            (0..=k)
+                .map(|j| {
+                    let f = j as f32 / k as f32 * 2.0 - 1.0;
+                    let w = wid * (1.0 - f * f).max(0.0).sqrt() * if f > 0.0 { 1.0 - 0.3 * f } else { 1.0 };
+                    (cx + ux * len * f + vx * w * s, cy + uy * len * f + vy * w * s)
+                })
+                .collect()
+        };
+        let (l, r) = (side(1.0), side(-1.0));
+        let ink = self.pix.max(z);
+        let wood = 0x6a4628ff;
+        let rise = 6.0 * z;
+        if !front {
+            // wake rings on the water, the hull's sides, then its floor
+            c.outline(0, 0.0);
+            c.fill(0xd8e8ff30);
+            c.ell(cx, cy + 2.0 * z, len * 1.1, wid * 0.9);
+            let mut hull: Vec<(f32, f32)> = l.clone();
+            hull.extend(r.iter().rev());
+            c.outline(INK, ink);
+            c.fill(shade(wood, 0.7));
+            c.poly(&hull);
+            let top: Vec<(f32, f32)> = hull.iter().map(|&(x, y)| (x, y - rise)).collect();
+            c.fill(shade(wood, 1.05));
+            c.poly(&top);
+            let floor: Vec<(f32, f32)> = top
+                .iter()
+                .map(|&(x, y)| (cx + (x - cx) * 0.78, cy - rise + (y - cy + rise) * 0.78 + 1.5 * z))
+                .collect();
+            c.outline(0, 0.0);
+            c.fill(shade(wood, 0.45));
+            c.poly(&floor);
+        } else {
+            // the near gunwale: whichever side lies lower on the screen
+            let near = if l.iter().map(|p| p.1).sum::<f32>() > r.iter().map(|p| p.1).sum::<f32>() {
+                &l
+            } else {
+                &r
+            };
+            let mut strip: Vec<(f32, f32)> = near.iter().map(|&(x, y)| (x, y - rise)).collect();
+            strip.extend(near.iter().rev().map(|&(x, y)| (x, y - rise * 0.25)));
+            c.outline(INK, ink);
+            c.fill(shade(wood, 0.85));
+            c.poly(&strip);
+            c.outline(0, 0.0);
+        }
+    }
+
     fn entity(&self, c: &mut Canvas, e: &Ent, sx: f32, sy: f32, z: f32, t: f32) {
-        if self.draw_sprite(c, e, sx, sy, z) {
+        let afloat = e.k == EK::Player && self.pl.sailing;
+        if afloat {
+            self.boat(c, e, sx, sy, z, t, false);
+            let drawn = self.draw_sprite(c, e, sx, sy - 4.0 * z, z);
+            self.boat(c, e, sx, sy, z, t, true);
+            if drawn {
+                return;
+            }
+        }
+        if !afloat && self.draw_sprite(c, e, sx, sy, z) {
             return;
         }
         let moving = !e.path.is_empty();
