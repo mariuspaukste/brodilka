@@ -390,7 +390,22 @@ impl Game {
         match self.ents[i].pet {
             P_FOLLOW => {
                 self.ents[i].running = pd > 5.0;
-                if pd > 2.2 && self.ents[i].path.is_empty() {
+                // well behind: a proper way round fences and walls, planned
+                // again each second (stepping straight at the master gets it
+                // caught behind them)
+                if pd > 4.0 && (self.ents[i].path.is_empty() || self.ents[i].ai_t <= 0.0) {
+                    self.ents[i].ai_t = 1.0;
+                    // (mid-step, it finishes the step before it turns)
+                    let mid = {
+                        let e = &self.ents[i];
+                        (e.x - e.x.round()).abs() > 0.02 || (e.y - e.y.round()).abs() > 0.02
+                    };
+                    if !mid {
+                        if let Some(p) = self.plan_around(i, (ox, oy), 1) {
+                            self.ents[i].path = p.into_iter().take(12).collect();
+                        }
+                    }
+                } else if pd > 2.2 && self.ents[i].path.is_empty() {
                     if let Some(s) = self.greedy_step(i, px, py, false) {
                         self.ents[i].path.push(s);
                     } else if self.ents[i].ai_t <= 0.0 {

@@ -41,6 +41,14 @@ impl Game {
                 climb: false,
                 sail: false,
             },
+            // the player's beast goes where its master goes, doors and all
+            EK::Mon(_) if e.pet != 0 => Walker {
+                fl: e.fl,
+                doors: true,
+                stairs: false,
+                climb: false,
+                sail: false,
+            },
             EK::Mon(m) if MONS[m].swims => Walker {
                 fl: 0,
                 doors: false,

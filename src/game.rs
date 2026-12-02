@@ -1677,32 +1677,42 @@ impl Game {
         let Some(&goal) = self.ents[0].path.last() else {
             return;
         };
-        let (x, y) = self.ents[0].tile();
-        let w = self.walker(0);
-        let fl = self.ents[0].fl;
-        // plan the way on with the creatures near by standing in it
+        let _ = (bx, by);
+        if let Some(way) = self.plan_around(0, goal, 0) {
+            self.ents[0].path = way;
+        }
+    }
+
+    /// A way for entity `i` to `goal` (within `range`) that keeps off the
+    /// tiles where others stand close by: creatures, townsfolk, the player.
+    pub(crate) fn plan_around(
+        &mut self,
+        i: usize,
+        goal: (i32, i32),
+        range: i32,
+    ) -> Option<Vec<(i32, i32)>> {
+        let (x, y) = self.ents[i].tile();
+        let w = self.walker(i);
+        let fl = self.ents[i].fl;
+        let me = self.ents[i].id;
         let near: Vec<(i32, i32)> = self
             .ents
             .iter()
-            .skip(1)
             .filter(|e| {
-                !e.dead
+                e.id != me
+                    && !e.dead
                     && e.fl == fl
-                    && matches!(e.k, EK::Mon(m) if !MONS[m].domestic && !MONS[m].flies)
-                    && e.pet == 0
-                    && e.tame() == 0
+                    && !matches!(e.k, EK::Mon(m) if MONS[m].domestic || MONS[m].flies)
+                    && !(e.k == EK::Player && self.pl.ghost)
                     && (e.x - x as f32).abs().max((e.y - y as f32).abs()) < 8.0
             })
             .map(|e| e.tile())
-            .filter(|&t| t != goal)
+            .filter(|&t| (t.0 - goal.0).abs().max((t.1 - goal.1).abs()) > range)
             .collect();
-        let _ = (bx, by);
         self.map.avoid = near;
-        let way = self.map.find_path_as(x, y, goal.0, goal.1, 0, w);
+        let way = self.map.find_path_as(x, y, goal.0, goal.1, range, w);
         self.map.avoid.clear();
-        if let Some(way) = way {
-            self.ents[0].path = way;
-        }
+        way
     }
 
     /// convert a screen-space direction into a tile step
