@@ -9,6 +9,7 @@ pub mod alchemy;
 pub mod boat;
 pub mod bounty;
 pub mod bowcraft;
+pub mod camping;
 pub mod carpentry;
 pub mod climb;
 pub mod critters;
@@ -595,6 +596,8 @@ pub struct Pl {
     pub hidden: bool,
     /// the creatures the player last read on the ground (`game/tracking.rs`)
     pub tracked: Vec<u32>,
+    /// campfires the player has lit: (x, y, seconds left) (`game/camping.rs`)
+    pub fires: Vec<(i32, i32, f32)>,
 }
 
 impl Pl {
@@ -658,6 +661,7 @@ impl Pl {
             wait_t: 0.0,
             hidden: false,
             tracked: vec![],
+            fires: vec![],
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -1973,6 +1977,7 @@ impl Game {
         self.fleece_tick(dt);
         self.poison_tick(dt);
         self.serpent_tick(dt);
+        self.fire_tick(dt);
 
         // arrival at pending interaction
         if self.ents[0].path.is_empty() && self.pl.pending != Pending::None {
@@ -3921,6 +3926,10 @@ impl Game {
         }
         if d.id == "scissors" {
             self.shear();
+            return;
+        }
+        if d.id == "logs" {
+            self.kindle();
             return;
         }
         if d.id == "saw" {

@@ -480,6 +480,15 @@ impl Game {
                         K::Scroll => r.btn("Inscribe", &format!("use:{}", k)),
                         K::Book => r.btn("Open", &format!("use:{}", k)),
                         K::Tool => r.btn("Use", &format!("use:{}", k)),
+                        // the things in the pack that do something when used
+                        K::Resource => match d.id {
+                            "boat" => r.btn("Launch", &format!("use:{}", k)),
+                            "deed" => r.btn("Build", &format!("use:{}", k)),
+                            "tmap" => r.btn("Read", &format!("use:{}", k)),
+                            "logs" => r.btn("Kindle", &format!("use:{}", k)),
+                            id if id.starts_with("f_") => r.btn("Set down", &format!("use:{}", k)),
+                            _ => r,
+                        },
                         _ => r,
                     };
                     if !it.blessed {

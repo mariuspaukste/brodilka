@@ -26,7 +26,8 @@ pub const INSCRIBE: usize = 22;
 pub const CARPENTRY: usize = 23;
 pub const HIDING: usize = 24;
 pub const TRACKING: usize = 25;
-pub const N_SKILLS: usize = 26;
+pub const CAMPING: usize = 26;
+pub const N_SKILLS: usize = 27;
 
 pub const SKILL_ID: [&str; N_SKILLS] = [
     "swords",
@@ -55,6 +56,7 @@ pub const SKILL_ID: [&str; N_SKILLS] = [
     "carpentry",
     "hiding",
     "tracking",
+    "camping",
 ];
 pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Swordsmanship",
@@ -83,10 +85,11 @@ pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Carpentry",
     "Hiding",
     "Tracking",
+    "Camping",
 ];
 /// Primary stat trained by the skill: 0 str, 1 dex, 2 int.
 pub const SKILL_STAT: [usize; N_SKILLS] = [
-    0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1, 2, 2, 1, 1, 1, 2, 1, 2, 0, 1, 2,
+    0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1, 2, 2, 1, 1, 1, 2, 1, 2, 0, 1, 2, 2,
 ];
 pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Swordsman",
@@ -115,6 +118,7 @@ pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Carpenter",
     "Shadow",
     "Tracker",
+    "Wayfarer",
 ];
 pub const STAT_NAME: [&str; 3] = ["strength", "dexterity", "intelligence"];
 /// Skill values are stored in tenths: 1000 = 100.0

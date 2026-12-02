@@ -11,7 +11,7 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
 
 ## What's in it
 
-- **Use-based skills** (26 of them, 0–100, 700 total cap) and stats that grow
+- **Use-based skills** (27 of them, 0–100, 700 total cap) and stats that grow
   with the skills you use, with titles like *Journeyman Swordsman*.
 - **Melee** with war mode, swing timers, hit chance from skill vs. skill,
   Tactics damage, armour and shield parrying, plus Pagan's moves: **hold
@@ -797,6 +797,14 @@ hidden, though each step risks showing yourself, the less so the better you
 hide; running or riding, going to war, casting, speaking to someone or taking
 a blow brings you out at once, and a creature that stumbles right onto you
 finds you. The **Rogue** now starts with Lockpicking, Hiding and Poisoning.
+
+## Camping
+
+Out of doors, use **logs** from the pack (Kindle) to light a campfire on the
+bare ground beside you (`src/game/camping.rs`). It burns about five minutes,
+throws its light round about by night (and a halo into the mist), and fish
+can be cooked over it. Camping decides whether the kindling takes, and a log
+is spent on each fire that does; two may burn at once.
 
 ## Tracking
 
