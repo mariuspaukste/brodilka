@@ -181,7 +181,9 @@ dry; with no flask left it gutters out and the night is black but for eyes
 grown used to it. Use it from the pack to shutter it or open it again, and
 a flask to fill it. Provisioners sell lanterns (24 gold) and oil (3 gold);
 every new character sets out with a lantern and two flasks, and an older
-save is handed them. **Indoors at night** only the house you are in is lit: its
+save is handed them. The **lantern button** on the bar (or O) shutters and opens it and
+shows the hours of light you have left, oil in the lantern and flasks in
+the pack together. **Indoors at night** only the house you are in is lit: its
 rooms are cut partly out of the dark and its own hearths and candles light
 them the rest of the way, while the street outside stays as dark as the
 hour.
@@ -592,7 +594,14 @@ blue, and their halls are pale stone round a plaza with an orrery and a
 fountain: a starwright sells reagents and scrolls, a lightmender heals, an
 outfitter keeps lamp oil and rope, and the inn serves a wine that "tastes of
 nothing, and then of everything". Wardens in silvered mail keep the gate.
-Nothing hunts there.
+Nothing hunts there. The starwright will ask for five **shrouds of the voidwraiths** that
+haunt the other isles (they leave them only while she wants them); bring
+them and she fills your lantern with **starlight**, cold white behind the
+glass, which never needs oil again.
+
+The **journal** lists the tales under way (the Unquiet of Hollowmere, the
+cellar at Gloamhold, the dacoits of the ghats, the starwright's shrouds)
+and where each stands, and the ones you have finished.
 
 The Void is in its own band of the map (rows 440–519, past the land's 400),
 so walking, fighting, spawning and saving all work there as on the land;

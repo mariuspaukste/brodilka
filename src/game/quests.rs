@@ -9,6 +9,10 @@
 //! - **The cellar at Gloamhold.** There is no cellar, say the castlefolk.
 //!   There is a hatch in the keep's floor. Opened, something comes up; slain,
 //!   the castellan pays well for it never to be spoken of.
+//! - **Shrouds for the starwright.** In Asterhal the starwright asks for
+//!   five shrouds of the voidwraiths that haunt the isles (they leave them
+//!   only while the tale is under way); for them she fills the player's
+//!   lantern with starlight that never runs dry.
 //! - **The dacoits of the ghats.** The Rao of a hill fort asks for a sword
 //!   against a band of dacoits camped on the hills below; scatter them, chief
 //!   and all, and come back for the reward.
@@ -32,6 +36,8 @@ const RISE_DARK: f32 = 0.3;
 const RISE_NEAR: f32 = 34.0;
 
 const KNIGHT: &str = "Sir Aldric the Unquiet";
+/// shrouds the starwright wants
+const SHROUDS: u32 = 5;
 
 /// Where each tale stands: 0 untold, 1 under way, 2 done but not told, 3 over.
 #[derive(Clone, Default, Debug)]
@@ -39,6 +45,7 @@ pub struct Quests {
     pub hollow: u8,
     pub cellar: u8,
     pub dacoits: u8,
+    pub star: u8,
     /// where the dacoits camp
     pub camp: (i32, i32),
     /// seconds till another of the dead rises
@@ -52,8 +59,8 @@ pub struct Quests {
 impl Quests {
     pub fn save_line(&self) -> String {
         format!(
-            "{},{},{},{},{}",
-            self.hollow, self.cellar, self.dacoits, self.camp.0, self.camp.1
+            "{},{},{},{},{},{}",
+            self.hollow, self.cellar, self.dacoits, self.camp.0, self.camp.1, self.star
         )
     }
     pub fn load_line(v: &str) -> Quests {
@@ -64,6 +71,7 @@ impl Quests {
             cellar: g(1).clamp(0, 3) as u8,
             dacoits: g(2).clamp(0, 3) as u8,
             camp: (g(3), g(4)),
+            star: g(5).clamp(0, 3) as u8,
             ..Quests::default()
         }
     }
@@ -329,10 +337,23 @@ impl Game {
     // ------------------------------------------------------------ the tellers
     /// What a quest-giver adds to their window: lines, and buttons as
     /// (label, command).
-    pub(crate) fn quest_talk(&self, v: usize) -> (Vec<String>, Vec<(String, String)>) {
+    pub(crate) fn quest_talk(&self, i: usize, v: usize) -> (Vec<String>, Vec<(String, String)>) {
         let mut head = vec![];
         let mut foot = vec![];
         let mut btn = |l: &str, c: &str| foot.push((l.to_string(), c.to_string()));
+        let (hx, hy) = self.ents[i].home;
+        if v == V_MAGE && self.map.in_astra(hx, hy) {
+            let have = self.pl.count(item_idx("shroud"));
+            match self.quests.star {
+                0 => btn("Ask of the wraiths", "quest:star"),
+                1 if have >= SHROUDS => btn("Give the shrouds", "quest:star"),
+                1 => head.push(format!(
+                    "\"Shrouds of the voidwraiths: {have} of {SHROUDS}. They haunt the far isles.\""
+                )),
+                _ => head.push("\"Does it burn bright for thee, landwalker?\"".into()),
+            }
+            return (head, foot);
+        }
         match v {
             V_OLDMAGE => match self.quests.hollow {
                 0 => btn("Ask of the dead", "quest:hollow"),
@@ -424,6 +445,42 @@ impl Game {
                 }
                 _ => {}
             },
+            "star" => {
+                let Some(i) = self.teller(V_MAGE) else {
+                    return;
+                };
+                let (hx, hy) = self.ents[i].home;
+                if !self.map.in_astra(hx, hy) {
+                    return;
+                }
+                let shroud = item_idx("shroud");
+                match self.quests.star {
+                    0 => {
+                        self.quests.star = 1;
+                        self.say(
+                            V_MAGE,
+                            &format!("\"The voidwraiths wear shrouds woven of the dark between stars. Bring me {SHROUDS}, and I will fill thy lantern with a light that never gutters.\""),
+                        );
+                    }
+                    1 if self.pl.count(shroud) >= SHROUDS => {
+                        self.pl.take(shroud, SHROUDS);
+                        self.quests.star = 3;
+                        if !self.has_lantern() {
+                            let mut it = Item::new(item_idx("lantern"), 1);
+                            it.blessed = true;
+                            self.pl.add(it);
+                        }
+                        self.pl.starlamp = true;
+                        self.pl.lamp_off = false;
+                        self.say(
+                            V_MAGE,
+                            "She unpicks the shrouds into the dark of thy lantern, and speaks a name. Cold white light wells up behind the glass: starlight, which wants no oil.",
+                        );
+                        self.reward(150, 200, 150);
+                    }
+                    _ => {}
+                }
+            }
             "cellar" if self.teller(V_CASTELLAN).is_some() && self.quests.cellar == 2 => {
                 self.quests.cellar = 3;
                 self.say(
@@ -468,6 +525,65 @@ impl Game {
         self.touch_ui();
     }
 
+    /// The tales for the journal: (title, where it stands, done), those
+    /// under way first.
+    pub fn tale_rows(&self) -> Vec<(String, String, bool)> {
+        let q = &self.quests;
+        let mut on = vec![];
+        let mut done = vec![];
+        let mut put = |stage: u8, title: &str, now: String, end: &str| {
+            match stage {
+                0 => {}
+                3 => done.push((title.to_string(), end.to_string(), true)),
+                _ => on.push((title.to_string(), now, false)),
+            }
+        };
+        put(
+            q.hollow,
+            "The Unquiet of Hollowmere",
+            if self.pl.count(item_idx("signet")) > 0 {
+                "Take Sir Aldric's signet to the old mage in the chapel.".into()
+            } else {
+                "Bring the old mage Sir Aldric's signet. He rises by the chapel after dark.".into()
+            },
+            "Sir Aldric sleeps, and fewer of the dead rise.",
+        );
+        put(
+            q.cellar,
+            "The cellar at Gloamhold",
+            if q.cellar == 2 {
+                "It is dead. Tell the castellan.".into()
+            } else {
+                "Something came up through the hatch in the keep. Slay it.".into()
+            },
+            "There never was a cellar.",
+        );
+        put(
+            q.dacoits,
+            "The dacoits of the ghats",
+            if q.dacoits == 2 {
+                "The band is scattered. Return to the Rao.".into()
+            } else {
+                format!(
+                    "Scatter Jaggu's band, camped to the {} of here.",
+                    self.compass_to(q.camp)
+                )
+            },
+            "The ghat road is safe for the carts again.",
+        );
+        put(
+            q.star,
+            "Shrouds for the starwright",
+            format!(
+                "Bring the starwright in Asterhal {SHROUDS} wraith's shrouds: {} so far.",
+                self.pl.count(item_idx("shroud")).min(SHROUDS)
+            ),
+            "Thy lantern burns with starlight.",
+        );
+        on.extend(done);
+        on
+    }
+
     /// What a slain creature of a tale leaves, and what it changes.
     pub(crate) fn quest_slain(&mut self, i: usize) -> Vec<Item> {
         match self.ents[i].spawner {
@@ -477,6 +593,12 @@ impl Game {
                     C_LORE,
                 );
                 vec![Item::new(item_idx("signet"), 1)]
+            }
+            _ if self.quests.star == 1
+                && matches!(self.ents[i].k, EK::Mon(m) if MONS[m].id == "voidwraith")
+                && self.rng.chance(0.6) =>
+            {
+                vec![Item::new(item_idx("shroud"), 1)]
             }
             CELLAR_THING => {
                 self.quests.cellar = 2;
@@ -603,6 +725,53 @@ mod tests {
         let mut h = Game::new(1997);
         assert!(h.load(&s));
         assert_eq!(h.quests.cellar, 3);
+    }
+
+    #[test]
+    fn the_starwright_fills_the_lantern_with_starlight() {
+        let mut g = game();
+        let s = g
+            .ents
+            .iter()
+            .position(|e| e.k == EK::Npc(V_MAGE) && g.map.in_astra(e.home.0, e.home.1))
+            .expect("Asterhal's starwright");
+        let at = g.ents[s].tile();
+        put(&mut g, (at.0, at.1 + 1));
+        assert_eq!(g.quest_talk(s, V_MAGE).1[0].1, "quest:star");
+        g.quest_cmd("star");
+        assert_eq!(g.quests.star, 1);
+        assert!(!g.tale_rows()[0].2);
+        // wraiths leave their shrouds now
+        let w = g
+            .ents
+            .iter()
+            .position(|e| matches!(e.k, EK::Mon(m) if MONS[m].id == "voidwraith"))
+            .expect("a wraith");
+        let mut got = 0;
+        for _ in 0..40 {
+            got += g.quest_slain(w).len();
+        }
+        assert!(got > 10);
+        g.pl.add(Item::new(item_idx("shroud"), 5));
+        // the lantern has no oil, and still it will burn
+        let oil = item_idx("oil");
+        let n = g.pl.count(oil);
+        g.pl.take(oil, n);
+        g.pl.lamp_fuel = 0.0;
+        g.quest_cmd("star");
+        assert_eq!(g.quests.star, 3);
+        assert!(g.pl.starlamp);
+        g.time = crate::sim::DAY * 0.75;
+        for _ in 0..600 {
+            g.lamp_tick(1.0);
+        }
+        assert!(g.lamp_lit(), "starlight wants no oil");
+        assert_eq!(g.lamp_hours(), None);
+        let s2 = g.save();
+        let mut h = Game::new(1997);
+        assert!(h.load(&s2));
+        assert!(h.pl.starlamp && h.quests.star == 3);
+        assert!(h.tale_rows().iter().all(|t| t.2));
     }
 
     #[test]

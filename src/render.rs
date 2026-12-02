@@ -1057,6 +1057,7 @@ impl Game {
                 }
                 l.shield = pl.shield.as_ref().map(|s| s.def().color).unwrap_or(0);
                 l.lantern = self.lantern_lit();
+                l.starlamp = self.pl.starlamp;
                 if pl.riding {
                     if let Some(h) = &pl.horse {
                         let (coat, mane) = HORSE_COATS[h.coat as usize % HORSE_COATS.len()];
@@ -7011,7 +7012,12 @@ impl Game {
         }
         if let Some((lx, ly)) = lantern {
             c.alpha((dark * 0.8).min(0.4));
-            c.glow(lx, ly, LANTERN_R * z * 0.6, 0xffb050ff);
+            let col = if self.pl.starlamp {
+                0x9cc0ffff
+            } else {
+                0xffb050ff
+            };
+            c.glow(lx, ly, LANTERN_R * z * 0.6, col);
         }
         c.alpha(1.0);
     }

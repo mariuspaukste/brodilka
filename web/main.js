@@ -904,7 +904,7 @@ function renderHud(h) {
   $('mpb').style.height = `${(100 * h.mana / Math.max(1, h.mmana)).toFixed(1)}%`;
   $('mpt').textContent = `${h.mana}/${h.mmana}`;
   $('period').textContent = h.period || '';
-  if (font) { const g = $('gold'); g.textContent = ''; g.appendChild(icon(10)); g.append(` ${h.gold}`); }
+  if (font) { const g = $('gold'); g.textContent = ''; g.appendChild(icon(11)); g.append(` ${h.gold}`); }
   else $('gold').textContent = `🪙 ${h.gold}`;
   const bw = $('bwar');
   bw.classList.toggle('on', h.war);
@@ -913,6 +913,10 @@ function renderHud(h) {
   $('bblock').classList.toggle('on', h.blocking);
   $('bband').querySelector('small').textContent = h.band;
   $('bpot').querySelector('small').textContent = h.pot;
+  const bl = $('blamp');
+  bl.querySelector('small').textContent = h.lamp === 'none' ? '—' : h.lamp;
+  bl.classList.toggle('on', h.lit);
+  bl.classList.toggle('dim', h.lamp === 'none' || h.lamp === 'off');
   $('blast').querySelector('small').textContent = h.last ? h.last.split(' ')[0] : 'Last';
   if (h.tgt) {
     $('target').classList.remove('hidden');
@@ -1355,6 +1359,7 @@ window.addEventListener('keydown', (e) => {
   const k = e.code;
   if (k === 'Tab') { e.preventDefault(); cmd('war'); }
   else if (k === 'KeyB') cmd('bandage');
+  else if (k === 'KeyO') cmd('lamp');
   else if (k === 'KeyP' || k === 'KeyI') cmd('toggle:pack');
   else if (k === 'KeyK') cmd('toggle:skills');
   else if (k === 'KeyM') { if (bmOpen) closeBigMap(); else openBigMap(); }

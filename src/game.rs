@@ -503,6 +503,8 @@ pub struct Pl {
     pub lamp_off: bool,
     /// the player has been told tonight that there is no light to be had
     pub lamp_told: bool,
+    /// the lantern filled with starlight in Asterhal: it needs no oil
+    pub starlamp: bool,
 }
 
 impl Pl {
@@ -552,6 +554,7 @@ impl Pl {
             lamp_fuel: 0.0,
             lamp_off: false,
             lamp_told: false,
+            starlamp: false,
         }
     }
     pub fn sk(&self, s: usize) -> f32 {

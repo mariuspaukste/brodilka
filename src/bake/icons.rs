@@ -5,7 +5,8 @@ use super::*;
 
 pub const ICON: usize = 48;
 
-/// Icons in sheet order. The first eleven are fixed for the toolbar and HUD.
+/// Icons in sheet order. The first twelve are fixed for the toolbar and HUD
+/// (the toolbar's buttons in order, then the gold).
 pub const ICONS: &[&str] = &[
     "war",
     "status",
@@ -17,6 +18,7 @@ pub const ICONS: &[&str] = &[
     "potion",
     "log",
     "help",
+    "lamp",
     "gold",
     "dagger",
     "katana",
@@ -58,6 +60,7 @@ pub const ICONS: &[&str] = &[
     "horse",
     "lantern",
     "oil",
+    "shroud",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -432,7 +435,7 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             m.seg((0.0, 0.3), (0.0, 0.42), 0.075, 0.07, 0x8a6a40ff, Mat::Matte);
             m.ball((-0.09, -0.06), 0.05, 0xffd0c0ff, Mat::Glow);
         }
-        "help" | "lantern" => {
+        "help" | "lantern" | "lamp" => {
             // a lantern
             m.seg((0.0, 0.32), (0.0, 0.45), 0.05, 0.03, IRON, Mat::Metal);
             for k in 0..8 {
@@ -678,6 +681,14 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 Mat::Matte,
             );
             m.ball((-0.12, 0.3), 0.07, 0xf0e8d0ff, Mat::Matte);
+        }
+        "shroud" => {
+            // a fold of grey-violet gauze, faintly lit at its hem
+            let cloth = 0x5a5878ff;
+            m.seg((-0.3, 0.25), (0.25, 0.3), 0.1, 0.08, cloth, Mat::Hair);
+            m.seg((-0.25, 0.1), (0.3, -0.05), 0.16, 0.12, shade_col(cloth, 0.85), Mat::Hair);
+            m.seg((-0.3, -0.15), (0.2, -0.3), 0.12, 0.08, shade_col(cloth, 0.7), Mat::Hair);
+            m.seg((-0.28, -0.32), (0.22, -0.38), 0.03, 0.03, 0xa8b8ffff, Mat::Glow);
         }
         "oil" => {
             // a squat stoneware flask, glazed dark, a twist of rag in its neck

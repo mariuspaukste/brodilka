@@ -132,9 +132,9 @@ impl Map {
         for dx in [-2, 2] {
             self.npcs.push((V_GUARD, cx + dx, cy + 10));
         }
-        self.pois.push(("Asterhal".into(), cx, cy));
-        self.pois.push(("gate to Asterhal".into(), hx, hy));
-        self.pois.push(("gate to the crossroads".into(), home.0, home.1));
+        self.pois.push(("Asterhal", cx, cy));
+        self.pois.push(("gate to Asterhal", hx, hy));
+        self.pois.push(("gate to the crossroads", home.0, home.1));
         // set its houses' walls as the land's are, and open it all to
         // walking: it is reached only through its gate
         self.thin_walls_from(first);

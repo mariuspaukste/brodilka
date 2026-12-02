@@ -322,6 +322,8 @@ pub struct Look {
     /// a lit lantern: hung from the left hand, or from the right hip when
     /// a shield is on the left arm (the player's, after dark)
     pub lantern: bool,
+    /// ...and filled with starlight in Asterhal: cold white behind the glass
+    pub starlamp: bool,
     /// a wrapped turban (0 = none)
     pub turban: u32,
     /// a cloth drape from the left shoulder across to the right hip: a
@@ -374,6 +376,7 @@ impl Look {
             furs: 0,
             basket: false,
             lantern: false,
+            starlamp: false,
             turban: 0,
             sash: 0,
             stripes: 0,
@@ -1110,9 +1113,14 @@ fn build(look: &Look, q: &Pose) -> Vec<Prim> {
         p(h, top, 0.009, 0.009, iron, Mat::Metal);
         p(top, glass0, 0.03, 0.058, iron, Mat::Metal);
         // the glass and the flame
-        p(glass0, glass1, 0.05, 0.05, 0xffd878ff, Mat::Glow);
+        let (glass, fire) = if look.starlamp {
+            (0xb8d4ffff, 0xffffffff)
+        } else {
+            (0xffd878ff, 0xfffbe0ff)
+        };
+        p(glass0, glass1, 0.05, 0.05, glass, Mat::Glow);
         let flame = lerp3(glass0, glass1, 0.5);
-        p(flame, flame, 0.03, 0.03, 0xfffbe0ff, Mat::Glow);
+        p(flame, flame, 0.03, 0.03, fire, Mat::Glow);
         // the frame's uprights, and the base
         for k in [-1.0f32, 1.0] {
             let o = mul(la, 0.045 * k);

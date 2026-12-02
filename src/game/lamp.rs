@@ -38,7 +38,7 @@ impl Game {
         !self.pl.ghost
             && self.lamp_hour()
             && !self.pl.lamp_off
-            && self.pl.lamp_fuel > 0.0
+            && (self.pl.lamp_fuel > 0.0 || self.pl.starlamp)
             && self.has_lantern()
     }
 
@@ -59,7 +59,7 @@ impl Game {
             }
             return;
         }
-        if self.pl.lamp_off {
+        if self.pl.lamp_off || self.pl.starlamp {
             return;
         }
         if self.pl.lamp_fuel > 0.0 {
@@ -90,12 +90,36 @@ impl Game {
         }
     }
 
+    /// Hours of light left: what is in the lantern and the flasks in the
+    /// pack (none for a starlit lantern: it never runs dry).
+    pub fn lamp_hours(&self) -> Option<i32> {
+        if self.pl.starlamp {
+            return None;
+        }
+        let secs = self.pl.lamp_fuel + self.pl.count(Self::oil_id()) as f32 * FLASK;
+        Some((secs / (crate::sim::DAY / 24.0)).round() as i32)
+    }
+
+    /// The lantern from the bar (or O): shutter it or open it, or say there
+    /// is none.
+    pub(crate) fn lamp_button(&mut self) {
+        if self.pl.ghost {
+            self.msg("A ghost carries no lantern.", C_SYS);
+        } else if self.has_lantern() {
+            self.toggle_lamp();
+        } else {
+            self.msg("Thou hast no lantern. A provisioner sells them.", C_WARN);
+        }
+    }
+
     /// The lantern used from the pack: shutter it, or open it again.
     pub(crate) fn toggle_lamp(&mut self) {
         self.pl.lamp_off = !self.pl.lamp_off;
         let hours = (self.pl.lamp_fuel / (crate::sim::DAY / 24.0)).round() as i32;
         let line = if self.pl.lamp_off {
             "You shutter thy lantern.".to_string()
+        } else if self.pl.starlamp {
+            "Starlight wells up behind the glass again.".to_string()
         } else if self.pl.lamp_fuel <= 0.0 && self.pl.count(Self::oil_id()) == 0 {
             "Thy lantern is dry. A provisioner sells lamp oil.".to_string()
         } else if self.lamp_hour() {
@@ -112,6 +136,10 @@ impl Game {
     pub(crate) fn pour_oil(&mut self) {
         if !self.has_lantern() {
             self.msg("Thou hast no lantern to fill.", C_WARN);
+            return;
+        }
+        if self.pl.starlamp {
+            self.msg("Thy lantern burns with starlight. It wants no oil.", C_SYS);
             return;
         }
         if self.pl.lamp_fuel > FLASK * 0.75 {

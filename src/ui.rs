@@ -226,7 +226,7 @@ impl Game {
             ""
         };
         format!(
-            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"j\":{}}}",
+            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"j\":{}}}",
             self.created,
             esc(&self.pl.name),
             p.hp.max(0),
@@ -256,6 +256,21 @@ impl Game {
             },
             self.pl.blocking,
             p.down_t > 0.0,
+            {
+                // the lantern's button: hours of oil left, or how it stands
+                let s = if !self.has_lantern() {
+                    "none".to_string()
+                } else if self.pl.lamp_off {
+                    "off".to_string()
+                } else {
+                    match self.lamp_hours() {
+                        None => "✦".to_string(),
+                        Some(h) => format!("{h}h"),
+                    }
+                };
+                esc(&s)
+            },
+            self.lamp_lit(),
             j
         )
     }
@@ -481,6 +496,12 @@ impl Game {
             }
             Win::Journal => {
                 let mut w = WinJ::new("journal", "Journal");
+                // the tales under way, then those done (`game/quests.rs`)
+                for (title, sub, done) in self.tale_rows() {
+                    let mut r = Row::new(if done { "✔" } else { "📜" }, &title, &sub);
+                    r.dim = done;
+                    w.rows.push(r);
+                }
                 for (_, t, _) in self.journal.iter().rev().take(60) {
                     w.rows.push(Row::new("", t, ""));
                 }
@@ -513,7 +534,7 @@ impl Game {
                     ("🛡️", "In war mode hold BLOCK to catch blows; KICK shoves a foe back and may floor it. Heavy blows can knock thee down."),
                     ("🎲", "Every blow is a d20 roll against Armour Class: a 20 is a critical, a 1 a miss. Spells allow a saving throw for half. At peace thou mayst go unseen, or tap a monster that hunts thee to talk it down."),
                     ("🗺️", "Tap the radar for the map of the whole land: pinch or scroll to zoom, drag to look about, tap a spot to walk there."),
-                    ("⌨️", "Keys: WASD/arrows move · Tab war · Space block · F kick · B bandage · P pack · K skills · E mount · M map · L places · C chronicle · 1-9 cast · Esc close"),
+                    ("⌨️", "Keys: WASD/arrows move · Tab war · Space block · F kick · B bandage · O lantern · P pack · K skills · E mount · M map · L places · C chronicle · 1-9 cast · Esc close"),
                 ] {
                     w.rows.push(Row::new(i, t, ""));
                 }
@@ -666,7 +687,7 @@ impl Game {
                     "\"{}\"",
                     lines[(self.clock as usize / 4) % lines.len()]
                 ));
-                let (lines, asks) = self.quest_talk(v);
+                let (lines, asks) = self.quest_talk(i, v);
                 w.head.extend(lines);
                 for (l, cmd) in asks {
                     w.foot(&l, &cmd);
@@ -954,6 +975,7 @@ impl Game {
             }
             "canceltarget" => self.pl.targeting = -1,
             "use" => self.use_item(num(1) as usize),
+            "lamp" => self.lamp_button(),
             "quest" => self.quest_cmd(arg(1)),
             "drop" => {
                 let k = num(1) as usize;

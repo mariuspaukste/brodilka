@@ -366,6 +366,17 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "shroud",
+        name: "wraith's shroud",
+        k: K::Resource,
+        price: 6,
+        stack: true,
+        icon: "🕸️",
+        color: 0x4a4868ff,
+        plural: "wraith's shrouds",
+        ..B
+    },
+    ItemDef {
         id: "signet",
         name: "tarnished signet ring",
         k: K::Resource,

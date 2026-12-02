@@ -69,7 +69,10 @@ impl Game {
         kv("spells", pl.spells.to_string());
         kv("ghost", (pl.ghost as u8).to_string());
         kv("quests", self.quests.save_line());
-        kv("lamp", format!("{:.0},{}", pl.lamp_fuel, pl.lamp_off as u8));
+        kv(
+            "lamp",
+            format!("{:.0},{},{}", pl.lamp_fuel, pl.lamp_off as u8, pl.starlamp as u8),
+        );
         kv(
             "pos",
             format!("{},{}", p.x.round() as i32, p.y.round() as i32),
@@ -173,9 +176,14 @@ impl Game {
                 "quests" => quests = Some(quests::Quests::load_line(v)),
                 "lamp" => {
                     lamp = true;
-                    let (f, off) = v.split_once(',').unwrap_or((v, "0"));
-                    pl.lamp_fuel = f.parse::<f32>().unwrap_or(0.0).clamp(0.0, lamp::FLASK);
-                    pl.lamp_off = off == "1";
+                    let mut f = v.split(',');
+                    pl.lamp_fuel = f
+                        .next()
+                        .and_then(|x| x.parse::<f32>().ok())
+                        .unwrap_or(0.0)
+                        .clamp(0.0, lamp::FLASK);
+                    pl.lamp_off = f.next() == Some("1");
+                    pl.starlamp = f.next() == Some("1");
                 }
                 "pos" => {
                     let n = nums(v);
