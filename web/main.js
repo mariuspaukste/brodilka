@@ -1403,6 +1403,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'KeyF') cmd('kick');
   else if (k === 'KeyE') cmd('ride');
   else if (k === 'KeyX') cmd('hide');
+  else if (k === 'KeyT') cmd('track');
   else if (/^Digit[1-9]$/.test(k)) cmd(`cast:${+k.slice(5) - 1}`);
 });
 window.addEventListener('keyup', (e) => {

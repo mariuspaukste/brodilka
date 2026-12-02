@@ -11,7 +11,7 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
 
 ## What's in it
 
-- **Use-based skills** (25 of them, 0–100, 700 total cap) and stats that grow
+- **Use-based skills** (26 of them, 0–100, 700 total cap) and stats that grow
   with the skills you use, with titles like *Journeyman Swordsman*.
 - **Melee** with war mode, swing timers, hit chance from skill vs. skill,
   Tactics damage, armour and shield parrying, plus Pagan's moves: **hold
@@ -242,7 +242,7 @@ trade, tap yourself for the paperdoll. Trees, mountains and water are
 gathered by tapping them with the right tool. Walk straight at a ledge or
 the rock of a range to climb it.
 Tap your horse to mount, yourself to dismount.
-Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, E mount/dismount, X hide, B bandage, H heal potion,
+Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, E mount/dismount, X hide, T track, B bandage, H heal potion,
 O lantern, P pack, K skills, J journal, C chronicle, M big map, L map window, R last spell, N sound, U music,
 1–9 cast, Esc close.
 
@@ -797,6 +797,15 @@ hidden, though each step risks showing yourself, the less so the better you
 hide; running or riding, going to war, casting, speaking to someone or taking
 a blow brings you out at once, and a creature that stumbles right onto you
 finds you. The **Rogue** now starts with Lockpicking, Hiding and Poisoning.
+
+## Tracking
+
+Press **T** (or Track on the Tracking skill) to read the ground
+(`src/game/tracking.rs`): a window lists the creatures you find about you,
+nearest first, each with which way it lies and how many paces off. The skill
+widens how far you can read and how much you notice (big creatures near by
+are easy, small ones far off want skill). **Follow** one to mark the way to
+it on the ground.
 
 ## Carpentry
 

@@ -30,6 +30,7 @@ pub mod scribe;
 pub mod serpents;
 pub mod sfx;
 pub mod tailoring;
+pub mod tracking;
 pub mod treasure;
 pub mod under;
 
@@ -441,6 +442,7 @@ pub enum Win {
     Tailor,
     Scribe,
     Joinery,
+    Track,
     Res,
     Ctx(u32),
     /// at a pub's Lines table: the host shows the game itself
@@ -591,6 +593,8 @@ pub struct Pl {
     pub wait_t: f32,
     /// hidden from sight (`game/hiding.rs`)
     pub hidden: bool,
+    /// the creatures the player last read on the ground (`game/tracking.rs`)
+    pub tracked: Vec<u32>,
 }
 
 impl Pl {
@@ -653,6 +657,7 @@ impl Pl {
             steady_t: 0.0,
             wait_t: 0.0,
             hidden: false,
+            tracked: vec![],
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -5967,6 +5972,7 @@ region = "dark"
             Win::Tailor,
             Win::Scribe,
             Win::Joinery,
+            Win::Track,
             Win::Res,
             Win::Map,
             Win::Chronicle,

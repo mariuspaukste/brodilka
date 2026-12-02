@@ -508,6 +508,9 @@ impl Game {
                     if s == HIDING && !pl.hidden && !pl.ghost {
                         r = r.btn("Hide", "hide");
                     }
+                    if s == TRACKING && !pl.ghost {
+                        r = r.btn("Track", "track");
+                    }
                     w.rows.push(r);
                 }
                 w
@@ -595,6 +598,7 @@ impl Game {
                     ("🏠", "A provisioner sells a deed to a house: use it on open, level ground away from towns and roads. Its strongbox opens on thy bank box."),
                     ("🍳", "Use a raw fish by a forge, campfire or hearth to cook it: cooked fish mends far more than raw."),
                     ("👤", "At peace, with nothing close on thy heels, press X (or Hide in the skills) to hide: creatures lose thee. Walk softly; running, fighting, casting or a blow brings thee out."),
+                    ("🐾", "Press T (or Track in the skills) to read the ground for the creatures about thee: Follow one to mark the way to it."),
                     ("🔨", "Smelt ore at the forge, craft arms at the anvil (needs a smith's hammer)."),
                     ("📖", "Spells need reagents and mana. Buy scrolls from the mage to learn more."),
                     ("☠️", "Death leaves thy belongings on thy corpse. Find a healer or an ankh, then go back for them."),
@@ -953,6 +957,31 @@ impl Game {
                 }
                 w
             }
+            Win::Track => {
+                let mut w = WinJ::new("track", "Tracking");
+                w.head.push(format!(
+                    "Tracking {:.1} · thou canst read the ground {:.0} paces about",
+                    pl.sk(TRACKING),
+                    self.track_range()
+                ));
+                if pl.tracked.is_empty() {
+                    w.head.push("No signs of any creature about.".into());
+                }
+                let (px, py) = (self.ents[0].x, self.ents[0].y);
+                for &id in &pl.tracked {
+                    let Some(i) = self.find(id) else {
+                        continue;
+                    };
+                    let e = &self.ents[i];
+                    let d = e.dist(px, py);
+                    let dir = self.compass_to(e.tile());
+                    let r = Row::new("", &cap(&e.name), &format!("{dir}, {:.0} paces", d))
+                        .btn("Follow", &format!("trackto:{id}"));
+                    w.rows.push(r);
+                }
+                w.foot("Look again", "track");
+                w
+            }
             Win::Joinery => {
                 let mut w = WinJ::new("joinery", "Carpentry");
                 let logs = pl.count(item_idx("logs"));
@@ -1245,6 +1274,8 @@ impl Game {
             "join" => self.join(arg(1)),
             "unfurnish" => self.take_up_furniture(),
             "hide" => self.hide(),
+            "track" => self.start_tracking(),
+            "trackto" => self.follow_track(num(1) as u32),
             "smelt" => self.smelt(),
             "res_yes" => {
                 let ok = self.near_npc(V_HEALER) || self.near_obj(O_ANKH, 3);
