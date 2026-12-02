@@ -784,6 +784,8 @@ for twenty seconds or more, unless you strike them again. The mindless dead
 and slimes will not hear it, a creature too enraged to be talked down won't
 either, and the fiercer a beast the harder it is to calm. Play at the pub
 and the drinkers toss you a few coins now and then.
+The new **Bard** starts with Musicianship, Swordsmanship and Healing, and a
+lute.
 
 ## Poison
 
@@ -817,6 +819,9 @@ provisioner and tap the chest: you work at the lock for a few seconds, and
 your Lockpicking against the lock decides whether it clicks open. A failed
 try may snap the pick. The skill rises as you work, and some locks are
 beyond a beginner's hand altogether.
+The new **Rogue** starts with Lockpicking, Poisoning and Swordsmanship,
+with picks and poison in the pack. A custom character who picks one of the
+newer crafts starts with its tools.
 
 ## Animal Taming
 

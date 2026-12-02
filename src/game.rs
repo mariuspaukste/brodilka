@@ -1232,6 +1232,20 @@ impl Game {
             if pl.skills[PARRY] > 0 {
                 items.push(("buckler", 1));
             }
+            // the tools of the newer crafts
+            for (s, kit) in [
+                (ARCHERY, &[("bow", 1), ("arrow", 60)][..]),
+                (ALCHEMY, &[("mortar", 1), ("ga", 6), ("gi", 6)][..]),
+                (BOWCRAFT, &[("fletchkit", 1), ("hatchet", 1)][..]),
+                (LOCKPICK, &[("lockpick", 10)][..]),
+                (TAILORING, &[("scissors", 1), ("sewingkit", 1)][..]),
+                (POISONING, &[("poisonpotion", 2)][..]),
+                (MUSIC, &[("lute", 1)][..]),
+            ] {
+                if pl.skills[s] > 0 {
+                    items.extend_from_slice(kit);
+                }
+            }
             items.push(("leather", 1));
         }
         // a lantern and oil for the nights
