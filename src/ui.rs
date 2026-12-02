@@ -948,6 +948,48 @@ impl Game {
                 }
                 w
             }
+            Win::Scribe => {
+                let mut w = WinJ::new("scribe", "Inscription");
+                w.head.push(format!(
+                    "Inscription {:.1} · 📃 {} blank · Mana {}/{}",
+                    pl.sk(INSCRIBE),
+                    pl.count(item_idx("blankscroll")),
+                    p.mana,
+                    p.mmana
+                ));
+                if pl.spells == 0 {
+                    w.head
+                        .push("Thy spellbook is empty: there is nothing to write out.".into());
+                }
+                for (k, s) in SPELLS.iter().enumerate() {
+                    if pl.spells & (1 << k) == 0 {
+                        continue;
+                    }
+                    let ch = self.scribe_chance(k);
+                    let regs: Vec<String> = s
+                        .regs
+                        .iter()
+                        .map(|r| format!("{}{}", ITEMS[item_idx(r)].icon, pl.count(item_idx(r))))
+                        .collect();
+                    let d = &ITEMS[item_idx(&format!("scroll_{}", s.id))];
+                    let mut r = Row::new(
+                        &icon(d),
+                        &format!("{} scroll", s.name),
+                        &format!(
+                            "{} mana · {} · {:.0}% success",
+                            CIRCLE_MANA[s.circle],
+                            regs.join(" "),
+                            ch * 100.0
+                        ),
+                    )
+                    .btn("Write", &format!("scribe:{}", s.id));
+                    r.dim = ch <= 0.0
+                        || pl.count(item_idx("blankscroll")) == 0
+                        || s.regs.iter().any(|g| pl.count(item_idx(g)) == 0);
+                    w.rows.push(r);
+                }
+                w
+            }
             Win::Tailor => {
                 let mut w = WinJ::new("tailor", "Tailoring");
                 w.head.push(format!(
@@ -1167,6 +1209,7 @@ impl Game {
             "brew" => self.brew(arg(1)),
             "fletch" => self.fletch(arg(1)),
             "sew" => self.sew(arg(1)),
+            "scribe" => self.scribe(arg(1)),
             "smelt" => self.smelt(),
             "res_yes" => {
                 let ok = self.near_npc(V_HEALER) || self.near_obj(O_ANKH, 3);

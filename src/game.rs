@@ -24,6 +24,7 @@ pub mod pets;
 pub mod poison;
 pub mod quests;
 pub mod runes;
+pub mod scribe;
 pub mod serpents;
 pub mod sfx;
 pub mod tailoring;
@@ -433,6 +434,7 @@ pub enum Win {
     /// the fletcher's kit (`game/bowcraft.rs`)
     Fletch,
     Tailor,
+    Scribe,
     Res,
     Ctx(u32),
     /// at a pub's Lines table: the host shows the game itself
@@ -1245,6 +1247,7 @@ impl Game {
                 (TAILORING, &[("scissors", 1), ("sewingkit", 1)][..]),
                 (POISONING, &[("poisonpotion", 2)][..]),
                 (MUSIC, &[("lute", 1)][..]),
+                (INSCRIBE, &[("scribepen", 1), ("blankscroll", 10)][..]),
             ] {
                 if pl.skills[s] > 0 {
                     items.extend_from_slice(kit);
@@ -3649,6 +3652,11 @@ impl Game {
             self.shear();
             return;
         }
+        if d.id == "scribepen" {
+            self.win = Win::Scribe;
+            self.touch_ui();
+            return;
+        }
         if d.id == "sewingkit" {
             self.win = Win::Tailor;
             self.touch_ui();
@@ -5652,6 +5660,7 @@ region = "dark"
             Win::Alchemy,
             Win::Fletch,
             Win::Tailor,
+            Win::Scribe,
             Win::Res,
             Win::Map,
             Win::Chronicle,
