@@ -92,6 +92,10 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   tropics asks for a sword against a band of dacoits camped on the hills
   below the fort, turbaned hillmen with bared blades and their chief, Jaggu.
   Scatter them all and go back for 400 gold, a ruby, fame and karma.
+- **Grimscale**: the thane of Karak Dhum's miners dug too deep and woke an
+  old slate-grey wyrm, which now lairs in a cleft of the range outside the
+  hold. It breathes fire and comes out as you climb near; bring the thane a
+  black scale off its hide for a fine warhammer, 1500 gold, fame and karma.
 - **The Queen of the Dunes**: Shabwa's caravan outfitter tells of three
   caravans lost in a month and the scorpion big as a house that took them,
   nesting far out in the dunes. Come near her nest and she digs up out of

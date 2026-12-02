@@ -546,6 +546,15 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "wyrmscale",
+        name: "Grimscale's black scale",
+        k: K::Resource,
+        price: 1,
+        icon: "🐉",
+        color: 0x4a4e56ff,
+        ..B
+    },
+    ItemDef {
         id: "sting",
         name: "the Queen's sting",
         k: K::Resource,
@@ -1713,6 +1722,25 @@ static MONS_DEF: &[MonDef] = &[
         drops: &["gems", "scroll"],
         ..MB
     },
+    // Grimscale, the wyrm the dwarves woke in the range (`game/quests.rs`)
+    MonDef {
+        id: "seamwyrm",
+        name: "Grimscale",
+        hp: 800,
+        dmg: (16, 28),
+        skill: 100,
+        speed: 2.6,
+        mv: 3.2,
+        gold: (800, 1400),
+        fame: 2000,
+        karma: -1500,
+        size: 2.6,
+        color: 0x4a4e56ff,
+        ar: 50,
+        breath: true,
+        drops: &["gems", "gems", "gems", "gems"],
+        ..MB
+    },
     // the Queen of the Dunes, who takes Shabwa's caravans (`game/quests.rs`)
     MonDef {
         id: "dunequeen",
@@ -1779,7 +1807,10 @@ pub fn of_the_deep(id: &str) -> bool {
 /// Gentle beasts of the wild that belong to no site of it: slaying them
 /// weakens nothing, and costs karma.
 pub fn gentle_wild(id: &str) -> bool {
-    matches!(id, "panda" | "dacoit" | "dacoitchief" | "dunequeen")
+    matches!(
+        id,
+        "panda" | "dacoit" | "dacoitchief" | "dunequeen" | "seamwyrm"
+    )
 }
 
 /// The things of the Ethereal Void, which belong to no site of the wild.

@@ -27,6 +27,7 @@ pub const HOLLOW_KNIGHT: i32 = -12;
 pub const CELLAR_THING: i32 = -13;
 pub const DACOIT: i32 = -14;
 pub const QUEEN: i32 = -15;
+pub const WYRM: i32 = -16;
 
 /// what the risen of Hollowmere are kept to, before and after the knight is
 /// laid to rest
@@ -50,6 +51,9 @@ pub struct Quests {
     /// the Queen of the Dunes: stage, and where she nests
     pub queen: u8,
     pub nest: (i32, i32),
+    /// Grimscale, the wyrm in the range: stage, and its lair
+    pub wyrm: u8,
+    pub lair: (i32, i32),
     /// a treasure map being followed: where, and its level (`game/treasure.rs`)
     pub tmap: Option<(i32, i32, u8)>,
     /// a guards' bounty: on what, how many, how many slain, for what gold
@@ -68,7 +72,7 @@ pub struct Quests {
 impl Quests {
     pub fn save_line(&self) -> String {
         format!(
-            "{},{},{},{},{},{},{},{},{},{},{},{},{}",
+            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
             self.hollow,
             self.cellar,
             self.dacoits,
@@ -85,6 +89,9 @@ impl Quests {
             self.queen,
             self.nest.0,
             self.nest.1,
+            self.wyrm,
+            self.lair.0,
+            self.lair.1,
         )
     }
     pub fn load_line(v: &str) -> Quests {
@@ -115,6 +122,8 @@ impl Quests {
             bounty,
             queen: g(10).clamp(0, 3) as u8,
             nest: (g(11), g(12)),
+            wyrm: g(13).clamp(0, 3) as u8,
+            lair: (g(14), g(15)),
             ..Quests::default()
         }
     }
@@ -160,6 +169,55 @@ impl Game {
         self.cellar_tick();
         self.dacoit_tick();
         self.queen_tick();
+        self.wyrm_tick();
+    }
+
+    // ------------------------------------------------------------ the wyrm
+    fn wyrm_tick(&mut self) {
+        if self.quests.wyrm != 1 || self.tale_count(WYRM) > 0 {
+            return;
+        }
+        let (lx, ly) = self.quests.lair;
+        if self.pl.count(item_idx("wyrmscale")) == 0
+            && self.ents[0].dist(lx as f32, ly as f32) < 26.0
+        {
+            let i = self.tale_mon("seamwyrm", (lx, ly), WYRM, "Grimscale", 0);
+            self.ents[i].home = (lx, ly);
+            self.msg(
+                "Stone grinds on stone up the cleft. A smell of smoke and old iron.",
+                C_LORE,
+            );
+        }
+    }
+
+    /// A lair for the wyrm: a cleft in the range near Karak Dhum, outside
+    /// the guarded hold.
+    fn wyrm_lair(&mut self) -> Option<(i32, i32)> {
+        let (x0, y0, x1, y1) = self.map.hold;
+        let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2);
+        let mut spots = vec![];
+        for _ in 0..3000 {
+            let x = cx + self.rng.range(-70, 70);
+            let y = cy + self.rng.range(-60, 60);
+            if !inb(x, y) || self.map.in_hold(x, y) {
+                continue;
+            }
+            let d = (x - cx).abs().max((y - cy).abs());
+            let rock = (-1..=1)
+                .flat_map(|dy| (-1..=1).map(move |dx| (x + dx, y + dy)))
+                .filter(|&(a, b)| inb(a, b) && self.map.tile(a, b) == T_MOUNT)
+                .count();
+            if (16..=70).contains(&d)
+                && rock >= 2
+                && self.map.realm(x, y) == R_NORTH
+                && self.map.passable(x, y)
+                && self.map.reach[idx(x, y)]
+                && !self.map.guarded(x, y)
+            {
+                spots.push((x, y));
+            }
+        }
+        (!spots.is_empty()).then(|| *self.rng.pick(&spots))
     }
 
     // ------------------------------------------------------------ the Queen
@@ -453,6 +511,23 @@ impl Game {
             }
             return (head, foot);
         }
+        if v == V_THANE {
+            match self.quests.wyrm {
+                0 => btn("Ask what troubles the hold", "quest:wyrm"),
+                1 if self.pl.count(item_idx("wyrmscale")) > 0 => {
+                    btn("Lay down the black scale", "quest:wyrm")
+                }
+                1 => head.push(format!(
+                    "\"Grimscale lairs in a cleft to the {}. Bring me a scale off its hide.\"",
+                    self.compass_to(self.quests.lair)
+                )),
+                _ => head.push(
+                    "\"The deep seams ring with picks again. Karak Dhum remembers its friends.\""
+                        .into(),
+                ),
+            }
+            return (head, foot);
+        }
         if v == V_PROV && self.map.in_shabwa(hx, hy) {
             match self.quests.queen {
                 0 => btn("Ask of the caravans", "quest:queen"),
@@ -570,6 +645,37 @@ impl Game {
                 _ => {}
             },
             "bounty" if self.teller(V_GUARD).is_some() => self.ask_bounty(),
+            "wyrm" => {
+                if self.teller(V_THANE).is_none() {
+                    return;
+                }
+                match self.quests.wyrm {
+                    0 => {
+                        let Some(lair) = self.wyrm_lair() else {
+                            return;
+                        };
+                        self.quests.wyrm = 1;
+                        self.quests.lair = lair;
+                        let dir = self.compass_to(lair);
+                        self.say(
+                            V_THANE,
+                            &format!("\"We dug too deep. Below the old seam we broke into a hollow, hot as a forge, and something in it woke. Grimscale, our grandfathers called it, and sang it to sleep in the songs. Now it lairs in a cleft to the {dir}, and my miners dare not go out. Slay it, and bring me a scale off its hide.\""),
+                        );
+                    }
+                    1 if self.pl.take(item_idx("wyrmscale"), 1) => {
+                        self.quests.wyrm = 3;
+                        self.say(
+                            V_THANE,
+                            "\"Black as the deep seam, and harder than our steel. It is done, then.\" The thane gives thee a hammer from the hold's own forge, and gold from its vault.",
+                        );
+                        let mut it = Item::new(item_idx("warhammer"), 1);
+                        it.exc = true;
+                        self.pl.add(it);
+                        self.reward(1500, 800, 400);
+                    }
+                    _ => {}
+                }
+            }
             "queen" => {
                 let Some(i) = self.teller(V_PROV) else {
                     return;
@@ -728,6 +834,19 @@ impl Game {
             "The ghat road is safe for the carts again.",
         );
         put(
+            q.wyrm,
+            "Grimscale",
+            if self.pl.count(item_idx("wyrmscale")) > 0 {
+                "Take the black scale to the thane of Karak Dhum.".into()
+            } else {
+                format!(
+                    "Slay the wyrm in its cleft, to the {}.",
+                    self.compass_to(q.lair)
+                )
+            },
+            "The deep seams ring with picks again.",
+        );
+        put(
             q.queen,
             "The Queen of the Dunes",
             if self.pl.count(item_idx("sting")) > 0 {
@@ -826,6 +945,18 @@ impl Game {
         if let Some((x, y, _)) = q.tmap {
             put("buried treasure", Some((x, y)));
         }
+        if q.wyrm == 1 {
+            if self.pl.count(item_idx("wyrmscale")) > 0 {
+                let t = self
+                    .ents
+                    .iter()
+                    .find(|e| e.k == EK::Npc(V_THANE))
+                    .map(|e| e.home);
+                put("the thane", t);
+            } else {
+                put("Grimscale's lair", Some(q.lair));
+            }
+        }
         if q.queen == 1 {
             if self.pl.count(item_idx("sting")) > 0 {
                 let out = self
@@ -859,6 +990,13 @@ impl Game {
                 && self.rng.chance(0.6) =>
             {
                 vec![Item::new(item_idx("shroud"), 1)]
+            }
+            WYRM => {
+                self.msg(
+                    "Grimscale crashes down and the cleft shakes. Thou prisest a black scale off its hide.",
+                    C_LORE,
+                );
+                vec![Item::new(item_idx("wyrmscale"), 1)]
             }
             QUEEN => {
                 self.msg(
@@ -1046,6 +1184,42 @@ mod tests {
         assert!(h.load(&s2));
         assert!(h.pl.starlamp && h.quests.star == 3);
         assert!(h.tale_rows().iter().all(|t| t.2));
+    }
+
+    #[test]
+    fn grimscale_the_wyrm() {
+        let mut g = game();
+        let t = g
+            .ents
+            .iter()
+            .position(|e| e.k == EK::Npc(V_THANE))
+            .expect("the thane");
+        let at = g.ents[t].tile();
+        put(&mut g, (at.0, at.1 + 1));
+        assert_eq!(g.quest_talk(t, V_THANE).1[0].1, "quest:wyrm");
+        g.quest_cmd("wyrm");
+        assert_eq!(g.quests.wyrm, 1);
+        let lair = g.quests.lair;
+        assert!(!g.map.in_hold(lair.0, lair.1) && !g.map.guarded(lair.0, lair.1));
+        put(&mut g, (lair.0, lair.1));
+        g.quest_tick(0.1);
+        let w = g
+            .ents
+            .iter()
+            .position(|e| e.spawner == WYRM)
+            .expect("Grimscale");
+        let loot = g.quest_slain(w);
+        g.ents[w].dead = true;
+        g.pl.add(loot[0].clone());
+        put(&mut g, (at.0, at.1 + 1));
+        let gold = g.pl.gold;
+        g.quest_cmd("wyrm");
+        assert_eq!(g.quests.wyrm, 3);
+        assert!(g.pl.gold > gold);
+        let s = g.save();
+        let mut h = Game::new(1997);
+        assert!(h.load(&s));
+        assert_eq!(h.quests.wyrm, 3);
     }
 
     #[test]

@@ -1702,6 +1702,7 @@ impl Game {
                     "slime" => return Some(Look::creature(bake::Body::Slime, 0x5aa83aff, 100)),
                     "spider" => return Some(Look::creature(bake::Body::Spider, d.color, 135)),
                     "dragon" => return Some(Look::creature(bake::Body::Dragon, 0x9a2e24ff, 160)),
+                    "seamwyrm" => return Some(Look::creature(bake::Body::Dragon, d.color, 185)),
                     "horse" => {
                         let (coat, mane) = HORSE_COATS[e.coat() as usize % HORSE_COATS.len()];
                         let mut h = Look::creature(bake::Body::Horse, coat, 100);
@@ -4772,7 +4773,7 @@ impl Game {
                     "slime" | "spider" | "scorpion" | "dunequeen" => {
                         self.slime(c, e, sx, sy, z * s, col, t)
                     }
-                    "dragon" => self.dragon(c, e, sx, sy, z * s, col, wk, t),
+                    "dragon" | "seamwyrm" => self.dragon(c, e, sx, sy, z * s, col, wk, t),
                     "skeleton" => self.humanoid(
                         c,
                         e,

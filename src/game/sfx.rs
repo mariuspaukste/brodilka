@@ -59,7 +59,7 @@ pub fn voice_of(id: &str) -> Option<u8> {
         | "deepone" | "deeppriest" | "saltfolk" => S_SHOUT,
         "spider" | "scorpion" | "crab" | "slime" | "stalker" => S_HISS,
         "dunequeen" => S_ROAR,
-        "dragon" | "tiger" | "cthulhu" => S_ROAR,
+        "dragon" | "seamwyrm" | "tiger" | "cthulhu" => S_ROAR,
         "mongbat" | "starbat" | "rat" => S_SHRIEK,
         _ => return None,
     })

@@ -1978,7 +1978,12 @@ impl Game {
     fn knockable(&self, i: usize) -> bool {
         !matches!(
             self.ents[i].mon().map(|m| m.id),
-            Some("dragon") | Some("slime") | Some("mongbat") | Some("spider") | Some("cthulhu")
+            Some("dragon")
+                | Some("seamwyrm")
+                | Some("slime")
+                | Some("mongbat")
+                | Some("spider")
+                | Some("cthulhu")
         )
     }
 
