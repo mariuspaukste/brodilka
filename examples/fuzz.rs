@@ -196,6 +196,9 @@ fn main() {
         g.create("Fuzz", run % 2 == 0, 0, tmpl, [5, 8, 11]);
         g.pl.gold = 5000;
         let mut seen = std::collections::HashSet::new();
+        // id -> (x, y, seconds with a path but no movement)
+        let mut still: std::collections::HashMap<u32, (f32, f32, f32)> = Default::default();
+        let mut peak = (0usize, 0usize, 0usize);
         let mut t = 0.0f32;
         let mut last = String::new();
         let dt = 0.05;
@@ -274,6 +277,30 @@ fn main() {
                     let mut h = Game::new(seed);
                     if !h.load(&s) {
                         println!("  [{t:.0}s] a save did not load back");
+                    } else {
+                        let (a, b) = (&g.pl, &h.pl);
+                        let pack = |p: &brodilka::game::Pl| {
+                            let mut v: Vec<(usize, u32)> =
+                                p.pack.iter().map(|i| (i.id, i.qty)).collect();
+                            v.sort();
+                            v
+                        };
+                        if a.gold != b.gold
+                            || a.skills != b.skills
+                            || pack(a) != pack(b)
+                            || a.ghost != b.ghost
+                            || g.quests.save_line() != h.quests.save_line()
+                        {
+                            println!("  [{t:.0}s] the save drifted: gold {} vs {}, ghost {} vs {}, packs equal {}, skills equal {}, quests {} vs {}",
+                                a.gold, b.gold, a.ghost, b.ghost, pack(a) == pack(b), a.skills == b.skills, g.quests.save_line(), h.quests.save_line());
+                        }
+                        let (p, q) = (&g.ents[0], &h.ents[0]);
+                        if (p.x - q.x).abs() > 1.5 || (p.y - q.y).abs() > 1.5 {
+                            println!(
+                                "  [{t:.0}s] loaded at {:.1},{:.1}, saved at {:.1},{:.1}",
+                                q.x, q.y, p.x, p.y
+                            );
+                        }
                     }
                     what = "save/load".into();
                 } else {
@@ -310,9 +337,49 @@ fn main() {
                 }
             }
             check(&g, t, &mut seen);
+            // anything that wants to walk but has not moved in 30 seconds
+            if (t / dt) as i64 % 20 == 0 {
+                let mut now = std::collections::HashMap::new();
+                for e in g.ents.iter().skip(1) {
+                    let p0 = &g.ents[0];
+                    if e.dead
+                        || e.path.is_empty()
+                        || e.down_t > 0.0
+                        || g.map.realm(e.x as i32, e.y as i32)
+                            != g.map.realm(p0.x as i32, p0.y as i32)
+                        || e.dist(p0.x, p0.y) > 40.0
+                    {
+                        continue;
+                    }
+                    let prev = still.get(&e.id).copied();
+                    let s = match prev {
+                        Some((x, y, s)) if (x - e.x).abs() < 0.05 && (y - e.y).abs() < 0.05 => {
+                            s + 1.0
+                        }
+                        _ => 0.0,
+                    };
+                    if s >= 30.0 && seen.insert(format!("stuck {}", e.name)) {
+                        println!(
+                            "  [{t:.0}s] {} stuck 30s at {:.1},{:.1} with a path to {:?}",
+                            e.name,
+                            e.x,
+                            e.y,
+                            e.path.last()
+                        );
+                    }
+                    now.insert(e.id, (e.x, e.y, s));
+                }
+                still = now;
+                peak = (
+                    peak.0.max(g.ents.len()),
+                    peak.1.max(g.corpses.len()),
+                    peak.2.max(g.fx.len()),
+                );
+            }
             t += dt;
         }
         let p = &g.ents[0];
+        println!("  peak: {} ents, {} corpses, {} fx", peak.0, peak.1, peak.2);
         println!(
             "  done: hp {}/{}, gold {}, {} ents, ghost {}, at {:.0},{:.0}",
             p.hp,

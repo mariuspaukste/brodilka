@@ -70,6 +70,17 @@ impl Game {
         kv("ghost", (pl.ghost as u8).to_string());
         kv("quests", self.quests.save_line());
         kv("pets", self.pets_line());
+        let emptied = self.emptied_under_chests();
+        if !emptied.is_empty() {
+            kv(
+                "uchest",
+                emptied
+                    .iter()
+                    .map(|k| k.to_string())
+                    .collect::<Vec<_>>()
+                    .join(","),
+            );
+        }
         if let Some((x, y)) = self.pl.house {
             kv("house", format!("{x},{y}"));
             if !pl.furniture.is_empty() {
@@ -151,6 +162,7 @@ impl Game {
         let mut lamp = false;
         let mut quests = None;
         let mut pets = String::new();
+        let mut uchest: Vec<usize> = vec![];
         for line in s.lines() {
             let Some((k, v)) = line.split_once('=') else {
                 continue;
@@ -195,6 +207,7 @@ impl Game {
                 "ghost" => pl.ghost = v == "1",
                 "quests" => quests = Some(quests::Quests::load_line(v)),
                 "pets" => pets = v.to_string(),
+                "uchest" => uchest = v.split(',').filter_map(|x| x.parse().ok()).collect(),
                 "sail" => pl.sailing = v == "1",
                 "rune" => {
                     let n: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
@@ -325,6 +338,7 @@ impl Game {
         }
         self.pl = pl;
         self.quests = quests.unwrap_or_default();
+        self.empty_under_chests(&uchest);
         self.idol_fallen();
         let p = &mut self.ents[0];
         p.name = nm;

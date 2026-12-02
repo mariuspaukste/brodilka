@@ -88,6 +88,45 @@ impl Game {
         self.touch_ui();
     }
 
+    /// Which of the Undercroft's strongboxes have been emptied, by their
+    /// place in the map's list (kept in the save, so a reload does not
+    /// fill them again).
+    pub fn emptied_under_chests(&self) -> Vec<usize> {
+        self.map
+            .under_chests
+            .iter()
+            .enumerate()
+            .filter(|(_, &(x, y))| {
+                !self.corpses.iter().any(|c| {
+                    c.name == treasure::CHEST
+                        && c.x == x
+                        && c.y == y
+                        && (c.gold > 0 || !c.items.is_empty())
+                })
+            })
+            .map(|(k, _)| k)
+            .collect()
+    }
+
+    /// After a load: the strongboxes the player emptied stand empty again.
+    pub(crate) fn empty_under_chests(&mut self, which: &[usize]) {
+        for &k in which {
+            let Some(&(x, y)) = self.map.under_chests.get(k) else {
+                continue;
+            };
+            if let Some(c) = self
+                .corpses
+                .iter_mut()
+                .find(|c| c.name == treasure::CHEST && c.x == x && c.y == y)
+            {
+                c.items.clear();
+                c.gold = 0;
+                let id = c.id;
+                self.locks.retain(|l| l.0 != id);
+            }
+        }
+    }
+
     /// The Undercroft's strongboxes, filled (at the start of a world).
     pub(crate) fn fill_under_chests(&mut self) {
         let spots = self.map.under_chests.clone();
@@ -137,6 +176,23 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn emptied_strongboxes_stay_empty_through_a_save() {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "warrior", [0, 0, 0]);
+        let (x, y) = g.map.under_chests[0];
+        let c = g.corpses.iter_mut().find(|c| c.x == x && c.y == y).unwrap();
+        c.items.clear();
+        c.gold = 0;
+        assert_eq!(g.emptied_under_chests(), vec![0]);
+        let s = g.save();
+        let mut h = Game::new(1997);
+        assert!(h.load(&s));
+        let c = h.corpses.iter().find(|c| c.x == x && c.y == y).unwrap();
+        assert!(c.items.is_empty() && c.gold == 0, "not filled again");
+        assert_eq!(h.emptied_under_chests(), vec![0]);
+    }
 
     #[test]
     fn down_the_hatch_and_back_up() {
