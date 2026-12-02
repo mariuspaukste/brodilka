@@ -199,6 +199,8 @@ fn main() {
         // id -> (x, y, seconds with a path but no movement)
         let mut still: std::collections::HashMap<u32, (f32, f32, f32)> = Default::default();
         let mut peak = (0usize, 0usize, 0usize);
+        let mut said: std::collections::HashMap<String, (u32, f32)> = Default::default();
+        let mut last_j = g.journal.back().map(|j| j.0).unwrap_or(0);
         let mut t = 0.0f32;
         let mut last = String::new();
         let dt = 0.05;
@@ -341,6 +343,18 @@ fn main() {
                 }
             }
             check(&g, t, &mut seen);
+            for j in g.journal.iter() {
+                if j.0 > last_j {
+                    // numbers vary: count the shape of the line
+                    let key: String =
+                        j.1.chars()
+                            .map(|c| if c.is_ascii_digit() { '#' } else { c })
+                            .collect();
+                    let e = said.entry(key).or_insert((0, t));
+                    e.0 += 1;
+                }
+            }
+            last_j = g.journal.back().map(|j| j.0).unwrap_or(last_j);
             // anything that wants to walk but has not moved in 30 seconds
             if (t / dt) as i64 % 20 == 0 {
                 let mut now = std::collections::HashMap::new();
@@ -384,6 +398,11 @@ fn main() {
         }
         let p = &g.ents[0];
         println!("  peak: {} ents, {} corpses, {} fx", peak.0, peak.1, peak.2);
+        let mut top: Vec<_> = said.into_iter().collect();
+        top.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
+        for (k, (n, _)) in top.iter().take(6) {
+            println!("    {n}x {k}");
+        }
         println!(
             "  done: hp {}/{}, gold {}, {} ents, ghost {}, at {:.0},{:.0}",
             p.hp,

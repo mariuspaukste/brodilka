@@ -7459,6 +7459,23 @@ impl Game {
                     }
                     c.line(x, y, x - 4.0 * z, y + 13.0 * z);
                 }
+                // and where it lands, small rings spreading on the ground
+                // and the puddles, each gone in a moment
+                let m = (n / 3).max(1);
+                for i in 0..m {
+                    let speed = 2.2 + h2(i, 61, 14);
+                    let ph = t * speed + h2(i, 67, 15);
+                    let cycle = ph.floor() as i32;
+                    let f = ph.fract();
+                    let x = h2(i * 7 + cycle, 71, 16) * self.w;
+                    let y = h2(i * 13 + cycle, 73, 17) * self.h;
+                    let col = match lit(x, y) {
+                        Some(lc) => with_a(mix(lc, 0xfff4e0ff, 0.5), 0.6 * (1.0 - f)),
+                        None => with_a(dim, (dim & 255) as f32 / 255.0 * (1.0 - f)),
+                    };
+                    c.stroke(col, pw);
+                    c.ell_s(x, y, (1.0 + 5.0 * f) * z, (0.5 + 2.5 * f) * z);
+                }
                 if w == Weather::Storm {
                     // now and then the lightning
                     let beat = (t * 0.31).floor() as i32;
