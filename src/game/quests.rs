@@ -26,6 +26,7 @@ pub const HOLLOW_DEAD: i32 = -11;
 pub const HOLLOW_KNIGHT: i32 = -12;
 pub const CELLAR_THING: i32 = -13;
 pub const DACOIT: i32 = -14;
+pub const QUEEN: i32 = -15;
 
 /// what the risen of Hollowmere are kept to, before and after the knight is
 /// laid to rest
@@ -46,6 +47,9 @@ pub struct Quests {
     pub cellar: u8,
     pub dacoits: u8,
     pub star: u8,
+    /// the Queen of the Dunes: stage, and where she nests
+    pub queen: u8,
+    pub nest: (i32, i32),
     /// a treasure map being followed: where, and its level (`game/treasure.rs`)
     pub tmap: Option<(i32, i32, u8)>,
     /// a guards' bounty: on what, how many, how many slain, for what gold
@@ -64,7 +68,7 @@ pub struct Quests {
 impl Quests {
     pub fn save_line(&self) -> String {
         format!(
-            "{},{},{},{},{},{},{},{},{},{}",
+            "{},{},{},{},{},{},{},{},{},{},{},{},{}",
             self.hollow,
             self.cellar,
             self.dacoits,
@@ -77,6 +81,9 @@ impl Quests {
             self.bounty
                 .as_ref()
                 .map_or(String::new(), |b| format!("{}:{}:{}:{}", b.0, b.1, b.2, b.3)),
+            self.queen,
+            self.nest.0,
+            self.nest.1,
         )
     }
     pub fn load_line(v: &str) -> Quests {
@@ -102,6 +109,8 @@ impl Quests {
             star: g(5).clamp(0, 3) as u8,
             tmap: (g(8) > 0).then(|| (g(6), g(7), g(8).clamp(1, 3) as u8)),
             bounty,
+            queen: g(10).clamp(0, 3) as u8,
+            nest: (g(11), g(12)),
             ..Quests::default()
         }
     }
@@ -146,6 +155,41 @@ impl Game {
         self.hollow_tick(dt);
         self.cellar_tick();
         self.dacoit_tick();
+        self.queen_tick();
+    }
+
+    // ------------------------------------------------------------ the Queen
+    fn queen_tick(&mut self) {
+        if self.quests.queen != 1 || self.tale_count(QUEEN) > 0 {
+            return;
+        }
+        let (nx, ny) = self.quests.nest;
+        if self.pl.count(item_idx("sting")) == 0 && self.ents[0].dist(nx as f32, ny as f32) < 30.0 {
+            let i = self.tale_mon("dunequeen", (nx, ny), QUEEN, "the Queen of the Dunes", 0);
+            self.ents[i].home = (nx, ny);
+            self.msg("The sand heaves. Something enormous is digging up out of the dune.", C_LORE);
+        }
+    }
+
+    /// A nest for the Queen: open sand far out from Shabwa.
+    fn queen_nest(&mut self, from: (i32, i32)) -> Option<(i32, i32)> {
+        let mut spots = vec![];
+        for _ in 0..600 {
+            let x = from.0 + self.rng.range(-60, 60);
+            let y = from.1 + self.rng.range(-50, 50);
+            let d = (x - from.0).abs().max((y - from.1).abs());
+            if d >= 28
+                && inb(x, y)
+                && self.map.realm(x, y) == R_DESERT
+                && self.map.tile(x, y) == T_SAND
+                && self.map.passable(x, y)
+                && self.map.reach[idx(x, y)]
+                && !self.map.guarded(x, y)
+            {
+                spots.push((x, y));
+            }
+        }
+        (!spots.is_empty()).then(|| *self.rng.pick(&spots))
     }
 
     // ------------------------------------------------------------ Hollowmere
@@ -399,6 +443,18 @@ impl Game {
             }
             return (head, foot);
         }
+        if v == V_PROV && self.map.in_shabwa(hx, hy) {
+            match self.quests.queen {
+                0 => btn("Ask of the caravans", "quest:queen"),
+                1 if self.pl.count(item_idx("sting")) > 0 => btn("Lay down her sting", "quest:queen"),
+                1 => head.push(format!(
+                    "\"The Queen nests out in the dunes to the {}. Bring me her sting.\"",
+                    self.compass_to(self.quests.nest)
+                )),
+                _ => head.push("\"The caravans come in whole again. Water and dates are thine, always.\"".into()),
+            }
+            return (head, foot);
+        }
         match v {
             V_GUARD => {
                 let (line, (l, c)) = self.bounty_talk();
@@ -497,6 +553,39 @@ impl Game {
                 _ => {}
             },
             "bounty" if self.teller(V_GUARD).is_some() => self.ask_bounty(),
+            "queen" => {
+                let Some(i) = self.teller(V_PROV) else {
+                    return;
+                };
+                let home = self.ents[i].home;
+                if !self.map.in_shabwa(home.0, home.1) {
+                    return;
+                }
+                match self.quests.queen {
+                    0 => {
+                        let Some(nest) = self.queen_nest(home) else {
+                            return;
+                        };
+                        self.quests.queen = 1;
+                        self.quests.nest = nest;
+                        let dir = self.compass_to(nest);
+                        self.say(
+                            V_PROV,
+                            &format!("\"Three caravans gone in a month, and only the camels' bells found. It is the Queen of the Dunes: a scorpion big as a house, nesting out to the {dir}. Bring me her sting.\""),
+                        );
+                    }
+                    1 if self.pl.take(item_idx("sting"), 1) => {
+                        self.quests.queen = 3;
+                        self.say(
+                            V_PROV,
+                            "\"Her sting! Then the road is open again.\" The outfitter pays from the caravan masters' purse, and fills thy water skins besides.",
+                        );
+                        self.pl.add(Item::new(item_idx("sapphire"), 2));
+                        self.reward(600, 300, 200);
+                    }
+                    _ => {}
+                }
+            }
             "star" => {
                 let Some(i) = self.teller(V_MAGE) else {
                     return;
@@ -624,6 +713,16 @@ impl Game {
             "The ghat road is safe for the carts again.",
         );
         put(
+            q.queen,
+            "The Queen of the Dunes",
+            if self.pl.count(item_idx("sting")) > 0 {
+                "Take her sting to the outfitter in Shabwa.".into()
+            } else {
+                format!("Slay the Queen of the Dunes, out to the {}.", self.compass_to(q.nest))
+            },
+            "The caravans come in whole again.",
+        );
+        put(
             q.star,
             "Shrouds for the starwright",
             format!(
@@ -701,6 +800,18 @@ impl Game {
         if let Some((x, y, _)) = q.tmap {
             put("buried treasure", Some((x, y)));
         }
+        if q.queen == 1 {
+            if self.pl.count(item_idx("sting")) > 0 {
+                let out = self
+                    .ents
+                    .iter()
+                    .find(|e| e.k == EK::Npc(V_PROV) && self.map.in_shabwa(e.home.0, e.home.1))
+                    .map(|e| e.home);
+                put("the outfitter", out);
+            } else {
+                put("the Queen's nest", Some(q.nest));
+            }
+        }
         if q.star == 1 && self.pl.count(item_idx("shroud")) >= SHROUDS {
             put("the starwright", npc(V_MAGE, true));
         }
@@ -722,6 +833,13 @@ impl Game {
                 && self.rng.chance(0.6) =>
             {
                 vec![Item::new(item_idx("shroud"), 1)]
+            }
+            QUEEN => {
+                self.msg(
+                    "The Queen of the Dunes thrashes and is still. Thou cuttest off her great sting.",
+                    C_LORE,
+                );
+                vec![Item::new(item_idx("sting"), 1)]
             }
             CELLAR_THING => {
                 self.quests.cellar = 2;
@@ -895,6 +1013,40 @@ mod tests {
         assert!(h.load(&s2));
         assert!(h.pl.starlamp && h.quests.star == 3);
         assert!(h.tale_rows().iter().all(|t| t.2));
+    }
+
+    #[test]
+    fn the_queen_of_the_dunes() {
+        let mut g = game();
+        let p = g
+            .ents
+            .iter()
+            .position(|e| e.k == EK::Npc(V_PROV) && g.map.in_shabwa(e.home.0, e.home.1))
+            .expect("Shabwa's outfitter");
+        let at = g.ents[p].tile();
+        put(&mut g, (at.0, at.1 + 1));
+        assert_eq!(g.quest_talk(p, V_PROV).1[0].1, "quest:queen");
+        g.quest_cmd("queen");
+        assert_eq!(g.quests.queen, 1);
+        let nest = g.quests.nest;
+        assert_eq!(g.map.realm(nest.0, nest.1), R_DESERT);
+        // she rises as the player comes near
+        put(&mut g, (nest.0, nest.1 + 8));
+        g.quest_tick(0.1);
+        let q = g.ents.iter().position(|e| e.spawner == QUEEN).expect("the Queen");
+        let loot = g.quest_slain(q);
+        g.ents[q].dead = true;
+        g.pl.add(loot[0].clone());
+        // her sting, back to the outfitter
+        put(&mut g, (at.0, at.1 + 1));
+        let gold = g.pl.gold;
+        g.quest_cmd("queen");
+        assert_eq!(g.quests.queen, 3);
+        assert!(g.pl.gold > gold);
+        let s = g.save();
+        let mut h = Game::new(1997);
+        assert!(h.load(&s));
+        assert_eq!(h.quests.queen, 3);
     }
 
     #[test]

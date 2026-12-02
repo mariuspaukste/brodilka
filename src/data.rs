@@ -491,6 +491,15 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "sting",
+        name: "the Queen's sting",
+        k: K::Resource,
+        price: 1,
+        icon: "🦂",
+        color: 0x6a2418ff,
+        ..B
+    },
+    ItemDef {
         id: "signet",
         name: "tarnished signet ring",
         k: K::Resource,
@@ -1649,6 +1658,24 @@ static MONS_DEF: &[MonDef] = &[
         drops: &["gems", "scroll"],
         ..MB
     },
+    // the Queen of the Dunes, who takes Shabwa's caravans (`game/quests.rs`)
+    MonDef {
+        id: "dunequeen",
+        name: "the Queen of the Dunes",
+        hp: 300,
+        dmg: (10, 22),
+        skill: 80,
+        speed: 2.4,
+        mv: 3.0,
+        gold: (200, 400),
+        fame: 400,
+        karma: -200,
+        size: 1.9,
+        color: 0x6a2418ff,
+        ar: 30,
+        drops: &["gems", "gems"],
+        ..MB
+    },
     // the dacoits of the ghats below the Rao's fort (`game/quests.rs`)
     MonDef {
         id: "dacoit",
@@ -1697,7 +1724,7 @@ pub fn of_the_deep(id: &str) -> bool {
 /// Gentle beasts of the wild that belong to no site of it: slaying them
 /// weakens nothing, and costs karma.
 pub fn gentle_wild(id: &str) -> bool {
-    matches!(id, "panda" | "dacoit" | "dacoitchief")
+    matches!(id, "panda" | "dacoit" | "dacoitchief" | "dunequeen")
 }
 
 /// The things of the Ethereal Void, which belong to no site of the wild.

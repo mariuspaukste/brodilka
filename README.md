@@ -92,6 +92,10 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   tropics asks for a sword against a band of dacoits camped on the hills
   below the fort, turbaned hillmen with bared blades and their chief, Jaggu.
   Scatter them all and go back for 400 gold, a ruby, fame and karma.
+- **The Queen of the Dunes**: Shabwa's caravan outfitter tells of three
+  caravans lost in a month and the scorpion big as a house that took them,
+  nesting far out in the dunes. Come near her nest and she digs up out of
+  the sand; bring back her sting for 600 gold, sapphires, fame and karma.
 - **Places**: a haunted graveyard (skeletons, zombies, a lich), an orc camp,
   troll hills and a dragon's lair. Karma, fame and a day/night cycle.
 - Autosaves to the browser's localStorage.

@@ -1603,7 +1603,9 @@ impl Game {
                     "rat" => return Some(Look::creature(bake::Body::Rat, 0x5e4e42ff, 130)),
                     "wolf" => return Some(Look::creature(bake::Body::Wolf, 0x8a8a86ff, 100)),
                     "jackal" => return Some(Look::creature(bake::Body::Wolf, d.color, 82)),
-                    "scorpion" => return Some(Look::creature(bake::Body::Spider, d.color, 128)),
+                    "scorpion" | "dunequeen" => {
+                        return Some(Look::creature(bake::Body::Spider, d.color, 128))
+                    }
                     "tiger" => {
                         let mut t = Look::creature(bake::Body::Wolf, d.color, 128);
                         t.stripes = 0x1a1008ff;
@@ -4725,7 +4727,9 @@ impl Game {
                     "crab" => self.slime(c, e, sx, sy, z * s, col, t),
                     "mongbat" | "starbat" => self.mongbat(c, e, sx, sy, z * s, col, t),
                     "stalker" | "panda" => self.quad(c, e, sx, sy, z * s, col, "wolf", wk, t),
-                    "slime" | "spider" | "scorpion" => self.slime(c, e, sx, sy, z * s, col, t),
+                    "slime" | "spider" | "scorpion" | "dunequeen" => {
+                        self.slime(c, e, sx, sy, z * s, col, t)
+                    }
                     "dragon" => self.dragon(c, e, sx, sy, z * s, col, wk, t),
                     "skeleton" => self.humanoid(
                         c,
