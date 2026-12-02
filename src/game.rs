@@ -268,6 +268,9 @@ pub struct Ent {
     pub notice_t: f32,
     /// the player's beast: following, or bidden to stay (`game/pets.rs`)
     pub pet: u8,
+    /// how well a pet holds to its master, 0-100: fed it rises, unfed it
+    /// falls, and at nothing the beast goes back to the wild
+    pub loyal: f32,
 }
 
 impl Ent {
@@ -306,6 +309,7 @@ impl Ent {
             goal: None,
             calm_t: 0.0,
             pet: 0,
+            loyal: 0.0,
             notice_t: 0.0,
         }
     }

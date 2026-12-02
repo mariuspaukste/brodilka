@@ -9,7 +9,12 @@
 //! journeyman's, tigers and spiders an expert's, and a dragon only a
 //! grandmaster's, and barely. A failed attempt may anger it.
 //!
-//! Pets are saved with the player: their kind, name, health and bidding.
+//! A pet must be **fed** (fish or bread from the pack): its loyalty falls
+//! slowly while it goes hungry, and a beast left unfed long enough goes back
+//! to the wild. Feeding mends it too. Its master may also give it a name.
+//!
+//! Pets are saved with the player: their kind, name, health, loyalty and
+//! bidding.
 use super::*;
 
 /// how many beasts may follow at once
@@ -19,6 +24,31 @@ const TAME_T: f32 = 3.0;
 /// pet biddings, `Ent::pet`
 pub const P_FOLLOW: u8 = 1;
 pub const P_STAY: u8 = 2;
+/// loyalty lost each second unfed: a well-fed beast lasts well over an hour
+const HUNGER: f32 = 1.0 / 50.0;
+/// what a meal gives
+const MEAL: f32 = 35.0;
+
+/// How a pet holds to its master, in words.
+pub fn loyalty_word(l: f32) -> &'static str {
+    match l {
+        l if l >= 85.0 => "Wonderfully happy",
+        l if l >= 60.0 => "Content",
+        l if l >= 35.0 => "Hungry",
+        l if l >= 15.0 => "Restless",
+        _ => "On the edge of going wild",
+    }
+}
+
+/// A name a master may give: letters, spaces and a few marks, cut short.
+fn clean_name(s: &str) -> String {
+    let s: String = s
+        .chars()
+        .filter(|c| c.is_alphabetic() || matches!(c, ' ' | '\'' | '-'))
+        .take(16)
+        .collect();
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
 
 /// The Animal Taming (×10) a beast wants, if it can be tamed at all.
 pub fn tame_skill(id: &str) -> Option<i32> {
@@ -128,6 +158,7 @@ impl Game {
         if self.rng.chance(chance) {
             let e = &mut self.ents[i];
             e.pet = P_FOLLOW;
+            e.loyal = 60.0;
             e.combat.target = 0;
             e.combat.provoked = false;
             e.calm_t = 0.0;
@@ -168,6 +199,7 @@ impl Game {
                 self.ents[i].combat.target = 0;
                 self.ents[i].talk("*stays*", 0xd8d0c0ff);
             }
+            "feed" => self.feed_pet(i),
             "release" => {
                 let e = &mut self.ents[i];
                 e.pet = 0;
@@ -179,6 +211,72 @@ impl Game {
             _ => {}
         }
         self.touch_ui();
+    }
+
+    /// Name pet `id` (the host asks the player for it).
+    pub(crate) fn name_pet(&mut self, id: u32, name: &str) {
+        let Some(i) = self.find(id) else {
+            return;
+        };
+        let n = clean_name(name);
+        if self.ents[i].pet == 0 || n.is_empty() {
+            return;
+        }
+        self.ents[i].name = n.clone();
+        self.ents[i].talk(&n, 0xd8d0c0ff);
+        self.msg(&format!("Thy beast is now called {n}."), C_SYS);
+        self.touch_ui();
+    }
+
+    /// The food in the pack a pet would eat, if any.
+    pub fn pet_food(&self) -> Option<usize> {
+        ["fish", "bread"]
+            .into_iter()
+            .map(item_idx)
+            .find(|&f| self.pl.count(f) > 0)
+    }
+
+    /// Feed pet `i` from the pack: loyalty and health.
+    fn feed_pet(&mut self, i: usize) {
+        let Some(food) = self.pet_food() else {
+            self.msg("Thou hast nothing to feed it: fish or bread.", C_WARN);
+            return;
+        };
+        if self.ents[i].dist(self.ents[0].x, self.ents[0].y) > 3.0 {
+            self.msg("It is too far away to feed.", C_WARN);
+            return;
+        }
+        self.pl.take(food, 1);
+        let nm = self.ents[i].name.clone();
+        let e = &mut self.ents[i];
+        e.loyal = (e.loyal + MEAL).min(100.0);
+        e.hp = (e.hp + e.mhp * 3 / 10).min(e.mhp);
+        e.talk("*eats*", 0xd8d0c0ff);
+        self.sfx_at(sfx::S_GULP, i);
+        self.msg(&format!("{} eats, and looks at thee gladly.", cap(&nm)), C_GOOD);
+        self.touch_ui();
+    }
+
+    /// A pet goes hungry: its loyalty falls, its master is warned, and at
+    /// the last it goes back to the wild.
+    fn pet_hunger(&mut self, i: usize, dt: f32) {
+        let was = self.ents[i].loyal;
+        let now = (was - dt * HUNGER).max(0.0);
+        self.ents[i].loyal = now;
+        let nm = cap(&self.ents[i].name);
+        if was >= 25.0 && now < 25.0 {
+            self.msg(&format!("{nm} looks hungry. Feed it fish or bread."), C_WARN);
+        } else if was >= 8.0 && now < 8.0 {
+            self.msg(&format!("{nm} is restless with hunger. It will not stay with thee long."), C_WARN);
+        } else if now <= 0.0 {
+            let e = &mut self.ents[i];
+            e.pet = 0;
+            e.home = e.tile();
+            e.combat.target = 0;
+            e.running = true;
+            self.msg(&format!("{nm}, unfed and forgotten, goes back to the wild."), C_WARN);
+            self.touch_ui();
+        }
     }
 
     /// The foe a pet should go for: what its master fights, else what comes
@@ -226,7 +324,8 @@ impl Game {
                 e.hp = (e.hp + 1 + d.regen).min(e.mhp);
             }
         }
-        if self.ents[i].down_t > 0.0 {
+        self.pet_hunger(i, dt);
+        if self.ents[i].pet == 0 || self.ents[i].down_t > 0.0 {
             return;
         }
         let (px, py) = (self.ents[0].x, self.ents[0].y);
@@ -393,10 +492,11 @@ impl Game {
                     return None;
                 };
                 Some(format!(
-                    "{}:{}:{}:{}",
+                    "{}:{}:{}:{:.0}:{}",
                     MONS[m].id,
                     e.hp.max(1),
                     e.pet,
+                    e.loyal,
                     e.name.replace([':', '|'], " ")
                 ))
             })
@@ -407,15 +507,22 @@ impl Game {
     /// Bring back the saved pets, at the player's heel.
     pub fn load_pets(&mut self, line: &str) {
         for p in line.split('|').filter(|s| !s.is_empty()) {
-            let f: Vec<&str> = p.splitn(4, ':').collect();
+            let f: Vec<&str> = p.splitn(5, ':').collect();
             if f.len() < 4 || tame_skill(f[0]).is_none() {
                 continue;
             }
+            // (saves before loyalty: kind:hp:bidding:name)
+            let (loyal, name) = if f.len() == 5 {
+                (f[3].parse::<f32>().unwrap_or(60.0), f[4])
+            } else {
+                (60.0, f[3])
+            };
             let mi = mon_idx(f[0]);
             let d = &MONS[mi];
             let id = self.nid();
             let (x, y) = self.ents[0].tile();
-            let mut e = Ent::new(id, EK::Mon(mi), f[3].to_string(), x, y, d.hp);
+            let mut e = Ent::new(id, EK::Mon(mi), name.to_string(), x, y, d.hp);
+            e.loyal = loyal.clamp(1.0, 100.0);
             e.hp = f[1].parse::<i32>().unwrap_or(d.hp).clamp(1, d.hp);
             e.pet = f[2].parse::<u8>().unwrap_or(P_FOLLOW).clamp(P_FOLLOW, P_STAY);
             self.ents.push(e);
@@ -489,6 +596,16 @@ mod tests {
         g.ents[0].combat.target = rid;
         let w = g.find(id).unwrap();
         assert_eq!(g.pet_foe(w), g.find(rid));
+        // fed, it mends and holds closer; named, it answers to it
+        let w = g.find(id).unwrap();
+        g.ents[w].hp = 1;
+        let l0 = g.ents[w].loyal;
+        g.pl.add(Item::new(item_idx("fish"), 1));
+        g.pet_cmd(id, "feed");
+        let w = g.find(id).unwrap();
+        assert!(g.ents[w].loyal > l0 && g.ents[w].hp > 1);
+        g.name_pet(id, "Fang: the 3rd!");
+        assert_eq!(g.ents[g.find(id).unwrap()].name, "Fang the rd");
         // a pet's window offers its biddings
         g.pet_cmd(id, "stay");
         assert_eq!(g.ents[g.find(id).unwrap()].pet, P_STAY);
@@ -500,6 +617,18 @@ mod tests {
         assert_eq!(p.len(), 1);
         assert_eq!(h.ents[p[0]].pet, P_STAY);
         assert!(matches!(h.ents[p[0]].k, EK::Mon(m) if MONS[m].id == "wolf"));
+        assert_eq!(h.ents[p[0]].name, "Fang the rd");
+        assert!(h.ents[p[0]].loyal > 60.0);
+        // left unfed, at last it goes wild
+        let q = p[0];
+        h.ents[q].loyal = 0.5;
+        let mi = match h.ents[q].k {
+            EK::Mon(m) => m,
+            _ => unreachable!(),
+        };
+        h.pet_tick(q, mi, 60.0);
+        assert_eq!(h.ents[q].pet, 0);
+        assert!(h.pets().is_empty());
     }
 
     #[test]

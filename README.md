@@ -660,8 +660,11 @@ are a beginner's; jackals and crabs want 30, wolves 45, pandas 60, spiders
 Two may follow you at once. A pet fights whatever you fight and whatever
 comes at you, and what it bites turns on it; it mends slowly, follows you
 through the moongates, and is gone if it dies. Tap it for its health and to
-bid it **follow**, **stay** or go free (**release**). Pets are saved with
-you. The new **Tamer** starts with Animal Taming, Healing and Wrestling.
+bid it **follow**, **stay** or go free (**release**). A pet must be **fed** fish or bread
+(its window has a **Feed** button): its loyalty falls slowly while it goes
+hungry, you are warned as it grows restless, and a beast left unfed long
+enough goes back to the wild. A meal mends it too. **Name** gives it a name
+of your choosing. Pets are saved with you. The new **Tamer** starts with Animal Taming, Healing and Wrestling.
 
 ## Sound
 

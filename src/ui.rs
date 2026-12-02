@@ -194,6 +194,9 @@ impl Game {
             let mut r = Row::new("❤", "Health", &format!("{}/{}", e.hp.max(0), e.mhp));
             r.bar = e.hp.max(0) as f32 / e.mhp.max(1) as f32;
             w.rows.push(r);
+            let mut r = Row::new("🍖", "Loyalty", crate::game::pets::loyalty_word(e.loyal));
+            r.bar = e.loyal / 100.0;
+            w.rows.push(r);
             w.head.push(
                 if e.pet == crate::game::pets::P_STAY {
                     "It waits where thou badest it stay."
@@ -202,6 +205,10 @@ impl Game {
                 }
                 .into(),
             );
+            if self.pet_food().is_some() {
+                w.foot("Feed", &format!("pet:{id}:feed"));
+            }
+            w.foot("Name", &format!("petname:{id}"));
             w.foot("Follow", &format!("pet:{id}:follow"));
             w.foot("Stay", &format!("pet:{id}:stay"));
             w.foot("Release", &format!("pet:{id}:release"));
@@ -1027,6 +1034,7 @@ impl Game {
             "use" => self.use_item(num(1) as usize),
             "lamp" => self.lamp_button(),
             "tame" => self.start_tame(num(1) as u32),
+            "pet" if arg(2) == "name" => self.name_pet(num(1) as u32, arg(3)),
             "pet" => self.pet_cmd(num(1) as u32, arg(2)),
             "quest" => self.quest_cmd(arg(1)),
             "drop" => {

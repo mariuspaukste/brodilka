@@ -632,6 +632,12 @@ async function usePack() {
 function cmd(s) {
   // sound is the host's own (web/audio.js)
   if (s === 'sound') { if (typeof Sound !== 'undefined') Sound.toggle(); refreshUI(true); return; }
+  // naming a pet: the host asks for the name
+  if (s.startsWith('petname:')) {
+    const n = window.prompt('What wilt thou call thy beast?');
+    if (n && n.trim()) cmd(`pet:${s.slice(8)}:name:${n.replace(/[:|]/g, ' ').slice(0, 24)}`);
+    return;
+  }
   if (s === 'music') { if (typeof Sound !== 'undefined') Sound.toggleMusic(); refreshUI(true); return; }
   ex.ui_cmd(writeIn(s));
   refreshUI(true);
