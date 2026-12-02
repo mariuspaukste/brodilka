@@ -18,7 +18,8 @@ pub const ARCHERY: usize = 14;
 pub const COOKING: usize = 15;
 pub const ALCHEMY: usize = 16;
 pub const BOWCRAFT: usize = 17;
-pub const N_SKILLS: usize = 18;
+pub const LOCKPICK: usize = 18;
+pub const N_SKILLS: usize = 19;
 
 pub const SKILL_ID: [&str; N_SKILLS] = [
     "swords",
@@ -39,6 +40,7 @@ pub const SKILL_ID: [&str; N_SKILLS] = [
     "cooking",
     "alchemy",
     "bowcraft",
+    "lockpicking",
 ];
 pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Swordsmanship",
@@ -59,9 +61,10 @@ pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Cooking",
     "Alchemy",
     "Bowcraft/Fletching",
+    "Lockpicking",
 ];
 /// Primary stat trained by the skill: 0 str, 1 dex, 2 int.
-pub const SKILL_STAT: [usize; N_SKILLS] = [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1, 2, 2, 1];
+pub const SKILL_STAT: [usize; N_SKILLS] = [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1, 2, 2, 1, 1];
 pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Swordsman",
     "Armsman",
@@ -81,6 +84,7 @@ pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Cook",
     "Alchemist",
     "Bowyer",
+    "Locksmith",
 ];
 pub const STAT_NAME: [&str; 3] = ["strength", "dexterity", "intelligence"];
 /// Skill values are stored in tenths: 1000 = 100.0
@@ -432,6 +436,14 @@ static ITEMS_DEF: &[ItemDef] = &[
         k: K::Tool,
         price: 16,
         icon: "🪶",
+        ..B
+    },
+    ItemDef {
+        id: "lockpick",
+        name: "lockpick",
+        k: K::Tool,
+        price: 12,
+        icon: "🗝️",
         ..B
     },
     ItemDef {
@@ -1925,6 +1937,7 @@ static VENDORS_DEF: &[VendorDef] = &[
         names: &["Tobin", "Wenna", "Corwin"],
         sells: &[
             "bandage",
+            "lockpick",
             "lantern",
             "oil",
             "arrow",

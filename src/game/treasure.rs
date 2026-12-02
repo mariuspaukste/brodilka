@@ -136,6 +136,7 @@ impl Game {
             items.push(it);
         }
         let id = self.nid();
+        self.lock_chest(id, 100 + 200 * level as i32);
         self.corpses.push(Corpse {
             id,
             x,

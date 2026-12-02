@@ -255,6 +255,7 @@ impl Game {
             },
             Action::Bandage { .. } => "Bandaging…",
             Action::Tame { .. } => "Taming…",
+            Action::Pick { .. } => "Picking…",
             Action::Cast { .. } => "Casting…",
             Action::None => "",
         };

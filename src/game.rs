@@ -24,6 +24,7 @@ pub mod runes;
 pub mod bowcraft;
 pub mod boat;
 pub mod under;
+pub mod locks;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
@@ -367,6 +368,11 @@ pub enum Action {
     },
     /// speaking softly to a wild beast (`game/pets.rs`)
     Tame {
+        id: u32,
+        t: f32,
+    },
+    /// working at a chest's lock (`game/locks.rs`)
+    Pick {
         id: u32,
         t: f32,
     },
@@ -735,6 +741,8 @@ pub struct Game {
     pub spawners: Vec<Spawner>,
     /// the tales of Hollowmere, Gloamhold and the hill forts (`game/quests.rs`)
     pub quests: quests::Quests,
+    /// locked chests: (chest id, the lock in tenths of skill)
+    pub locks: Vec<(u32, i32)>,
     /// the living world: calendar, powers and places (see `sim.rs`)
     pub sim: crate::sim::Sim,
     /// raids and caravans on the roads
@@ -826,6 +834,7 @@ impl Game {
             decals: vec![],
             spawners: vec![],
             quests: quests::Quests::default(),
+            locks: vec![],
             sim: crate::sim::Sim::new(crate::pack::get()),
             travels: vec![],
             salt: saltgrave::Salt::default(),
@@ -1450,6 +1459,8 @@ impl Game {
         }
         self.corpses.retain(|c| c.t > 0.0);
         if before != self.corpses.len() {
+            let corpses = &self.corpses;
+            self.locks.retain(|l| corpses.iter().any(|c| c.id == l.0));
             if let Win::Loot(id) = self.win {
                 if !self.corpses.iter().any(|c| c.id == id) {
                     self.win = Win::None;
@@ -1741,6 +1752,7 @@ impl Game {
                 }
             }
             Action::Tame { id, t } => self.tame_tick(id, t, dt),
+            Action::Pick { id, t } => self.pick_tick(id, t, dt),
             Action::Bandage { t } => {
                 let t = t - dt;
                 if t <= 0.0 {
@@ -3233,8 +3245,12 @@ impl Game {
             Pending::Loot(id) => {
                 if let Some(c) = self.corpses.iter().find(|c| c.id == id) {
                     if ((c.x as f32 - px).abs()).max((c.y as f32 - py).abs()) <= 1.6 {
-                        self.win = Win::Loot(id);
-                        self.touch_ui();
+                        if self.locked(id).is_some() {
+                            self.start_pick(id);
+                        } else {
+                            self.win = Win::Loot(id);
+                            self.touch_ui();
+                        }
                     }
                 }
             }

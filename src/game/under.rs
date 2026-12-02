@@ -107,6 +107,8 @@ impl Game {
                 items.push(Item::new(item_idx("tmap"), 1));
             }
             let id = self.nid();
+            let lock = self.rng.range(150, 650);
+            self.lock_chest(id, lock);
             self.corpses.push(Corpse {
                 id,
                 x,
