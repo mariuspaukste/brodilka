@@ -552,6 +552,27 @@ pub fn rock_height(depth: u8) -> f32 {
     }
 }
 
+impl Map {
+    /// The nearest passable, reachable tile to (x, y) within `r`, nearest
+    /// first (ring by ring).
+    pub fn nearest_open(&self, x: i32, y: i32, r: i32) -> Option<(i32, i32)> {
+        for d in 1..=r {
+            for dy in -d..=d {
+                for dx in -d..=d {
+                    if dx.abs().max(dy.abs()) != d {
+                        continue;
+                    }
+                    let (nx, ny) = (x + dx, y + dy);
+                    if inb(nx, ny) && self.passable(nx, ny) && self.reach[idx(nx, ny)] {
+                        return Some((nx, ny));
+                    }
+                }
+            }
+        }
+        None
+    }
+}
+
 pub fn blocks(o: u8) -> bool {
     !matches!(
         o,

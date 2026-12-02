@@ -983,6 +983,13 @@ impl Game {
             } else {
                 format!("{} {}", g.rng.pick(vd.names), vd.title)
             };
+            // a post set down on a lamp, a barrel or a mushroom: the nearest
+            // open ground instead, so no one stands inside a lamp post
+            let (x, y) = if fl == 0 && !g.map.passable(x, y) {
+                g.map.nearest_open(x, y, 3).unwrap_or((x, y))
+            } else {
+                (x, y)
+            };
             let mut e = Ent::new(id, EK::Npc(v), nm, x, y, 500);
             e.look = g.rng.next_u32();
             e.ai_t = g.rng.f() * 5.0;
@@ -2936,9 +2943,42 @@ impl Game {
             .min_by(|(_, a), (_, b)| a.dist(mx, my).total_cmp(&b.dist(mx, my)))
             .map(|(gi, _)| gi)
         {
+            // beside the creature, on open ground (never in a wall, the
+            // water or the rock); failing that, where the creature stood
+            let (tx, ty) = (mx.round() as i32, my.round() as i32);
+            let fl = self.ents[i].fl;
+            let at = [
+                (1, 0),
+                (0, 1),
+                (-1, 0),
+                (0, -1),
+                (1, 1),
+                (-1, 1),
+                (1, -1),
+                (-1, -1),
+            ]
+            .into_iter()
+            .map(|(dx, dy)| (tx + dx, ty + dy))
+            .find(|&(x, y)| {
+                inb(x, y)
+                    && self.map.passable_as(
+                        x,
+                        y,
+                        Walker {
+                            fl,
+                            doors: false,
+                            stairs: false,
+                            climb: false,
+                            sail: false,
+                        },
+                    )
+                    && (fl > 0 || self.map.height_ok(tx, ty, x, y))
+            })
+            .unwrap_or((tx, ty));
             let g = &mut self.ents[gi];
-            g.x = mx.round() + 1.0;
-            g.y = my.round();
+            g.x = at.0 as f32;
+            g.y = at.1 as f32;
+            g.fl = fl;
             g.path.clear();
             g.anim.atk = 1.0;
             g.anim.face = -1.0;
