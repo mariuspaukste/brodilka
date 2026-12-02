@@ -7209,9 +7209,10 @@ impl Game {
         c.chunk_end();
         c.chunk_draw(id, 0.0, 0.0);
         // and the fires' warm glow over what they light, the lantern's too
+        // (as wide as the pool, so its edge is warm too, not a grey ring)
         for &(lx, ly, r, col) in lights {
             c.alpha((dark * 0.8).min(0.42));
-            c.glow(lx, ly, r * z * 0.7, col);
+            c.glow(lx, ly + 4.0 * z, r * z * 0.95, col);
         }
         if let Some((lx, ly)) = lantern {
             c.alpha((dark * 0.8).min(0.4));
@@ -7220,7 +7221,7 @@ impl Game {
             } else {
                 0xffb050ff
             };
-            c.glow(lx, ly, LANTERN_R * z * 0.6, col);
+            c.glow(lx, ly + 8.0 * z, LANTERN_R * z * 0.9, col);
         }
         c.alpha(1.0);
     }
