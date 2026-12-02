@@ -1544,10 +1544,14 @@ impl Game {
                         l.zombie = true;
                         l.eyes = 0xc0e060ff;
                     }
-                    "orc" | "orclord" => {
+                    "orc" | "orclord" | "orcarcher" => {
                         l.body = 0x6a4a2aff;
                         l.legs = 0x3a2a1aff;
-                        l.weapon = Weapon::Axe;
+                        l.weapon = if d.id == "orcarcher" {
+                            Weapon::Bow
+                        } else {
+                            Weapon::Axe
+                        };
                         l.eyes = 0xff3020ff;
                         l.bulk = 20;
                         l.scale = 105;

@@ -2596,6 +2596,7 @@ pub fn generate(seed: u32) -> Map {
         ("lich", grave.0, grave.1, 3, 1),
         ("orc", orcs.0, orcs.1, 8, 6),
         ("orclord", orcs.0, orcs.1, 3, 1),
+        ("orcarcher", orcs.0, orcs.1, 9, 3),
         ("troll", hills.0, hills.1, 10, 2),
         ("ettin", hills.0, hills.1, 10, 2),
         ("dragon", lair.0, lair.1, 2, 1),

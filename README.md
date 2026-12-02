@@ -655,7 +655,8 @@ smith or a provisioner. In war, a bow strikes from up to eight tiles off: you
 stop where you stand and loose, the string twangs, and the shaft flies to
 its mark and strikes when it gets there (a miss flies by). Each shot spends
 an arrow; with none left you stop and are told so. The bow is drawn in your
-hand in war. The new **Ranger** starts with Archery, Tactics and Animal
+hand in war. The orc camp keeps **orc archers** now too, who stand off
+at a distance and shoot (and drop arrows when slain). The new **Ranger** starts with Archery, Tactics and Animal
 Taming, a bow and eighty arrows: an archer with a beast at heel.
 
 ## Animal Taming

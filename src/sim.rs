@@ -69,7 +69,7 @@ const KEEP: usize = 12;
 pub fn site_of(mon_id: &str) -> usize {
     match mon_id {
         "skeleton" | "zombie" | "lich" => 0,
-        "orc" | "orclord" => 1,
+        "orc" | "orclord" | "orcarcher" => 1,
         "troll" | "ettin" => 2,
         "dragon" => 3,
         _ => 4,

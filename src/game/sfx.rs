@@ -55,7 +55,7 @@ pub fn voice_of(id: &str) -> Option<u8> {
         "wolf" | "jackal" | "dog" => S_GROWL,
         "skeleton" => S_RATTLE,
         "zombie" | "lich" | "voidwraith" => S_MOAN,
-        "orc" | "orclord" | "troll" | "ettin" | "dacoit" | "dacoitchief" | "deepone"
+        "orc" | "orclord" | "orcarcher" | "troll" | "ettin" | "dacoit" | "dacoitchief" | "deepone"
         | "deeppriest" | "saltfolk" => S_SHOUT,
         "spider" | "scorpion" | "crab" | "slime" | "stalker" => S_HISS,
         "dragon" | "tiger" | "cthulhu" => S_ROAR,
@@ -238,6 +238,33 @@ mod tests {
         let w = g.find(nid).unwrap();
         assert!((g.ents[0].dist(g.ents[w].x, g.ents[w].y) - 6.0).abs() < 0.5, "from where it stood");
         assert!(g.ents[w].hp < hp, "and some struck home");
+    }
+
+    #[test]
+    fn orc_archers_shoot_from_afar() {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "warrior", [0, 0, 0]);
+        // out of town, so no guard steps in
+        let (x, y) = g.map.way_in(crate::world::R_DESERT);
+        g.ents[0].x = (x + 3) as f32;
+        g.ents[0].y = (y + 3) as f32;
+        let (px, py) = g.ents[0].tile();
+        let mi = mon_idx("orcarcher");
+        let nid = g.nid();
+        let at = (px + 5, py);
+        let mut e = Ent::new(nid, EK::Mon(mi), "an orc archer".into(), at.0, at.1, 45);
+        e.combat.target = g.ents[0].id;
+        g.ents.push(e);
+        let a = g.ents.len() - 1;
+        let mut shots = 0;
+        for _ in 0..120 {
+            let before = g.fx.iter().filter(|f| f.kind == FX_SHAFT).count();
+            g.mon_tick(a, mi, 1.0 / 30.0);
+            shots += g.fx.iter().filter(|f| f.kind == FX_SHAFT).count().saturating_sub(before);
+        }
+        assert!(shots >= 1, "it shot");
+        let (ax, ay) = (g.ents[a].x, g.ents[a].y);
+        assert!(g.ents[0].dist(ax, ay) > 3.0, "and kept its distance");
     }
 
     #[test]

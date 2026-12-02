@@ -2678,6 +2678,42 @@ impl Game {
             self.spell_fx(s.fx, i, 0, dmg, false);
             return;
         }
+        // an archer stands off and shoots
+        if d.archer && pd > 1.5 && pd <= BOW_REACH - 1.0 && !ghost {
+            self.ents[i].path.truncate(1);
+            if self.ents[i].combat.swing <= 0.0 {
+                self.ents[i].combat.swing = d.speed;
+                self.ents[i].anim.atk = 1.0;
+                self.sfx_at(sfx::S_BOW, i);
+                let roll = self.mon_attack_roll(i);
+                let dmg = if roll.success() {
+                    let mut dmg = self.rng.range(d.dmg.0, d.dmg.1);
+                    if roll.crit() {
+                        dmg += self.rng.range(d.dmg.0, d.dmg.1);
+                    }
+                    dmg
+                } else {
+                    0
+                };
+                let (x0, y0) = (self.ents[i].x, self.ents[i].y);
+                self.fx.push(Fx {
+                    kind: FX_SHAFT,
+                    x0,
+                    y0,
+                    x1: px,
+                    y1: py,
+                    tgt: pid,
+                    t: 0.0,
+                    dur: 0.08 + pd * 0.035,
+                    dmg,
+                    by_player: false,
+                });
+                if dmg == 0 {
+                    self.float(px, py, "miss", 0xc0c0c0ff);
+                }
+            }
+            return;
+        }
         if pd > 1.5 {
             if self.ents[i].path.is_empty() {
                 if let Some(s) = self.greedy_step(i, px, py, false) {

@@ -896,6 +896,8 @@ pub struct MonDef {
     pub caster: &'static [usize],
     pub magery: i32,
     pub breath: bool,
+    /// shoots arrows from afar (`game.rs`, the monster's turn)
+    pub archer: bool,
     pub regs: bool,
     pub drops: &'static [&'static str],
     pub flies: bool,
@@ -924,6 +926,7 @@ const MB: MonDef = MonDef {
     caster: &[],
     magery: 0,
     breath: false,
+    archer: false,
     regs: false,
     drops: &[],
     flies: false,
@@ -1092,6 +1095,24 @@ static MONS_DEF: &[MonDef] = &[
         color: 0x5f8a3aff,
         ar: 10,
         drops: &["ore", "logs", "bandage"],
+        ..MB
+    },
+    MonDef {
+        id: "orcarcher",
+        name: "an orc archer",
+        hp: 45,
+        dmg: (4, 10),
+        skill: 55,
+        speed: 2.9,
+        mv: 3.4,
+        gold: (30, 70),
+        fame: 60,
+        karma: -60,
+        size: 0.98,
+        color: 0x5f8a3aff,
+        ar: 6,
+        archer: true,
+        drops: &["arrow", "arrow", "bandage"],
         ..MB
     },
     MonDef {
