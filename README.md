@@ -662,7 +662,8 @@ and snow in winter. It fades in and out, shows beside the hour in the HUD, and
 the journal says when it turns. Indoors the house you are in is cut out of
 the weather, so rain and mist go on in the street outside the walls but not
 in the room. After dark the mist turns a deep blue-grey and every lamp and
-fire hangs a soft halo in it. Walking into thick
+fire hangs a soft halo in it. Trees and bushes bend in the wind, harder as the weather
+worsens, and rain splashes rings on the ground. Walking into thick
 forest dims the light to a green gloom, with sun coming through in patches.
 
 ## Bounties
