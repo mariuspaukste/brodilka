@@ -647,6 +647,20 @@ and snow in winter. It fades in and out, shows beside the hour in the HUD, and
 the journal says when it turns; under a roof nothing falls. Walking into thick
 forest dims the light to a green gloom, with sun coming through in patches.
 
+## Treasure maps
+
+As in Ultima Online, the strong creatures of the land (orc lords, trolls,
+ettins, liches, dragons, dacoit chiefs and the like) now and then carry a
+**tattered treasure map** (`src/game/treasure.rs`). Read it from the pack and
+it shows a spot somewhere in your realm, thirty to seventy paces off,
+marked with a star on the big map and followed in the journal. Stand on it
+with a pickaxe and dig (the journal's **Dig** button, or use the pickaxe from
+the pack): an iron-bound chest comes up out of the earth with gold, gems,
+scrolls and potions in it (and at the higher levels a fine weapon or armour),
+and what guards it comes up too: skeletons, or a lich and an orc lord, or in
+the tropics dacoits and a tiger. A map's level (1 to 3) says how rich and
+how guarded. One map is followed at a time.
+
 ## Archery
 
 **Archery** is a skill of its own: a **bow** (40 gold) or a **longbow** (80,

@@ -72,6 +72,26 @@ fn main() {
     for _ in 0..10 {
         g.update(1.0 / 30.0);
     }
+    // SHOT_CHEST=x,y: a dug-up treasure chest there
+    if let Ok(v) = std::env::var("SHOT_CHEST") {
+        let n: Vec<i32> = v.split(',').map(|x| x.parse().unwrap()).collect();
+        let id = g.nid();
+        g.corpses.push(brodilka::game::Corpse {
+            id,
+            x: n[0],
+            y: n[1],
+            name: brodilka::game::treasure::CHEST.into(),
+            items: vec![],
+            gold: 100,
+            t: 900.0,
+            player: false,
+            size: 1.0,
+            color: 0x6a4628ff,
+            look: None,
+            dir8: 3,
+            age: 10.0,
+        });
+    }
     if std::env::var("SHOT_WAR").is_ok() {
         g.pl.war = true;
     }

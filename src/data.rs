@@ -416,6 +416,15 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "tmap",
+        name: "tattered treasure map",
+        k: K::Resource,
+        price: 0,
+        icon: "🗺️",
+        color: 0xc8b088ff,
+        ..B
+    },
+    ItemDef {
         id: "signet",
         name: "tarnished signet ring",
         k: K::Resource,

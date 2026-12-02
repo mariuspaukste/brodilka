@@ -46,6 +46,8 @@ pub struct Quests {
     pub cellar: u8,
     pub dacoits: u8,
     pub star: u8,
+    /// a treasure map being followed: where, and its level (`game/treasure.rs`)
+    pub tmap: Option<(i32, i32, u8)>,
     /// where the dacoits camp
     pub camp: (i32, i32),
     /// seconds till another of the dead rises
@@ -59,8 +61,16 @@ pub struct Quests {
 impl Quests {
     pub fn save_line(&self) -> String {
         format!(
-            "{},{},{},{},{},{}",
-            self.hollow, self.cellar, self.dacoits, self.camp.0, self.camp.1, self.star
+            "{},{},{},{},{},{},{},{},{}",
+            self.hollow,
+            self.cellar,
+            self.dacoits,
+            self.camp.0,
+            self.camp.1,
+            self.star,
+            self.tmap.map_or(0, |t| t.0),
+            self.tmap.map_or(0, |t| t.1),
+            self.tmap.map_or(0, |t| t.2),
         )
     }
     pub fn load_line(v: &str) -> Quests {
@@ -72,6 +82,7 @@ impl Quests {
             dacoits: g(2).clamp(0, 3) as u8,
             camp: (g(3), g(4)),
             star: g(5).clamp(0, 3) as u8,
+            tmap: (g(8) > 0).then(|| (g(6), g(7), g(8).clamp(1, 3) as u8)),
             ..Quests::default()
         }
     }
@@ -387,7 +398,7 @@ impl Game {
         (head, foot)
     }
 
-    fn compass_to(&self, (x, y): (i32, i32)) -> &'static str {
+    pub(crate) fn compass_to(&self, (x, y): (i32, i32)) -> &'static str {
         let (px, py) = self.ents[0].tile();
         // north on the map is up-left on the screen: the world's own axes
         let (dx, dy) = ((x - px) as f32, (y - py) as f32);
@@ -584,6 +595,17 @@ impl Game {
             ),
             "Thy lantern burns with starlight.",
         );
+        if let Some((x, y, lv)) = q.tmap {
+            on.push((
+                format!("Buried treasure (a level {lv} map)"),
+                if self.at_treasure() {
+                    "Thou standest on the spot. Dig!".to_string()
+                } else {
+                    format!("The cross lies to the {}. Take a pickaxe.", self.compass_to((x, y)))
+                },
+                false,
+            ));
+        }
         on.extend(done);
         on
     }
@@ -626,6 +648,9 @@ impl Game {
                 put("the Rao", rao)
             }
             _ => {}
+        }
+        if let Some((x, y, _)) = q.tmap {
+            put("buried treasure", Some((x, y)));
         }
         if q.star == 1 && self.pl.count(item_idx("shroud")) >= SHROUDS {
             put("the starwright", npc(V_MAGE, true));

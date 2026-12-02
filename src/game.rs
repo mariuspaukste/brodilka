@@ -16,6 +16,7 @@ pub mod panda;
 pub mod quests;
 pub mod sfx;
 pub mod pets;
+pub mod treasure;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
@@ -2213,6 +2214,9 @@ impl Game {
             items.push(it);
         }
         items.extend(self.quest_slain(i));
+        if self.ents[i].spawner > quests::HOLLOW_DEAD {
+            items.extend(self.treasure_drop(mi));
+        }
         let bc = blood_color(&self.ents[i]);
         let look = self.look_for(i);
         let dir8 = self.ents[i].dir8;
@@ -3457,6 +3461,15 @@ impl Game {
         let d = self.pl.pack[k].def();
         if d.id == "lantern" {
             self.toggle_lamp();
+            return;
+        }
+        if d.id == "tmap" {
+            self.read_map();
+            return;
+        }
+        // a pickaxe used on the spot a map shows digs there
+        if d.id == "pickaxe" && self.at_treasure() {
+            self.dig_treasure();
             return;
         }
         match d.k {

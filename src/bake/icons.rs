@@ -64,6 +64,7 @@ pub const ICONS: &[&str] = &[
     "bow",
     "longbow",
     "arrow",
+    "tmap",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -503,6 +504,19 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             }
             m.seg(pt(0.0), pt(1.0), 0.008, 0.008, 0xe0d8c0ff, Mat::Matte);
             m.seg((-0.07, 0.03), (0.07, -0.03), 0.05, 0.05, 0x3a2414ff, Mat::Matte);
+        }
+        "tmap" => {
+            // a torn parchment, a coast inked on it, and a red cross
+            let p = 0xc8b088ff;
+            for k in 0..6 {
+                let y = -0.35 + k as f32 * 0.14;
+                let w = 0.42 + if k % 2 == 0 { 0.03 } else { -0.02 };
+                m.seg((-w, y), (w, y + 0.02), 0.08, 0.08, shade_col(p, 0.9 + k as f32 * 0.03), Mat::Matte);
+            }
+            m.seg((-0.3, 0.2), (-0.05, 0.05), 0.012, 0.012, 0x6a5038ff, Mat::Matte);
+            m.seg((-0.05, 0.05), (0.1, -0.2), 0.012, 0.012, 0x6a5038ff, Mat::Matte);
+            m.seg((0.12, 0.05), (0.3, -0.12), 0.025, 0.025, 0xb0201aff, Mat::Matte);
+            m.seg((0.12, -0.12), (0.3, 0.05), 0.025, 0.025, 0xb0201aff, Mat::Matte);
         }
         "arrow" => {
             for (k, o) in [-0.12f32, 0.0, 0.12].into_iter().enumerate() {

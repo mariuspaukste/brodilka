@@ -552,6 +552,9 @@ impl Game {
                 for (title, sub, done) in self.tale_rows() {
                     let mut r = Row::new(if done { "✔" } else { "📜" }, &title, &sub);
                     r.dim = done;
+                    if title.starts_with("Buried treasure") && self.at_treasure() {
+                        r = r.btn("Dig", "dig");
+                    }
                     w.rows.push(r);
                 }
                 for (_, t, _) in self.journal.iter().rev().take(60) {
@@ -1033,6 +1036,7 @@ impl Game {
             "canceltarget" => self.pl.targeting = -1,
             "use" => self.use_item(num(1) as usize),
             "lamp" => self.lamp_button(),
+            "dig" => self.dig_treasure(),
             "tame" => self.start_tame(num(1) as u32),
             "pet" if arg(2) == "name" => self.name_pet(num(1) as u32, arg(3)),
             "pet" => self.pet_cmd(num(1) as u32, arg(2)),

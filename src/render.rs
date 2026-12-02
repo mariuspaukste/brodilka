@@ -4376,6 +4376,10 @@ impl Game {
     }
 
     fn corpse(&self, c: &mut Canvas, cp: &Corpse, sx: f32, sy: f32, z: f32) {
+        if cp.name == crate::game::treasure::CHEST {
+            self.chest(c, cp, sx, sy, z);
+            return;
+        }
         if let Some(l) = &cp.look {
             if let Some(info) = self.sprites.ids.get(&l.key()) {
                 let (frame, flip) =
@@ -4413,6 +4417,54 @@ impl Game {
         if cp.player || !cp.items.is_empty() || cp.gold > 0 {
             c.fill(0xffd84080);
             c.ell(sx, sy - 3.0 * s, 3.0 * s, 1.5 * s);
+        }
+    }
+
+    /// A treasure chest dug up: iron-bound oak in its pit, the lid thrown
+    /// back on a glint of gold while anything is left in it.
+    fn chest(&self, c: &mut Canvas, cp: &Corpse, sx: f32, sy: f32, z: f32) {
+        let ink = self.pix.max(z);
+        // the pit and the thrown earth
+        c.outline(0, 0.0);
+        c.fill(0x2a1e14c0);
+        c.ell(sx, sy, 20.0 * z, 9.0 * z);
+        c.fill(0x5a4430ff);
+        for (dx, dy) in [(-16.0, -2.0), (15.0, 1.0), (4.0, 7.0)] {
+            c.ell(sx + dx * z, sy + dy * z, 6.0 * z, 3.0 * z);
+        }
+        let (w, d, h) = (9.0 * z, 4.5 * z, 7.0 * z);
+        let wood = 0x6a4628ff;
+        c.outline(INK, ink);
+        // front and side faces
+        c.fill(shade(wood, 0.75));
+        c.poly(&[(sx - w, sy - 2.0 * z), (sx, sy + d - 2.0 * z), (sx, sy + d - 2.0 * z - h), (sx - w, sy - 2.0 * z - h)]);
+        c.fill(shade(wood, 1.0));
+        c.poly(&[(sx, sy + d - 2.0 * z), (sx + w, sy - 2.0 * z), (sx + w, sy - 2.0 * z - h), (sx, sy + d - 2.0 * z - h)]);
+        // the open top, gold within if anything is left
+        let full = !cp.items.is_empty() || cp.gold > 0;
+        let top = [
+            (sx - w, sy - 2.0 * z - h),
+            (sx, sy - 2.0 * z - h - d),
+            (sx + w, sy - 2.0 * z - h),
+            (sx, sy + d - 2.0 * z - h),
+        ];
+        c.fill(if full { 0xd8b040ff } else { 0x1a120cff });
+        c.poly(&top);
+        // the lid thrown back
+        c.fill(shade(wood, 0.6));
+        c.poly(&[top[0], top[1], (top[1].0, top[1].1 - h), (top[0].0, top[0].1 - h)]);
+        c.outline(0, 0.0);
+        // iron bands
+        c.stroke(0x2a2a30ff, 1.6 * z);
+        for f in [0.25f32, 0.75] {
+            let (ax, ay) = (sx - w + w * f, sy - 2.0 * z + d * f);
+            c.line(ax, ay, ax, ay - h);
+            let (bx, by) = (sx + w * f, sy + d - 2.0 * z - d * f);
+            c.line(bx, by, bx, by - h);
+        }
+        if full {
+            c.fill(0xfff0a0c0);
+            c.ell(sx + 2.0 * z, sy - 2.0 * z - h - 1.0 * z, 2.0 * z, 1.0 * z);
         }
     }
 
