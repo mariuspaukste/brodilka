@@ -15,6 +15,7 @@ pub mod market;
 pub mod panda;
 pub mod quests;
 pub mod sfx;
+pub mod pets;
 pub mod saltgrave;
 pub mod shadow;
 pub mod sky;
@@ -265,6 +266,8 @@ pub struct Ent {
     pub calm_t: f32,
     /// seconds till a monster looks about for the player again
     pub notice_t: f32,
+    /// the player's beast: following, or bidden to stay (`game/pets.rs`)
+    pub pet: u8,
 }
 
 impl Ent {
@@ -302,6 +305,7 @@ impl Ent {
             stolen: None,
             goal: None,
             calm_t: 0.0,
+            pet: 0,
             notice_t: 0.0,
         }
     }
@@ -344,6 +348,11 @@ pub enum Action {
         t: f32,
     },
     Bandage {
+        t: f32,
+    },
+    /// speaking softly to a wild beast (`game/pets.rs`)
+    Tame {
+        id: u32,
         t: f32,
     },
     Cast {
@@ -1695,6 +1704,7 @@ impl Game {
                     self.pl.action = Action::Gather { skill, x, y, t };
                 }
             }
+            Action::Tame { id, t } => self.tame_tick(id, t, dt),
             Action::Bandage { t } => {
                 let t = t - dt;
                 if t <= 0.0 {
@@ -1922,6 +1932,7 @@ impl Game {
                     !self.ents[i].dead
                         && matches!(self.ents[i].k, EK::Mon(_))
                         && self.ents[i].tame() == 0
+                        && self.ents[i].pet == 0
                         && self.ents[i].dist(px, py) <= 1.6
                 })
                 .min_by(|&a, &b| {
@@ -2088,6 +2099,10 @@ impl Game {
             EK::Mon(m) => m,
             _ => return,
         };
+        if self.ents[i].pet > 0 {
+            self.pet_died(i);
+            return;
+        }
         self.sfx_at(sfx::S_DIE, i);
         let d = &MONS[mi];
         self.ents[i].dead = true;
@@ -2440,6 +2455,10 @@ impl Game {
             self.horse_tick(i, dt);
             return;
         }
+        if self.ents[i].pet > 0 {
+            self.pet_tick(i, mi, dt);
+            return;
+        }
         let d = &MONS[mi];
         if d.domestic {
             self.critter_tick(i, mi, dt);
@@ -2479,6 +2498,10 @@ impl Game {
         let (mx, my) = self.ents[i].tile();
         if self.map.guarded(mx, my) && !d.passive {
             self.guard_strike(i);
+            return;
+        }
+        // set upon by a pet, it fights the pet
+        if self.mon_fights_pet(i, mi) {
             return;
         }
         let (px, py) = (self.ents[0].x, self.ents[0].y);
@@ -3705,7 +3728,7 @@ impl Game {
                     self.msg("Thou canst not target thyself with that.", C_WARN);
                     return;
                 }
-                if SPELLS[sp].hostile && self.ents[i].tame() != 0 {
+                if SPELLS[sp].hostile && (self.ents[i].tame() != 0 || self.ents[i].pet > 0) {
                     self.msg("Thou wouldst not harm a horse in a man's keeping.", C_WARN);
                     return;
                 }
@@ -3732,6 +3755,26 @@ impl Game {
                 }
                 EK::Mon(_) if self.ents[i].tame() == 2 => {
                     self.msg("That horse belongs to the stablemaster.", C_SYS);
+                }
+                // the player's own beast, or (at peace) a wild one that
+                // might be tamed: walk up and see it (`game/pets.rs`)
+                EK::Mon(_)
+                    if self.ents[i].pet > 0
+                        || (!self.pl.war
+                            && !self.pl.ghost
+                            && self.tameable(i).is_some()
+                            && self.ents[i].combat.target != self.ents[0].id) =>
+                {
+                    self.cancel_activity();
+                    let (x, y) = self.ents[i].tile();
+                    if self.ents[i].dist(self.ents[0].x, self.ents[0].y) <= 3.0 {
+                        self.ents[0].path.truncate(1);
+                        self.pl.pending = Pending::Talk(id);
+                    } else if self.walk_to(x, y, 2) {
+                        self.pl.pending = Pending::Talk(id);
+                    }
+                    let nm = self.ents[i].name.clone();
+                    self.ents[i].talk(&nm, 0xd8d0c0ff);
                 }
                 EK::Npc(v) => {
                     self.cancel_activity();
@@ -3918,7 +3961,7 @@ pub fn dir8_of(dx: f32, dy: f32) -> u8 {
     ((oct + 2) % 8) as u8
 }
 
-fn cap(s: &str) -> String {
+pub(crate) fn cap(s: &str) -> String {
     let mut c = s.chars();
     match c.next() {
         Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),

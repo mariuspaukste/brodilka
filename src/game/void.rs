@@ -120,6 +120,11 @@ impl Game {
         .unwrap_or((gx, gy + 1));
         self.cancel_activity();
         self.sfx_me(sfx::S_GATE);
+        let followers: Vec<usize> = self
+            .pets()
+            .into_iter()
+            .filter(|&i| self.ents[i].pet == pets::P_FOLLOW)
+            .collect();
         let p = &mut self.ents[0];
         let from = (p.x, p.y);
         p.x = out.0 as f32;
@@ -129,6 +134,10 @@ impl Game {
         self.pl.chase = false;
         self.pl.pending = Pending::None;
         self.snap_camera();
+        // followers go through at the player's heel
+        for i in followers {
+            self.heel(i);
+        }
         for (x, y) in [from, (out.0 as f32, out.1 as f32)] {
             self.fx.push(Fx {
                 kind: FX_RES,

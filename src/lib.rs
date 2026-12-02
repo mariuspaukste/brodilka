@@ -288,6 +288,8 @@ pub extern "C" fn radar_dots() -> usize {
             continue;
         }
         let k = match e.k {
+            // the player's own beasts show as friends
+            game::EK::Mon(_) if e.pet > 0 => 'n',
             game::EK::Mon(m) if data::MONS[m].passive => 'a',
             game::EK::Mon(_) => 'm',
             _ => 'n',

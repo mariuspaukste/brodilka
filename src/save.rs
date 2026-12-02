@@ -69,6 +69,7 @@ impl Game {
         kv("spells", pl.spells.to_string());
         kv("ghost", (pl.ghost as u8).to_string());
         kv("quests", self.quests.save_line());
+        kv("pets", self.pets_line());
         kv(
             "lamp",
             format!("{:.0},{},{}", pl.lamp_fuel, pl.lamp_off as u8, pl.starlamp as u8),
@@ -131,6 +132,7 @@ impl Game {
         let mut ver = 1;
         let mut lamp = false;
         let mut quests = None;
+        let mut pets = String::new();
         for line in s.lines() {
             let Some((k, v)) = line.split_once('=') else {
                 continue;
@@ -174,6 +176,7 @@ impl Game {
                 "spells" => pl.spells = v.parse().unwrap_or(0),
                 "ghost" => pl.ghost = v == "1",
                 "quests" => quests = Some(quests::Quests::load_line(v)),
+                "pets" => pets = v.to_string(),
                 "lamp" => {
                     lamp = true;
                     let mut f = v.split(',');
@@ -337,7 +340,9 @@ impl Game {
                 e.dead = true;
             }
         }
-        self.ents.retain(|e| !e.dead || e.k == EK::Player);
+        self.ents.retain(|e| (!e.dead && e.pet == 0) || e.k == EK::Player);
+        // the pets come back at the player's heel (any of an earlier life go)
+        self.load_pets(&pets);
         self.snap_camera();
         self.created = true;
         let name = self.pl.name.clone();

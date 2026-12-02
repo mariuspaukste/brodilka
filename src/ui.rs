@@ -185,6 +185,50 @@ fn dir_name(dx: f32, dy: f32) -> &'static str {
 }
 
 impl Game {
+    /// A beast's window: the player's own (its health, and its biddings),
+    /// or a wild one that might be tamed (`game/pets.rs`).
+    fn beast_window(&self, i: usize, m: usize, mut w: WinJ) -> WinJ {
+        let e = &self.ents[i];
+        let id = e.id;
+        if e.pet > 0 {
+            let mut r = Row::new("❤", "Health", &format!("{}/{}", e.hp.max(0), e.mhp));
+            r.bar = e.hp.max(0) as f32 / e.mhp.max(1) as f32;
+            w.rows.push(r);
+            w.head.push(
+                if e.pet == crate::game::pets::P_STAY {
+                    "It waits where thou badest it stay."
+                } else {
+                    "It follows thee, and fights at thy side."
+                }
+                .into(),
+            );
+            w.foot("Follow", &format!("pet:{id}:follow"));
+            w.foot("Stay", &format!("pet:{id}:stay"));
+            w.foot("Release", &format!("pet:{id}:release"));
+            return w;
+        }
+        let d = &MONS[m];
+        match self.tameable(i) {
+            Some(need) => {
+                let sk = self.pl.skills[TAMING];
+                w.head.push(format!(
+                    "{} eyes thee warily. Taming it wants about {}.0 Animal Taming; thou hast {}.{}.",
+                    crate::game::cap(d.name),
+                    need / 10,
+                    sk / 10,
+                    sk % 10
+                ));
+                if self.pets().len() >= crate::game::pets::FOLLOWERS {
+                    w.head.push("Thou hast as many followers as thou canst keep.".into());
+                } else {
+                    w.foot("Tame", &format!("tame:{id}"));
+                }
+            }
+            None => w.head.push(format!("{} cannot be tamed.", crate::game::cap(d.name))),
+        }
+        w
+    }
+
     pub fn hud_json(&self) -> String {
         let p = &self.ents[0];
         let tgt = self.find(p.combat.target).map(|i| {
@@ -203,6 +247,7 @@ impl Game {
                 _ => "Fishing…",
             },
             Action::Bandage { .. } => "Bandaging…",
+            Action::Tame { .. } => "Taming…",
             Action::Cast { .. } => "Casting…",
             Action::None => "",
         };
@@ -530,6 +575,7 @@ impl Game {
                     ("☠️", "Death leaves thy belongings on thy corpse. Find a healer or an ankh, then go back for them."),
                     ("🛡️", "Town guards slay any monster that enters the town."),
                     ("📜", "The world moves without thee: the Chronicle (C, or from the map) tells the date, how strong each dark place is, and the news. Slay its creatures and it weakens; leave it and it grows back. Strong places raid the farms; caravans bring cheaper goods; a dark power's Shadow spreads from its places."),
+                    ("🐺", "At peace, tap a wild beast to see whether thou canst tame it; Animal Taming rises with trying. Two may follow thee: tap one to bid it follow, stay, or go free. It fights what thou fightest, and what comes at thee."),
                     ("🐎", "The stablemaster east of town sells horses. Tap thy horse to mount, tap thyself to get down; riding is fast, but a heavy blow throws thee."),
                     ("🛡️", "In war mode hold BLOCK to catch blows; KICK shoves a foe back and may floor it. Heavy blows can knock thee down."),
                     ("🎲", "Every blow is a d20 roll against Armour Class: a 20 is a critical, a 1 a miss. Spells allow a saving throw for half. At peace thou mayst go unseen, or tap a monster that hunts thee to talk it down."),
@@ -667,6 +713,7 @@ impl Game {
                 let mut w = WinJ::new("ctx", &e.name);
                 let v = match e.k {
                     EK::Npc(v) => v,
+                    EK::Mon(m) => return Some(self.beast_window(i, m, w)),
                     _ => return None,
                 };
                 let vd = &VENDORS[v];
@@ -979,6 +1026,8 @@ impl Game {
             "canceltarget" => self.pl.targeting = -1,
             "use" => self.use_item(num(1) as usize),
             "lamp" => self.lamp_button(),
+            "tame" => self.start_tame(num(1) as u32),
+            "pet" => self.pet_cmd(num(1) as u32, arg(2)),
             "quest" => self.quest_cmd(arg(1)),
             "drop" => {
                 let k = num(1) as usize;

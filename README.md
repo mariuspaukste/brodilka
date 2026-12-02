@@ -647,6 +647,22 @@ and snow in winter. It fades in and out, shows beside the hour in the HUD, and
 the journal says when it turns; under a roof nothing falls. Walking into thick
 forest dims the light to a green gloom, with sun coming through in patches.
 
+## Animal Taming
+
+As in Ultima Online, a wild beast can be tamed (`src/game/pets.rs`). At
+peace, tap one: its window says what skill it wants and offers **Tame**, and
+you speak softly to it for a few seconds ("Will you be my friend?") before
+it accepts you as its master, ignores you, or turns on you. Animal Taming
+rises with trying, fastest on beasts a little beyond you. Rabbits and rats
+are a beginner's; jackals and crabs want 30, wolves 45, pandas 60, spiders
+65, starbats 70, tigers 75, the Void's stalkers 85, and a dragon 98.
+
+Two may follow you at once. A pet fights whatever you fight and whatever
+comes at you, and what it bites turns on it; it mends slowly, follows you
+through the moongates, and is gone if it dies. Tap it for its health and to
+bid it **follow**, **stay** or go free (**release**). Pets are saved with
+you. The new **Tamer** starts with Animal Taming, Healing and Wrestling.
+
 ## Sound
 
 Everything you hear is made on the spot in the browser with the Web Audio

@@ -13,7 +13,8 @@ pub const LUMBER: usize = 9;
 pub const SMITHING: usize = 10;
 pub const FISHING: usize = 11;
 pub const CLIMBING: usize = 12;
-pub const N_SKILLS: usize = 13;
+pub const TAMING: usize = 13;
+pub const N_SKILLS: usize = 14;
 
 pub const SKILL_ID: [&str; N_SKILLS] = [
     "swords",
@@ -29,6 +30,7 @@ pub const SKILL_ID: [&str; N_SKILLS] = [
     "smithing",
     "fishing",
     "climbing",
+    "taming",
 ];
 pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Swordsmanship",
@@ -44,9 +46,10 @@ pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Blacksmithy",
     "Fishing",
     "Climbing",
+    "Animal Taming",
 ];
 /// Primary stat trained by the skill: 0 str, 1 dex, 2 int.
-pub const SKILL_STAT: [usize; N_SKILLS] = [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1];
+pub const SKILL_STAT: [usize; N_SKILLS] = [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2];
 pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Swordsman",
     "Armsman",
@@ -61,6 +64,7 @@ pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Blacksmith",
     "Fisherman",
     "Mountaineer",
+    "Tamer",
 ];
 pub const STAT_NAME: [&str; 3] = ["strength", "dexterity", "intelligence"];
 /// Skill values are stored in tenths: 1000 = 100.0
@@ -2507,6 +2511,15 @@ static TEMPLATES_DEF: &[Template] = &[
             ("ingot", 12),
             ("bandage", 5),
         ],
+        spells: 0,
+    },
+    Template {
+        id: "tamer",
+        name: "Tamer",
+        desc: "Animal Taming, Healing, Wrestling. Walks with beasts.",
+        skills: [(TAMING, 500), (HEALING, 300), (WRESTLING, 200)],
+        stats: (25, 30, 25),
+        items: &[("bandage", 12), ("leather", 1), ("fish", 4)],
         spells: 0,
     },
     Template {
