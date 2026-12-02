@@ -285,7 +285,7 @@ impl Game {
             ""
         };
         format!(
-            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"j\":{}}}",
+            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"hide\":{},\"track\":{},\"j\":{}}}",
             self.created,
             esc(&self.pl.name),
             p.hp.max(0),
@@ -330,6 +330,8 @@ impl Game {
                 esc(&s)
             },
             self.lamp_lit(),
+            !self.pl.war && !self.pl.ghost && !self.pl.hidden && self.pl.skills[HIDING] > 0,
+            !self.pl.war && !self.pl.ghost && self.pl.skills[TRACKING] > 0,
             j
         )
     }

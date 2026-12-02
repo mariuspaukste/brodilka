@@ -54,6 +54,7 @@ impl Game {
             }
         }
         self.msg("You have hidden yourself well.", C_GOOD);
+        self.hud_ver += 1;
         self.touch_ui();
     }
 
@@ -64,6 +65,7 @@ impl Game {
         }
         self.pl.hidden = false;
         self.msg(why, C_WARN);
+        self.hud_ver += 1;
         self.touch_ui();
     }
 

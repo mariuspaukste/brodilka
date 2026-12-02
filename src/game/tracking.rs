@@ -102,6 +102,11 @@ mod tests {
         assert!(seen, "a master tracker finds the wolf");
         assert_eq!(g.win, Win::Track);
         assert!(g.ui_json().contains("east"));
+        let h = g.hud_json();
+        assert!(
+            h.contains("\"track\":true") && h.contains("\"hide\":"),
+            "{h}"
+        );
         g.follow_track(id);
         assert_eq!(g.dest, Some((x + 6, y)));
     }

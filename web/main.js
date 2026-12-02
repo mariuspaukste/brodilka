@@ -937,6 +937,9 @@ function renderHud(h) {
   bw.classList.toggle('on', h.war);
   bw.querySelector('small').textContent = h.war ? 'War' : 'Peace';
   $('combat').classList.toggle('hidden', !h.war || h.ghost);
+  $('peace').classList.toggle('hidden', !h.hide && !h.track);
+  $('bhide').classList.toggle('hidden', !h.hide);
+  $('btrack').classList.toggle('hidden', !h.track);
   $('bblock').classList.toggle('on', h.blocking);
   $('bband').querySelector('small').textContent = h.band;
   $('bpot').querySelector('small').textContent = h.pot;
@@ -1377,6 +1380,8 @@ function setBlock(on) { if (blockHeld === on) return; blockHeld = on; cmd(on ? '
 bblock.addEventListener('pointerdown', (e) => { e.preventDefault(); bblock.setPointerCapture(e.pointerId); setBlock(true); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => bblock.addEventListener(ev, () => setBlock(false)));
 $('bkick').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('kick'); });
+$('bhide').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('hide'); });
+$('btrack').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('track'); });
 
 let keyBits = 0;
 const KEYMAP = { ArrowUp: 1, KeyW: 1, ArrowRight: 2, KeyD: 2, ArrowDown: 4, KeyS: 4, ArrowLeft: 8, KeyA: 8 };
