@@ -273,6 +273,7 @@ pub enum Weapon {
     Club,
     Pick,
     Pole,
+    Bow,
 }
 
 /// Everything that decides how a figure looks. Colours are 0xRRGGBBAA, 0 = absent.
@@ -1220,6 +1221,18 @@ fn build(look: &Look, q: &Pose) -> Vec<Prim> {
                 0x4a3018ff,
                 Mat::Matte,
             );
+        }
+        Weapon::Bow => {
+            // a stave bowed forward from the fist, and its string
+            let up = [0.0, 0.0, 1.0];
+            let fw = rotz([1.0, 0.0, 0.0], q.twist);
+            let pt = |t: f32| add(add(h, mul(up, t * 0.5)), mul(fw, 0.16 * (1.0 - t * t)));
+            for k in -4..4 {
+                let (a, b) = (k as f32 / 4.0, (k + 1) as f32 / 4.0);
+                let r = 0.034 - 0.012 * a.abs().max(b.abs());
+                p(pt(a), pt(b), r, r, 0x8a5e34ff, Mat::Matte);
+            }
+            p(pt(-1.0), pt(1.0), 0.009, 0.009, 0xe8e0c8ff, Mat::Matte);
         }
         Weapon::Staff => {
             let lo = add(h, mul(wd, -0.6));

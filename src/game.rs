@@ -16,6 +16,9 @@ pub mod panda;
 pub mod quests;
 pub mod sfx;
 pub mod pets;
+
+/// how far a bow carries, in tiles
+pub const BOW_REACH: f32 = 8.0;
 pub mod saltgrave;
 pub mod shadow;
 pub mod sky;
@@ -1751,9 +1754,16 @@ impl Game {
             self.hud_ver += 1;
             return;
         }
-        // a giant in the sea is struck from the shore
+        // a giant in the sea is struck from the shore; a bow reaches far
         let giant = matches!(self.ents[ti].k, EK::Mon(m) if MONS[m].id == "cthulhu");
-        if d <= if giant { deep::REACH } else { 1.5 } {
+        let reach = if self.pl.weapon_def().skill == ARCHERY {
+            BOW_REACH
+        } else if giant {
+            deep::REACH
+        } else {
+            1.5
+        };
+        if d <= reach {
             let sdx = (tx - ty) - (self.ents[0].x - self.ents[0].y);
             if sdx.abs() > 0.05 {
                 self.ents[0].anim.face = sdx.signum();
@@ -1804,10 +1814,23 @@ impl Game {
     fn player_swing(&mut self, ti: usize) {
         let wd = self.pl.weapon_def();
         let wskill = wd.skill;
+        let bow = wskill == ARCHERY;
+        if bow {
+            if !self.pl.take(item_idx("arrow"), 1) {
+                self.msg("Thou hast no arrows. A smith or a provisioner sells them.", C_WARN);
+                self.ents[0].combat.swing = 1.5;
+                self.ents[0].combat.target = 0;
+                self.touch_ui();
+                return;
+            }
+            self.sfx_me(sfx::S_BOW);
+        }
         let delay = wd.speed * 140.0 / (self.pl.dex as f32 + 100.0);
         self.ents[0].combat.swing = delay;
         self.ents[0].anim.atk = 1.0;
-        self.sfx_me(sfx::S_SWING);
+        if !bow {
+            self.sfx_me(sfx::S_SWING);
+        }
         let mon = self.ents[ti].mon().unwrap_or(&MONS[0]);
         let atk = self.pl.sk(wskill);
         let def = mon.skill as f32;
@@ -1821,6 +1844,9 @@ impl Game {
         if !roll.success() {
             let (x, y) = (self.ents[ti].x, self.ents[ti].y);
             self.float(x, y, "miss", 0xc0c0c0ff);
+            if bow {
+                self.loose(ti, 0);
+            }
             return;
         }
         let mon = self.ents[ti].mon().unwrap_or(&MONS[0]);
@@ -1838,7 +1864,33 @@ impl Game {
             dmg *= 1.2;
         }
         dmg *= 100.0 / (100.0 + mon.ar as f32 * 1.5);
-        self.damage(ti, dmg.round().max(1.0) as i32, true);
+        let dmg = dmg.round().max(1.0) as i32;
+        if bow {
+            self.loose(ti, dmg);
+        } else {
+            self.damage(ti, dmg, true);
+        }
+    }
+
+    /// An arrow from the player's bow at `ti`, striking for `dmg` when it
+    /// gets there (a miss flies by for none).
+    fn loose(&mut self, ti: usize, dmg: i32) {
+        let (x0, y0) = (self.ents[0].x, self.ents[0].y);
+        let (x1, y1) = (self.ents[ti].x, self.ents[ti].y);
+        let d = self.ents[0].dist(x1, y1);
+        let tgt = self.ents[ti].id;
+        self.fx.push(Fx {
+            kind: FX_SHAFT,
+            x0,
+            y0,
+            x1,
+            y1,
+            tgt,
+            t: 0.0,
+            dur: 0.08 + d * 0.035,
+            dmg,
+            by_player: true,
+        });
     }
 
     /// blood spray and a splat on the ground
@@ -2793,7 +2845,7 @@ impl Game {
             f.t += dt;
             // projectiles follow their target
             let hit_at = match f.kind {
-                FX_ARROW | FX_FIREBALL | FX_EBOLT | FX_BREATH => f.dur,
+                FX_ARROW | FX_SHAFT | FX_FIREBALL | FX_EBOLT | FX_BREATH => f.dur,
                 FX_EXPLOSION => f.dur * 0.3,
                 _ => f.dur * 0.2,
             };

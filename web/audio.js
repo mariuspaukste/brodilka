@@ -116,6 +116,7 @@ const Sound = (() => {
     /* hiss */ (o, t) => noise(o, t, 0.9, 'highpass', 4200, 5200, 0.8, 0.12, 0.35),
     /* roar */ (o, t) => { const f = lp(o, 650); tone(f, t, 1.6, 'sawtooth', 75, 42, 0.12, 0.9); tone(f, t, 1.6, 'sawtooth', 112, 64, 0.15, 0.5); noise(o, t, 1.5, 'lowpass', 700, 200, 0.7, 0.15, 0.5); },
     /* shriek */ (o, t) => { tone(o, t, 0.12, 'sine', 2400, 3900, 0.005, 0.25); tone(o, t + 0.12, 0.18, 'sine', 3900, 1900, 0.005, 0.2); },
+    /* bow */ (o, t) => { tone(o, t, 0.18, 'triangle', 190, 150, 0.002, 0.5); noise(o, t, 0.22, 'bandpass', 1800, 600, 2, 0.004, 0.35); },
   ];
   function lp(dest, f) { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.connect(dest); return n; }
   // tremolo: a gain swayed by a fast oscillator

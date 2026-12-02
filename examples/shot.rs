@@ -67,9 +67,13 @@ fn main() {
         "town {:?} city {:?} start {:?}",
         g.map.town, g.map.city, g.map.start
     );
-    g.create("Marius", false, 0, "warrior", [0, 0, 0]);
+    let class = std::env::var("SHOT_CLASS").unwrap_or("warrior".into());
+    g.create("Marius", false, 0, &class, [0, 0, 0]);
     for _ in 0..10 {
         g.update(1.0 / 30.0);
+    }
+    if std::env::var("SHOT_WAR").is_ok() {
+        g.pl.war = true;
     }
     // SHOT_TALES=x,y: the cellar's hatch open, and the dacoits camped at x, y
     if let Ok(v) = std::env::var("SHOT_TALES") {

@@ -14,7 +14,8 @@ pub const SMITHING: usize = 10;
 pub const FISHING: usize = 11;
 pub const CLIMBING: usize = 12;
 pub const TAMING: usize = 13;
-pub const N_SKILLS: usize = 14;
+pub const ARCHERY: usize = 14;
+pub const N_SKILLS: usize = 15;
 
 pub const SKILL_ID: [&str; N_SKILLS] = [
     "swords",
@@ -31,6 +32,7 @@ pub const SKILL_ID: [&str; N_SKILLS] = [
     "fishing",
     "climbing",
     "taming",
+    "archery",
 ];
 pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Swordsmanship",
@@ -47,9 +49,10 @@ pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Fishing",
     "Climbing",
     "Animal Taming",
+    "Archery",
 ];
 /// Primary stat trained by the skill: 0 str, 1 dex, 2 int.
-pub const SKILL_STAT: [usize; N_SKILLS] = [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2];
+pub const SKILL_STAT: [usize; N_SKILLS] = [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1];
 pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Swordsman",
     "Armsman",
@@ -65,6 +68,7 @@ pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Fisherman",
     "Mountaineer",
     "Tamer",
+    "Bowman",
 ];
 pub const STAT_NAME: [&str; 3] = ["strength", "dexterity", "intelligence"];
 /// Skill values are stored in tenths: 1000 = 100.0
@@ -162,6 +166,37 @@ static ITEMS_DEF: &[ItemDef] = &[
         speed: 1.7,
         price: 21,
         icon: "🗡️",
+        ..B
+    },
+    ItemDef {
+        id: "bow",
+        name: "bow",
+        k: K::Weapon,
+        skill: ARCHERY,
+        dmg: (5, 12),
+        speed: 2.6,
+        price: 40,
+        icon: "🏹",
+        ..B
+    },
+    ItemDef {
+        id: "longbow",
+        name: "longbow",
+        k: K::Weapon,
+        skill: ARCHERY,
+        dmg: (8, 17),
+        speed: 3.4,
+        price: 80,
+        icon: "🏹",
+        ..B
+    },
+    ItemDef {
+        id: "arrow",
+        name: "arrow",
+        k: K::Resource,
+        price: 1,
+        stack: true,
+        icon: "➶",
         ..B
     },
     ItemDef {
@@ -715,6 +750,8 @@ pub const FX_BREATH: u8 = 9;
 pub const FX_RES: u8 = 10;
 pub const FX_SPARK: u8 = 11;
 pub const FX_BLOOD: u8 = 12;
+/// an arrow from a bow (`game.rs`, the player's swing)
+pub const FX_SHAFT: u8 = 13;
 
 #[derive(Clone)]
 pub struct SpellDef {
@@ -1640,6 +1677,9 @@ static VENDORS_DEF: &[VendorDef] = &[
             "warhammer",
             "pickaxe",
             "smithhammer",
+            "bow",
+            "longbow",
+            "arrow",
             "buckler",
             "heater",
             "ringmail",
@@ -1695,6 +1735,7 @@ static VENDORS_DEF: &[VendorDef] = &[
             "bandage",
             "lantern",
             "oil",
+            "arrow",
             "hatchet",
             "fishingpole",
             "leather",
@@ -2520,6 +2561,15 @@ static TEMPLATES_DEF: &[Template] = &[
         skills: [(TAMING, 500), (HEALING, 300), (WRESTLING, 200)],
         stats: (25, 30, 25),
         items: &[("bandage", 12), ("leather", 1), ("fish", 4)],
+        spells: 0,
+    },
+    Template {
+        id: "ranger",
+        name: "Ranger",
+        desc: "Archery, Tactics, Animal Taming. Strikes from afar.",
+        skills: [(ARCHERY, 500), (TACTICS, 300), (TAMING, 200)],
+        stats: (30, 40, 10),
+        items: &[("bow", 1), ("arrow", 80), ("leather", 1), ("bandage", 8)],
         spells: 0,
     },
     Template {

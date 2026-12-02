@@ -647,6 +647,17 @@ and snow in winter. It fades in and out, shows beside the hour in the HUD, and
 the journal says when it turns; under a roof nothing falls. Walking into thick
 forest dims the light to a green gloom, with sun coming through in patches.
 
+## Archery
+
+**Archery** is a skill of its own: a **bow** (40 gold) or a **longbow** (80,
+slower and harder-hitting) from the blacksmith, and **arrows** from the
+smith or a provisioner. In war, a bow strikes from up to eight tiles off: you
+stop where you stand and loose, the string twangs, and the shaft flies to
+its mark and strikes when it gets there (a miss flies by). Each shot spends
+an arrow; with none left you stop and are told so. The bow is drawn in your
+hand in war. The new **Ranger** starts with Archery, Tactics and Animal
+Taming, a bow and eighty arrows: an archer with a beast at heel.
+
 ## Animal Taming
 
 As in Ultima Online, a wild beast can be tamed (`src/game/pets.rs`). At

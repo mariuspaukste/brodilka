@@ -46,6 +46,8 @@ pub const S_SHOUT: u8 = 31;
 pub const S_HISS: u8 = 32;
 pub const S_ROAR: u8 = 33;
 pub const S_SHRIEK: u8 = 34;
+/// a bowstring loosed
+pub const S_BOW: u8 = 35;
 
 /// The cry of a creature by its kind, if it has one.
 pub fn voice_of(id: &str) -> Option<u8> {
@@ -210,6 +212,33 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_ranger_shoots_from_afar_and_spends_arrows() {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "ranger", [0, 0, 0]);
+        assert_eq!(g.pl.weapon_def().id, "bow", "the ranger sets out with a bow drawn");
+        let arrows = g.pl.count(item_idx("arrow"));
+        // a wolf six tiles off, out on the open ground
+        let mi = mon_idx("wolf");
+        let (x, y) = g.ents[0].tile();
+        let nid = g.nid();
+        let mut e = Ent::new(nid, EK::Mon(mi), "a wolf".into(), x + 6, y, 400);
+        e.calm_t = -1.0; // standing its ground, so the test is the bow's
+        g.ents.push(e);
+        let w = g.ents.len() - 1;
+        g.pl.war = true;
+        g.ents[0].combat.target = nid;
+        let hp = g.ents[w].hp;
+        for _ in 0..900 {
+            g.player_tick(1.0 / 30.0);
+            g.fx_tick(1.0 / 30.0);
+        }
+        assert!(g.pl.count(item_idx("arrow")) < arrows, "arrows were loosed");
+        let w = g.find(nid).unwrap();
+        assert!((g.ents[0].dist(g.ents[w].x, g.ents[w].y) - 6.0).abs() < 0.5, "from where it stood");
+        assert!(g.ents[w].hp < hp, "and some struck home");
+    }
 
     #[test]
     fn sounds_near_are_queued_and_far_ones_are_not() {

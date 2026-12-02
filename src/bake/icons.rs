@@ -61,6 +61,9 @@ pub const ICONS: &[&str] = &[
     "lantern",
     "oil",
     "shroud",
+    "bow",
+    "longbow",
+    "arrow",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -481,6 +484,34 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 }
             }
             scale = 1.1;
+        }
+        "bow" | "longbow" => {
+            // a stave drawn as a bent arc, and its string
+            let n = 10;
+            let (len, bend) = if name == "bow" { (0.62, 0.2) } else { (0.8, 0.16) };
+            let pt = |t: f32| {
+                let s = t * 2.0 - 1.0;
+                let (ux, uy) = (-R2, R2);
+                let (nx, ny) = (R2, R2);
+                let o = bend * (1.0 - s * s);
+                (ux * s * len + nx * o - 0.05, uy * s * len + ny * o - 0.05)
+            };
+            for k in 0..n {
+                let (a, b) = (pt(k as f32 / n as f32), pt((k + 1) as f32 / n as f32));
+                let mid = ((k as f32 + 0.5) / n as f32 * 2.0 - 1.0).abs();
+                m.seg(a, b, 0.045 - mid * 0.02, 0.045 - mid * 0.02, 0x6a4628ff, Mat::Matte);
+            }
+            m.seg(pt(0.0), pt(1.0), 0.008, 0.008, 0xe0d8c0ff, Mat::Matte);
+            m.seg((-0.07, 0.03), (0.07, -0.03), 0.05, 0.05, 0x3a2414ff, Mat::Matte);
+        }
+        "arrow" => {
+            for (k, o) in [-0.12f32, 0.0, 0.12].into_iter().enumerate() {
+                let (a, b) = ((-0.4 + o, -0.4 - o), (0.38 + o, 0.38 - o));
+                m.seg(a, b, 0.018, 0.018, 0x8a6a40ff, Mat::Matte);
+                m.seg(b, (b.0 + 0.08, b.1 + 0.08), 0.04, 0.005, IRON, Mat::Metal);
+                let fl = if k == 1 { 0xc83a2aff } else { 0xe8e0d0ff };
+                m.seg(a, (a.0 + 0.14, a.1 + 0.14), 0.05, 0.03, fl, Mat::Hair);
+            }
         }
         "dagger" => m.sword((-0.2, -0.2), (R2, R2), 0.45, 0.04, 0.0),
         "katana" => m.sword((-0.33, -0.33), (R2, R2), 0.85, 0.028, 0.05),

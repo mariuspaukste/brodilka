@@ -49,7 +49,7 @@ ex.resize(390, 650);
 ex.frame(0.016);
 if (JSON.parse(out(ex.ui_json())).screen !== 'create') fail('expected create screen');
 let baked = 0;
-for (const t of ['warrior', 'mage', 'blacksmith', 'woodsman', 'tamer']) {
+for (const t of ['warrior', 'mage', 'blacksmith', 'woodsman', 'tamer', 'ranger']) {
   ex.init(1997);
   cmd(`create:Smoke:f:2:${t}`);
   let heard = 0;

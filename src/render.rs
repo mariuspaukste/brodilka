@@ -157,6 +157,7 @@ fn weapon_of(id: Option<&str>) -> Weapon {
         Some("hatchet") => Weapon::Axe,
         Some("mace") | Some("warhammer") => Weapon::Mace,
         Some("pickaxe") => Weapon::Pick,
+        Some("bow") | Some("longbow") => Weapon::Bow,
         _ => Weapon::None,
     }
 }
@@ -5279,6 +5280,17 @@ impl Game {
             }
         }
         match f.kind {
+            FX_SHAFT => {
+                // a shaft with its fletching, nocked arrow-straight at its mark
+                let (a, b) = (lerp((k - 0.12).max(0.0)), lerp(k));
+                c.stroke(0x5a3c22ff, 2.0 * z);
+                c.line(a.0, a.1, b.0, b.1);
+                c.stroke(0xe8e0d0ff, 2.6 * z);
+                let f = lerp((k - 0.1).max(0.0));
+                c.line(a.0, a.1, f.0 * 0.4 + a.0 * 0.6, f.1 * 0.4 + a.1 * 0.6);
+                c.fill(0xb8bcc4ff);
+                c.ell(b.0, b.1, 1.6 * z, 1.6 * z);
+            }
             FX_ARROW => {
                 let (a, b) = (lerp((k - 0.15).max(0.0)), lerp(k));
                 c.stroke(0xff4040ff, 3.0 * z);
