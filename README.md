@@ -723,7 +723,11 @@ smith or a provisioner. In war, a bow strikes from up to eight tiles off: you
 stop where you stand and loose, the string twangs, and the shaft flies to
 its mark and strikes when it gets there (a miss flies by). Each shot spends
 an arrow; with none left you stop and are told so. The bow is drawn in your
-hand in war. The orc camp keeps **orc archers** now too, who stand off
+hand in war. A woodsman can make their own with **Bowcraft/Fletching**: a
+fletcher's kit from the blacksmith, used from the pack, turns logs into a
+dozen arrows (one log), a bow (six) or a longbow (ten), the skill deciding
+whether the wood is shaped or spoilt; a master's bows are sometimes fine
+ones. The orc camp keeps **orc archers** now too, who stand off
 at a distance and shoot (and drop arrows when slain). The new **Ranger** starts with Archery, Tactics and Animal
 Taming, a bow and eighty arrows: an archer with a beast at heel.
 

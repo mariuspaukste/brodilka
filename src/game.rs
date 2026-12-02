@@ -21,6 +21,7 @@ pub mod house;
 pub mod bounty;
 pub mod alchemy;
 pub mod runes;
+pub mod bowcraft;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
@@ -403,6 +404,8 @@ pub enum Win {
     Craft,
     /// the mortar's recipes (`game/alchemy.rs`)
     Alchemy,
+    /// the fletcher's kit (`game/bowcraft.rs`)
+    Fletch,
     Res,
     Ctx(u32),
     /// at a pub's Lines table: the host shows the game itself
@@ -3538,6 +3541,11 @@ impl Game {
             self.touch_ui();
             return;
         }
+        if d.id == "fletchkit" {
+            self.win = Win::Fletch;
+            self.touch_ui();
+            return;
+        }
         // a pickaxe used on the spot a map shows digs there
         if d.id == "pickaxe" && self.at_treasure() {
             self.dig_treasure();
@@ -5508,6 +5516,7 @@ region = "dark"
             Win::Bank,
             Win::Craft,
             Win::Alchemy,
+            Win::Fletch,
             Win::Res,
             Win::Map,
             Win::Chronicle,

@@ -71,6 +71,7 @@ pub const ICONS: &[&str] = &[
     "nightsight",
     "mortar",
     "rune",
+    "fletchkit",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -510,6 +511,15 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             }
             m.seg(pt(0.0), pt(1.0), 0.008, 0.008, 0xe0d8c0ff, Mat::Matte);
             m.seg((-0.07, 0.03), (0.07, -0.03), 0.05, 0.05, 0x3a2414ff, Mat::Matte);
+        }
+        "fletchkit" => {
+            // a small knife and a bundle of shafts with their fletching
+            for o in [-0.08f32, 0.0, 0.08] {
+                m.seg((-0.35 + o, 0.3), (0.25 + o, -0.3), 0.02, 0.02, 0x8a6a40ff, Mat::Matte);
+                m.seg((-0.35 + o, 0.3), (-0.22 + o, 0.17), 0.05, 0.03, 0xe8e0d0ff, Mat::Hair);
+            }
+            m.seg((0.05, 0.3), (0.3, 0.12), 0.03, 0.01, 0xc8ccd2ff, Mat::Metal);
+            m.seg((0.05, 0.3), (-0.05, 0.38), 0.035, 0.035, 0x3a2414ff, Mat::Matte);
         }
         "rune" => {
             // a smooth violet stone with a glowing glyph cut in it
