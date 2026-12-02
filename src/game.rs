@@ -9,6 +9,7 @@ pub mod alchemy;
 pub mod boat;
 pub mod bounty;
 pub mod bowcraft;
+pub mod carpentry;
 pub mod climb;
 pub mod critters;
 pub mod deep;
@@ -435,6 +436,7 @@ pub enum Win {
     Fletch,
     Tailor,
     Scribe,
+    Joinery,
     Res,
     Ctx(u32),
     /// at a pub's Lines table: the host shows the game itself
@@ -575,6 +577,8 @@ pub struct Pl {
     pub venom: u8,
     /// seconds till the open sea may next send up a serpent (`game/serpents.rs`)
     pub serpent_t: f32,
+    /// furniture set down in the player's house: (x, y, object) (`game/carpentry.rs`)
+    pub furniture: Vec<(i32, i32, u8)>,
 }
 
 impl Pl {
@@ -632,6 +636,7 @@ impl Pl {
             sailing: false,
             venom: 0,
             serpent_t: 30.0,
+            furniture: vec![],
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -1248,6 +1253,7 @@ impl Game {
                 (POISONING, &[("poisonpotion", 2)][..]),
                 (MUSIC, &[("lute", 1)][..]),
                 (INSCRIBE, &[("scribepen", 1), ("blankscroll", 10)][..]),
+                (CARPENTRY, &[("saw", 1), ("hatchet", 1)][..]),
             ] {
                 if pl.skills[s] > 0 {
                     items.extend_from_slice(kit);
@@ -3652,6 +3658,16 @@ impl Game {
             self.shear();
             return;
         }
+        if d.id == "saw" {
+            self.win = Win::Joinery;
+            self.touch_ui();
+            return;
+        }
+        if d.id.starts_with("f_") {
+            let id = d.id;
+            self.set_down(id);
+            return;
+        }
         if d.id == "scribepen" {
             self.win = Win::Scribe;
             self.touch_ui();
@@ -5661,6 +5677,7 @@ region = "dark"
             Win::Fletch,
             Win::Tailor,
             Win::Scribe,
+            Win::Joinery,
             Win::Res,
             Win::Map,
             Win::Chronicle,

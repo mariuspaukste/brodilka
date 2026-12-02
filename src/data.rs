@@ -23,7 +23,8 @@ pub const TAILORING: usize = 19;
 pub const POISONING: usize = 20;
 pub const MUSIC: usize = 21;
 pub const INSCRIBE: usize = 22;
-pub const N_SKILLS: usize = 23;
+pub const CARPENTRY: usize = 23;
+pub const N_SKILLS: usize = 24;
 
 pub const SKILL_ID: [&str; N_SKILLS] = [
     "swords",
@@ -49,6 +50,7 @@ pub const SKILL_ID: [&str; N_SKILLS] = [
     "poisoning",
     "musicianship",
     "inscription",
+    "carpentry",
 ];
 pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Swordsmanship",
@@ -74,10 +76,11 @@ pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Poisoning",
     "Musicianship",
     "Inscription",
+    "Carpentry",
 ];
 /// Primary stat trained by the skill: 0 str, 1 dex, 2 int.
 pub const SKILL_STAT: [usize; N_SKILLS] = [
-    0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1, 2, 2, 1, 1, 1, 2, 1, 2,
+    0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1, 2, 2, 1, 1, 1, 2, 1, 2, 0,
 ];
 pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Swordsman",
@@ -103,6 +106,7 @@ pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Assassin",
     "Bard",
     "Scribe",
+    "Carpenter",
 ];
 pub const STAT_NAME: [&str; 3] = ["strength", "dexterity", "intelligence"];
 /// Skill values are stored in tenths: 1000 = 100.0
@@ -553,6 +557,86 @@ static ITEMS_DEF: &[ItemDef] = &[
         price: 5,
         stack: true,
         icon: "📃",
+        ..B
+    },
+    ItemDef {
+        id: "saw",
+        name: "saw",
+        k: K::Tool,
+        price: 18,
+        icon: "🪚",
+        ..B
+    },
+    ItemDef {
+        id: "f_stool",
+        name: "stool",
+        k: K::Resource,
+        price: 6,
+        icon: "🪑",
+        color: 0x6a4628ff,
+        ..B
+    },
+    ItemDef {
+        id: "f_chair",
+        name: "chair",
+        k: K::Resource,
+        price: 10,
+        icon: "🪑",
+        color: 0x6a4628ff,
+        ..B
+    },
+    ItemDef {
+        id: "f_table",
+        name: "table",
+        k: K::Resource,
+        price: 16,
+        icon: "🪵",
+        color: 0x6a4628ff,
+        ..B
+    },
+    ItemDef {
+        id: "f_shelf",
+        name: "bookshelf",
+        k: K::Resource,
+        price: 22,
+        icon: "📚",
+        color: 0x6a4628ff,
+        ..B
+    },
+    ItemDef {
+        id: "f_dresser",
+        name: "dresser",
+        k: K::Resource,
+        price: 26,
+        icon: "🗄️",
+        color: 0x6a4628ff,
+        ..B
+    },
+    ItemDef {
+        id: "f_desk",
+        name: "writing desk",
+        k: K::Resource,
+        price: 26,
+        icon: "🪵",
+        color: 0x6a4628ff,
+        ..B
+    },
+    ItemDef {
+        id: "f_wardrobe",
+        name: "wardrobe",
+        k: K::Resource,
+        price: 30,
+        icon: "🚪",
+        color: 0x6a4628ff,
+        ..B
+    },
+    ItemDef {
+        id: "f_rack",
+        name: "weapon rack",
+        k: K::Resource,
+        price: 24,
+        icon: "🗡️",
+        color: 0x6a4628ff,
         ..B
     },
     ItemDef {
@@ -2138,6 +2222,7 @@ static VENDORS_DEF: &[VendorDef] = &[
         sells: &[
             "bandage",
             "lockpick",
+            "saw",
             "scissors",
             "sewingkit",
             "lantern",

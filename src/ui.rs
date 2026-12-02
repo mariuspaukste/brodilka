@@ -948,6 +948,33 @@ impl Game {
                 }
                 w
             }
+            Win::Joinery => {
+                let mut w = WinJ::new("joinery", "Carpentry");
+                let logs = pl.count(item_idx("logs"));
+                w.head.push(format!(
+                    "Carpentry {:.1} · 🪵 {} logs",
+                    pl.sk(CARPENTRY),
+                    logs
+                ));
+                w.head
+                    .push("Use a piece from thy pack inside thy house to set it down.".into());
+                for &(id, _, need, min) in crate::game::carpentry::JOINERY {
+                    let d = &ITEMS[item_idx(id)];
+                    let ch = self.joinery_chance(min);
+                    let mut r = Row::new(
+                        &icon(d),
+                        d.name,
+                        &format!("{need} logs · {:.0}% success", ch * 100.0),
+                    )
+                    .btn("Make", &format!("join:{id}"));
+                    r.dim = logs < need || ch <= 0.0;
+                    w.rows.push(r);
+                }
+                if !pl.furniture.is_empty() {
+                    w.foot("Take up thy furniture", "unfurnish");
+                }
+                w
+            }
             Win::Scribe => {
                 let mut w = WinJ::new("scribe", "Inscription");
                 w.head.push(format!(
@@ -1210,6 +1237,8 @@ impl Game {
             "fletch" => self.fletch(arg(1)),
             "sew" => self.sew(arg(1)),
             "scribe" => self.scribe(arg(1)),
+            "join" => self.join(arg(1)),
+            "unfurnish" => self.take_up_furniture(),
             "smelt" => self.smelt(),
             "res_yes" => {
                 let ok = self.near_npc(V_HEALER) || self.near_obj(O_ANKH, 3);

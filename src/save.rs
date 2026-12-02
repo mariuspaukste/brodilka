@@ -72,6 +72,12 @@ impl Game {
         kv("pets", self.pets_line());
         if let Some((x, y)) = self.pl.house {
             kv("house", format!("{x},{y}"));
+            if !pl.furniture.is_empty() {
+                kv(
+                    "furn",
+                    crate::game::carpentry::furniture_line(&pl.furniture),
+                );
+            }
         }
         if pl.sailing {
             kv("sail", "1".into());
@@ -196,6 +202,7 @@ impl Game {
                         pl.rune = Some((n[0], n[1]));
                     }
                 }
+                "furn" => pl.furniture = crate::game::carpentry::load_furniture(v),
                 "house" => {
                     let n: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
                     if n.len() == 2 {
@@ -374,6 +381,7 @@ impl Game {
             if self.map.building_at(bx + 3, by + 2).is_none() {
                 self.raise_house(bx, by);
             }
+            self.refurnish();
         }
         // the pets come back at the player's heel (any of an earlier life go)
         self.load_pets(&pets);

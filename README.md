@@ -11,7 +11,7 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
 
 ## What's in it
 
-- **Use-based skills** (23 of them, 0–100, 700 total cap) and stats that grow
+- **Use-based skills** (24 of them, 0–100, 700 total cap) and stats that grow
   with the skills you use, with titles like *Journeyman Swordsman*.
 - **Melee** with war mode, swing timers, hit chance from skill vs. skill,
   Tactics damage, armour and shield parrying, plus Pagan's moves: **hold
@@ -782,6 +782,15 @@ whether the wood is shaped or spoilt; a master's bows are sometimes fine
 ones. The orc camp keeps **orc archers** now too, who stand off
 at a distance and shoot (and drop arrows when slain). The new **Ranger** starts with Archery, Tactics and Animal
 Taming, a bow and eighty arrows: an archer with a beast at heel.
+
+## Carpentry
+
+Buy a **saw** from the provisioner (`src/game/carpentry.rs`). Use it for
+its window: stools, chairs, tables, bookshelves, dressers, writing desks,
+wardrobes and weapon racks, each for so many logs, the skill deciding
+whether the wood is shaped or spoilt. Use a piece of furniture from the pack
+inside your own house and it is set down on the floor beside you; the
+window can take it all up again. Furniture is saved with the house.
 
 ## Inscription
 
