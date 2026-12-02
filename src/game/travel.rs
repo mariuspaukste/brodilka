@@ -303,9 +303,8 @@ impl Game {
                 self.ents[i].path.push(s);
             } else if self.ents[i].ai_t <= 0.0 {
                 self.ents[i].ai_t = 1.0;
-                let (sx, sy) = self.ents[i].tile();
-                let w = self.walker(i);
-                if let Some(mut p) = self.map.find_path_as(sx, sy, gx, gy, 0, w) {
+                // (round whoever stands on the road, not into them)
+                if let Some(mut p) = self.plan_around(i, (gx, gy), 0) {
                     p.truncate(6);
                     self.ents[i].path = p;
                 }
