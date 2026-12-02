@@ -242,7 +242,8 @@ trade, tap yourself for the paperdoll. Trees, mountains and water are
 gathered by tapping them with the right tool. Walk straight at a ledge or
 the rock of a range to climb it.
 Tap your horse to mount, yourself to dismount.
-Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, E mount/dismount, B bandage, P pack, K skills, M map,
+Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, E mount/dismount, X hide, B bandage, H heal potion,
+O lantern, P pack, K skills, J journal, C chronicle, M big map, L map window, R last spell, N sound, U music,
 1–9 cast, Esc close.
 
 ## The map
