@@ -92,6 +92,25 @@ fn main() {
             age: 10.0,
         });
     }
+    // SHOT_HOUSE=x,y: a player's house raised on the nearest fitting ground
+    if let Ok(v) = std::env::var("SHOT_HOUSE") {
+        let n: Vec<i32> = v.split(',').map(|x| x.parse().unwrap()).collect();
+        let mut best = None;
+        'find: for r in 0..90 {
+            for dy in -r..=r {
+                for dx in -r..=r {
+                    if g.map.house_fits(n[0] + dx, n[1] + dy) {
+                        best = Some((n[0] + dx, n[1] + dy));
+                        break 'find;
+                    }
+                }
+            }
+        }
+        if let Some((bx, by)) = best {
+            g.map.raise_house(bx, by);
+            eprintln!("house at {bx},{by}");
+        }
+    }
     if std::env::var("SHOT_WAR").is_ok() {
         g.pl.war = true;
     }

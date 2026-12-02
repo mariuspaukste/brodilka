@@ -580,6 +580,7 @@ impl Game {
                     ("🍺", "The pub sells ale and bread; the library sells spellbooks and scrolls, and buys the scrolls thou findest."),
                     ("🌲", "With a hatchet tap trees; with a pickaxe tap mountains; with a pole tap water."),
                     ("🧗", "Walk straight at a ledge or a mountain's lower slopes to climb it, on foot. A slip puts thee back down, hurt; Climbing rises with use."),
+                    ("🏠", "A provisioner sells a deed to a house: use it on open, level ground away from towns and roads. Its strongbox opens on thy bank box."),
                     ("🍳", "Use a raw fish by a forge, campfire or hearth to cook it: cooked fish mends far more than raw."),
                     ("🔨", "Smelt ore at the forge, craft arms at the anvil (needs a smith's hammer)."),
                     ("📖", "Spells need reagents and mana. Buy scrolls from the mage to learn more."),
@@ -1196,7 +1197,7 @@ impl Game {
     }
 
     fn bank(&mut self, op: &str, n: i64) {
-        if !self.near_npc(V_BANKER) {
+        if !self.near_npc(V_BANKER) && !self.in_own_house() {
             self.msg("Thou must be near a banker.", C_WARN);
             self.win = Win::None;
             return;

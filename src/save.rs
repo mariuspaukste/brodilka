@@ -70,6 +70,9 @@ impl Game {
         kv("ghost", (pl.ghost as u8).to_string());
         kv("quests", self.quests.save_line());
         kv("pets", self.pets_line());
+        if let Some((x, y)) = self.pl.house {
+            kv("house", format!("{x},{y}"));
+        }
         kv(
             "lamp",
             format!("{:.0},{},{}", pl.lamp_fuel, pl.lamp_off as u8, pl.starlamp as u8),
@@ -177,6 +180,12 @@ impl Game {
                 "ghost" => pl.ghost = v == "1",
                 "quests" => quests = Some(quests::Quests::load_line(v)),
                 "pets" => pets = v.to_string(),
+                "house" => {
+                    let n: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+                    if n.len() == 2 {
+                        pl.house = Some((n[0], n[1]));
+                    }
+                }
                 "lamp" => {
                     lamp = true;
                     let mut f = v.split(',');
@@ -341,6 +350,12 @@ impl Game {
             }
         }
         self.ents.retain(|e| (!e.dead && e.pet == 0) || e.k == EK::Player);
+        // the house goes up again where it stood
+        if let Some((bx, by)) = self.pl.house {
+            if self.map.building_at(bx + 3, by + 2).is_none() {
+                self.raise_house(bx, by);
+            }
+        }
         // the pets come back at the player's heel (any of an earlier life go)
         self.load_pets(&pets);
         self.snap_camera();

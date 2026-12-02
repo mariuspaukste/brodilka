@@ -420,6 +420,15 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "deed",
+        name: "deed to a house",
+        k: K::Resource,
+        price: 2500,
+        icon: "📜",
+        color: 0xe0d0a8ff,
+        ..B
+    },
+    ItemDef {
         id: "tmap",
         name: "tattered treasure map",
         k: K::Resource,
@@ -1780,6 +1789,7 @@ static VENDORS_DEF: &[VendorDef] = &[
             "lantern",
             "oil",
             "arrow",
+            "deed",
             "hatchet",
             "fishingpole",
             "leather",

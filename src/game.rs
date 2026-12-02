@@ -17,6 +17,7 @@ pub mod quests;
 pub mod sfx;
 pub mod pets;
 pub mod treasure;
+pub mod house;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
@@ -523,6 +524,8 @@ pub struct Pl {
     pub lamp_told: bool,
     /// the lantern filled with starlight in Asterhal: it needs no oil
     pub starlamp: bool,
+    /// the player's house: its corner (`game/house.rs`)
+    pub house: Option<(i32, i32)>,
 }
 
 impl Pl {
@@ -573,6 +576,7 @@ impl Pl {
             lamp_off: false,
             lamp_told: false,
             starlamp: false,
+            house: None,
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -3211,6 +3215,8 @@ impl Game {
                     self.sit_to_lines();
                 } else if o == O_HATCH {
                     self.open_hatch();
+                } else if o == O_CHEST {
+                    self.open_strongbox();
                 } else if o == O_ANVIL {
                     self.win = Win::Craft;
                 } else {
@@ -3494,6 +3500,10 @@ impl Game {
         }
         if d.id == "tmap" {
             self.read_map();
+            return;
+        }
+        if d.id == "deed" {
+            self.use_deed();
             return;
         }
         // a pickaxe used on the spot a map shows digs there
@@ -4043,7 +4053,15 @@ impl Game {
                 }
                 return;
             }
-            if matches!(o, O_ANVIL | O_FORGE | O_ANKH | O_GAMEBOARD | O_HATCH) {
+            // (a strongbox only in the player's own house)
+            let own_box = o == O_CHEST
+                && self.pl.house.is_some_and(|(bx, by)| {
+                    tx >= bx
+                        && ty >= by
+                        && tx < bx + crate::world::house::HOUSE_W
+                        && ty < by + crate::world::house::HOUSE_H
+                });
+            if matches!(o, O_ANVIL | O_FORGE | O_ANKH | O_GAMEBOARD | O_HATCH) || own_box {
                 self.cancel_activity();
                 let pend = if o == O_ANKH {
                     Pending::Ankh(x, y)

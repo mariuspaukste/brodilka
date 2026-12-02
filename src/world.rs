@@ -1989,6 +1989,7 @@ const TOWER_TOP: &[(i32, i32, bool, u8)] = &[
 ];
 
 mod astral;
+pub mod house;
 mod bamboo;
 mod castle;
 mod cemetery;

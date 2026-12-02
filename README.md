@@ -647,6 +647,19 @@ and snow in winter. It fades in and out, shows beside the hour in the HUD, and
 the journal says when it turns; under a roof nothing falls. Walking into thick
 forest dims the light to a green gloom, with sun coming through in patches.
 
+## A house of your own
+
+As in Ultima Online, you can own a house (`src/game/house.rs`,
+`src/world/house.rs`). A provisioner sells the **deed** (2500 gold); use it
+on open, level ground away from towns, roads and farms, and carpenters put
+up a small timber house there with its double door before you, felling the
+trees and rolling off the rocks where it stands. It is furnished with a
+bed, a hearth, a table and stool, a shelf, a plant and a **strongbox**, and
+the strongbox opens on your bank box, so what you keep at home is kept at
+the bank too. If there is no room where you stand, you are told where the
+nearest ground for a house lies. One house to a player; it is saved, and
+put up again when you come back.
+
 ## Cooking
 
 **Cooking** is a skill: use a raw fish within two steps of a forge, a

@@ -66,6 +66,7 @@ pub const ICONS: &[&str] = &[
     "arrow",
     "tmap",
     "cookedfish",
+    "deed",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -505,6 +506,14 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             }
             m.seg(pt(0.0), pt(1.0), 0.008, 0.008, 0xe0d8c0ff, Mat::Matte);
             m.seg((-0.07, 0.03), (0.07, -0.03), 0.05, 0.05, 0x3a2414ff, Mat::Matte);
+        }
+        "deed" => {
+            // a rolled deed with a red wax seal and a ribbon
+            let p = 0xe8dcb8ff;
+            m.seg((-0.38, 0.22), (0.38, -0.22), 0.13, 0.13, p, Mat::Matte);
+            m.seg((-0.42, 0.24), (-0.3, 0.17), 0.14, 0.14, shade_col(p, 0.8), Mat::Matte);
+            m.seg((0.02, 0.15), (0.12, -0.25), 0.02, 0.02, 0x8a1c18ff, Mat::Matte);
+            m.ball((0.05, -0.02), 0.09, 0xb02a20ff, Mat::Metal);
         }
         "tmap" => {
             // a torn parchment, a coast inked on it, and a red cross
