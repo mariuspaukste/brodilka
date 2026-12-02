@@ -297,6 +297,8 @@ pub struct Ent {
     /// how well a pet holds to its master, 0-100: fed it rises, unfed it
     /// falls, and at nothing the beast goes back to the wild
     pub loyal: f32,
+    /// seconds spent waiting for someone in the way
+    pub wait_t: f32,
 }
 
 impl Ent {
@@ -337,6 +339,7 @@ impl Ent {
             pet: 0,
             loyal: 0.0,
             notice_t: 0.0,
+            wait_t: 0.0,
         }
     }
     /// 0 wild (or not a horse), 1 the player's own, 2 the stablemaster's
@@ -1600,6 +1603,45 @@ impl Game {
             }
             if !blocked {
                 self.pl.wait_t = 0.0;
+            }
+        }
+        // townsfolk keep out of one another's way: they go round someone
+        // standing still, wait for someone walking (the elder of two making
+        // for one tile goes first), stop short of a place already taken, and
+        // push past after a moment so no one stands for good in a doorway
+        if i != 0 && matches!(self.ents[i].k, EK::Npc(_)) && self.ents[i].tile() != (tx, ty) {
+            let (me, fl) = (self.ents[i].id, self.ents[i].fl);
+            let blocker = self.ents.iter().find(|e| {
+                e.id != me
+                    && !e.dead
+                    && e.fl == fl
+                    && matches!(e.k, EK::Npc(_))
+                    && (e.tile() == (tx, ty)
+                        || (e.path.first() == Some(&(tx, ty))
+                            && (e.id < me
+                                || (e.x - e.x.round()).abs() > 0.02
+                                || (e.y - e.y.round()).abs() > 0.02)))
+            });
+            match blocker.map(|e| e.path.is_empty()) {
+                None => self.ents[i].wait_t = 0.0,
+                Some(_) if self.ents[i].path.len() == 1 => {
+                    self.ents[i].path.clear();
+                    self.ents[i].wait_t = 0.0;
+                    return false;
+                }
+                Some(still) if self.ents[i].wait_t < 1.5 => {
+                    if still && self.ents[i].wait_t == 0.0 {
+                        let goal = *self.ents[i].path.last().unwrap_or(&(tx, ty));
+                        if let Some(way) = self.plan_around(i, goal, 0) {
+                            if way.first() != Some(&(tx, ty)) {
+                                self.ents[i].path = way;
+                            }
+                        }
+                    }
+                    self.ents[i].wait_t += dt;
+                    return false;
+                }
+                Some(_) => {}
             }
         }
         // townsfolk go round the player, not through them
