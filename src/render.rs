@@ -2416,6 +2416,20 @@ impl Game {
             c.ell(fx, fy, 260.0 * z, 70.0 * z);
             c.ell(fx + 90.0 * z, fy + 20.0 * z, 180.0 * z, 50.0 * z);
         }
+        // falling ash and the odd ember (in the same layer as the banks)
+        let px1 = self.pix.max(1.0);
+        for i in 0..if sky { 44 + (gv * 90.0) as i32 } else { 0 } {
+            let (a, b) = (h2(i, 11, 3), h2(i, 13, 4));
+            let ax = (a * self.w + t * (6.0 + b * 10.0) + (t * 0.7 + fi32(i)).sin() * 12.0)
+                .rem_euclid(self.w);
+            let ay = (b * self.h + t * (10.0 + a * 14.0)).rem_euclid(self.h);
+            c.fill(if i % 9 == 0 {
+                with_a(0xff7a30ff, 0.5 + (t * 6.0 + fi32(i)).sin() * 0.3)
+            } else {
+                0x9a948870
+            });
+            c.rect(ax, ay, 1.5 * px1, 1.5 * px1);
+        }
         if layer {
             self.outdoors_end(c, &house);
         }
@@ -2433,24 +2447,6 @@ impl Game {
             0.38 + gv * 0.3,
             0x050302ff,
         );
-        // falling ash and the odd ember
-        let px1 = self.pix.max(1.0);
-        let layer = sky && self.outdoors_begin(c, &house);
-        for i in 0..if sky { 44 + (gv * 90.0) as i32 } else { 0 } {
-            let (a, b) = (h2(i, 11, 3), h2(i, 13, 4));
-            let ax = (a * self.w + t * (6.0 + b * 10.0) + (t * 0.7 + fi32(i)).sin() * 12.0)
-                .rem_euclid(self.w);
-            let ay = (b * self.h + t * (10.0 + a * 14.0)).rem_euclid(self.h);
-            c.fill(if i % 9 == 0 {
-                with_a(0xff7a30ff, 0.5 + (t * 6.0 + fi32(i)).sin() * 0.3)
-            } else {
-                0x9a948870
-            });
-            c.rect(ax, ay, 1.5 * px1, 1.5 * px1);
-        }
-        if layer {
-            self.outdoors_end(c, &house);
-        }
 
         // the hour, the weather and the forest's shade
         self.draw_sky(c, z, t, &lights);
