@@ -145,6 +145,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn drowned_at_sea_the_body_washes_ashore() {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "warrior", [0, 0, 0]);
+        let sea = (0..crate::world::N)
+            .map(|i| ((i % W as usize) as i32, (i / W as usize) as i32))
+            .find(|&(x, y)| {
+                g.map.realm(x, y) == R_NORTH
+                    && (-3..=3).all(|d| {
+                        (-3..=3).all(|e| inb(x + d, y + e) && g.map.tile(x + d, y + e) == T_WATER)
+                    })
+            })
+            .expect("open sea");
+        g.ents[0].x = sea.0 as f32;
+        g.ents[0].y = sea.1 as f32;
+        g.pl.sailing = true;
+        g.kill_player();
+        assert!(g.pl.ghost && !g.pl.sailing);
+        let (x, y) = g.ents[0].tile();
+        assert!(g.map.passable(x, y), "the ghost stands ashore");
+        let c = g.corpses.iter().find(|c| c.player).expect("the body");
+        assert!(g.map.passable(c.x, c.y));
+        assert!(
+            c.items.iter().any(|i| i.def().id == "boat"),
+            "the boat lies with the body"
+        );
+    }
+
+    #[test]
     fn a_boat_launches_rows_and_lands() {
         let mut g = Game::new(1997);
         g.create("Wren", false, 0, "woodsman", [0, 0, 0]);

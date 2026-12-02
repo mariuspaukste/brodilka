@@ -2602,10 +2602,28 @@ impl Game {
         if self.pl.riding {
             self.dismount();
         }
+        // drowned at sea: the body washes up on the nearest shore, and the
+        // ghost stands over it there (the boat lies with the body)
+        let mut boat = false;
+        if self.pl.sailing {
+            let (x, y) = self.ents[0].tile();
+            if let Some((sx, sy)) = self.map.nearest_open(x, y, 60) {
+                self.pl.sailing = false;
+                boat = true;
+                let p = &mut self.ents[0];
+                p.x = sx as f32;
+                p.y = sy as f32;
+                p.path.clear();
+                self.msg("Thy body washes up on the shore.", C_WARN);
+            }
+        }
         let look = self.look_for(0);
         let dir8 = self.ents[0].dir8;
         let (x, y) = self.ents[0].tile();
         let mut items = vec![];
+        if boat {
+            items.push(Item::new(item_idx("boat"), 1));
+        }
         let mut keep = vec![];
         for it in self.pl.pack.drain(..) {
             if it.blessed {
