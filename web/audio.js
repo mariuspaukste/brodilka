@@ -117,6 +117,27 @@ const Sound = (() => {
     /* roar */ (o, t) => { const f = lp(o, 650); tone(f, t, 1.6, 'sawtooth', 75, 42, 0.12, 0.9); tone(f, t, 1.6, 'sawtooth', 112, 64, 0.15, 0.5); noise(o, t, 1.5, 'lowpass', 700, 200, 0.7, 0.15, 0.5); },
     /* shriek */ (o, t) => { tone(o, t, 0.12, 'sine', 2400, 3900, 0.005, 0.25); tone(o, t + 0.12, 0.18, 'sine', 3900, 1900, 0.005, 0.2); },
     /* bow */ (o, t) => { tone(o, t, 0.18, 'triangle', 190, 150, 0.002, 0.5); noise(o, t, 0.22, 'bandpass', 1800, 600, 2, 0.004, 0.35); },
+    // a little tune on the lute: plucked notes of a minor pentatonic
+    /* lute */ (o, t) => {
+      const scale = [220, 261.6, 293.7, 329.6, 392, 440, 523.3];
+      let k = Math.floor(rnd(1, 4));
+      for (let n = 0; n < 9; n++) {
+        k = Math.max(0, Math.min(scale.length - 1, k + Math.floor(rnd(-2, 3))));
+        const f = scale[k], at = t + n * 0.3 + rnd(0, 0.03);
+        const p = lp(o, 2600);
+        tone(p, at, 0.7, 'triangle', f, f, 0.003, 0.32);
+        tone(p, at, 0.35, 'sawtooth', f * 2, f * 2, 0.002, 0.06);
+        if (n % 3 === 0) tone(p, at, 0.9, 'triangle', f / 2, f / 2, 0.004, 0.18);
+      }
+    },
+    // a beat on the drum: deep thumps and a lighter rap between
+    /* drum */ (o, t) => {
+      for (let n = 0; n < 8; n++) {
+        const at = t + n * 0.33;
+        if (n % 2 === 0) { tone(o, at, 0.35, 'sine', 110, 52, 0.002, 0.9); noise(o, at, 0.08, 'lowpass', 400, 150, 1, 0.001, 0.3); }
+        else noise(o, at, 0.07, 'bandpass', 900, 600, 2, 0.001, 0.4);
+      }
+    },
   ];
   function lp(dest, f) { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.connect(dest); return n; }
   // tremolo: a gain swayed by a fast oscillator

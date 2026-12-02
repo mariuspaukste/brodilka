@@ -259,6 +259,7 @@ impl Game {
             Action::Bandage { .. } => "Bandaging…",
             Action::Tame { .. } => "Taming…",
             Action::Pick { .. } => "Picking…",
+            Action::Play { .. } => "Playing…",
             Action::Cast { .. } => "Casting…",
             Action::None if self.poisoned() => "Poisoned",
             Action::None => "",

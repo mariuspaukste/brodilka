@@ -48,6 +48,9 @@ pub const S_ROAR: u8 = 33;
 pub const S_SHRIEK: u8 = 34;
 /// a bowstring loosed
 pub const S_BOW: u8 = 35;
+/// a tune on the lute, a beat on the drum (`game/music.rs`)
+pub const S_LUTE: u8 = 36;
+pub const S_DRUM: u8 = 37;
 
 /// The cry of a creature by its kind, if it has one.
 pub fn voice_of(id: &str) -> Option<u8> {

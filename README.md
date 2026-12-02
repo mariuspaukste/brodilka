@@ -11,7 +11,7 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
 
 ## What's in it
 
-- **Use-based skills** (21 of them, 0–100, 700 total cap) and stats that grow
+- **Use-based skills** (22 of them, 0–100, 700 total cap) and stats that grow
   with the skills you use, with titles like *Journeyman Swordsman*.
 - **Melee** with war mode, swing timers, hit chance from skill vs. skill,
   Tactics damage, armour and shield parrying, plus Pagan's moves: **hold
@@ -774,6 +774,16 @@ whether the wood is shaped or spoilt; a master's bows are sometimes fine
 ones. The orc camp keeps **orc archers** now too, who stand off
 at a distance and shoot (and drop arrows when slain). The new **Ranger** starts with Archery, Tactics and Animal
 Taming, a bow and eighty arrows: an archer with a beast at heel.
+
+## Music
+
+The barkeep sells a **lute** and a **drum** (`src/game/music.rs`). Use one
+from the pack to play for a few seconds (you hear the tune). Played well,
+Musicianship **soothes** the creatures about you: they forget their quarrel
+for twenty seconds or more, unless you strike them again. The mindless dead
+and slimes will not hear it, a creature too enraged to be talked down won't
+either, and the fiercer a beast the harder it is to calm. Play at the pub
+and the drinkers toss you a few coins now and then.
 
 ## Poison
 

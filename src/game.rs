@@ -18,6 +18,7 @@ pub mod lamp;
 pub mod lines;
 pub mod locks;
 pub mod market;
+pub mod music;
 pub mod panda;
 pub mod pets;
 pub mod poison;
@@ -381,6 +382,10 @@ pub enum Action {
         id: u32,
         t: f32,
     },
+    /// playing an instrument (`game/music.rs`)
+    Play {
+        t: f32,
+    },
     /// working at a chest's lock (`game/locks.rs`)
     Pick {
         id: u32,
@@ -522,6 +527,8 @@ pub struct Pl {
     pub dice_log: bool,
     /// seconds till the player may try to talk a monster down again
     pub parley_t: f32,
+    /// seconds till the drinkers pay for another tune (`game/music.rs`)
+    pub tips_t: f32,
     pub war: bool,
     pub ghost: bool,
     pub chase: bool,
@@ -589,6 +596,7 @@ impl Pl {
             lines_best: 0,
             dice_log: true,
             parley_t: 0.0,
+            tips_t: 0.0,
             war: false,
             ghost: false,
             chase: false,
@@ -1666,6 +1674,7 @@ impl Game {
         self.pl.kick_cd = (self.pl.kick_cd - dt).max(0.0);
         self.pl.climb_told = (self.pl.climb_told - dt).max(0.0);
         self.pl.parley_t = (self.pl.parley_t - dt).max(0.0);
+        self.pl.tips_t = (self.pl.tips_t - dt).max(0.0);
         if self.ents[0].down_t > 0.0 || self.pl.blocking {
             // finish the step in progress, then stand still
             self.ents[0].path.truncate(1);
@@ -1772,6 +1781,7 @@ impl Game {
             }
             Action::Tame { id, t } => self.tame_tick(id, t, dt),
             Action::Pick { id, t } => self.pick_tick(id, t, dt),
+            Action::Play { t } => self.play_tick(t, dt),
             Action::Bandage { t } => {
                 let t = t - dt;
                 if t <= 0.0 {
@@ -3603,6 +3613,10 @@ impl Game {
         }
         if d.id == "boat" {
             self.launch_boat();
+            return;
+        }
+        if d.id == "lute" || d.id == "drum" {
+            self.start_play(d.id);
             return;
         }
         if d.id == "scissors" {
