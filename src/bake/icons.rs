@@ -65,6 +65,7 @@ pub const ICONS: &[&str] = &[
     "longbow",
     "arrow",
     "tmap",
+    "cookedfish",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -685,8 +686,8 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 Mat::Metal,
             );
         }
-        "fish" => {
-            let c = 0x8a9aa0ff;
+        "fish" | "cookedfish" => {
+            let c = if name == "fish" { 0x8a9aa0ff } else { 0xa86a32ff };
             m.seg((-0.3, 0.0), (0.0, 0.03), 0.06, 0.15, c, Mat::Metal);
             m.seg((0.0, 0.03), (0.28, 0.0), 0.15, 0.06, c, Mat::Metal);
             m.seg((-0.3, 0.0), (-0.45, 0.13), 0.04, 0.07, c, Mat::Metal);

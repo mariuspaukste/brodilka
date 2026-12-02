@@ -580,6 +580,7 @@ impl Game {
                     ("🍺", "The pub sells ale and bread; the library sells spellbooks and scrolls, and buys the scrolls thou findest."),
                     ("🌲", "With a hatchet tap trees; with a pickaxe tap mountains; with a pole tap water."),
                     ("🧗", "Walk straight at a ledge or a mountain's lower slopes to climb it, on foot. A slip puts thee back down, hurt; Climbing rises with use."),
+                    ("🍳", "Use a raw fish by a forge, campfire or hearth to cook it: cooked fish mends far more than raw."),
                     ("🔨", "Smelt ore at the forge, craft arms at the anvil (needs a smith's hammer)."),
                     ("📖", "Spells need reagents and mana. Buy scrolls from the mage to learn more."),
                     ("☠️", "Death leaves thy belongings on thy corpse. Find a healer or an ankh, then go back for them."),

@@ -647,6 +647,14 @@ and snow in winter. It fades in and out, shows beside the hour in the HUD, and
 the journal says when it turns; under a roof nothing falls. Walking into thick
 forest dims the light to a green gloom, with sun coming through in patches.
 
+## Cooking
+
+**Cooking** is a skill: use a raw fish within two steps of a forge, a
+campfire or a hearth and you cook it (hissing in the pan) rather than eat
+it raw; the skill decides whether it comes off done or burnt to a cinder,
+and rises as you cook. Cooked fish mends far more than raw (more still for
+a good cook), and pets eat it too.
+
 ## Treasure maps
 
 As in Ultima Online, the strong creatures of the land (orc lords, trolls,

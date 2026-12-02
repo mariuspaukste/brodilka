@@ -232,4 +232,37 @@ mod tests {
         assert!(h.load(&s));
         assert_eq!(h.quests.tmap, g.quests.tmap);
     }
+
+    #[test]
+    fn fish_is_cooked_by_a_fire_and_eaten_raw_away_from_one() {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "woodsman", [0, 0, 0]);
+        let fish = item_idx("fish");
+        let cooked = item_idx("cookedfish");
+        // away from a fire: eaten raw
+        g.pl.add(Item::new(fish, 1));
+        if !g.near_fire() {
+            let k = g.pl.pack.iter().position(|it| it.id == fish).unwrap();
+            let n = g.pl.count(fish);
+            g.use_item(k);
+            assert_eq!(g.pl.count(fish), n - 1);
+            assert_eq!(g.pl.count(cooked), 0);
+        }
+        // by the forge: cooked (or burnt)
+        let forge = (0..crate::world::N)
+            .find(|&i| g.map.o[i] == O_FORGE)
+            .map(|i| ((i % crate::world::W as usize) as i32, (i / crate::world::W as usize) as i32))
+            .expect("a forge");
+        g.ents[0].x = forge.0 as f32;
+        g.ents[0].y = (forge.1 + 1) as f32;
+        assert!(g.near_fire());
+        g.pl.add(Item::new(fish, 20));
+        for _ in 0..20 {
+            let k = g.pl.pack.iter().position(|it| it.id == fish).unwrap();
+            g.use_item(k);
+        }
+        assert_eq!(g.pl.count(fish), 0);
+        assert!(g.pl.count(cooked) >= 6, "most come off done");
+        assert!(g.pl.skills[COOKING] > 0, "and the cook learns");
+    }
 }

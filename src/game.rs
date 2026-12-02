@@ -3120,6 +3120,35 @@ impl Game {
         self.msg("You finish applying the bandages.", C_GOOD);
         self.hud_ver += 1;
     }
+    /// A forge, a campfire or a hearth within reach.
+    pub fn near_fire(&self) -> bool {
+        let (x, y) = self.ents[0].tile();
+        (y - 2..=y + 2).any(|yy| {
+            (x - 2..=x + 2).any(|xx| matches!(self.map.obj(xx, yy), O_FORGE | O_FIRE | O_HEARTH))
+        })
+    }
+
+    /// Cook a raw fish over the fire: Cooking decides whether it comes off
+    /// done or burnt.
+    fn cook_fish(&mut self) {
+        let raw = item_idx("fish");
+        if !self.pl.take(raw, 1) {
+            return;
+        }
+        let sk = self.pl.sk(COOKING);
+        let chance = (0.5 + sk / 200.0).min(0.98);
+        self.gain(COOKING, true);
+        // the sizzle
+        self.sfx_me(sfx::S_HISS);
+        if self.rng.chance(chance) {
+            self.pl.add(Item::new(item_idx("cookedfish"), 1));
+            self.msg("You cook the fish over the fire.", C_GOOD);
+        } else {
+            self.msg("You burn the fish to a cinder.", C_WARN);
+        }
+        self.touch_ui();
+    }
+
     pub fn drink_potion(&mut self) {
         if self.pl.ghost {
             return;
@@ -3500,12 +3529,28 @@ impl Game {
                 "bandage" => self.bandage(),
                 "healpotion" => self.drink_potion(),
                 "oil" => self.pour_oil(),
+                // by a fire, raw fish is cooked; away from one, eaten raw
+                "fish" if self.near_fire() => self.cook_fish(),
                 "fish" => {
                     let id = self.pl.pack[k].id;
                     self.pl.take(id, 1);
                     let p = self.pm();
                     p.hp = (p.hp + 3).min(p.mhp);
                     self.msg("You eat the fish. Not bad, if a little raw.", C_SYS);
+                    self.touch_ui();
+                }
+                "cookedfish" => {
+                    let id = self.pl.pack[k].id;
+                    self.pl.take(id, 1);
+                    let heal = 10 + self.pl.skills[COOKING] / 100;
+                    let p = self.pm();
+                    let healed = heal.min(p.mhp - p.hp);
+                    p.hp += healed;
+                    let (x, y) = (p.x, p.y);
+                    if healed > 0 {
+                        self.float(x, y, &format!("+{healed}"), 0x70ff90ff);
+                    }
+                    self.msg("You eat the fish, hot and crisp-skinned.", C_SYS);
                     self.touch_ui();
                 }
                 "ale" | "bread" => {

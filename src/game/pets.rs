@@ -230,7 +230,7 @@ impl Game {
 
     /// The food in the pack a pet would eat, if any.
     pub fn pet_food(&self) -> Option<usize> {
-        ["fish", "bread"]
+        ["fish", "cookedfish", "bread"]
             .into_iter()
             .map(item_idx)
             .find(|&f| self.pl.count(f) > 0)
