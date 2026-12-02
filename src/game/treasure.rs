@@ -151,6 +151,9 @@ impl Game {
             it.exc = self.rng.chance(0.5);
             items.push(it);
         }
+        // the deeper the map, the stronger the virtue in what lies buried
+        let it = self.magic_item((level + 1).min(5) as u8);
+        items.push(it);
         let id = self.nid();
         self.lock_chest(id, 100 + 200 * level as i32);
         self.corpses.push(Corpse {

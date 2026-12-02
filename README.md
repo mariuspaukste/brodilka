@@ -798,6 +798,17 @@ hide; running or riding, going to war, casting, speaking to someone or taking
 a blow brings you out at once, and a creature that stumbles right onto you
 finds you. The **Rogue** now starts with Lockpicking, Hiding and Poisoning.
 
+## Magic arms
+
+The fiercer creatures (the more fame they are worth, the likelier), the
+Undercroft's strongboxes and the chests dug up with treasure maps sometimes
+give up **magic weapons and armour** (`src/game/magic.rs`). A weapon's virtue
+adds to every blow: *of ruin* +1, *of might* +3, *of force* +5, *of power*
++7, *of vanquishing* +9. Armour's and a shield's adds to its armour: *of
+defence*, *of guarding*, *of hardening*, *of fortification*, *of
+invulnerability*, three more each step. The pack shows the bonus, and a
+merchant pays far more for them.
+
 ## Camping
 
 Out of doors, use **logs** from the pack (Kindle) to light a campfire on the

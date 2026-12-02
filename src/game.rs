@@ -20,6 +20,7 @@ pub mod house;
 pub mod lamp;
 pub mod lines;
 pub mod locks;
+pub mod magic;
 pub mod market;
 pub mod music;
 pub mod panda;
@@ -59,6 +60,8 @@ pub struct Item {
     pub qty: u32,
     pub blessed: bool,
     pub exc: bool,
+    /// a magic weapon's or armour's virtue, 1 to 5 (0 none; `game/magic.rs`)
+    pub magic: u8,
 }
 impl Item {
     pub fn new(id: usize, qty: u32) -> Item {
@@ -67,6 +70,7 @@ impl Item {
             qty,
             blessed: false,
             exc: false,
+            magic: 0,
         }
     }
     pub fn def(&self) -> &'static ItemDef {
@@ -79,6 +83,9 @@ impl Item {
             s.push_str("exceptional ");
         }
         s.push_str(d.name);
+        if let Some(v) = magic::virtue(self) {
+            s = format!("{s} of {v}");
+        }
         if self.qty > 1 {
             s = format!("{} {}", self.qty, plural(&s));
         }
@@ -86,15 +93,17 @@ impl Item {
     }
     pub fn ar(&self) -> i32 {
         let a = self.def().ar;
-        if self.exc {
-            a * 6 / 5
+        let a = if self.exc { a * 6 / 5 } else { a };
+        if a > 0 {
+            a + magic::magic_ar(self.magic)
         } else {
             a
         }
     }
     pub fn sell_price(&self) -> i32 {
         let p = self.def().price / 2;
-        (if self.exc { p * 3 / 2 } else { p }).max(1)
+        let p = if self.exc { p * 3 / 2 } else { p };
+        (p + p * 3 * self.magic as i32 / 4 + 40 * self.magic as i32).max(1)
     }
 }
 pub fn plural(s: &str) -> String {
@@ -2156,6 +2165,8 @@ impl Game {
         if roll.crit() {
             dmg += self.rng.range(wd.dmg.0, wd.dmg.1) as f32;
         }
+        // a magic weapon's virtue in every blow (`game/magic.rs`)
+        dmg += magic::magic_dmg(self.pl.weapon.as_ref().map_or(0, |w| w.magic)) as f32;
         dmg *= 0.5 + self.pl.sk(TACTICS) / 100.0;
         dmg *= 1.0 + self.pl.str_ as f32 / 200.0;
         if exc {
@@ -2526,6 +2537,7 @@ impl Game {
         if let Some(it) = self.ents[i].stolen.take() {
             items.push(it);
         }
+        items.extend(self.magic_drop(d.fame));
         items.extend(self.quest_slain(i));
         if self.ents[i].spawner > quests::HOLLOW_DEAD {
             items.extend(self.treasure_drop(mi));

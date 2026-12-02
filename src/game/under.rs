@@ -148,6 +148,11 @@ impl Game {
                 it.exc = self.rng.chance(0.4);
                 items.push(it);
             }
+            // and now and then arms with a virtue in them
+            if self.rng.chance(0.3) {
+                let it = self.magic_item(3);
+                items.push(it);
+            }
             if self.rng.chance(0.25) {
                 items.push(Item::new(item_idx("tmap"), 1));
             }

@@ -368,6 +368,13 @@ impl Game {
     fn item_row(&self, it: &Item) -> Row {
         let d = it.def();
         let mut sub = match d.k {
+            K::Weapon if it.magic > 0 => format!(
+                "{} · dmg {}–{} +{}",
+                SKILL_NAME[d.skill],
+                d.dmg.0,
+                d.dmg.1,
+                crate::game::magic::magic_dmg(it.magic)
+            ),
             K::Weapon => format!("{} · dmg {}–{}", SKILL_NAME[d.skill], d.dmg.0, d.dmg.1),
             K::Armor | K::Shield => format!("armor {}", it.ar()),
             _ => String::new(),
