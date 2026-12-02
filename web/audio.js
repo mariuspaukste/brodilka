@@ -217,6 +217,10 @@ const Sound = (() => {
     if (a.ghost) wind += 0.06;
     level(amb.wind, wind * outside);
     level(amb.rain, rain * 0.16 * outside);
+    // under a roof the rain drums dull and low on it, instead of hissing
+    const roof = a.in ? 'bandpass' : 'highpass';
+    if (amb.rain.f.type !== roof) amb.rain.f.type = roof;
+    amb.rain.f.frequency.setTargetAtTime(a.in ? 650 : 1300, ctx.currentTime, 0.4);
     level(amb.water, a.water * 0.14 * outside);
     level(amb.hum, voidy ? 0.07 : 0);
     // the wind's voice wanders a little
