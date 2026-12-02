@@ -26,9 +26,23 @@ fn main() {
                 continue;
             }
             // stand a few tiles off the site, on open ground
-            let Some((px, py)) = g.map.nearest_open(sx + 4, sy + 4, 6) else {
-                continue;
-            };
+            let mut spot = None;
+            for r in 1..8 {
+                for dy in -r..=r {
+                    for dx in -r..=r {
+                        let (x, y) = (sx + 4 + dx, sy + 4 + dy);
+                        if spot.is_none()
+                            && brodilka::world::inb(x, y)
+                            && g.map.passable(x, y)
+                            && g.map.reach[brodilka::world::idx(x, y)]
+                            && !g.ents.iter().skip(1).any(|e| !e.dead && e.tile() == (x, y))
+                        {
+                            spot = Some((x, y));
+                        }
+                    }
+                }
+            }
+            let Some((px, py)) = spot else { continue };
             g.pl.ghost = false;
             g.ents[0].hp = g.ents[0].mhp;
             g.ents[0].x = px as f32;
@@ -102,6 +116,18 @@ fn main() {
                     g.map.tile(mx, my), g.map.obj(mx, my), g.ents[i].fl, g.ents[0].fl,
                     g.ents[i].dist(g.ents[0].x, g.ents[0].y), g.ents[0].path.len(),
                     g.journal.back().map(|j| j.1.clone())
+                );
+                println!("   template {}, swing {:.2}, action {:?}, blocking {}, war {}, target {} vs {tid}, atk anim {:.2}", tmpls[k], g.ents[0].combat.swing, std::mem::discriminant(&g.pl.action), g.pl.blocking, g.pl.war, g.ents[0].combat.target, g.ents[0].anim.atk);
+                let n = g.journal.len();
+                for j in g.journal.iter().skip(n.saturating_sub(8)) {
+                    println!("   | {}", j.1);
+                }
+                let i = g.find(tid).unwrap();
+                println!(
+                    "   orc hp {}/{} (was {hp0}), weapon {:?}",
+                    g.ents[i].hp,
+                    g.ents[i].mhp,
+                    g.pl.weapon.as_ref().map(|w| w.def().id)
                 );
             }
         }
