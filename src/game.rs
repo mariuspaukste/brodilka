@@ -3100,10 +3100,10 @@ impl Game {
                 } else if self.ents[i].ai_t <= 0.0 {
                     // try a proper path around obstacles
                     self.ents[i].ai_t = 1.0;
-                    let (sx, sy) = self.ents[i].tile();
+                    // (by its own way of going: a serpent by water; and
+                    // round whoever stands between)
                     if let Some(mut p) =
-                        self.map
-                            .find_path(sx, sy, px.round() as i32, py.round() as i32, 1)
+                        self.plan_around(i, (px.round() as i32, py.round() as i32), 1)
                     {
                         p.truncate(4);
                         self.ents[i].path = p;
