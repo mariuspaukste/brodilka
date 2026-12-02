@@ -1029,8 +1029,8 @@ impl Map {
     ) -> Option<Vec<(i32, i32)>> {
         self.find_path_as(sx, sy, gx, gy, range, BEAST)
     }
-    /// A* for this walker, on its storey. Stairs end a path, never lie along
-    /// one: stepping on them takes you to another floor.
+    /// A* for this walker, on its storey. Stairs and moongates end a path,
+    /// never lie along one: stepping on them takes you elsewhere.
     pub fn find_path_as(
         &mut self,
         sx: i32,
@@ -1080,6 +1080,11 @@ impl Map {
             }
             let g = self.pf_g[i];
             if i != s && w.stairs && self.obj_on(x, y, w.fl).0 == O_STAIRS {
+                continue;
+            }
+            // nor do moongates: walking over one would carry you off to
+            // another realm half way through a journey
+            if i != s && w.fl == 0 && self.gates.contains(&(x, y)) {
                 continue;
             }
             for &(dx, dy) in DIRS.iter() {

@@ -254,6 +254,10 @@ fn main() {
                         g.snap_camera();
                     }
                     what = format!("teleport {to:?}");
+                } else if roll < 63 {
+                    let (x, y) = (r.below(W as usize) as i32, r.below(H as usize) as i32);
+                    g.ui_cmd(&format!("goto:{x}:{y}"));
+                    what = format!("goto {x},{y}");
                 } else if roll < 64 {
                     for c in [
                         "war",
@@ -340,7 +344,7 @@ fn main() {
             // anything that wants to walk but has not moved in 30 seconds
             if (t / dt) as i64 % 20 == 0 {
                 let mut now = std::collections::HashMap::new();
-                for e in g.ents.iter().skip(1) {
+                for e in g.ents.iter() {
                     let p0 = &g.ents[0];
                     if e.dead
                         || e.path.is_empty()

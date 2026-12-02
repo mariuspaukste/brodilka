@@ -579,6 +579,8 @@ pub struct Pl {
     pub serpent_t: f32,
     /// furniture set down in the player's house: (x, y, object) (`game/carpentry.rs`)
     pub furniture: Vec<(i32, i32, u8)>,
+    /// the rest of the way, held while knocked down or blocking
+    pub held: Vec<(i32, i32)>,
 }
 
 impl Pl {
@@ -637,6 +639,7 @@ impl Pl {
             venom: 0,
             serpent_t: 30.0,
             furniture: vec![],
+            held: vec![],
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -1701,6 +1704,7 @@ impl Game {
         }
         self.pl.pending = Pending::None;
         self.pl.chase = false;
+        self.pl.held.clear();
         self.dest = None;
     }
 
@@ -1710,8 +1714,18 @@ impl Game {
         self.pl.parley_t = (self.pl.parley_t - dt).max(0.0);
         self.pl.tips_t = (self.pl.tips_t - dt).max(0.0);
         if self.ents[0].down_t > 0.0 || self.pl.blocking {
-            // finish the step in progress, then stand still
-            self.ents[0].path.truncate(1);
+            // finish the step in progress, then stand still: the rest of
+            // the way is held, and taken up again on getting back up
+            let p = &mut self.ents[0].path;
+            if p.len() > 1 {
+                self.pl.held = p.split_off(1);
+            }
+        } else if !self.pl.held.is_empty() {
+            if self.ents[0].path.is_empty() && !self.pl.chase && self.ents[0].combat.target == 0 {
+                self.ents[0].path = std::mem::take(&mut self.pl.held);
+            } else {
+                self.pl.held.clear();
+            }
         }
         // run when heading somewhere far, or steering with the pointer far away
         let far_steer = self.steering && {
@@ -2052,6 +2066,11 @@ impl Game {
         let e = &mut self.ents[i];
         e.down_t = t;
         e.down_total = t;
+        // the player's way is held, to go on with once they are up
+        if i == 0 && e.path.len() > 1 {
+            self.pl.held = e.path.split_off(1);
+        }
+        let e = &mut self.ents[i];
         e.path.truncate(1);
         e.anim.atk = 0.0;
         e.anim.kick = 0.0;
@@ -4694,6 +4713,34 @@ mod tests {
     }
 
     /// at peace a tap on a creature only names it; at war it attacks
+    #[test]
+    fn a_journey_goes_on_after_a_knockdown() {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "warrior", [0, 0, 0]);
+        let (sx, sy) = g.ents[0].tile();
+        let to = (sx, sy + 12);
+        assert!(g.walk_to(to.0, to.1, 0));
+        for _ in 0..5 {
+            g.update(0.05);
+        }
+        g.knock_down(0, 1.0);
+        for _ in 0..400 {
+            g.update(0.05);
+        }
+        let (x, y) = g.ents[0].tile();
+        assert!(
+            (x - to.0).abs() <= 1 && (y - to.1).abs() <= 1,
+            "arrived at {x},{y}"
+        );
+        // and no path runs over a moongate
+        let (gx, gy) = g.map.gates[0];
+        let p = g
+            .map
+            .find_path(gx - 3, gy, gx + 3, gy, 0)
+            .unwrap_or_default();
+        assert!(!p.contains(&(gx, gy)));
+    }
+
     #[test]
     fn tapping_a_creature_attacks_only_at_war() {
         let mut g = Game::new(11);
