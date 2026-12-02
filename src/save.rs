@@ -318,6 +318,7 @@ impl Game {
         }
         self.pl = pl;
         self.quests = quests.unwrap_or_default();
+        self.idol_fallen();
         let p = &mut self.ents[0];
         p.name = nm;
         p.x = pos.0 as f32;

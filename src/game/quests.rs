@@ -54,6 +54,8 @@ pub struct Quests {
     /// Grimscale, the wyrm in the range: stage, and its lair
     pub wyrm: u8,
     pub lair: (i32, i32),
+    /// the Sleeper's idol in Saltgrave: asked to break it, broken, done
+    pub idol: u8,
     /// a treasure map being followed: where, and its level (`game/treasure.rs`)
     pub tmap: Option<(i32, i32, u8)>,
     /// a guards' bounty: on what, how many, how many slain, for what gold
@@ -72,7 +74,7 @@ pub struct Quests {
 impl Quests {
     pub fn save_line(&self) -> String {
         format!(
-            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
             self.hollow,
             self.cellar,
             self.dacoits,
@@ -92,6 +94,7 @@ impl Quests {
             self.wyrm,
             self.lair.0,
             self.lair.1,
+            self.idol,
         )
     }
     pub fn load_line(v: &str) -> Quests {
@@ -124,6 +127,7 @@ impl Quests {
             nest: (g(11), g(12)),
             wyrm: g(13).clamp(0, 3) as u8,
             lair: (g(14), g(15)),
+            idol: g(16).clamp(0, 3) as u8,
             ..Quests::default()
         }
     }
@@ -170,6 +174,52 @@ impl Game {
         self.dacoit_tick();
         self.queen_tick();
         self.wyrm_tick();
+    }
+
+    // ------------------------------------------------------------ the idol
+    /// Where the Sleeper's idol stands in Saltgrave's square.
+    pub fn idol_at(&self) -> (i32, i32) {
+        let (x0, y0, _, _) = crate::world::SALT;
+        (x0 + 15, y0 + 9)
+    }
+
+    /// Kanakpur's temple priest, who asks for the idol broken.
+    fn temple_priest(&self, i: usize) -> bool {
+        let (x0, y0, w, h) = crate::world::KANAK;
+        let (hx, hy) = self.ents[i].home;
+        self.ents[i].k == EK::Npc(V_HEALER) && hx >= x0 && hy >= y0 && hx < x0 + w && hy < y0 + h
+    }
+
+    /// The idol as it stands on the map: broken once the tale says so.
+    pub(crate) fn idol_fallen(&mut self) {
+        if self.quests.idol >= 2 {
+            let (x, y) = self.idol_at();
+            if self.map.obj(x, y) == O_RUIN {
+                self.map.style[idx(x, y)] = 2;
+            }
+        }
+    }
+
+    /// The player at the idol, sent to break it.
+    pub(crate) fn smash_idol(&mut self) {
+        if self.quests.idol != 1 || self.pl.ghost {
+            return;
+        }
+        self.quests.idol = 2;
+        self.idol_fallen();
+        let (x, y) = self.idol_at();
+        self.sfx(sfx::S_CLANG, x as f32, y as f32);
+        self.msg(
+            "Thou strikest the idol, and strikest again. It cracks, and falls in pieces among the candles. One green eye rolls free.",
+            C_LORE,
+        );
+        self.pl.add(Item::new(item_idx("idoleye"), 1));
+        self.salt_turn();
+        self.touch_ui();
+    }
+
+    pub fn idol_standing(&self) -> bool {
+        self.quests.idol < 2
     }
 
     // ------------------------------------------------------------ the wyrm
@@ -511,6 +561,25 @@ impl Game {
             }
             return (head, foot);
         }
+        if self.temple_priest(i) {
+            match self.quests.idol {
+                0 => btn("Ask of the drowned town", "quest:idol"),
+                1 => head.push(format!(
+                    "\"The idol stands in the square of Saltgrave, to the {}. Break it.\"",
+                    self.compass_to(self.idol_at())
+                )),
+                2 if self.pl.count(item_idx("idoleye")) > 0 => {
+                    btn("Give her the idol's eye", "quest:idol")
+                }
+                2 => {
+                    head.push("\"It is broken? Then the sea is a little quieter tonight.\"".into())
+                }
+                _ => head.push(
+                    "\"The fishermen of the bay sleep better. Go with the gods' blessing.\"".into(),
+                ),
+            }
+            return (head, foot);
+        }
         if v == V_THANE {
             match self.quests.wyrm {
                 0 => btn("Ask what troubles the hold", "quest:wyrm"),
@@ -645,6 +714,35 @@ impl Game {
                 _ => {}
             },
             "bounty" if self.teller(V_GUARD).is_some() => self.ask_bounty(),
+            "idol" => {
+                let Some(i) = self.teller(V_HEALER) else {
+                    return;
+                };
+                if !self.temple_priest(i) {
+                    return;
+                }
+                match self.quests.idol {
+                    0 => {
+                        self.quests.idol = 1;
+                        let dir = self.compass_to(self.idol_at());
+                        self.say(
+                            V_HEALER,
+                            &format!("\"Up the coast to the {dir} lies Saltgrave, where the fisherfolk pray to a thing in the sea. Our boats that go near do not come home. In their square stands an idol of the Sleeper; while it stands, their god hears them. Break it, child. But do not let them see thee coming.\""),
+                        );
+                    }
+                    2 if self.pl.take(item_idx("idoleye"), 1) => {
+                        self.quests.idol = 3;
+                        self.say(
+                            V_HEALER,
+                            "\"Give it here: it shall go into the temple fire.\" Savitri blesses thee, and the temple gives of its stores.",
+                        );
+                        self.pl.add(Item::new(item_idx("curepotion"), 5));
+                        self.pl.add(Item::new(item_idx("healpotion"), 5));
+                        self.reward(800, 500, 600);
+                    }
+                    _ => {}
+                }
+            }
             "wyrm" => {
                 if self.teller(V_THANE).is_none() {
                     return;
@@ -834,6 +932,19 @@ impl Game {
             "The ghat road is safe for the carts again.",
         );
         put(
+            q.idol,
+            "The Sleeper's idol",
+            if q.idol == 1 {
+                format!(
+                    "Break the idol in Saltgrave's square, to the {}.",
+                    self.compass_to(self.idol_at())
+                )
+            } else {
+                "Take the idol's eye to the temple priest in Kanakpur.".into()
+            },
+            "The idol of Saltgrave lies broken.",
+        );
+        put(
             q.wyrm,
             "Grimscale",
             if self.pl.count(item_idx("wyrmscale")) > 0 {
@@ -944,6 +1055,14 @@ impl Game {
         }
         if let Some((x, y, _)) = q.tmap {
             put("buried treasure", Some((x, y)));
+        }
+        if q.idol == 1 {
+            put("the idol", Some(self.idol_at()));
+        } else if q.idol == 2 {
+            let p = (0..self.ents.len())
+                .find(|&i| self.temple_priest(i))
+                .map(|i| self.ents[i].home);
+            put("the temple priest", p);
         }
         if q.wyrm == 1 {
             if self.pl.count(item_idx("wyrmscale")) > 0 {
@@ -1184,6 +1303,39 @@ mod tests {
         assert!(h.load(&s2));
         assert!(h.pl.starlamp && h.quests.star == 3);
         assert!(h.tale_rows().iter().all(|t| t.2));
+    }
+
+    #[test]
+    fn the_sleepers_idol() {
+        let mut g = game();
+        let p = (0..g.ents.len())
+            .find(|&i| g.temple_priest(i))
+            .expect("Kanakpur's priest");
+        let at = g.ents[p].tile();
+        put(&mut g, (at.0, at.1 + 1));
+        assert_eq!(g.quest_talk(p, V_HEALER).1[0].1, "quest:idol");
+        g.quest_cmd("idol");
+        assert_eq!(g.quests.idol, 1);
+        // to the idol, and break it: the town turns
+        let (ix, iy) = g.idol_at();
+        assert_eq!(g.map.obj(ix, iy), O_RUIN);
+        put(&mut g, (ix, iy + 1));
+        g.arrive(Pending::Station(O_RUIN, ix, iy));
+        assert_eq!(g.quests.idol, 2);
+        assert_ne!(g.map.style[idx(ix, iy)], RUIN_IDOL);
+        assert!(g.salt.turned > 0.0, "Saltgrave turns");
+        assert_eq!(g.pl.count(item_idx("idoleye")), 1);
+        // it stays broken through a save
+        let s = g.save();
+        let mut h = Game::new(1997);
+        assert!(h.load(&s));
+        assert_ne!(h.map.style[idx(ix, iy)], RUIN_IDOL);
+        // the eye to the priest
+        put(&mut g, (at.0, at.1 + 1));
+        let gold = g.pl.gold;
+        g.quest_cmd("idol");
+        assert_eq!(g.quests.idol, 3);
+        assert!(g.pl.gold > gold);
     }
 
     #[test]

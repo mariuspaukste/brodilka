@@ -101,7 +101,8 @@ impl Game {
         }
         // what makes them watch closer
         let (x0, y0, _, _) = SALT;
-        let idol = self.ents[0].dist((x0 + 15) as f32, (y0 + 9) as f32) < 4.5;
+        let idol =
+            self.idol_standing() && self.ents[0].dist((x0 + 15) as f32, (y0 + 9) as f32) < 4.5;
         let prying = self.map.t[idx(px, py)] == T_FLOOR;
         // by day, about three minutes in the street before it turns
         let mut rate = 0.55;

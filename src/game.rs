@@ -3294,6 +3294,8 @@ impl Game {
                     self.open_hatch();
                 } else if o == O_CHEST {
                     self.open_strongbox();
+                } else if o == O_RUIN {
+                    self.smash_idol();
                 } else if o == O_ANVIL {
                     self.win = Win::Craft;
                 } else {
@@ -4184,7 +4186,10 @@ impl Game {
                         && tx < bx + crate::world::house::HOUSE_W
                         && ty < by + crate::world::house::HOUSE_H
                 });
-            if matches!(o, O_ANVIL | O_FORGE | O_ANKH | O_GAMEBOARD | O_HATCH) || own_box {
+            // (the Sleeper's idol only when sent to break it)
+            let idol =
+                o == O_RUIN && self.map.style[idx(x, y)] == RUIN_IDOL && self.quests.idol == 1;
+            if matches!(o, O_ANVIL | O_FORGE | O_ANKH | O_GAMEBOARD | O_HATCH) || own_box || idol {
                 self.cancel_activity();
                 let pend = if o == O_ANKH {
                     Pending::Ankh(x, y)

@@ -92,6 +92,12 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   tropics asks for a sword against a band of dacoits camped on the hills
   below the fort, turbaned hillmen with bared blades and their chief, Jaggu.
   Scatter them all and go back for 400 gold, a ruby, fame and karma.
+- **The Sleeper's idol**: Savitri, the temple priest of Kanakpur, asks you
+  to break the idol in drowned Saltgrave's square. Tap it to smash it: it
+  falls in pieces (and stays fallen), one green eye rolls free, and the
+  whole town turns on you at once. Get out alive and take her the eye for
+  cure and heal potions, 800 gold, fame and karma. With the idol gone,
+  standing in the square no longer stirs the town's suspicion.
 - **Grimscale**: the thane of Karak Dhum's miners dug too deep and woke an
   old slate-grey wyrm, which now lairs in a cleft of the range outside the
   hold. It breathes fire and comes out as you climb near; bring the thane a

@@ -571,6 +571,15 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "idoleye",
+        name: "the idol's green eye",
+        k: K::Resource,
+        price: 1,
+        icon: "🟢",
+        color: 0x3aa060ff,
+        ..B
+    },
+    ItemDef {
         id: "wyrmscale",
         name: "Grimscale's black scale",
         k: K::Resource,
