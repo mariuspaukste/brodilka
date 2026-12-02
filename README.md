@@ -716,6 +716,9 @@ east end a **crypt stair** climbs to a slab by the old graveyard, north of
 the town, so the Undercroft can be gone through from end to end (and
 entered from the graveyard before Gloamhold's cellar is dealt with).
 
+Its strongboxes are locked, stay empty once emptied (through saves too), and
+are filled again by whoever keeps the place every three days.
+
 ## Boats
 
 A **small boat** (400 gold, from a provisioner) goes in the pack folded, as

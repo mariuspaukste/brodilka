@@ -815,6 +815,8 @@ pub struct Game {
     pub locks: Vec<(u32, i32)>,
     /// weather held fixed (for looking at the art), or None
     pub force_weather: Option<sky::Weather>,
+    /// the day the Undercroft's strongboxes were last filled (not saved)
+    pub restock_day: i64,
     /// sheep shorn of late: (id, seconds till the fleece is back)
     pub shorn: Vec<(u32, f32)>,
     /// the living world: calendar, powers and places (see `sim.rs`)
@@ -910,6 +912,7 @@ impl Game {
             quests: quests::Quests::default(),
             locks: vec![],
             force_weather: None,
+            restock_day: i64::MIN,
             shorn: vec![],
             sim: crate::sim::Sim::new(crate::pack::get()),
             travels: vec![],
@@ -1990,6 +1993,7 @@ impl Game {
         self.poison_tick(dt);
         self.serpent_tick(dt);
         self.fire_tick(dt);
+        self.restock_tick();
 
         // arrival at pending interaction
         if self.ents[0].path.is_empty() && self.pl.pending != Pending::None {

@@ -12,6 +12,9 @@ use crate::world::{GLOAM, HATCH};
 /// the light underground: a night with no moon
 const UNDER_LIGHT: (f32, u32) = (0.62, 0x000000ff);
 
+/// In-game days between the Undercroft's strongboxes being filled again.
+pub const RESTOCK_DAYS: i64 = 3;
+
 impl Game {
     /// Is the player in the Undercroft?
     pub fn in_under(&self) -> bool {
@@ -128,34 +131,39 @@ impl Game {
     }
 
     /// The Undercroft's strongboxes, filled (at the start of a world).
+    /// What one of the Undercroft's strongboxes holds when filled.
+    fn under_hoard(&mut self, k: usize) -> (Vec<Item>, i64) {
+        let gold = self.rng.range(120, 400) as i64;
+        let mut items = vec![Item::new(
+            item_idx(self.rng.pick(&GEMS)),
+            self.rng.range(1, 3) as u32,
+        )];
+        if k % 2 == 0 {
+            items.push(Item::new(item_idx("healpotion"), 2));
+        }
+        if self.rng.chance(0.4) {
+            let w = *self
+                .rng
+                .pick(&["longsword", "warhammer", "longbow", "chainmail", "heater"]);
+            let mut it = Item::new(item_idx(w), 1);
+            it.exc = self.rng.chance(0.4);
+            items.push(it);
+        }
+        // and now and then arms with a virtue in them
+        if self.rng.chance(0.3) {
+            let it = self.magic_item(3);
+            items.push(it);
+        }
+        if self.rng.chance(0.25) {
+            items.push(Item::new(item_idx("tmap"), 1));
+        }
+        (items, gold)
+    }
+
     pub(crate) fn fill_under_chests(&mut self) {
         let spots = self.map.under_chests.clone();
         for (k, (x, y)) in spots.into_iter().enumerate() {
-            let gold = self.rng.range(120, 400) as i64;
-            let mut items = vec![Item::new(
-                item_idx(self.rng.pick(&GEMS)),
-                self.rng.range(1, 3) as u32,
-            )];
-            if k % 2 == 0 {
-                items.push(Item::new(item_idx("healpotion"), 2));
-            }
-            if self.rng.chance(0.4) {
-                let w =
-                    *self
-                        .rng
-                        .pick(&["longsword", "warhammer", "longbow", "chainmail", "heater"]);
-                let mut it = Item::new(item_idx(w), 1);
-                it.exc = self.rng.chance(0.4);
-                items.push(it);
-            }
-            // and now and then arms with a virtue in them
-            if self.rng.chance(0.3) {
-                let it = self.magic_item(3);
-                items.push(it);
-            }
-            if self.rng.chance(0.25) {
-                items.push(Item::new(item_idx("tmap"), 1));
-            }
+            let (items, gold) = self.under_hoard(k);
             let id = self.nid();
             let lock = self.rng.range(150, 650);
             self.lock_chest(id, lock);
@@ -174,6 +182,39 @@ impl Game {
                 dir8: 3,
                 age: 10.0,
             });
+        }
+    }
+
+    /// Every few days whoever keeps the Undercroft fills its strongboxes
+    /// again, and locks them (unless the player is standing in the room).
+    pub(crate) fn restock_tick(&mut self) {
+        let day = crate::sim::Sim::day(self.time);
+        if self.restock_day == i64::MIN {
+            self.restock_day = day;
+        }
+        if day < self.restock_day + RESTOCK_DAYS {
+            return;
+        }
+        self.restock_day = day;
+        let (px, py) = (self.ents[0].x, self.ents[0].y);
+        for k in self.emptied_under_chests() {
+            let (x, y) = self.map.under_chests[k];
+            if self.ents[0].fl == 0 && ((x as f32 - px).abs()).max((y as f32 - py).abs()) < 10.0 {
+                continue;
+            }
+            let (items, gold) = self.under_hoard(k);
+            let lock = self.rng.range(150, 650);
+            let Some(c) = self
+                .corpses
+                .iter_mut()
+                .find(|c| c.name == treasure::CHEST && c.x == x && c.y == y)
+            else {
+                continue;
+            };
+            c.items = items;
+            c.gold = gold;
+            let id = c.id;
+            self.lock_chest(id, lock);
         }
     }
 }
@@ -197,6 +238,11 @@ mod tests {
         let c = h.corpses.iter().find(|c| c.x == x && c.y == y).unwrap();
         assert!(c.items.is_empty() && c.gold == 0, "not filled again");
         assert_eq!(h.emptied_under_chests(), vec![0]);
+        // until the keepers of the place fill it again, days later
+        h.update(0.05);
+        h.time += crate::sim::DAY * RESTOCK_DAYS as f32 + 1.0;
+        h.restock_tick();
+        assert!(h.emptied_under_chests().is_empty(), "filled again");
     }
 
     #[test]
