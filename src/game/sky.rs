@@ -166,6 +166,9 @@ impl Game {
     /// The weather now, and how far it has come in (0..1): it fades in at
     /// the start of its spell and out at the end, unless the next is the same.
     pub fn weather(&self) -> (Weather, f32) {
+        if let Some(w) = self.force_weather {
+            return (w, 1.0);
+        }
         let slot = (self.time / SPELL).floor() as i64;
         let f = (self.time / SPELL).fract();
         let w = self.weather_of(slot);

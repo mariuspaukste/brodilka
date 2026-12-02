@@ -658,7 +658,10 @@ into night, when only lamps, hearths, fires and magic give light, and dawn
 brings it back. The weather turns twice a day and follows the season: showers
 and thunderstorms with lightning in spring and autumn, fewer in summer, fog,
 and snow in winter. It fades in and out, shows beside the hour in the HUD, and
-the journal says when it turns; under a roof nothing falls. Walking into thick
+the journal says when it turns. Indoors the house you are in is cut out of
+the weather, so rain and mist go on in the street outside the walls but not
+in the room. After dark the mist turns a deep blue-grey and every lamp and
+fire hangs a soft halo in it. Walking into thick
 forest dims the light to a green gloom, with sun coming through in patches.
 
 ## Bounties

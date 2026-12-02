@@ -782,6 +782,8 @@ pub struct Game {
     pub quests: quests::Quests,
     /// locked chests: (chest id, the lock in tenths of skill)
     pub locks: Vec<(u32, i32)>,
+    /// weather held fixed (for looking at the art), or None
+    pub force_weather: Option<sky::Weather>,
     /// sheep shorn of late: (id, seconds till the fleece is back)
     pub shorn: Vec<(u32, f32)>,
     /// the living world: calendar, powers and places (see `sim.rs`)
@@ -876,6 +878,7 @@ impl Game {
             spawners: vec![],
             quests: quests::Quests::default(),
             locks: vec![],
+            force_weather: None,
             shorn: vec![],
             sim: crate::sim::Sim::new(crate::pack::get()),
             travels: vec![],

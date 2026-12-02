@@ -2358,7 +2358,8 @@ impl Game {
 
         // ---- Pagan-style perpetual twilight: violet haze and a dark vignette
         // (no mist or ash drifts about under a roof)
-        let indoors = self.player_indoors();
+        let house = self.house_shapes(z);
+        let layer = self.outdoors_begin(c, &house);
         // drifting fog banks, thick and dark in the Shadow
         let gv = self.gloom_view;
         let fog = if gv > 0.02 {
@@ -2366,13 +2367,16 @@ impl Game {
         } else {
             0xa8a0900a
         };
-        for i in 0..if indoors { 0 } else { 6 + (gv * 6.0) as i32 } {
+        for i in 0..6 + (gv * 6.0) as i32 {
             let fi = i as f32;
             let fx = (h2(i, 3, 1) * (self.w + 500.0) + t * (5.0 + fi)) % (self.w + 500.0) - 250.0;
             let fy = h2(i, 5, 2) * self.h;
             c.fill(fog);
             c.ell(fx, fy, 260.0 * z, 70.0 * z);
             c.ell(fx + 90.0 * z, fy + 20.0 * z, 180.0 * z, 50.0 * z);
+        }
+        if layer {
+            self.outdoors_end(c, &house);
         }
         c.fill(0x2a120a16);
         c.rect(-10.0, -10.0, self.w + 20.0, self.h + 20.0);
@@ -2390,7 +2394,8 @@ impl Game {
         );
         // falling ash and the odd ember
         let px1 = self.pix.max(1.0);
-        for i in 0..if indoors { 0 } else { 44 + (gv * 90.0) as i32 } {
+        let layer = self.outdoors_begin(c, &house);
+        for i in 0..44 + (gv * 90.0) as i32 {
             let (a, b) = (h2(i, 11, 3), h2(i, 13, 4));
             let ax = (a * self.w + t * (6.0 + b * 10.0) + (t * 0.7 + fi32(i)).sin() * 12.0)
                 .rem_euclid(self.w);
@@ -2401,6 +2406,9 @@ impl Game {
                 0x9a948870
             });
             c.rect(ax, ay, 1.5 * px1, 1.5 * px1);
+        }
+        if layer {
+            self.outdoors_end(c, &house);
         }
 
         // the hour, the weather and the forest's shade
@@ -7143,29 +7151,12 @@ impl Game {
         c.erase(true);
         // the house the player is in, lit from within
         let (px, py) = self.ents[0].tile();
-        if let Some(at) = self.map.building_at(px, py) {
-            let home = self.map.house_of(at);
+        let _ = (px, py);
+        let house = self.house_shapes(z);
+        if !house.is_empty() {
             c.fill(with_a(0xffffffff, 0.62));
-            for (bi, b) in self.map.buildings.iter().enumerate() {
-                if self.map.house_of(bi) != home {
-                    continue;
-                }
-                let base = self.map.surface(b.x, b.y);
-                let (x0, y0) = (b.x as f32 - 0.5, b.y as f32 - 0.5);
-                let (x1, y1) = (x0 + b.w as f32, y0 + b.h as f32);
-                let up = b.storeys() as f32 * STOREY_PX * z;
-                let top = self.scr_h(x0, y0, base);
-                let right = self.scr_h(x1, y0, base);
-                let bottom = self.scr_h(x1, y1, base);
-                let left = self.scr_h(x0, y1, base);
-                c.poly(&[
-                    (left.0, left.1 - up),
-                    (top.0, top.1 - up),
-                    (right.0, right.1 - up),
-                    right,
-                    bottom,
-                    left,
-                ]);
+            for p in &house {
+                c.poly(p);
             }
         }
         // the lights: many fine rings, each cutting the dark a little
@@ -7227,6 +7218,78 @@ impl Game {
         c.alpha(1.0);
     }
 
+    /// The house the player is in, as it stands on the screen: each room's
+    /// floor and walls (none when out of doors).
+    fn house_shapes(&self, z: f32) -> Vec<[(f32, f32); 6]> {
+        let (px, py) = self.ents[0].tile();
+        let Some(at) = self.map.building_at(px, py) else {
+            return vec![];
+        };
+        let home = self.map.house_of(at);
+        let mut out = vec![];
+        for (bi, b) in self.map.buildings.iter().enumerate() {
+            if self.map.house_of(bi) != home {
+                continue;
+            }
+            let base = self.map.surface(b.x, b.y);
+            let (x0, y0) = (b.x as f32 - 0.5, b.y as f32 - 0.5);
+            let (x1, y1) = (x0 + b.w as f32, y0 + b.h as f32);
+            let up = b.storeys() as f32 * STOREY_PX * z;
+            let top = self.scr_h(x0, y0, base);
+            let right = self.scr_h(x1, y0, base);
+            let bottom = self.scr_h(x1, y1, base);
+            let left = self.scr_h(x0, y1, base);
+            out.push([
+                (left.0, left.1 - up),
+                (top.0, top.1 - up),
+                (right.0, right.1 - up),
+                right,
+                bottom,
+                left,
+            ]);
+        }
+        out
+    }
+
+    /// Weather drawn while the player is indoors goes into a layer of its
+    /// own, so the house they are in can be cut out of it: the rain and the
+    /// mist go on outside the walls, but not in the room. Returns whether a
+    /// layer was begun (`outdoors_end` finishes it).
+    fn outdoors_begin(&self, c: &mut Canvas, house: &[[(f32, f32); 6]]) -> bool {
+        if house.is_empty() {
+            return false;
+        }
+        let id = self.outdoors_id();
+        let pix = self.pix.max(0.01);
+        let (aw, ah) = ((self.w / pix).ceil() as u32, (self.h / pix).ceil() as u32);
+        if aw == 0 || ah == 0 {
+            return false;
+        }
+        c.outline(0, 0.0);
+        c.chunk_begin(id, aw, ah);
+        c.outline(0, 0.0);
+        c.erase(true);
+        c.fill(0xffffffff);
+        c.rect(-10.0, -10.0, self.w + 20.0, self.h + 20.0);
+        c.erase(false);
+        true
+    }
+    fn outdoors_id(&self) -> u32 {
+        static LAYER: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+        *LAYER.get_or_init(chunk_id)
+    }
+    fn outdoors_end(&self, c: &mut Canvas, house: &[[(f32, f32); 6]]) {
+        c.alpha(1.0);
+        c.erase(true);
+        c.fill(0xffffffff);
+        for p in house {
+            c.poly(p);
+        }
+        c.erase(false);
+        c.chunk_end();
+        c.chunk_draw(self.outdoors_id(), 0.0, 0.0);
+    }
+
     /// Whether the player carries a lit lantern: from dusk till dawn, while
     /// there is oil in it (`game/lamp.rs`).
     pub(crate) fn lantern_lit(&self) -> bool {
@@ -7252,8 +7315,7 @@ impl Game {
 
     fn draw_sky(&self, c: &mut Canvas, z: f32, t: f32, lights: &[(f32, f32, f32, u32)]) {
         use crate::game::sky::Weather;
-        let (px, py) = self.ents[0].tile();
-        let indoors = self.map.building_at(px, py).is_some();
+        let house = self.house_shapes(z);
         let (w, k) = self.weather();
         let (dark, tint) = self.view_light();
         let fv = self.forest_view;
@@ -7280,29 +7342,65 @@ impl Game {
             Weather::Fog => 0.1,
             Weather::Clear => 0.0,
         } * k;
-        if grey > 0.0 && !indoors {
+        // the mist takes the colour of the hour: pale by day, a deep
+        // blue-grey after dark (a pale wash under the night makes every lamp's
+        // pool a milky disc)
+        let night = (dark / 0.52).clamp(0.0, 1.0);
+        let fogged = w == Weather::Fog && k > 0.0;
+        // (all of it outdoors only: cut out of the house the player is in)
+        let layer = (grey > 0.0 || fogged) && self.outdoors_begin(c, &house);
+        if grey > 0.0 {
             c.fill(with_a(0x1a2028ff, grey));
             full(c);
         }
-        if w == Weather::Fog && k > 0.0 && !indoors {
+        if fogged {
+            let bank = mix(0xb4b4acff, 0x3a404cff, night);
             for i in 0..14 {
                 let fi = i as f32;
                 let fx = (h2(i, 31, 7) * (self.w + 600.0) + t * (4.0 + fi * 0.5))
                     % (self.w + 600.0)
                     - 300.0;
                 let fy = h2(i, 37, 8) * self.h;
-                c.fill(with_a(0xb4b4acff, 0.12 * k));
+                c.fill(with_a(bank, 0.12 * k));
                 c.ell(fx, fy, 300.0 * z, 90.0 * z);
             }
-            c.fill(with_a(0x9a9a96ff, 0.18 * k));
+            c.fill(with_a(
+                mix(0x9a9a96ff, 0x262a32ff, night),
+                (0.18 + 0.06 * night) * k,
+            ));
             full(c);
+        }
+        if layer {
+            self.outdoors_end(c, &house);
         }
         // night: dark, the lamps and fires shining through it
         if dark > 0.01 {
             self.night_layer(c, z, t, dark, tint, lights);
         }
-        if indoors || k <= 0.0 {
+        if k <= 0.0 {
             return;
+        }
+        let layer = self.outdoors_begin(c, &house);
+        // after dark the mist catches the light: a soft halo hangs in the air
+        // round every lamp and fire, wider than the pool it throws
+        if fogged && night > 0.05 {
+            for (n, &(lx, ly, r, col)) in lights.iter().enumerate() {
+                let rr = r * z * 1.25;
+                if lx < -rr || lx > self.w + rr || ly < -rr || ly > self.h + rr {
+                    continue;
+                }
+                let flick = 1.0 + (t * 7.0 + n as f32 * 1.3).sin() * 0.04;
+                let warm = mix(col, 0xfff0d8ff, 0.35);
+                c.alpha((0.16 * k * night).min(0.2));
+                c.glow(lx, ly - 4.0 * z, rr * flick, warm);
+                c.alpha((0.22 * k * night).min(0.26));
+                c.glow(lx, ly - 4.0 * z, rr * 0.45 * flick, warm);
+            }
+            if let Some((lx, ly)) = self.lantern_at(z) {
+                c.alpha((0.18 * k * night).min(0.22));
+                c.glow(lx, ly, LANTERN_R * z * 0.9, 0xffd9a0ff);
+            }
+            c.alpha(1.0);
         }
         // what falls from the sky (thinner under the trees)
         let under = 1.0 - 0.6 * fv;
@@ -7347,6 +7445,9 @@ impl Game {
                 }
             }
             _ => {}
+        }
+        if layer {
+            self.outdoors_end(c, &house);
         }
     }
 }
