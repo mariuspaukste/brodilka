@@ -16,6 +16,8 @@ pub const BREWS: &[(&str, &[&str], i32)] = &[
     ("healpotion", &["gi", "ga"], 0),
     ("manapotion", &["bp", "ns"], 200),
     ("nightsight", &["mr", "ss"], 300),
+    ("curepotion", &["ga", "ss"], 100),
+    ("poisonpotion", &["ns", "ns"], 250),
 ];
 /// seconds a nightsight potion lasts: about a night
 pub const NIGHTSIGHT: f32 = 220.0;

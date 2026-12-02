@@ -20,6 +20,7 @@ pub mod locks;
 pub mod market;
 pub mod panda;
 pub mod pets;
+pub mod poison;
 pub mod quests;
 pub mod runes;
 pub mod sfx;
@@ -193,6 +194,11 @@ pub struct Combat {
     pub provoked: bool,
     pub cast_t: f32,
     pub breath_t: f32,
+    /// poison carried: its level (0 none), seconds left, seconds to the
+    /// next bite (`game/poison.rs`)
+    pub poison: u8,
+    pub poison_t: f32,
+    pub poison_bite: f32,
 }
 
 impl Default for Combat {
@@ -203,6 +209,9 @@ impl Default for Combat {
             provoked: false,
             cast_t: 3.0,
             breath_t: 6.0,
+            poison: 0,
+            poison_t: 0.0,
+            poison_bite: 0.0,
         }
     }
 }
@@ -552,6 +561,8 @@ pub struct Pl {
     pub rune: Option<(i32, i32)>,
     /// afloat in the boat (`game/boat.rs`)
     pub sailing: bool,
+    /// strikes left of the poison on the player's blade (`game/poison.rs`)
+    pub venom: u8,
 }
 
 impl Pl {
@@ -606,6 +617,7 @@ impl Pl {
             nightsight: 0.0,
             rune: None,
             sailing: false,
+            venom: 0,
         }
     }
     pub fn sk(&self, s: usize) -> f32 {
@@ -1734,6 +1746,7 @@ impl Game {
         self.pl.nightsight = (self.pl.nightsight - dt).max(0.0);
         self.lamp_tick(dt);
         self.fleece_tick(dt);
+        self.poison_tick(dt);
 
         // arrival at pending interaction
         if self.ents[0].path.is_empty() && self.pl.pending != Pending::None {
@@ -1919,6 +1932,7 @@ impl Game {
             self.loose(ti, dmg);
         } else {
             self.damage(ti, dmg, true);
+            self.blade_strike(ti);
         }
     }
 
@@ -2827,6 +2841,9 @@ impl Game {
                     }
                 }
                 self.damage(0, dmg, false);
+                if dmg > 0 {
+                    self.venom_bite(i);
+                }
             } else {
                 self.float(px, py, "miss", 0xc0c0c0ff);
             }
@@ -3632,6 +3649,8 @@ impl Game {
                 "healpotion" => self.drink_potion(),
                 "manapotion" => self.drink_mana(),
                 "nightsight" => self.drink_nightsight(),
+                "curepotion" => self.drink_cure(),
+                "poisonpotion" => self.coat_blade(),
                 "oil" => self.pour_oil(),
                 // by a fire, raw fish is cooked; away from one, eaten raw
                 "fish" if self.near_fire() => self.cook_fish(),

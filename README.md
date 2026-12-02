@@ -11,7 +11,7 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
 
 ## What's in it
 
-- **Use-based skills** (20 of them, 0–100, 700 total cap) and stats that grow
+- **Use-based skills** (21 of them, 0–100, 700 total cap) and stats that grow
   with the skills you use, with titles like *Journeyman Swordsman*.
 - **Melee** with war mode, swing timers, hit chance from skill vs. skill,
   Tactics damage, armour and shield parrying, plus Pagan's moves: **hold
@@ -768,6 +768,19 @@ whether the wood is shaped or spoilt; a master's bows are sometimes fine
 ones. The orc camp keeps **orc archers** now too, who stand off
 at a distance and shoot (and drop arrows when slain). The new **Ranger** starts with Archery, Tactics and Animal
 Taming, a bow and eighty arrows: an archer with a beast at heel.
+
+## Poison
+
+Spiders, scorpions and the Queen of the Dunes carry **venom**
+(`src/game/poison.rs`): a bite may poison you, lesser, regular or deadly,
+and the poison eats at your hit points every few seconds, through any
+armour, until it wears off ("Poisoned" shows where an action would). A
+**cure potion** draws it out: the healer sells them, and an alchemist brews
+them from garlic and spider's silk. The other way about, an alchemist can
+distil nightshade into a **poison potion**; use it with a blade or club in
+hand to coat it (the **Poisoning** skill decides whether the coat takes),
+and the next few strikes may poison what they cut, the deadlier the more
+skilled you are.
 
 ## Tailoring
 

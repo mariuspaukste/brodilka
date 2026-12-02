@@ -20,7 +20,8 @@ pub const ALCHEMY: usize = 16;
 pub const BOWCRAFT: usize = 17;
 pub const LOCKPICK: usize = 18;
 pub const TAILORING: usize = 19;
-pub const N_SKILLS: usize = 20;
+pub const POISONING: usize = 20;
+pub const N_SKILLS: usize = 21;
 
 pub const SKILL_ID: [&str; N_SKILLS] = [
     "swords",
@@ -43,6 +44,7 @@ pub const SKILL_ID: [&str; N_SKILLS] = [
     "bowcraft",
     "lockpicking",
     "tailoring",
+    "poisoning",
 ];
 pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Swordsmanship",
@@ -65,10 +67,12 @@ pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Bowcraft/Fletching",
     "Lockpicking",
     "Tailoring",
+    "Poisoning",
 ];
 /// Primary stat trained by the skill: 0 str, 1 dex, 2 int.
-pub const SKILL_STAT: [usize; N_SKILLS] =
-    [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1, 2, 2, 1, 1, 1];
+pub const SKILL_STAT: [usize; N_SKILLS] = [
+    0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1, 2, 2, 1, 1, 1, 2,
+];
 pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Swordsman",
     "Armsman",
@@ -90,6 +94,7 @@ pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Bowyer",
     "Locksmith",
     "Tailor",
+    "Assassin",
 ];
 pub const STAT_NAME: [&str; 3] = ["strength", "dexterity", "intelligence"];
 /// Skill values are stored in tenths: 1000 = 100.0
@@ -404,6 +409,26 @@ static ITEMS_DEF: &[ItemDef] = &[
         price: 20,
         stack: true,
         icon: "🧪",
+        ..B
+    },
+    ItemDef {
+        id: "curepotion",
+        name: "cure potion",
+        k: K::Consumable,
+        price: 25,
+        stack: true,
+        icon: "🧪",
+        color: 0xe08a2aff,
+        ..B
+    },
+    ItemDef {
+        id: "poisonpotion",
+        name: "poison potion",
+        k: K::Consumable,
+        price: 40,
+        stack: true,
+        icon: "☠️",
+        color: 0x4aa02aff,
         ..B
     },
     ItemDef {
@@ -1115,6 +1140,8 @@ pub struct MonDef {
     /// ground, keeps out of doors and has its own habits; slaying one costs
     /// `karma` rather than earning it
     pub domestic: bool,
+    /// a venomous bite: the level of poison it may give (`game/poison.rs`)
+    pub venom: u8,
 }
 
 const MB: MonDef = MonDef {
@@ -1141,6 +1168,7 @@ const MB: MonDef = MonDef {
     drops: &[],
     flies: false,
     domestic: false,
+    venom: 0,
 };
 
 static MONS_DEF: &[MonDef] = &[
@@ -1199,6 +1227,7 @@ static MONS_DEF: &[MonDef] = &[
         karma: -45,
         size: 0.9,
         color: 0x3a3028ff,
+        venom: 1,
         ..MB
     },
     MonDef {
@@ -1258,6 +1287,7 @@ static MONS_DEF: &[MonDef] = &[
         size: 0.95,
         color: 0x8a6a30ff,
         ar: 18,
+        venom: 2,
         ..MB
     },
     MonDef {
@@ -1757,6 +1787,7 @@ static MONS_DEF: &[MonDef] = &[
         color: 0x6a2418ff,
         ar: 30,
         drops: &["gems", "gems"],
+        venom: 3,
         ..MB
     },
     // the dacoits of the ghats below the Rao's fort (`game/quests.rs`)
@@ -2037,7 +2068,7 @@ static VENDORS_DEF: &[VendorDef] = &[
     VendorDef {
         title: "the healer",
         names: &["Sister Ana", "Brother Ewan"],
-        sells: &["bandage", "healpotion", "ga", "gi"],
+        sells: &["bandage", "healpotion", "curepotion", "ga", "gi"],
         buys: &[],
         buys_ids: &[],
         robe: 0xa8a090ff,

@@ -260,6 +260,7 @@ impl Game {
             Action::Tame { .. } => "Taming…",
             Action::Pick { .. } => "Picking…",
             Action::Cast { .. } => "Casting…",
+            Action::None if self.poisoned() => "Poisoned",
             Action::None => "",
         };
         let mut j = String::from("[");
