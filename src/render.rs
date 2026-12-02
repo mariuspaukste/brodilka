@@ -1028,6 +1028,12 @@ impl Game {
                     .as_ref()
                     .map(|a| a.def().color)
                     .unwrap_or(0x8a6a4aff);
+                // poison greens the skin (`game/poison.rs`)
+                let skin = if e.combat.poison > 0 {
+                    0xa8c088ff
+                } else {
+                    skin
+                };
                 let mut l = Look::human(skin, body, 0x3a3040ff);
                 l.role = 0;
                 l.robe = arm == Some("robe");

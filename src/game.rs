@@ -3133,6 +3133,8 @@ impl Game {
             }
             self.enter_war();
             self.spell_fx(s.fx, 0, ti, amt, true);
+        } else if s.id == "cure" {
+            self.cure_spell(ti);
         } else {
             let e = &mut self.ents[ti];
             let healed = amt.min(e.mhp - e.hp);

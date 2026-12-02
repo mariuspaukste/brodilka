@@ -869,6 +869,16 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "scroll_cure",
+        name: "Cure scroll",
+        k: K::Scroll,
+        price: 30,
+        stack: true,
+        icon: "📜",
+        spell: 11,
+        ..B
+    },
+    ItemDef {
         id: "scroll_mark",
         name: "Mark scroll",
         k: K::Scroll,
@@ -1100,6 +1110,18 @@ static SPELLS_DEF: &[SpellDef] = &[
         amt: (0, 0),
         fx: FX_RES,
         range: 1.0,
+    },
+    // draws poison out (`game/poison.rs`)
+    SpellDef {
+        id: "cure",
+        name: "Cure",
+        circle: 2,
+        words: "An Nox",
+        regs: &["ga", "gi"],
+        hostile: false,
+        amt: (0, 0),
+        fx: FX_HEAL,
+        range: 11.0,
     },
 ];
 pub const CIRCLE_MANA: [i32; 9] = [0, 4, 6, 9, 11, 14, 20, 40, 50];
@@ -2026,6 +2048,7 @@ static VENDORS_DEF: &[VendorDef] = &[
             "scroll_flamestrike",
             "scroll_recall",
             "scroll_mark",
+            "scroll_cure",
             "rune",
         ],
         buys: &[K::Reagent, K::Scroll, K::Gem],

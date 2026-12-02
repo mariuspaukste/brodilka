@@ -774,9 +774,11 @@ Taming, a bow and eighty arrows: an archer with a beast at heel.
 Spiders, scorpions and the Queen of the Dunes carry **venom**
 (`src/game/poison.rs`): a bite may poison you, lesser, regular or deadly,
 and the poison eats at your hit points every few seconds, through any
-armour, until it wears off ("Poisoned" shows where an action would). A
-**cure potion** draws it out: the healer sells them, and an alchemist brews
-them from garlic and spider's silk. The other way about, an alchemist can
+armour, until it wears off ("Poisoned" shows where an action would, and
+your skin takes a sickly green). A **cure potion** draws it out: the healer
+sells them, and an alchemist brews them from garlic and spider's silk. So
+does the second-circle spell **Cure** (*An Nox*: garlic and ginseng), whose
+scroll the mage sells. The other way about, an alchemist can
 distil nightshade into a **poison potion**; use it with a blade or club in
 hand to coat it (the **Poisoning** skill decides whether the coat takes),
 and the next few strikes may poison what they cut, the deadlier the more

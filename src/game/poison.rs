@@ -117,6 +117,32 @@ impl Game {
         }
     }
 
+    /// The Cure spell landed on `ti`.
+    pub(crate) fn cure_spell(&mut self, ti: usize) {
+        let (x, y) = (self.ents[ti].x, self.ents[ti].y);
+        self.fx.push(Fx {
+            kind: FX_HEAL,
+            x0: x,
+            y0: y,
+            x1: x,
+            y1: y,
+            tgt: 0,
+            t: 0.0,
+            dur: 0.8,
+            dmg: 0,
+            by_player: true,
+        });
+        if self.ents[ti].combat.poison > 0 {
+            self.ents[ti].combat.poison = 0;
+            self.float(x, y, "cured", 0x70ff90ff);
+            if ti == 0 {
+                self.msg("The poison is drawn out of thee.", C_GOOD);
+            }
+        } else if ti == 0 {
+            self.msg("Thou art not poisoned.", C_SYS);
+        }
+    }
+
     /// A cure potion drunk.
     pub(crate) fn drink_cure(&mut self) {
         if !self.pl.take(item_idx("curepotion"), 1) {
@@ -173,6 +199,11 @@ mod tests {
         g.pl.add(Item::new(item_idx("curepotion"), 1));
         g.drink_cure();
         assert!(!g.poisoned(), "cured");
+        g.poison(0, 1);
+        g.cure_spell(0);
+        assert!(!g.poisoned(), "cured by the spell");
+        assert_eq!(spell_idx("cure"), Some(11));
+        assert_eq!(ITEMS[item_idx("scroll_cure")].spell, 11);
         // a poisoned blade
         g.pl.add(Item::new(item_idx("poisonpotion"), 3));
         g.pl.skills[POISONING] = 800;
