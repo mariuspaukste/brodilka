@@ -43,7 +43,10 @@ impl Game {
             .filter(|p| (p.1 - x).abs() + (p.2 - y).abs() < 24)
             .map(|p| crate::pack::t(p.0))
             .unwrap_or_else(|| "the wilds".into());
-        self.msg(&format!("The rune glows and takes the place: near {here}."), C_GOOD);
+        self.msg(
+            &format!("The rune glows and takes the place: near {here}."),
+            C_GOOD,
+        );
         self.touch_ui();
     }
 
@@ -53,7 +56,10 @@ impl Game {
             return;
         }
         let Some((x, y)) = self.pl.rune else {
-            self.msg("Thy rune is blank. Cast Mark where thou wouldst return to.", C_WARN);
+            self.msg(
+                "Thy rune is blank. Cast Mark where thou wouldst return to.",
+                C_WARN,
+            );
             return;
         };
         let to = [(0, 0), (0, 1), (1, 0), (-1, 0), (0, -1), (1, 1), (-1, -1)]
@@ -97,7 +103,10 @@ impl Game {
                 by_player: true,
             });
         }
-        self.msg("The world folds, and thou art where the rune remembers.", C_LORE);
+        self.msg(
+            "The world folds, and thou art where the rune remembers.",
+            C_LORE,
+        );
         let realm = self.map.realm(to.0, to.1);
         if realm != realm_before || self.mini_realm != realm {
             self.build_minimap();
@@ -130,7 +139,10 @@ mod tests {
         g.ents[0].y = (y + 3) as f32;
         g.travel_spell(recall);
         let at = g.ents[0].tile();
-        assert!((at.0 - home.0).abs() <= 1 && (at.1 - home.1).abs() <= 1, "{at:?} {home:?}");
+        assert!(
+            (at.0 - home.0).abs() <= 1 && (at.1 - home.1).abs() <= 1,
+            "{at:?} {home:?}"
+        );
         // saved
         let s = g.save();
         let mut h = Game::new(1997);

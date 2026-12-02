@@ -78,9 +78,10 @@ impl Quests {
             self.tmap.map_or(0, |t| t.0),
             self.tmap.map_or(0, |t| t.1),
             self.tmap.map_or(0, |t| t.2),
-            self.bounty
-                .as_ref()
-                .map_or(String::new(), |b| format!("{}:{}:{}:{}", b.0, b.1, b.2, b.3)),
+            self.bounty.as_ref().map_or(String::new(), |b| format!(
+                "{}:{}:{}:{}",
+                b.0, b.1, b.2, b.3
+            )),
             self.queen,
             self.nest.0,
             self.nest.1,
@@ -88,7 +89,10 @@ impl Quests {
     }
     pub fn load_line(v: &str) -> Quests {
         let parts: Vec<&str> = v.split(',').collect();
-        let n: Vec<i32> = parts.iter().map(|x| x.trim().parse().unwrap_or(0)).collect();
+        let n: Vec<i32> = parts
+            .iter()
+            .map(|x| x.trim().parse().unwrap_or(0))
+            .collect();
         let bounty = parts.get(9).and_then(|b| {
             let f: Vec<&str> = b.split(':').collect();
             (f.len() == 4 && MONS.iter().any(|m| m.id == f[0])).then(|| {
@@ -167,7 +171,10 @@ impl Game {
         if self.pl.count(item_idx("sting")) == 0 && self.ents[0].dist(nx as f32, ny as f32) < 30.0 {
             let i = self.tale_mon("dunequeen", (nx, ny), QUEEN, "the Queen of the Dunes", 0);
             self.ents[i].home = (nx, ny);
-            self.msg("The sand heaves. Something enormous is digging up out of the dune.", C_LORE);
+            self.msg(
+                "The sand heaves. Something enormous is digging up out of the dune.",
+                C_LORE,
+            );
         }
     }
 
@@ -257,7 +264,10 @@ impl Game {
         self.sfx(sfx::S_GROAN, at.0 as f32, at.1 as f32);
         if !self.quests.risen {
             self.quests.risen = true;
-            self.msg("The earth of Hollowmere stirs. The dead are rising.", C_LORE);
+            self.msg(
+                "The earth of Hollowmere stirs. The dead are rising.",
+                C_LORE,
+            );
         }
     }
 
@@ -446,12 +456,17 @@ impl Game {
         if v == V_PROV && self.map.in_shabwa(hx, hy) {
             match self.quests.queen {
                 0 => btn("Ask of the caravans", "quest:queen"),
-                1 if self.pl.count(item_idx("sting")) > 0 => btn("Lay down her sting", "quest:queen"),
+                1 if self.pl.count(item_idx("sting")) > 0 => {
+                    btn("Lay down her sting", "quest:queen")
+                }
                 1 => head.push(format!(
                     "\"The Queen nests out in the dunes to the {}. Bring me her sting.\"",
                     self.compass_to(self.quests.nest)
                 )),
-                _ => head.push("\"The caravans come in whole again. Water and dates are thine, always.\"".into()),
+                _ => head.push(
+                    "\"The caravans come in whole again. Water and dates are thine, always.\""
+                        .into(),
+                ),
             }
             return (head, foot);
         }
@@ -483,7 +498,9 @@ impl Game {
                     self.compass_to(self.quests.camp)
                 )),
                 2 => btn("Tell of the dacoits", "quest:dacoits"),
-                _ => head.push("\"The ghats are safe for the carts again. Thou art remembered here.\"".into()),
+                _ => head.push(
+                    "\"The ghats are safe for the carts again. Thou art remembered here.\"".into(),
+                ),
             },
             _ => {}
         }
@@ -672,12 +689,10 @@ impl Game {
         let q = &self.quests;
         let mut on = vec![];
         let mut done = vec![];
-        let mut put = |stage: u8, title: &str, now: String, end: &str| {
-            match stage {
-                0 => {}
-                3 => done.push((title.to_string(), end.to_string(), true)),
-                _ => on.push((title.to_string(), now, false)),
-            }
+        let mut put = |stage: u8, title: &str, now: String, end: &str| match stage {
+            0 => {}
+            3 => done.push((title.to_string(), end.to_string(), true)),
+            _ => on.push((title.to_string(), now, false)),
         };
         put(
             q.hollow,
@@ -718,7 +733,10 @@ impl Game {
             if self.pl.count(item_idx("sting")) > 0 {
                 "Take her sting to the outfitter in Shabwa.".into()
             } else {
-                format!("Slay the Queen of the Dunes, out to the {}.", self.compass_to(q.nest))
+                format!(
+                    "Slay the Queen of the Dunes, out to the {}.",
+                    self.compass_to(q.nest)
+                )
             },
             "The caravans come in whole again.",
         );
@@ -749,7 +767,10 @@ impl Game {
                 if self.at_treasure() {
                     "Thou standest on the spot. Dig!".to_string()
                 } else {
-                    format!("The cross lies to the {}. Take a pickaxe.", self.compass_to((x, y)))
+                    format!(
+                        "The cross lies to the {}. Take a pickaxe.",
+                        self.compass_to((x, y))
+                    )
                 },
                 false,
             ));
@@ -774,8 +795,13 @@ impl Game {
             }
         };
         match q.hollow {
-            1 if self.pl.count(item_idx("signet")) > 0 => put("the old mage", npc(V_OLDMAGE, false)),
-            1 => put(KNIGHT, Some(hollow_mid()).map(|(x, y)| (x as i32, y as i32))),
+            1 if self.pl.count(item_idx("signet")) > 0 => {
+                put("the old mage", npc(V_OLDMAGE, false))
+            }
+            1 => put(
+                KNIGHT,
+                Some(hollow_mid()).map(|(x, y)| (x as i32, y as i32)),
+            ),
             _ => {}
         }
         match q.cellar {
@@ -879,7 +905,10 @@ mod tests {
     fn the_dead_of_hollowmere_rise_by_night_and_stay_in() {
         let mut g = game();
         let (x0, y0, w, h) = HOLLOW;
-        assert!(!g.map.guarded(x0 + w / 2, y0 + h / 2), "no guards to cut them down");
+        assert!(
+            !g.map.guarded(x0 + w / 2, y0 + h / 2),
+            "no guards to cut them down"
+        );
         // stand by the gate, outside the railings
         put(&mut g, (x0 + w / 2, y0 + h + 2));
         g.time = crate::sim::DAY * 0.7;
@@ -948,7 +977,11 @@ mod tests {
         put(&mut g, (hx, hy + 1));
         g.open_hatch();
         assert_eq!(g.tale_count(CELLAR_THING), 1);
-        let i = g.ents.iter().position(|e| e.spawner == CELLAR_THING).unwrap();
+        let i = g
+            .ents
+            .iter()
+            .position(|e| e.spawner == CELLAR_THING)
+            .unwrap();
         g.quest_slain(i);
         g.ents[i].dead = true;
         assert_eq!(g.quests.cellar, 2);
@@ -1033,7 +1066,11 @@ mod tests {
         // she rises as the player comes near
         put(&mut g, (nest.0, nest.1 + 8));
         g.quest_tick(0.1);
-        let q = g.ents.iter().position(|e| e.spawner == QUEEN).expect("the Queen");
+        let q = g
+            .ents
+            .iter()
+            .position(|e| e.spawner == QUEEN)
+            .expect("the Queen");
         let loot = g.quest_slain(q);
         g.ents[q].dead = true;
         g.pl.add(loot[0].clone());
@@ -1063,7 +1100,10 @@ mod tests {
         assert_eq!(g.quests.dacoits, 1);
         let camp = g.quests.camp;
         assert!(!g.map.in_fort(camp.0, camp.1));
-        assert!(g.tale_marks().iter().any(|m| (m.1, m.2) == camp), "the camp is on the map");
+        assert!(
+            g.tale_marks().iter().any(|m| (m.1, m.2) == camp),
+            "the camp is on the map"
+        );
         // the band is on the hills when the player comes near
         put(&mut g, (camp.0, camp.1 + 6));
         g.quest_tick(0.1);

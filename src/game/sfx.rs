@@ -55,8 +55,8 @@ pub fn voice_of(id: &str) -> Option<u8> {
         "wolf" | "jackal" | "dog" => S_GROWL,
         "skeleton" => S_RATTLE,
         "zombie" | "lich" | "voidwraith" => S_MOAN,
-        "orc" | "orclord" | "orcarcher" | "troll" | "ettin" | "dacoit" | "dacoitchief" | "deepone"
-        | "deeppriest" | "saltfolk" => S_SHOUT,
+        "orc" | "orclord" | "orcarcher" | "troll" | "ettin" | "dacoit" | "dacoitchief"
+        | "deepone" | "deeppriest" | "saltfolk" => S_SHOUT,
         "spider" | "scorpion" | "crab" | "slime" | "stalker" => S_HISS,
         "dunequeen" => S_ROAR,
         "dragon" | "tiger" | "cthulhu" => S_ROAR,
@@ -227,7 +227,11 @@ mod tests {
     fn a_ranger_shoots_from_afar_and_spends_arrows() {
         let mut g = Game::new(1997);
         g.create("Wren", false, 0, "ranger", [0, 0, 0]);
-        assert_eq!(g.pl.weapon_def().id, "bow", "the ranger sets out with a bow drawn");
+        assert_eq!(
+            g.pl.weapon_def().id,
+            "bow",
+            "the ranger sets out with a bow drawn"
+        );
         let arrows = g.pl.count(item_idx("arrow"));
         // a wolf six tiles off, out on the open ground
         let mi = mon_idx("wolf");
@@ -246,7 +250,10 @@ mod tests {
         }
         assert!(g.pl.count(item_idx("arrow")) < arrows, "arrows were loosed");
         let w = g.find(nid).unwrap();
-        assert!((g.ents[0].dist(g.ents[w].x, g.ents[w].y) - 6.0).abs() < 0.5, "from where it stood");
+        assert!(
+            (g.ents[0].dist(g.ents[w].x, g.ents[w].y) - 6.0).abs() < 0.5,
+            "from where it stood"
+        );
         assert!(g.ents[w].hp < hp, "and some struck home");
     }
 
@@ -270,7 +277,11 @@ mod tests {
         for _ in 0..120 {
             let before = g.fx.iter().filter(|f| f.kind == FX_SHAFT).count();
             g.mon_tick(a, mi, 1.0 / 30.0);
-            shots += g.fx.iter().filter(|f| f.kind == FX_SHAFT).count().saturating_sub(before);
+            shots +=
+                g.fx.iter()
+                    .filter(|f| f.kind == FX_SHAFT)
+                    .count()
+                    .saturating_sub(before);
         }
         assert!(shots >= 1, "it shot");
         let (ax, ay) = (g.ents[a].x, g.ents[a].y);
@@ -295,15 +306,25 @@ mod tests {
         // walking: footfalls, about two a stride
         g.sfx.clear();
         let (tx, ty) = g.ents[0].tile();
-        g.ents[0].path = (1..=6).map(|k| (tx + k, ty)).filter(|&(x, y)| g.map.passable(x, y)).collect();
+        g.ents[0].path = (1..=6)
+            .map(|k| (tx + k, ty))
+            .filter(|&(x, y)| g.map.passable(x, y))
+            .collect();
         for _ in 0..60 {
             g.update(1.0 / 30.0);
         }
-        let steps = g.sfx.iter().filter(|s| (S_STEP_GRASS..=S_HOOF).contains(&s.0)).count();
+        let steps = g
+            .sfx
+            .iter()
+            .filter(|s| (S_STEP_GRASS..=S_HOOF).contains(&s.0))
+            .count();
         assert!(steps >= 2, "{steps} footfalls");
         assert_eq!(voice_of("wolf"), Some(S_GROWL));
         assert_eq!(voice_of("cow"), None);
         let a = g.ambience_json();
-        assert!(a.starts_with("{\"in\":") && a.contains("\"zone\":\"town\""), "{a}");
+        assert!(
+            a.starts_with("{\"in\":") && a.contains("\"zone\":\"town\""),
+            "{a}"
+        );
     }
 }

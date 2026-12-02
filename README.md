@@ -11,7 +11,7 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
 
 ## What's in it
 
-- **Use-based skills** (19 of them, 0–100, 700 total cap) and stats that grow
+- **Use-based skills** (20 of them, 0–100, 700 total cap) and stats that grow
   with the skills you use, with titles like *Journeyman Swordsman*.
 - **Melee** with war mode, swing timers, hit chance from skill vs. skill,
   Tactics damage, armour and shield parrying, plus Pagan's moves: **hold
@@ -764,6 +764,15 @@ whether the wood is shaped or spoilt; a master's bows are sometimes fine
 ones. The orc camp keeps **orc archers** now too, who stand off
 at a distance and shoot (and drop arrows when slain). The new **Ranger** starts with Archery, Tactics and Animal
 Taming, a bow and eighty arrows: an archer with a beast at heel.
+
+## Tailoring
+
+Buy **scissors** and a **sewing kit** from the provisioner
+(`src/game/tailoring.rs`). Use the scissors beside one of the farms' sheep
+to shear it for wool: it is left thin and pale, and grows its fleece back in
+a while. Use the sewing kit for its window: spin two wool into a bolt of
+cloth, cut a bolt into eight bandages, or sew eight bolts into a robe (a
+master tailor's may come out fine). The provisioner buys wool and cloth.
 
 ## Lockpicking
 

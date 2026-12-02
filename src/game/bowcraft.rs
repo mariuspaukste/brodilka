@@ -74,7 +74,10 @@ mod tests {
         for _ in 0..10 {
             g.fletch("arrow");
         }
-        assert!(g.pl.count(item_idx("arrow")) >= a0 + 60, "most batches take");
+        assert!(
+            g.pl.count(item_idx("arrow")) >= a0 + 60,
+            "most batches take"
+        );
         assert!(g.pl.skills[BOWCRAFT] > 0);
         g.pl.skills[BOWCRAFT] = 500;
         for _ in 0..4 {
@@ -85,6 +88,10 @@ mod tests {
         g.pl.skills[BOWCRAFT] = 0;
         let logs = g.pl.count(item_idx("logs"));
         g.fletch("longbow");
-        assert_eq!(g.pl.count(item_idx("logs")), logs, "no chance, no logs spent");
+        assert_eq!(
+            g.pl.count(item_idx("logs")),
+            logs,
+            "no chance, no logs spent"
+        );
     }
 }

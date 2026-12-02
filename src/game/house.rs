@@ -47,9 +47,18 @@ impl Game {
             let realm = self.map.realm(px, py);
             let near = (1..60).find_map(|r| {
                 (-r..=r)
-                    .flat_map(|d| [(px + d, py - r), (px + d, py + r), (px - r, py + d), (px + r, py + d)])
+                    .flat_map(|d| {
+                        [
+                            (px + d, py - r),
+                            (px + d, py + r),
+                            (px - r, py + d),
+                            (px + r, py + d),
+                        ]
+                    })
                     .find(|&(x, y)| {
-                        inb(x, y) && self.map.realm(x, y) == realm && self.map.house_fits(x - 3, y - HOUSE_H - 1)
+                        inb(x, y)
+                            && self.map.realm(x, y) == realm
+                            && self.map.house_fits(x - 3, y - HOUSE_H - 1)
                     })
                     .map(|p| (r, p))
             });
@@ -103,7 +112,12 @@ mod tests {
         assert!(g.pl.house.is_none(), "not in the guarded town");
         // out on open land
         let spot = (0..crate::world::N)
-            .map(|i| ((i % crate::world::W as usize) as i32, (i / crate::world::W as usize) as i32))
+            .map(|i| {
+                (
+                    (i % crate::world::W as usize) as i32,
+                    (i / crate::world::W as usize) as i32,
+                )
+            })
             .filter(|&(x, y)| y < 200)
             .find(|&(x, y)| g.map.house_fits(x - 3, y - HOUSE_H - 1))
             .expect("somewhere to build");

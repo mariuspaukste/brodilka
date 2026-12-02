@@ -115,6 +115,23 @@ fn main() {
         let (hx, hy) = g.map.under_hatch;
         eprintln!("under hatch at {hx},{hy}");
     }
+    // SHOT_SHEAR: every other sheep shorn; prints where one stands
+    if std::env::var("SHOT_SHEAR").is_ok() {
+        let sheep: Vec<(u32, i32, i32)> = g
+            .ents
+            .iter()
+            .filter(|e| matches!(e.k, brodilka::game::EK::Mon(m) if brodilka::data::MONS[m].id == "sheep"))
+            .map(|e| (e.id, e.x as i32, e.y as i32))
+            .collect();
+        for (k, s) in sheep.iter().enumerate() {
+            if k % 2 == 0 {
+                g.shorn.push((s.0, 600.0));
+            }
+        }
+        if let Some(s) = sheep.first() {
+            eprintln!("sheep at {},{}", s.1, s.2);
+        }
+    }
     if std::env::var("SHOT_SAIL").is_ok() {
         g.pl.sailing = true;
     }

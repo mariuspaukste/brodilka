@@ -28,17 +28,28 @@ impl Game {
         }
         let (px, py) = self.ents[0].tile();
         let realm = self.map.realm(px, py);
-        let Some(at) = [(0, 1), (1, 0), (-1, 0), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]
-            .into_iter()
-            .map(|(dx, dy)| (px + dx, py + dy))
-            .find(|&(x, y)| {
-                inb(x, y)
-                    && self.map.tile(x, y) == T_WATER
-                    && !blocks(self.map.obj(x, y))
-                    && self.map.realm(x, y) == realm
-            })
-        else {
-            self.msg("There is no open water beside thee to launch it on.", C_WARN);
+        let Some(at) = [
+            (0, 1),
+            (1, 0),
+            (-1, 0),
+            (0, -1),
+            (1, 1),
+            (-1, 1),
+            (1, -1),
+            (-1, -1),
+        ]
+        .into_iter()
+        .map(|(dx, dy)| (px + dx, py + dy))
+        .find(|&(x, y)| {
+            inb(x, y)
+                && self.map.tile(x, y) == T_WATER
+                && !blocks(self.map.obj(x, y))
+                && self.map.realm(x, y) == realm
+        }) else {
+            self.msg(
+                "There is no open water beside thee to launch it on.",
+                C_WARN,
+            );
             return;
         };
         self.pl.take(item_idx("boat"), 1);
@@ -49,7 +60,10 @@ impl Game {
         p.y = at.1 as f32;
         p.path.clear();
         self.sfx_me(sfx::S_SPLASH);
-        self.msg("You push the boat out and climb aboard. Tap the shore to land.", C_SYS);
+        self.msg(
+            "You push the boat out and climb aboard. Tap the shore to land.",
+            C_SYS,
+        );
         self.touch_ui();
     }
 
@@ -91,7 +105,10 @@ impl Game {
         p.path.clear();
         self.pl.add(Item::new(item_idx("boat"), 1));
         self.sfx_me(sfx::S_SPLASH);
-        self.msg("You run the boat up the shore, step off and fold it away.", C_SYS);
+        self.msg(
+            "You run the boat up the shore, step off and fold it away.",
+            C_SYS,
+        );
         self.touch_ui();
     }
 
@@ -114,7 +131,10 @@ impl Game {
         if let Some(&(nx, ny)) = self.ents[0].path.first() {
             if self.map.realm(nx, ny) != here {
                 self.ents[0].path.clear();
-                self.msg("The current turns thee back: these waters run no further.", C_SYS);
+                self.msg(
+                    "The current turns thee back: these waters run no further.",
+                    C_SYS,
+                );
             }
         }
     }
@@ -130,7 +150,12 @@ mod tests {
         g.create("Wren", false, 0, "woodsman", [0, 0, 0]);
         // a shore: land beside open water, with more water beyond
         let shore = (0..crate::world::N)
-            .map(|i| ((i % crate::world::W as usize) as i32, (i / crate::world::W as usize) as i32))
+            .map(|i| {
+                (
+                    (i % crate::world::W as usize) as i32,
+                    (i / crate::world::W as usize) as i32,
+                )
+            })
             .filter(|&(x, y)| y < 200)
             .find(|&(x, y)| {
                 g.map.passable(x, y)
@@ -152,8 +177,14 @@ mod tests {
         // afloat, the water is the way
         let w = g.walker(0);
         let (x, y) = g.ents[0].tile();
-        assert!(g.map.find_path_as(x, y, shore.0, shore.1 + 5, 0, w).is_some());
-        assert!(!g.map.passable_as(shore.0, shore.1, w), "and the land is not");
+        assert!(g
+            .map
+            .find_path_as(x, y, shore.0, shore.1 + 5, 0, w)
+            .is_some());
+        assert!(
+            !g.map.passable_as(shore.0, shore.1, w),
+            "and the land is not"
+        );
         // a tap on the shore beside: step off
         assert!(g.tap_while_sailing(shore.0, shore.1));
         assert!(!g.pl.sailing);

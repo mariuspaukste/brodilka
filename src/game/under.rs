@@ -93,12 +93,18 @@ impl Game {
         let spots = self.map.under_chests.clone();
         for (k, (x, y)) in spots.into_iter().enumerate() {
             let gold = self.rng.range(120, 400) as i64;
-            let mut items = vec![Item::new(item_idx(self.rng.pick(&GEMS)), self.rng.range(1, 3) as u32)];
+            let mut items = vec![Item::new(
+                item_idx(self.rng.pick(&GEMS)),
+                self.rng.range(1, 3) as u32,
+            )];
             if k % 2 == 0 {
                 items.push(Item::new(item_idx("healpotion"), 2));
             }
             if self.rng.chance(0.4) {
-                let w = *self.rng.pick(&["longsword", "warhammer", "longbow", "chainmail", "heater"]);
+                let w =
+                    *self
+                        .rng
+                        .pick(&["longsword", "warhammer", "longbow", "chainmail", "heater"]);
                 let mut it = Item::new(item_idx(w), 1);
                 it.exc = self.rng.chance(0.4);
                 items.push(it);
@@ -136,7 +142,10 @@ mod tests {
     fn down_the_hatch_and_back_up() {
         let mut g = Game::new(1997);
         g.create("Wren", false, 0, "warrior", [0, 0, 0]);
-        assert!(g.corpses.iter().any(|c| c.name == treasure::CHEST && g.map.in_under(c.x, c.y)));
+        assert!(g
+            .corpses
+            .iter()
+            .any(|c| c.name == treasure::CHEST && g.map.in_under(c.x, c.y)));
         // before its thing is slain, the hatch only lets it up
         let (hx, hy) = (GLOAM.0 + HATCH.0, GLOAM.1 + HATCH.1);
         g.ents[0].x = hx as f32;

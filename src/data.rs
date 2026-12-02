@@ -19,7 +19,8 @@ pub const COOKING: usize = 15;
 pub const ALCHEMY: usize = 16;
 pub const BOWCRAFT: usize = 17;
 pub const LOCKPICK: usize = 18;
-pub const N_SKILLS: usize = 19;
+pub const TAILORING: usize = 19;
+pub const N_SKILLS: usize = 20;
 
 pub const SKILL_ID: [&str; N_SKILLS] = [
     "swords",
@@ -41,6 +42,7 @@ pub const SKILL_ID: [&str; N_SKILLS] = [
     "alchemy",
     "bowcraft",
     "lockpicking",
+    "tailoring",
 ];
 pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Swordsmanship",
@@ -62,9 +64,11 @@ pub const SKILL_NAME: [&str; N_SKILLS] = [
     "Alchemy",
     "Bowcraft/Fletching",
     "Lockpicking",
+    "Tailoring",
 ];
 /// Primary stat trained by the skill: 0 str, 1 dex, 2 int.
-pub const SKILL_STAT: [usize; N_SKILLS] = [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1, 2, 2, 1, 1];
+pub const SKILL_STAT: [usize; N_SKILLS] =
+    [0, 0, 1, 0, 1, 2, 2, 2, 0, 0, 0, 1, 1, 2, 1, 2, 2, 1, 1, 1];
 pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Swordsman",
     "Armsman",
@@ -85,6 +89,7 @@ pub const SKILL_TITLE: [&str; N_SKILLS] = [
     "Alchemist",
     "Bowyer",
     "Locksmith",
+    "Tailor",
 ];
 pub const STAT_NAME: [&str; 3] = ["strength", "dexterity", "intelligence"];
 /// Skill values are stored in tenths: 1000 = 100.0
@@ -444,6 +449,44 @@ static ITEMS_DEF: &[ItemDef] = &[
         k: K::Tool,
         price: 12,
         icon: "🗝️",
+        ..B
+    },
+    ItemDef {
+        id: "scissors",
+        name: "scissors",
+        k: K::Tool,
+        price: 10,
+        icon: "✂️",
+        ..B
+    },
+    ItemDef {
+        id: "sewingkit",
+        name: "sewing kit",
+        k: K::Tool,
+        price: 14,
+        icon: "🪡",
+        ..B
+    },
+    ItemDef {
+        id: "wool",
+        name: "wool",
+        k: K::Resource,
+        price: 3,
+        icon: "🐑",
+        color: 0xe6e0d0ff,
+        stack: true,
+        plural: "wool",
+        ..B
+    },
+    ItemDef {
+        id: "cloth",
+        name: "bolt of cloth",
+        k: K::Resource,
+        price: 6,
+        icon: "🧵",
+        color: 0xc8b89aff,
+        stack: true,
+        plural: "bolts of cloth",
         ..B
     },
     ItemDef {
@@ -1938,6 +1981,8 @@ static VENDORS_DEF: &[VendorDef] = &[
         sells: &[
             "bandage",
             "lockpick",
+            "scissors",
+            "sewingkit",
             "lantern",
             "oil",
             "arrow",
@@ -1950,7 +1995,7 @@ static VENDORS_DEF: &[VendorDef] = &[
             "fish",
         ],
         buys: &[K::Gem, K::Tool],
-        buys_ids: &["logs", "fish"],
+        buys_ids: &["logs", "fish", "wool", "cloth"],
         robe: 0x3f6a34ff,
         chatter: &[
             "Bandages, tools, all a traveller needs.",
@@ -2588,7 +2633,9 @@ pub fn star_folk(
             ],
         ),
         V_FOLK => (
-            &["Ilen", "Sarith", "Vael", "Corrin", "Lyse", "Taurin", "Elowen"],
+            &[
+                "Ilen", "Sarith", "Vael", "Corrin", "Lyse", "Taurin", "Elowen",
+            ],
             "",
             &[
                 "Thou art from below? Thy shadow falls so strangely.",

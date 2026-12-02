@@ -24,7 +24,10 @@ impl Map {
                 }
                 let i = idx(x, y);
                 if !matches!(self.t[i], T_GRASS | T_DIRT | T_SAND)
-                    || !matches!(self.o[i], O_NONE | O_BUSH | O_FLOWERS | O_MUSHROOM | O_TREE | O_BOULDER)
+                    || !matches!(
+                        self.o[i],
+                        O_NONE | O_BUSH | O_FLOWERS | O_MUSHROOM | O_TREE | O_BOULDER
+                    )
                     || self.road[i]
                     || self.in_farm(x, y)
                     || self.level(x, y) != lv
@@ -48,7 +51,10 @@ impl Map {
             for x in bx - 1..bx + HOUSE_W + 1 {
                 // the ground is cleared: trees felled, rocks rolled off
                 if inb(x, y)
-                    && matches!(self.o[idx(x, y)], O_BUSH | O_FLOWERS | O_MUSHROOM | O_TREE | O_BOULDER)
+                    && matches!(
+                        self.o[idx(x, y)],
+                        O_BUSH | O_FLOWERS | O_MUSHROOM | O_TREE | O_BOULDER
+                    )
                 {
                     self.o[idx(x, y)] = O_NONE;
                 }

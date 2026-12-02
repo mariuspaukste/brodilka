@@ -33,7 +33,10 @@ impl Game {
             return;
         }
         if self.pl.count(item_idx("lockpick")) == 0 {
-            self.msg("The chest is locked. Thou needest lockpicks to open it.", C_WARN);
+            self.msg(
+                "The chest is locked. Thou needest lockpicks to open it.",
+                C_WARN,
+            );
             return;
         }
         if self.pick_chance(diff) <= 0.0 {
@@ -71,7 +74,11 @@ impl Game {
         if self.rng.chance(chance) {
             self.locks.retain(|l| l.0 != id);
             self.msg("The lock clicks open.", C_SYS);
-            let (x, y) = self.corpses.iter().find(|c| c.id == id).map_or((0, 0), |c| (c.x, c.y));
+            let (x, y) = self
+                .corpses
+                .iter()
+                .find(|c| c.id == id)
+                .map_or((0, 0), |c| (c.x, c.y));
             self.sfx(sfx::S_CREAK, x as f32, y as f32);
             self.win = Win::Loot(id);
         } else if self.rng.chance(0.3) {
@@ -98,7 +105,10 @@ mod tests {
             .find(|c| c.name == treasure::CHEST && g.map.in_under(c.x, c.y))
             .map(|c| (c.id, c.x, c.y))
             .expect("an Undercroft chest");
-        assert!(g.locked(c.0).is_some(), "the Undercroft's chests are locked");
+        assert!(
+            g.locked(c.0).is_some(),
+            "the Undercroft's chests are locked"
+        );
         let p = &mut g.ents[0];
         p.x = c.1 as f32;
         p.y = c.2 as f32 + 1.0;

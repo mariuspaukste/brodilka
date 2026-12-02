@@ -107,9 +107,7 @@ impl Map {
         self.o[idx(below.0, below.1)] = O_HATCH;
         let grave = (124, 32);
         let above = (0..12)
-            .flat_map(|r| {
-                (-r..=r).flat_map(move |d| [(d, -r), (d, r), (-r, d), (r, d)])
-            })
+            .flat_map(|r| (-r..=r).flat_map(move |d| [(d, -r), (d, r), (-r, d), (r, d)]))
             .map(|(dx, dy)| (grave.0 + dx, grave.1 + dy))
             .find(|&(x, y)| {
                 inb(x, y)
@@ -117,7 +115,9 @@ impl Map {
                     && self.o[idx(x, y)] == O_NONE
                     && self.passable(x, y)
                     && self.reach[idx(x, y)]
-                    && [(1, 0), (0, 1)].iter().all(|&(dx, dy)| self.passable(x + dx, y + dy))
+                    && [(1, 0), (0, 1)]
+                        .iter()
+                        .all(|&(dx, dy)| self.passable(x + dx, y + dy))
             })
             .unwrap_or(grave);
         self.o[idx(above.0, above.1)] = O_HATCH;
@@ -178,6 +178,8 @@ mod tests {
         assert_eq!(m.obj(up.0, up.1), O_HATCH);
         assert_eq!(m.realm(up.0, up.1), R_NORTH);
         assert_eq!(m.obj(down.0, down.1), O_HATCH);
-        assert!(m.find_path_as(h.0 + 1, h.1, down.0 - 1, down.1, 1, w).is_some());
+        assert!(m
+            .find_path_as(h.0 + 1, h.1, down.0 - 1, down.1, 1, w)
+            .is_some());
     }
 }

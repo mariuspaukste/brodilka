@@ -226,12 +226,15 @@ impl Game {
                     sk % 10
                 ));
                 if self.pets().len() >= crate::game::pets::FOLLOWERS {
-                    w.head.push("Thou hast as many followers as thou canst keep.".into());
+                    w.head
+                        .push("Thou hast as many followers as thou canst keep.".into());
                 } else {
                     w.foot("Tame", &format!("tame:{id}"));
                 }
             }
-            None => w.head.push(format!("{} cannot be tamed.", crate::game::cap(d.name))),
+            None => w
+                .head
+                .push(format!("{} cannot be tamed.", crate::game::cap(d.name))),
         }
         w
     }
@@ -919,11 +922,19 @@ impl Game {
             Win::Fletch => {
                 let mut w = WinJ::new("fletch", "Bowcraft");
                 let logs = pl.count(item_idx("logs"));
-                w.head.push(format!("Bowcraft {:.1} · 🪵 {} logs", pl.sk(BOWCRAFT), logs));
+                w.head.push(format!(
+                    "Bowcraft {:.1} · 🪵 {} logs",
+                    pl.sk(BOWCRAFT),
+                    logs
+                ));
                 for &(id, n, need, min) in crate::game::bowcraft::FLETCH {
                     let d = &ITEMS[item_idx(id)];
                     let ch = self.fletch_chance(min);
-                    let name = if n > 1 { format!("{n} {}s", d.name) } else { d.name.to_string() };
+                    let name = if n > 1 {
+                        format!("{n} {}s", d.name)
+                    } else {
+                        d.name.to_string()
+                    };
                     let mut r = Row::new(
                         &icon(d),
                         &name,
@@ -931,6 +942,34 @@ impl Game {
                     )
                     .btn("Make", &format!("fletch:{id}"));
                     r.dim = logs < need || ch <= 0.0;
+                    w.rows.push(r);
+                }
+                w
+            }
+            Win::Tailor => {
+                let mut w = WinJ::new("tailor", "Tailoring");
+                w.head.push(format!(
+                    "Tailoring {:.1} · 🐑 {} wool · 🧵 {} cloth",
+                    pl.sk(TAILORING),
+                    pl.count(item_idx("wool")),
+                    pl.count(item_idx("cloth"))
+                ));
+                for &(id, n, from, need, min) in crate::game::tailoring::SEW {
+                    let d = &ITEMS[item_idx(id)];
+                    let s = &ITEMS[item_idx(from)];
+                    let ch = self.sew_chance(min);
+                    let name = if n > 1 {
+                        format!("{n} {}s", d.name)
+                    } else {
+                        d.name.to_string()
+                    };
+                    let mut r = Row::new(
+                        &icon(d),
+                        &name,
+                        &format!("{need} {} · {:.0}% success", s.name, ch * 100.0),
+                    )
+                    .btn("Make", &format!("sew:{id}"));
+                    r.dim = pl.count(item_idx(from)) < need || ch <= 0.0;
                     w.rows.push(r);
                 }
                 w
@@ -1125,6 +1164,7 @@ impl Game {
             "craft" => self.craft(arg(1)),
             "brew" => self.brew(arg(1)),
             "fletch" => self.fletch(arg(1)),
+            "sew" => self.sew(arg(1)),
             "smelt" => self.smelt(),
             "res_yes" => {
                 let ok = self.near_npc(V_HEALER) || self.near_obj(O_ANKH, 3);

@@ -5,26 +5,27 @@ use crate::rng::Rng;
 use crate::world::*;
 use std::collections::VecDeque;
 
+pub mod alchemy;
+pub mod boat;
+pub mod bounty;
+pub mod bowcraft;
 pub mod climb;
 pub mod critters;
 pub mod deep;
 pub mod dice;
+pub mod house;
 pub mod lamp;
 pub mod lines;
+pub mod locks;
 pub mod market;
 pub mod panda;
-pub mod quests;
-pub mod sfx;
 pub mod pets;
-pub mod treasure;
-pub mod house;
-pub mod bounty;
-pub mod alchemy;
+pub mod quests;
 pub mod runes;
-pub mod bowcraft;
-pub mod boat;
+pub mod sfx;
+pub mod tailoring;
+pub mod treasure;
 pub mod under;
-pub mod locks;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
@@ -416,6 +417,7 @@ pub enum Win {
     Alchemy,
     /// the fletcher's kit (`game/bowcraft.rs`)
     Fletch,
+    Tailor,
     Res,
     Ctx(u32),
     /// at a pub's Lines table: the host shows the game itself
@@ -743,6 +745,8 @@ pub struct Game {
     pub quests: quests::Quests,
     /// locked chests: (chest id, the lock in tenths of skill)
     pub locks: Vec<(u32, i32)>,
+    /// sheep shorn of late: (id, seconds till the fleece is back)
+    pub shorn: Vec<(u32, f32)>,
     /// the living world: calendar, powers and places (see `sim.rs`)
     pub sim: crate::sim::Sim,
     /// raids and caravans on the roads
@@ -835,6 +839,7 @@ impl Game {
             spawners: vec![],
             quests: quests::Quests::default(),
             locks: vec![],
+            shorn: vec![],
             sim: crate::sim::Sim::new(crate::pack::get()),
             travels: vec![],
             salt: saltgrave::Salt::default(),
@@ -1728,6 +1733,7 @@ impl Game {
         self.pl.potion_cd = (self.pl.potion_cd - dt).max(0.0);
         self.pl.nightsight = (self.pl.nightsight - dt).max(0.0);
         self.lamp_tick(dt);
+        self.fleece_tick(dt);
 
         // arrival at pending interaction
         if self.ents[0].path.is_empty() && self.pl.pending != Pending::None {
@@ -1858,7 +1864,10 @@ impl Game {
         let bow = wskill == ARCHERY;
         if bow {
             if !self.pl.take(item_idx("arrow"), 1) {
-                self.msg("Thou hast no arrows. A smith or a provisioner sells them.", C_WARN);
+                self.msg(
+                    "Thou hast no arrows. A smith or a provisioner sells them.",
+                    C_WARN,
+                );
                 self.ents[0].combat.swing = 1.5;
                 self.ents[0].combat.target = 0;
                 self.touch_ui();
@@ -2207,8 +2216,7 @@ impl Game {
         // Void belong to no site of the wild
         // (nor do those that walk in the tales, `game/quests.rs`)
         let tale = self.ents[i].spawner <= quests::HOLLOW_DEAD;
-        if !d.domestic && !of_the_deep(d.id) && !of_the_void(d.id) && !gentle_wild(d.id) && !tale
-        {
+        if !d.domestic && !of_the_deep(d.id) && !of_the_void(d.id) && !gentle_wild(d.id) && !tale {
             for n in self.sim.slain(d.id, d.fame, self.time) {
                 self.msg(&n, C_LORE);
             }
@@ -3571,6 +3579,15 @@ impl Game {
             self.launch_boat();
             return;
         }
+        if d.id == "scissors" {
+            self.shear();
+            return;
+        }
+        if d.id == "sewingkit" {
+            self.win = Win::Tailor;
+            self.touch_ui();
+            return;
+        }
         if d.id == "fletchkit" {
             self.win = Win::Fletch;
             self.touch_ui();
@@ -4250,7 +4267,11 @@ mod tests {
             // from the town, or from the gate into its realm (or for
             // Asterhal, its own gate)
             let (sx, sy) = if g.map.in_astra(x, y) {
-                *g.map.gates.iter().find(|&&(gx, gy)| g.map.in_astra(gx, gy)).unwrap()
+                *g.map
+                    .gates
+                    .iter()
+                    .find(|&&(gx, gy)| g.map.in_astra(gx, gy))
+                    .unwrap()
             } else if g.map.in_under(x, y) {
                 let (hx, hy) = g.map.under_hatch;
                 (hx + 1, hy)
@@ -5559,6 +5580,7 @@ region = "dark"
             Win::Craft,
             Win::Alchemy,
             Win::Fletch,
+            Win::Tailor,
             Win::Res,
             Win::Map,
             Win::Chronicle,

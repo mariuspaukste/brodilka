@@ -81,7 +81,10 @@ impl Game {
         }
         kv(
             "lamp",
-            format!("{:.0},{},{}", pl.lamp_fuel, pl.lamp_off as u8, pl.starlamp as u8),
+            format!(
+                "{:.0},{},{}",
+                pl.lamp_fuel, pl.lamp_off as u8, pl.starlamp as u8
+            ),
         );
         kv(
             "pos",
@@ -363,7 +366,8 @@ impl Game {
                 e.dead = true;
             }
         }
-        self.ents.retain(|e| (!e.dead && e.pet == 0) || e.k == EK::Player);
+        self.ents
+            .retain(|e| (!e.dead && e.pet == 0) || e.k == EK::Player);
         // the house goes up again where it stood
         if let Some((bx, by)) = self.pl.house {
             if self.map.building_at(bx + 3, by + 2).is_none() {

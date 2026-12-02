@@ -340,6 +340,8 @@ pub struct Look {
     pub patch: u32,
     /// a cow's horns, bone or painted (0 = bone)
     pub horns: u32,
+    /// a sheep shorn of its fleece (`game/tailoring.rs`)
+    pub shorn: bool,
 }
 
 impl Look {
@@ -384,6 +386,7 @@ impl Look {
             beard: 0,
             patch: 0,
             horns: 0,
+            shorn: false,
         }
     }
     pub fn creature(body: Body, color: u32, scale: u16) -> Look {
@@ -1736,7 +1739,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     }
     match kind {
         // the fleece: a fat round coat of curls over the body
-        Body::Sheep => {
+        Body::Sheep if !look.shorn => {
             for (t, side, up) in [
                 (0.05, 0.0f32, 0.55),
                 (0.3, 0.0, 0.75),

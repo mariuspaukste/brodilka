@@ -496,7 +496,11 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
         "bow" | "longbow" => {
             // a stave drawn as a bent arc, and its string
             let n = 10;
-            let (len, bend) = if name == "bow" { (0.62, 0.2) } else { (0.8, 0.16) };
+            let (len, bend) = if name == "bow" {
+                (0.62, 0.2)
+            } else {
+                (0.8, 0.16)
+            };
             let pt = |t: f32| {
                 let s = t * 2.0 - 1.0;
                 let (ux, uy) = (-R2, R2);
@@ -507,40 +511,124 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             for k in 0..n {
                 let (a, b) = (pt(k as f32 / n as f32), pt((k + 1) as f32 / n as f32));
                 let mid = ((k as f32 + 0.5) / n as f32 * 2.0 - 1.0).abs();
-                m.seg(a, b, 0.045 - mid * 0.02, 0.045 - mid * 0.02, 0x6a4628ff, Mat::Matte);
+                m.seg(
+                    a,
+                    b,
+                    0.045 - mid * 0.02,
+                    0.045 - mid * 0.02,
+                    0x6a4628ff,
+                    Mat::Matte,
+                );
             }
             m.seg(pt(0.0), pt(1.0), 0.008, 0.008, 0xe0d8c0ff, Mat::Matte);
-            m.seg((-0.07, 0.03), (0.07, -0.03), 0.05, 0.05, 0x3a2414ff, Mat::Matte);
+            m.seg(
+                (-0.07, 0.03),
+                (0.07, -0.03),
+                0.05,
+                0.05,
+                0x3a2414ff,
+                Mat::Matte,
+            );
         }
         "fletchkit" => {
             // a small knife and a bundle of shafts with their fletching
             for o in [-0.08f32, 0.0, 0.08] {
-                m.seg((-0.35 + o, 0.3), (0.25 + o, -0.3), 0.02, 0.02, 0x8a6a40ff, Mat::Matte);
-                m.seg((-0.35 + o, 0.3), (-0.22 + o, 0.17), 0.05, 0.03, 0xe8e0d0ff, Mat::Hair);
+                m.seg(
+                    (-0.35 + o, 0.3),
+                    (0.25 + o, -0.3),
+                    0.02,
+                    0.02,
+                    0x8a6a40ff,
+                    Mat::Matte,
+                );
+                m.seg(
+                    (-0.35 + o, 0.3),
+                    (-0.22 + o, 0.17),
+                    0.05,
+                    0.03,
+                    0xe8e0d0ff,
+                    Mat::Hair,
+                );
             }
             m.seg((0.05, 0.3), (0.3, 0.12), 0.03, 0.01, 0xc8ccd2ff, Mat::Metal);
-            m.seg((0.05, 0.3), (-0.05, 0.38), 0.035, 0.035, 0x3a2414ff, Mat::Matte);
+            m.seg(
+                (0.05, 0.3),
+                (-0.05, 0.38),
+                0.035,
+                0.035,
+                0x3a2414ff,
+                Mat::Matte,
+            );
         }
         "rune" => {
             // a smooth violet stone with a glowing glyph cut in it
             m.ball((0.0, 0.0), 0.36, 0x6a4a9aff, Mat::Metal);
-            m.seg((-0.12, 0.14), (0.0, -0.16), 0.03, 0.03, 0xd8c8ffff, Mat::Glow);
-            m.seg((0.0, -0.16), (0.12, 0.14), 0.03, 0.03, 0xd8c8ffff, Mat::Glow);
-            m.seg((-0.08, 0.02), (0.08, 0.02), 0.03, 0.03, 0xd8c8ffff, Mat::Glow);
+            m.seg(
+                (-0.12, 0.14),
+                (0.0, -0.16),
+                0.03,
+                0.03,
+                0xd8c8ffff,
+                Mat::Glow,
+            );
+            m.seg(
+                (0.0, -0.16),
+                (0.12, 0.14),
+                0.03,
+                0.03,
+                0xd8c8ffff,
+                Mat::Glow,
+            );
+            m.seg(
+                (-0.08, 0.02),
+                (0.08, 0.02),
+                0.03,
+                0.03,
+                0xd8c8ffff,
+                Mat::Glow,
+            );
         }
         "mortar" => {
             // a stone bowl and its pestle
             let stone = 0x8a8478ff;
             m.seg((0.0, -0.3), (0.0, -0.05), 0.3, 0.36, stone, Mat::Matte);
-            m.seg3([0.0, -0.05, 0.0], [0.0, -0.02, 0.0], 0.34, 0.33, shade_col(stone, 0.6), Mat::Matte);
-            m.seg((0.1, 0.0), (0.32, 0.38), 0.07, 0.05, shade_col(stone, 1.2), Mat::Matte);
+            m.seg3(
+                [0.0, -0.05, 0.0],
+                [0.0, -0.02, 0.0],
+                0.34,
+                0.33,
+                shade_col(stone, 0.6),
+                Mat::Matte,
+            );
+            m.seg(
+                (0.1, 0.0),
+                (0.32, 0.38),
+                0.07,
+                0.05,
+                shade_col(stone, 1.2),
+                Mat::Matte,
+            );
         }
         "deed" => {
             // a rolled deed with a red wax seal and a ribbon
             let p = 0xe8dcb8ff;
             m.seg((-0.38, 0.22), (0.38, -0.22), 0.13, 0.13, p, Mat::Matte);
-            m.seg((-0.42, 0.24), (-0.3, 0.17), 0.14, 0.14, shade_col(p, 0.8), Mat::Matte);
-            m.seg((0.02, 0.15), (0.12, -0.25), 0.02, 0.02, 0x8a1c18ff, Mat::Matte);
+            m.seg(
+                (-0.42, 0.24),
+                (-0.3, 0.17),
+                0.14,
+                0.14,
+                shade_col(p, 0.8),
+                Mat::Matte,
+            );
+            m.seg(
+                (0.02, 0.15),
+                (0.12, -0.25),
+                0.02,
+                0.02,
+                0x8a1c18ff,
+                Mat::Matte,
+            );
             m.ball((0.05, -0.02), 0.09, 0xb02a20ff, Mat::Metal);
         }
         "tmap" => {
@@ -549,12 +637,47 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             for k in 0..6 {
                 let y = -0.35 + k as f32 * 0.14;
                 let w = 0.42 + if k % 2 == 0 { 0.03 } else { -0.02 };
-                m.seg((-w, y), (w, y + 0.02), 0.08, 0.08, shade_col(p, 0.9 + k as f32 * 0.03), Mat::Matte);
+                m.seg(
+                    (-w, y),
+                    (w, y + 0.02),
+                    0.08,
+                    0.08,
+                    shade_col(p, 0.9 + k as f32 * 0.03),
+                    Mat::Matte,
+                );
             }
-            m.seg((-0.3, 0.2), (-0.05, 0.05), 0.012, 0.012, 0x6a5038ff, Mat::Matte);
-            m.seg((-0.05, 0.05), (0.1, -0.2), 0.012, 0.012, 0x6a5038ff, Mat::Matte);
-            m.seg((0.12, 0.05), (0.3, -0.12), 0.025, 0.025, 0xb0201aff, Mat::Matte);
-            m.seg((0.12, -0.12), (0.3, 0.05), 0.025, 0.025, 0xb0201aff, Mat::Matte);
+            m.seg(
+                (-0.3, 0.2),
+                (-0.05, 0.05),
+                0.012,
+                0.012,
+                0x6a5038ff,
+                Mat::Matte,
+            );
+            m.seg(
+                (-0.05, 0.05),
+                (0.1, -0.2),
+                0.012,
+                0.012,
+                0x6a5038ff,
+                Mat::Matte,
+            );
+            m.seg(
+                (0.12, 0.05),
+                (0.3, -0.12),
+                0.025,
+                0.025,
+                0xb0201aff,
+                Mat::Matte,
+            );
+            m.seg(
+                (0.12, -0.12),
+                (0.3, 0.05),
+                0.025,
+                0.025,
+                0xb0201aff,
+                Mat::Matte,
+            );
         }
         "arrow" => {
             for (k, o) in [-0.12f32, 0.0, 0.12].into_iter().enumerate() {
@@ -724,7 +847,11 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             );
         }
         "fish" | "cookedfish" => {
-            let c = if name == "fish" { 0x8a9aa0ff } else { 0xa86a32ff };
+            let c = if name == "fish" {
+                0x8a9aa0ff
+            } else {
+                0xa86a32ff
+            };
             m.seg((-0.3, 0.0), (0.0, 0.03), 0.06, 0.15, c, Mat::Metal);
             m.seg((0.0, 0.03), (0.28, 0.0), 0.15, 0.06, c, Mat::Metal);
             m.seg((-0.3, 0.0), (-0.45, 0.13), 0.04, 0.07, c, Mat::Metal);
@@ -769,9 +896,30 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             // a fold of grey-violet gauze, faintly lit at its hem
             let cloth = 0x5a5878ff;
             m.seg((-0.3, 0.25), (0.25, 0.3), 0.1, 0.08, cloth, Mat::Hair);
-            m.seg((-0.25, 0.1), (0.3, -0.05), 0.16, 0.12, shade_col(cloth, 0.85), Mat::Hair);
-            m.seg((-0.3, -0.15), (0.2, -0.3), 0.12, 0.08, shade_col(cloth, 0.7), Mat::Hair);
-            m.seg((-0.28, -0.32), (0.22, -0.38), 0.03, 0.03, 0xa8b8ffff, Mat::Glow);
+            m.seg(
+                (-0.25, 0.1),
+                (0.3, -0.05),
+                0.16,
+                0.12,
+                shade_col(cloth, 0.85),
+                Mat::Hair,
+            );
+            m.seg(
+                (-0.3, -0.15),
+                (0.2, -0.3),
+                0.12,
+                0.08,
+                shade_col(cloth, 0.7),
+                Mat::Hair,
+            );
+            m.seg(
+                (-0.28, -0.32),
+                (0.22, -0.38),
+                0.03,
+                0.03,
+                0xa8b8ffff,
+                Mat::Glow,
+            );
         }
         "oil" => {
             // a squat stoneware flask, glazed dark, a twist of rag in its neck
@@ -786,10 +934,24 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 shade_col(clay, 0.75),
                 Mat::Matte,
             );
-            m.seg((0.0, 0.12), (0.0, 0.3), 0.1, 0.08, shade_col(clay, 0.9), Mat::Matte);
+            m.seg(
+                (0.0, 0.12),
+                (0.0, 0.3),
+                0.1,
+                0.08,
+                shade_col(clay, 0.9),
+                Mat::Matte,
+            );
             m.seg((0.0, 0.3), (0.0, 0.42), 0.07, 0.05, 0xb8a888ff, Mat::Hair);
             // oil sheen down the side
-            m.seg((-0.18, -0.05), (-0.2, -0.25), 0.03, 0.02, 0xd8a040ff, Mat::Metal);
+            m.seg(
+                (-0.18, -0.05),
+                (-0.2, -0.25),
+                0.03,
+                0.02,
+                0xd8a040ff,
+                Mat::Metal,
+            );
         }
         "bread" => {
             // a dark round loaf, scored across the top

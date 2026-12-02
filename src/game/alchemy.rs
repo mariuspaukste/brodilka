@@ -53,7 +53,10 @@ impl Game {
         let name = ITEMS[item_idx(pot)].name;
         if self.rng.chance(chance) {
             self.pl.add(Item::new(item_idx(pot), 1));
-            self.msg(&format!("You grind the reagents and pour a {name}."), C_GOOD);
+            self.msg(
+                &format!("You grind the reagents and pour a {name}."),
+                C_GOOD,
+            );
         } else {
             self.msg("The mixture curdles. You toss it out.", C_WARN);
         }
@@ -86,7 +89,10 @@ impl Game {
         }
         self.sfx_me(sfx::S_GULP);
         self.pl.nightsight = NIGHTSIGHT;
-        self.msg("Thine eyes prickle; the dark draws back from them like a tide.", C_GOOD);
+        self.msg(
+            "Thine eyes prickle; the dark draws back from them like a tide.",
+            C_GOOD,
+        );
         self.touch_ui();
     }
 }
@@ -107,7 +113,10 @@ mod tests {
         for _ in 0..30 {
             g.brew("healpotion");
         }
-        assert!(g.pl.count(item_idx("healpotion")) > h0 + 10, "most heal potions take");
+        assert!(
+            g.pl.count(item_idx("healpotion")) > h0 + 10,
+            "most heal potions take"
+        );
         assert!(g.pl.skills[ALCHEMY] > 0, "and the skill rises");
         // nightsight wants more skill than a beginner has... but not none
         g.pl.skills[ALCHEMY] = 400;

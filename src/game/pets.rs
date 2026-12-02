@@ -253,7 +253,10 @@ impl Game {
         e.hp = (e.hp + e.mhp * 3 / 10).min(e.mhp);
         e.talk("*eats*", 0xd8d0c0ff);
         self.sfx_at(sfx::S_GULP, i);
-        self.msg(&format!("{} eats, and looks at thee gladly.", cap(&nm)), C_GOOD);
+        self.msg(
+            &format!("{} eats, and looks at thee gladly.", cap(&nm)),
+            C_GOOD,
+        );
         self.touch_ui();
     }
 
@@ -265,16 +268,25 @@ impl Game {
         self.ents[i].loyal = now;
         let nm = cap(&self.ents[i].name);
         if was >= 25.0 && now < 25.0 {
-            self.msg(&format!("{nm} looks hungry. Feed it fish or bread."), C_WARN);
+            self.msg(
+                &format!("{nm} looks hungry. Feed it fish or bread."),
+                C_WARN,
+            );
         } else if was >= 8.0 && now < 8.0 {
-            self.msg(&format!("{nm} is restless with hunger. It will not stay with thee long."), C_WARN);
+            self.msg(
+                &format!("{nm} is restless with hunger. It will not stay with thee long."),
+                C_WARN,
+            );
         } else if now <= 0.0 {
             let e = &mut self.ents[i];
             e.pet = 0;
             e.home = e.tile();
             e.combat.target = 0;
             e.running = true;
-            self.msg(&format!("{nm}, unfed and forgotten, goes back to the wild."), C_WARN);
+            self.msg(
+                &format!("{nm}, unfed and forgotten, goes back to the wild."),
+                C_WARN,
+            );
             self.touch_ui();
         }
     }
@@ -339,11 +351,7 @@ impl Game {
             self.heel(i);
             return;
         }
-        let foe = if self.pl.ghost {
-            None
-        } else {
-            self.pet_foe(i)
-        };
+        let foe = if self.pl.ghost { None } else { self.pet_foe(i) };
         if let Some(j) = foe {
             let fid = self.ents[j].id;
             self.ents[i].combat.target = fid;
@@ -418,11 +426,20 @@ impl Game {
     /// Put pet `i` at the player's heel.
     pub(crate) fn heel(&mut self, i: usize) {
         let (x, y) = self.ents[0].tile();
-        let at = [(1, 1), (-1, 1), (1, -1), (-1, -1), (0, 1), (1, 0), (-1, 0), (0, -1)]
-            .into_iter()
-            .map(|(dx, dy)| (x + dx, y + dy))
-            .find(|&(x, y)| self.map.passable(x, y) && !self.occupied(x, y, i))
-            .unwrap_or((x, y));
+        let at = [
+            (1, 1),
+            (-1, 1),
+            (1, -1),
+            (-1, -1),
+            (0, 1),
+            (1, 0),
+            (-1, 0),
+            (0, -1),
+        ]
+        .into_iter()
+        .map(|(dx, dy)| (x + dx, y + dy))
+        .find(|&(x, y)| self.map.passable(x, y) && !self.occupied(x, y, i))
+        .unwrap_or((x, y));
         let fl = self.ents[0].fl;
         let e = &mut self.ents[i];
         e.x = at.0 as f32;
@@ -524,7 +541,10 @@ impl Game {
             let mut e = Ent::new(id, EK::Mon(mi), name.to_string(), x, y, d.hp);
             e.loyal = loyal.clamp(1.0, 100.0);
             e.hp = f[1].parse::<i32>().unwrap_or(d.hp).clamp(1, d.hp);
-            e.pet = f[2].parse::<u8>().unwrap_or(P_FOLLOW).clamp(P_FOLLOW, P_STAY);
+            e.pet = f[2]
+                .parse::<u8>()
+                .unwrap_or(P_FOLLOW)
+                .clamp(P_FOLLOW, P_STAY);
             self.ents.push(e);
             let i = self.ents.len() - 1;
             self.heel(i);
@@ -548,7 +568,14 @@ mod tests {
         let nid = g.nid();
         let (x, y) = g.ents[0].tile();
         // open ground beside the player, off the guarded town
-        let mut e = Ent::new(nid, EK::Mon(mi), MONS[mi].name.into(), x + 2, y, MONS[mi].hp);
+        let mut e = Ent::new(
+            nid,
+            EK::Mon(mi),
+            MONS[mi].name.into(),
+            x + 2,
+            y,
+            MONS[mi].hp,
+        );
         e.home = (x + 2, y);
         g.ents.push(e);
         g.ents.len() - 1
@@ -557,7 +584,10 @@ mod tests {
     #[test]
     fn a_wolf_is_tamed_follows_fights_and_is_saved() {
         let mut g = game();
-        assert!(g.pl.skills[TAMING] >= 500, "the tamer starts with the skill");
+        assert!(
+            g.pl.skills[TAMING] >= 500,
+            "the tamer starts with the skill"
+        );
         let w = beast(&mut g, "wolf");
         let id = g.ents[w].id;
         assert_eq!(g.tameable(w), Some(450));
@@ -589,7 +619,10 @@ mod tests {
         for _ in 0..200 {
             g.pet_tick(w, mi, 0.05);
         }
-        assert!(g.ents[w].dist(g.ents[0].x, g.ents[0].y) < 4.0, "it came to heel");
+        assert!(
+            g.ents[w].dist(g.ents[0].x, g.ents[0].y) < 4.0,
+            "it came to heel"
+        );
         // it goes for what the master fights
         let r = beast(&mut g, "rabbit");
         let rid = g.ents[r].id;
@@ -637,7 +670,10 @@ mod tests {
         let d = beast(&mut g, "dragon");
         let id = g.ents[d].id;
         g.start_tame(id);
-        assert!(matches!(g.pl.action, Action::None), "no chance at a dragon yet");
+        assert!(
+            matches!(g.pl.action, Action::None),
+            "no chance at a dragon yet"
+        );
         let o = beast(&mut g, "orc");
         assert!(g.tameable(o).is_none());
     }

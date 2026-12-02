@@ -8,21 +8,51 @@ use super::*;
 /// (creature, how many, gold for the lot, what the guard says of them)
 const NORTH: &[(&str, u32, i64, &str)] = &[
     ("wolf", 6, 180, "Wolves have been at the farms' flocks."),
-    ("spider", 4, 260, "Great spiders have been taking travellers in the deep woods."),
+    (
+        "spider",
+        4,
+        260,
+        "Great spiders have been taking travellers in the deep woods.",
+    ),
     ("orc", 6, 360, "The orcs are bold this season. Thin them."),
-    ("orcarcher", 4, 320, "Orc archers shoot at the carts from the trees."),
+    (
+        "orcarcher",
+        4,
+        320,
+        "Orc archers shoot at the carts from the trees.",
+    ),
     ("skeleton", 8, 300, "The graveyard will not keep its dead."),
-    ("zombie", 6, 280, "The dead walk out of the graveyard. Put them back."),
+    (
+        "zombie",
+        6,
+        280,
+        "The dead walk out of the graveyard. Put them back.",
+    ),
     ("troll", 2, 420, "Trolls have come down from the hills."),
-    ("mongbat", 6, 150, "Mongbats in the eaves of every barn. Clear them."),
+    (
+        "mongbat",
+        6,
+        150,
+        "Mongbats in the eaves of every barn. Clear them.",
+    ),
 ];
 const TROPICS: &[(&str, u32, i64, &str)] = &[
-    ("tiger", 2, 380, "A tiger has taken goats at the edge of the jungle."),
+    (
+        "tiger",
+        2,
+        380,
+        "A tiger has taken goats at the edge of the jungle.",
+    ),
     ("spider", 4, 260, "Spiders big as carts in the wet jungle."),
     ("slime", 5, 200, "Slimes in the wells. Burn them out."),
 ];
 const DESERT: &[(&str, u32, i64, &str)] = &[
-    ("scorpion", 5, 240, "Scorpions in the caravans' bedrolls. Kill them."),
+    (
+        "scorpion",
+        5,
+        240,
+        "Scorpions in the caravans' bedrolls. Kill them.",
+    ),
     ("jackal", 8, 200, "Jackals worry the camels at night."),
 ];
 
@@ -48,7 +78,10 @@ impl Game {
                 self.pl.gold += gold;
                 self.pl.fame = (self.pl.fame + 40).min(15000);
                 self.sfx_me(sfx::S_COIN);
-                self.msg(&format!("\"Well done.\" The guard counts out {gold} gold."), C_GOLD);
+                self.msg(
+                    &format!("\"Well done.\" The guard counts out {gold} gold."),
+                    C_GOLD,
+                );
             } else {
                 self.msg(
                     &format!("\"The bounty stands: {got} of {want}, {name} or its like. Come back when it is done.\""),
@@ -80,7 +113,10 @@ impl Game {
         *got += 1;
         let (g, w) = (*got, *want);
         if g == w {
-            self.msg("The bounty is done. Go back to a guard for thy purse.", C_GOOD);
+            self.msg(
+                "The bounty is done. Go back to a guard for thy purse.",
+                C_GOOD,
+            );
         } else {
             self.msg(&format!("Bounty: {g} of {w}."), C_SYS);
         }
@@ -91,11 +127,17 @@ impl Game {
         match &self.quests.bounty {
             None => (None, ("Ask for work".into(), "bounty".into())),
             Some((id, want, got, gold)) if got >= want => (
-                Some(format!("\"Thou hast done it: {want} {}. {gold} gold is thine.\"", plural_of(id))),
+                Some(format!(
+                    "\"Thou hast done it: {want} {}. {gold} gold is thine.\"",
+                    plural_of(id)
+                )),
                 ("Claim the bounty".into(), "bounty".into()),
             ),
             Some((id, want, got, _)) => (
-                Some(format!("\"The bounty on {}: {got} of {want}.\"", plural_of(id))),
+                Some(format!(
+                    "\"The bounty on {}: {got} of {want}.\"",
+                    plural_of(id)
+                )),
                 ("Ask about it".into(), "bounty".into()),
             ),
         }
@@ -105,7 +147,10 @@ impl Game {
 /// "wolves", "orc archers" and the like, for a creature id.
 fn plural_of(id: &str) -> String {
     let n = MONS[mon_idx(id)].name;
-    let n = n.trim_start_matches("a ").trim_start_matches("an ").trim_start_matches("the ");
+    let n = n
+        .trim_start_matches("a ")
+        .trim_start_matches("an ")
+        .trim_start_matches("the ");
     match n {
         "wolf" => "wolves".into(),
         "great spider" => "great spiders".into(),
@@ -132,7 +177,11 @@ mod tests {
         for _ in 0..want + 2 {
             g.bounty_kill(mon_idx(&id));
         }
-        assert_eq!(g.quests.bounty.as_ref().unwrap().2, want, "counted up to the mark");
+        assert_eq!(
+            g.quests.bounty.as_ref().unwrap().2,
+            want,
+            "counted up to the mark"
+        );
         // saved midway
         let s = g.save();
         let mut h = Game::new(1997);

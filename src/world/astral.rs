@@ -89,7 +89,9 @@ impl Map {
                 && self.t[idx(x, y)] == T_ASTRAL
                 && self.o[idx(x, y)] == O_NONE
                 && self.bld_free(x, y)
-                && DIRS.iter().all(|&(dx, dy)| self.obj(x + dx, y + dy) == O_NONE)
+                && DIRS
+                    .iter()
+                    .all(|&(dx, dy)| self.obj(x + dx, y + dy) == O_NONE)
             {
                 self.o[idx(x, y)] = O_CRYSTAL;
                 self.style[idx(x, y)] = rng.range(0, 3) as u8;
@@ -173,7 +175,10 @@ mod tests {
             .position(|&g| m.in_astra(g.0, g.1))
             .expect("a gate in Asterhal");
         let other = m.gates[k ^ 1];
-        assert!(m.isle_at(other.0, other.1) == Some(0), "its pair at the crossroads");
+        assert!(
+            m.isle_at(other.0, other.1) == Some(0),
+            "its pair at the crossroads"
+        );
         for &(x, y) in [m.gates[k], other].iter() {
             assert_eq!(m.obj(x, y), O_MOONGATE);
             assert!(m.passable(x, y));
@@ -191,7 +196,11 @@ mod tests {
         // no starway reaches it
         for y in cy - RY - 3..=cy + RY + 3 {
             for x in [cx + RX + 3, cx + RX + 4] {
-                assert_ne!(m.tile(x, y), T_ASTRAL, "nothing joins Asterhal at ({x}, {y})");
+                assert_ne!(
+                    m.tile(x, y),
+                    T_ASTRAL,
+                    "nothing joins Asterhal at ({x}, {y})"
+                );
             }
         }
         // its halls, each with its keeper, and the way from the gate to
@@ -211,10 +220,11 @@ mod tests {
             sail: false,
         };
         for (bx, by, bh, v) in halls {
-            assert!(m
-                .npcs
-                .iter()
-                .any(|&(nv, x, y)| nv == v && x >= bx && y >= by && x < bx + 8 && y < by + bh));
+            assert!(m.npcs.iter().any(|&(nv, x, y)| nv == v
+                && x >= bx
+                && y >= by
+                && x < bx + 8
+                && y < by + bh));
             let door = (bx + 3, by + bh);
             let g = m.gates[k];
             assert!(

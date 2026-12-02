@@ -41,7 +41,10 @@ impl Game {
         let (px, py) = self.ents[0].tile();
         let realm = self.map.realm(px, py);
         if realm == R_VOID {
-            self.msg("The map shows nothing of the Void. Read it on the land.", C_WARN);
+            self.msg(
+                "The map shows nothing of the Void. Read it on the land.",
+                C_WARN,
+            );
             return;
         }
         let mut spots = vec![];
@@ -72,7 +75,9 @@ impl Game {
         self.pl.take(item_idx("tmap"), 1);
         let level = 1 + (self.rng.f() * 3.0).min(2.99) as u8;
         self.quests.tmap = Some((at.0, at.1, level));
-        let paces = (((at.0 - px).pow(2) + (at.1 - py).pow(2)) as f32).sqrt().round();
+        let paces = (((at.0 - px).pow(2) + (at.1 - py).pow(2)) as f32)
+            .sqrt()
+            .round();
         self.msg(
             &format!(
                 "The map shows a spot some {paces} paces to the {}, marked with a cross. Thou wilt need a pickaxe to dig.",
@@ -98,7 +103,10 @@ impl Game {
         };
         if !self.at_treasure() {
             self.msg(
-                &format!("This is not the spot. It lies to the {}.", self.compass_to((x, y))),
+                &format!(
+                    "This is not the spot. It lies to the {}.",
+                    self.compass_to((x, y))
+                ),
                 C_WARN,
             );
             return;
@@ -122,15 +130,23 @@ impl Game {
         let gold = self.rng.range(150, 300) as i64 * lv + 100;
         let mut items = vec![];
         for _ in 0..(1 + level as usize * 2) {
-            items.push(Item::new(item_idx(self.rng.pick(&GEMS)), self.rng.range(1, 3) as u32));
+            items.push(Item::new(
+                item_idx(self.rng.pick(&GEMS)),
+                self.rng.range(1, 3) as u32,
+            ));
         }
         for _ in 0..level {
             let sp = self.rng.pick(&SPELLS).id;
             items.push(Item::new(item_idx(&format!("scroll_{sp}")), 1));
         }
-        items.push(Item::new(item_idx("healpotion"), self.rng.range(1, 2 + level as i32) as u32));
+        items.push(Item::new(
+            item_idx("healpotion"),
+            self.rng.range(1, 2 + level as i32) as u32,
+        ));
         if level >= 2 {
-            let w = *self.rng.pick(&["longsword", "warhammer", "longbow", "platemail", "heater"]);
+            let w = *self
+                .rng
+                .pick(&["longsword", "warhammer", "longbow", "platemail", "heater"]);
             let mut it = Item::new(item_idx(w), 1);
             it.exc = self.rng.chance(0.5);
             items.push(it);
@@ -168,8 +184,15 @@ impl Game {
         let me = self.ents[0].id;
         for (k, g) in guards.iter().enumerate() {
             let a = k as f32 / guards.len() as f32 * std::f32::consts::TAU;
-            let (gx, gy) = (x + (a.cos() * 2.5).round() as i32, y + (a.sin() * 2.5).round() as i32);
-            let (gx, gy) = if self.map.passable(gx, gy) { (gx, gy) } else { (x, y) };
+            let (gx, gy) = (
+                x + (a.cos() * 2.5).round() as i32,
+                y + (a.sin() * 2.5).round() as i32,
+            );
+            let (gx, gy) = if self.map.passable(gx, gy) {
+                (gx, gy)
+            } else {
+                (x, y)
+            };
             let mi = mon_idx(g);
             let d = &MONS[mi];
             let nid = self.nid();
@@ -204,7 +227,10 @@ mod tests {
         let (x, y, level) = g.quests.tmap.expect("the map is read");
         assert!((1..=3).contains(&level));
         assert_eq!(g.pl.count(item_idx("tmap")), 0);
-        assert!(g.tale_marks().iter().any(|m| (m.1, m.2) == (x, y)), "marked on the map");
+        assert!(
+            g.tale_marks().iter().any(|m| (m.1, m.2) == (x, y)),
+            "marked on the map"
+        );
         assert!(g.tale_rows().iter().any(|r| r.0.contains("treasure")));
         // not here: told where
         g.dig_treasure();
@@ -252,7 +278,12 @@ mod tests {
         // by the forge: cooked (or burnt)
         let forge = (0..crate::world::N)
             .find(|&i| g.map.o[i] == O_FORGE)
-            .map(|i| ((i % crate::world::W as usize) as i32, (i / crate::world::W as usize) as i32))
+            .map(|i| {
+                (
+                    (i % crate::world::W as usize) as i32,
+                    (i / crate::world::W as usize) as i32,
+                )
+            })
             .expect("a forge");
         g.ents[0].x = forge.0 as f32;
         g.ents[0].y = (forge.1 + 1) as f32;

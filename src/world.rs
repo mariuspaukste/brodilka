@@ -2003,8 +2003,6 @@ const TOWER_TOP: &[(i32, i32, bool, u8)] = &[
 ];
 
 mod astral;
-pub mod house;
-pub mod under;
 mod bamboo;
 mod castle;
 mod cemetery;
@@ -2013,8 +2011,10 @@ mod drowned;
 mod dwarves;
 mod farms;
 mod forts;
+pub mod house;
 mod realms;
 mod south;
+pub mod under;
 mod void;
 pub use castle::{GLOAM, HATCH};
 pub use cemetery::HOLLOW;

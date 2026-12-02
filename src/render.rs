@@ -1454,7 +1454,8 @@ impl Game {
                 // robed in the deep sky's blue; their wardens in silvered
                 // mail with long blades
                 if self.map.in_astra(e.home.0, e.home.1) {
-                    const SKY: [u32; 5] = [0x1a2050ff, 0x22285aff, 0x2a2048ff, 0x182a4aff, 0x30305aff];
+                    const SKY: [u32; 5] =
+                        [0x1a2050ff, 0x22285aff, 0x2a2048ff, 0x182a4aff, 0x30305aff];
                     l.skin = [0xd8dce8ff, 0xc8d0e0ff, 0xe0e0ecff][(r(1) % 3) as usize];
                     l.hair = [0xe8ecf4ff, 0xc8ccd8ff, 0xb0b8d0ff][(r(3) % 3) as usize];
                     l.long_hair = r(4) % 3 != 0;
@@ -1522,10 +1523,18 @@ impl Game {
                     "dacoit" | "dacoitchief" => {
                         // a hillman in a dusty turban and shawl, a blade bared
                         l.skin = 0x8a5a3aff;
-                        l.body = if d.id == "dacoit" { 0x5a4a34ff } else { 0x2a2020ff };
+                        l.body = if d.id == "dacoit" {
+                            0x5a4a34ff
+                        } else {
+                            0x2a2020ff
+                        };
                         l.legs = 0x6a5a44ff;
                         l.boots = 0x2a1a10ff;
-                        l.turban = if d.id == "dacoit" { 0x8a3a24ff } else { 0x1a1414ff };
+                        l.turban = if d.id == "dacoit" {
+                            0x8a3a24ff
+                        } else {
+                            0x1a1414ff
+                        };
                         l.sash = 0x4a3a28ff;
                         l.beard = 0x1a1210ff;
                         l.hair = 0x1a1210ff;
@@ -1617,6 +1626,14 @@ impl Game {
                             && !self.map.in_desert(e.home.0, e.home.1) =>
                     {
                         return street_look("northcow", e.look)
+                    }
+                    "sheep" if self.is_shorn(e.id) => {
+                        let mut l = street_look(d.id, e.look)?;
+                        l.shorn = true;
+                        l.skin = 0xc8b4a0ff;
+                        l.body = 0xc8b4a0ff;
+                        l.legs = 0xc8b4a0ff;
+                        return Some(l);
                     }
                     "pigeon" | "dog" | "cat" | "cow" | "pig" | "monkey" | "sheep" | "hen" => {
                         return street_look(d.id, e.look)
@@ -4445,9 +4462,19 @@ impl Game {
         c.outline(INK, ink);
         // front and side faces
         c.fill(shade(wood, 0.75));
-        c.poly(&[(sx - w, sy - 2.0 * z), (sx, sy + d - 2.0 * z), (sx, sy + d - 2.0 * z - h), (sx - w, sy - 2.0 * z - h)]);
+        c.poly(&[
+            (sx - w, sy - 2.0 * z),
+            (sx, sy + d - 2.0 * z),
+            (sx, sy + d - 2.0 * z - h),
+            (sx - w, sy - 2.0 * z - h),
+        ]);
         c.fill(shade(wood, 1.0));
-        c.poly(&[(sx, sy + d - 2.0 * z), (sx + w, sy - 2.0 * z), (sx + w, sy - 2.0 * z - h), (sx, sy + d - 2.0 * z - h)]);
+        c.poly(&[
+            (sx, sy + d - 2.0 * z),
+            (sx + w, sy - 2.0 * z),
+            (sx + w, sy - 2.0 * z - h),
+            (sx, sy + d - 2.0 * z - h),
+        ]);
         // the open top, gold within if anything is left
         let full = !cp.items.is_empty() || cp.gold > 0;
         let top = [
@@ -4460,7 +4487,12 @@ impl Game {
         c.poly(&top);
         // the lid thrown back
         c.fill(shade(wood, 0.6));
-        c.poly(&[top[0], top[1], (top[1].0, top[1].1 - h), (top[0].0, top[0].1 - h)]);
+        c.poly(&[
+            top[0],
+            top[1],
+            (top[1].0, top[1].1 - h),
+            (top[0].0, top[0].1 - h),
+        ]);
         c.outline(0, 0.0);
         // iron bands
         c.stroke(0x2a2a30ff, 1.6 * z);
@@ -4496,8 +4528,13 @@ impl Game {
             (0..=k)
                 .map(|j| {
                     let f = j as f32 / k as f32 * 2.0 - 1.0;
-                    let w = wid * (1.0 - f * f).max(0.0).sqrt() * if f > 0.0 { 1.0 - 0.3 * f } else { 1.0 };
-                    (cx + ux * len * f + vx * w * s, cy + uy * len * f + vy * w * s)
+                    let w = wid
+                        * (1.0 - f * f).max(0.0).sqrt()
+                        * if f > 0.0 { 1.0 - 0.3 * f } else { 1.0 };
+                    (
+                        cx + ux * len * f + vx * w * s,
+                        cy + uy * len * f + vy * w * s,
+                    )
                 })
                 .collect()
         };
@@ -4520,7 +4557,12 @@ impl Game {
             c.poly(&top);
             let floor: Vec<(f32, f32)> = top
                 .iter()
-                .map(|&(x, y)| (cx + (x - cx) * 0.78, cy - rise + (y - cy + rise) * 0.78 + 1.5 * z))
+                .map(|&(x, y)| {
+                    (
+                        cx + (x - cx) * 0.78,
+                        cy - rise + (y - cy + rise) * 0.78 + 1.5 * z,
+                    )
+                })
                 .collect();
             c.outline(0, 0.0);
             c.fill(shade(wood, 0.45));
