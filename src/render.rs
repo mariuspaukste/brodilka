@@ -6657,12 +6657,12 @@ impl Game {
         let t = self.clock;
         for k in 0..3 {
             let f = (t * 0.4 + k as f32 / 3.0) % 1.0;
-            c.fill(with_a(0xb0aaa0ff, 0.35 * (1.0 - f)));
-            c.ell(
+            c.haze(
                 cx + f * 8.0 * z,
                 cy - 14.0 * z - f * 26.0 * z,
-                (3.0 + f * 5.0) * z,
-                (2.5 + f * 4.0) * z,
+                (4.0 + f * 7.0) * z,
+                (3.4 + f * 5.5) * z,
+                with_a(0xb0aaa0ff, 0.42 * (1.0 - f)),
             );
         }
     }

@@ -385,11 +385,10 @@ impl Game {
                 let y = sy - up;
                 let r = (3.5 + ph * 15.0 * (2.0 - rise)) * z * size.max(0.3);
                 let a = a0 * thick * (1.0 - ph).powf(1.1) * (0.35 + ph * 12.0).min(1.0);
-                c.fill(with_a(
-                    crate::render::mix(dark, pale, ph.powf(0.6)),
-                    a.min(0.85),
-                ));
-                c.ell(x, y, r, r * 0.8);
+                // a soft puff: as dense at its heart as the old hard disc,
+                // thinning to nothing at its rim
+                let col = crate::render::mix(dark, pale, ph.powf(0.6));
+                c.haze(x, y, r * 1.35, r * 1.1, with_a(col, (a * 1.25).min(0.9)));
             }
         }
         c.outline(INK, self.pix.max(z));
