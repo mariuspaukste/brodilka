@@ -50,6 +50,9 @@ fn main() {
         }
     }
     if std::env::var("LIST").is_ok() {
+        for (name, x, y) in &g.map.pois {
+            eprintln!("poi {name} {x} {y}");
+        }
         for b in &g.map.buildings {
             eprintln!(
                 "bld {} {} {}x{} style {} vendor {} floors {}",

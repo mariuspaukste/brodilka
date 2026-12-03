@@ -729,6 +729,92 @@ impl Game {
     }
 
     /// A woven rug laid in the middle of a building's ground floor.
+    /// A drowned town's wall: dressed stone broken off at uneven heights,
+    /// the break shared with the next tile so a run of wall reads as one
+    /// ruin; dark and weedy where the sea stood, a lichened top, and ink
+    /// only on its outline.
+    #[allow(clippy::too_many_arguments)]
+    fn ruin_wall(&self, c: &mut Canvas, x: i32, y: i32, sx: f32, sy: f32, style: u8, z: f32) {
+        let (hw, hh) = (32.0 * z + 0.6, 16.0 * z + 0.6);
+        let full = STOREY_PX * z * wall_h(style);
+        let ink = self.pix.max(z);
+        let wall = |nx: i32, ny: i32| {
+            self.map.obj(nx, ny) == O_WALL
+                && matches!(self.map.style[idx(nx, ny)], WALL_DROWNED | WALL_DROWNED_LOW)
+        };
+        // the broken height at a corner (shared by the tiles that meet there)
+        let hc = |vx: i32, vy: i32| full * (0.5 + 0.5 * h2(vx, vy, 91));
+        let (ht, hr, hb, hl) = (hc(x, y), hc(x + 1, y), hc(x + 1, y + 1), hc(x, y + 1));
+        let (pt, pr, pb, pl) = ((sx, sy - hh), (sx + hw, sy), (sx, sy + hh), (sx - hw, sy));
+        let up = |p: (f32, f32), h: f32| (p.0, p.1 - h);
+        // a bite out of the top halfway along each front face
+        let bite = |a: f32, b: f32, k: i32| a.min(b) * (0.62 + 0.3 * h2(x * 3 + k, y * 5 - k, 92));
+        let mid = |p: (f32, f32), q: (f32, f32)| ((p.0 + q.0) / 2.0, (p.1 + q.1) / 2.0);
+        let (ml, mr) = (mid(pl, pb), mid(pb, pr));
+        let (hml, hmr) = (bite(hl, hb, 1), bite(hb, hr, 2));
+        let (open_l, open_r) = (!wall(x, y + 1), !wall(x + 1, y));
+        let left = [pl, ml, pb, up(pb, hb), up(ml, hml), up(pl, hl)];
+        let right = [pb, mr, pr, up(pr, hr), up(mr, hmr), up(pb, hb)];
+        c.outline(0, 0.0);
+        for (face, r, open) in [(&left, false, open_l), (&right, true, open_r)] {
+            if !open {
+                continue;
+            }
+            self.face_pat(c, TEX_ASHLAR, r);
+            c.poly(face);
+            c.fill(if r { 0x0a121828 } else { 0x0a121878 });
+            c.poly(face);
+            // where the sea stood: a dark wet band with weed at its edge
+            let tide = full * 0.32;
+            let band = [face[0], face[1], face[2], (face[2].0, face[2].1 - tide), (face[1].0, face[1].1 - tide), (face[0].0, face[0].1 - tide)];
+            c.fill(0x14201870);
+            c.poly(&band);
+            c.stroke(0x3a5a2ab0, ink);
+            for k in 0..5 {
+                let f = (k as f32 + 0.5) / 5.0;
+                let (a, b) = (face[0], face[2]);
+                let (wx, wy) = (a.0 + (b.0 - a.0) * f, a.1 + (b.1 - a.1) * f - tide);
+                let l = (2.0 + 4.0 * h2(x * 7 + k, y * 3 + r as i32, 93)) * z;
+                c.line(wx, wy, wx + 0.5 * z, wy + l);
+            }
+        }
+        // the broken top, mossed
+        let top = [up(pt, ht), up(pr, hr), up(mr, hmr), up(pb, hb), up(ml, hml), up(pl, hl)];
+        self.pat(c, TEX_ASHLAR, hb);
+        c.poly(&top);
+        c.fill(0x4a5a3060);
+        c.poly(&top);
+        // ink round the ruin's outline
+        c.stroke(INK, ink);
+        let line = |c: &mut Canvas, a: (f32, f32), b: (f32, f32)| c.line(a.0, a.1, b.0, b.1);
+        if open_l {
+            line(c, pl, pb);
+            line(c, top[5], top[4]);
+            line(c, top[4], top[3]);
+        }
+        if open_r {
+            line(c, pb, pr);
+            line(c, top[3], top[2]);
+            line(c, top[2], top[1]);
+        }
+        if !wall(x - 1, y) {
+            line(c, top[0], top[5]);
+            if open_l {
+                line(c, pl, top[5]);
+            }
+        }
+        if !wall(x, y - 1) {
+            line(c, top[0], top[1]);
+            if open_r {
+                line(c, pr, top[1]);
+            }
+        }
+        if open_l && open_r {
+            line(c, pb, top[3]);
+        }
+        c.outline(INK, ink);
+    }
+
     /// A wall under the ground: the face of the rock the halls are hewn
     /// from. Only the faces that look into a hall are drawn, dark granite
     /// running on from tile to tile without a seam, and over them the rock
@@ -3979,6 +4065,9 @@ impl Game {
             // Gloamhold's round towers, drawn whole from their front tile
             O_WALL if style == WALL_TOWER && self.map.in_turret(x, y) => {
                 self.gloam_tower_tile(c, x, y, sx, sy, z, t, lights)
+            }
+            O_WALL if matches!(style, WALL_DROWNED | WALL_DROWNED_LOW) => {
+                self.ruin_wall(c, x, y, sx, sy, style, z)
             }
             O_WALL if self.map.in_under(x, y) => {
                 self.under_wall(c, x, y, sx, sy, style, z);
