@@ -987,6 +987,12 @@ showing through it on the steeper faces. Rock that stands between you
 and the eye is cut back above your height to faint panes of glass, the
 rock below you staying solid.
 
+The desert's ripples meander and fork rather than running in straight
+lines: each rises on a long lit slope to its crest and drops on a short
+shadowed lee. The moongates' standing stones are baked props
+(`P_MENHIR`, three shapes): rough-hewn blocks of the one stone, each a
+little narrower and turned from the one below, spotted with lichen.
+
 Houses have thin walls, as Ultima Online's do: a wall stands on the outer
 edge of the house's footprint rather than filling a whole tile, so the rooms
 run right up to it, furniture stands against it, and the doors swing in

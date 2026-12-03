@@ -3469,7 +3469,9 @@ pub const P_RUIN: usize = 122; // monolith, door, jumble, idol, wreck
 /// the fire bowl and the wall torch put out by day: cold ash, a charred head
 pub const P_LAMP_OUT: usize = 127;
 pub const P_TORCH_OUT: usize = 128;
-pub const N_PROPS: usize = 129;
+/// a standing stone of a moongate's ring: 3 shapes
+pub const P_MENHIR: usize = 129;
+pub const N_PROPS: usize = 132;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -3529,6 +3531,55 @@ fn prop(kind: usize) -> Figure {
         || trees::build(kind, &mut p, &mut b)
         || deep::build(kind, &mut p, &mut b)
     {
+        return Figure {
+            prims: p,
+            boxes: b,
+            pitch: 0.0,
+            roll: 0.0,
+            lift: 0.0,
+        };
+    }
+    if (P_MENHIR..P_MENHIR + 3).contains(&kind) {
+        // a rough standing stone, taller than a man, leaning a little,
+        // its weathered faces spotted with lichen
+        let v = kind - P_MENHIR;
+        let stone = [0x6e6a62ff, 0x66625cff, 0x74706aff][v];
+        let h = [1.35, 1.1, 1.25][v];
+        let lean = [0.06, -0.12, 0.1][v];
+        // rough-hewn: blocks of the one stone, each a little narrower and
+        // turned a little from the one below, so its faces break the light
+        let n = 3;
+        for k in 0..n {
+            let f = k as f32 / n as f32;
+            let hz = h / n as f32 * 0.5;
+            let wdt = 0.27 - f * 0.08 + hsh(k, 320 + v) * 0.03;
+            let dep = 0.17 - f * 0.04;
+            b.push(BoxP {
+                c: [lean * (f + 0.12), 0.0, hz * (2 * k + 1) as f32],
+                h: [dep, wdt, hz * 1.08],
+                yaw: 0.35 + (hsh(k, 330 + v) - 0.5) * 0.35 + v as f32 * 0.5,
+                color: shade_col(stone, 0.92 + hsh(k, 340 + v) * 0.16),
+                mat: Mat::Matte,
+            });
+        }
+        // a weathered, rounded crown
+        prim(
+            &mut p,
+            [lean, 0.0, h * 0.9],
+            [lean * 1.05, 0.02, h * 0.97],
+            0.13,
+            0.09,
+            stone,
+            Mat::Matte,
+        );
+        for i in 0..9 {
+            let a = hsh(i, 300 + v) * std::f32::consts::TAU;
+            let zf = 0.1 + hsh(i, 310 + v) * 0.8;
+            let r = 0.2 - zf * 0.06;
+            let c = [lean * zf + a.cos() * r * 0.7, a.sin() * r, h * zf];
+            let col = if i % 3 == 0 { 0x8a8a4aff } else { 0x5a6a3aff };
+            prim(&mut p, c, c, 0.05, 0.05, col, Mat::Leaf);
+        }
         return Figure {
             prims: p,
             boxes: b,

@@ -7130,25 +7130,25 @@ impl Game {
                 if (py > 0.0) != front {
                     continue;
                 }
-                let h = (20.0 + h2(x + i, y, 9) * 10.0) * z;
-                let w = 5.0 * z;
                 let (bx, by) = (sx + px, sy + py);
-                c.outline(INK, ink);
-                c.fill(0x6a6660ff);
-                c.poly(&[
-                    (bx - w, by),
-                    (bx + w, by + 2.0 * z),
-                    (bx + w * 0.8, by - h + 2.0 * z),
-                    (bx - w * 0.7, by - h),
-                ]);
-                c.outline(0, 0.0);
-                c.fill(0x00000040);
-                c.poly(&[
-                    (bx, by + 1.0 * z),
-                    (bx + w, by + 2.0 * z),
-                    (bx + w * 0.8, by - h + 2.0 * z),
-                    (bx, by - h + 1.0 * z),
-                ]);
+                // baked standing stones, three shapes turned about
+                if let Some(pid) = self.sprites.props {
+                    let v = ((h2(x + i, y, 9) * 3.0) as usize).min(2);
+                    let (ax, ay) = bake::PROP_ANCHOR;
+                    c.outline(0, 0.0);
+                    c.sprite(
+                        pid,
+                        bake::P_MENHIR + v,
+                        bake::PROP_FW,
+                        bake::PROP_FH,
+                        ax,
+                        ay,
+                        bx,
+                        by,
+                        z,
+                        (i as u32) & 1,
+                    );
+                }
             }
         };
         stones(c, false);

@@ -698,19 +698,22 @@ fn dune() -> Texture {
         for x in 0..w {
             let (fx, fy) = (x as f32, y as f32);
             let swell = pnoise(fx, fy * 2.0, 32.0, w, h * 2, 71);
-            let wob = pnoise(fx, fy, 16.0, w, h, 72) * 3.0;
-            // ripples running across the wind, 8 px apart
-            let r = (fy - fx * 0.5 + wob).rem_euclid(8.0);
-            let rip = if r < 1.0 {
-                1.16
-            } else if r < 2.0 {
-                1.06
-            } else if r > 6.5 {
-                0.84
+            // the ripples meander and now and then fork: their line wanders
+            // on two scales, the wide one also crowding and spreading them
+            let wob = pnoise(fx, fy, 8.0, w, h, 72) * 3.0 + pnoise(fx, fy, 32.0, w, h, 74) * 9.0;
+            // ripples running across the wind, about 8 px apart (eight to a
+            // tile either way, so the texture still repeats)
+            let t = ((fy - fx * 0.5 + wob) / 8.0).rem_euclid(1.0);
+            // a long gentle slope up to the crest, lit, then the steep lee
+            // falling into shadow
+            let rip = if t < 0.72 {
+                0.92 + t * 0.2
+            } else if t < 0.8 {
+                1.2
             } else {
-                1.0
+                0.8
             };
-            let k = (0.86 + swell * 0.24) * rip;
+            let k = (0.82 + swell * 0.32) * rip;
             m.px[y * w + x] = [b[0] * k, b[1] * k, b[2] * k];
             let g = hash(x as i32, y as i32, 73);
             if g < 0.025 {
