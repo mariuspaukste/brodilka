@@ -130,6 +130,79 @@ fn broadleaf(p: &mut Vec<Prim>, v: usize, cols: &[u32], seed: usize) {
     }
 }
 
+/// A village's great tree, the old oak the folk hang their lanterns in (or,
+/// `golden`, an elven tree with a silver trunk and leaves of gold): a broad
+/// trunk on spreading roots that forks low into great limbs, each bearing
+/// a heavy clump, round a high wide crown. Some three times an oak's size.
+pub(super) fn great(p: &mut Vec<Prim>, golden: bool) {
+    let bark = if golden { 0x9a9a90ff } else { 0x4a3524ff };
+    let cols: [u32; 5] = if golden {
+        [0x7a5a14ff, 0x9a7420ff, 0xb48e2aff, 0xcaa83aff, 0xe0c456ff]
+    } else {
+        [0x1c3014ff, 0x25391aff, 0x2e4620ff, 0x385426ff, 0x44622cff]
+    };
+    let seed = if golden { 900 } else { 800 };
+    // roots and a short thick bole
+    for i in 0..7 {
+        let a = i as f32 / 7.0 * TAU + hsh(i, seed) * 0.6;
+        let l = 0.62 + hsh(i, seed + 1) * 0.35;
+        prim(
+            p,
+            [a.cos() * 0.2, a.sin() * 0.2, 0.38],
+            [a.cos() * l, a.sin() * l, 0.0],
+            0.2,
+            0.06,
+            bark,
+            Mat::Wood,
+        );
+    }
+    let fork = [0.05, 0.0, 1.7];
+    prim(p, [0.0, 0.0, 0.0], fork, 0.42, 0.33, bark, Mat::Wood);
+    // great limbs out to the clumps of the crown
+    let n = 7;
+    let mut clumps = vec![];
+    for l in 0..n {
+        let a = l as f32 / n as f32 * TAU + hsh(l, seed + 7) * 0.5;
+        let d = 1.55 + hsh(l, seed + 8) * 0.55;
+        let z = 3.2 + hsh(l, seed + 9) * 0.7;
+        let r = 0.85 + hsh(l, seed + 10) * 0.25;
+        clumps.push(([fork[0] + a.cos() * d, fork[1] + a.sin() * d, z], r));
+        let end = [
+            fork[0] + a.cos() * d * 0.8,
+            fork[1] + a.sin() * d * 0.8,
+            z - r * 0.4,
+        ];
+        let mid = [
+            fork[0] + a.cos() * d * 0.4,
+            fork[1] + a.sin() * d * 0.4,
+            fork[2] + (end[2] - fork[2]) * 0.3 + 0.15,
+        ];
+        prim(
+            p,
+            [fork[0], fork[1], fork[2] - 0.3],
+            mid,
+            0.2,
+            0.14,
+            bark,
+            Mat::Wood,
+        );
+        prim(p, mid, end, 0.14, 0.06, bark, Mat::Wood);
+    }
+    // the high crown over the middle
+    for k in 0..3 {
+        let a = k as f32 / 3.0 * TAU + 0.4;
+        clumps.push((
+            [fork[0] + a.cos() * 0.7, fork[1] + a.sin() * 0.7, 4.3],
+            0.95,
+        ));
+    }
+    clumps.push(([fork[0], fork[1], 5.0], 0.9));
+    for (k, &(c, r)) in clumps.iter().enumerate() {
+        let leaves = (r * r * 230.0) as usize;
+        clump(p, c, r, leaves, 0.09, &cols, seed * 31 + k);
+    }
+}
+
 pub(super) fn build(kind: usize, p: &mut Vec<Prim>, _b: &mut Vec<BoxP>) -> bool {
     match kind {
         k if (P_OAK..P_OAK + 3).contains(&k) => {

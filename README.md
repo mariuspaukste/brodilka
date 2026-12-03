@@ -1011,7 +1011,13 @@ dressers of crockery and jars of pickles behind the bar, and the small folk
 have spinning wheels, wardrobes, dressers and potted plants. Iron
 candle-stands light the halls, and the castle keeps its lord's arms and
 armour. The burrow mounds catch the light on one side and fall into
-shade on the other.
+shade on the other; their turf is the meadow's own grass, and their
+earthen fronts are banks of stones packed in earth under a ragged lip of
+turf, inked only along their outer edges so a row of them reads as one
+bank. The village's great tree is baked like every other tree
+(`bake::bake_great_trees`, in its own 256-pixel atlas): a thick bole on
+spreading roots forking into seven great limbs under heavy clumps, some
+three times an oak's size, with the lanterns strung through its boughs.
 
 Figures are lit warm on the lit side and cool in the shade, the top edge of
 each shape catches the light, and outlines take a deep shade of the colour

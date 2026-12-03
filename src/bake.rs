@@ -5436,6 +5436,43 @@ pub fn bake_props() -> Atlas {
     Atlas { w, h, fw, fh, rgba }
 }
 
+/// frames of the great trees' atlas: big enough for a tree three times an oak
+pub const GREAT_FW: usize = 256;
+pub const GREAT_FH: usize = 256;
+pub const GREAT_ANCHOR: (f32, f32) = (128.0, 240.0);
+
+/// The village's great tree, baked once: frame 0 the old oak, frame 1 the
+/// elves' golden tree.
+pub fn bake_great_trees() -> Atlas {
+    let (fw, fh) = (GREAT_FW, GREAT_FH);
+    let (w, h) = (fw * 2, fh);
+    let mut rgba = vec![0u8; w * h * 4];
+    for k in 0..2 {
+        let mut p: Vec<Prim> = vec![];
+        trees::great(&mut p, k == 1);
+        let fig = Figure {
+            prims: p,
+            boxes: vec![],
+            pitch: 0.0,
+            roll: 0.0,
+            lift: 0.0,
+        };
+        render_frame(
+            1.0,
+            GREAT_ANCHOR,
+            fig,
+            (1.0, 0.0),
+            &mut rgba,
+            w,
+            k * fw,
+            0,
+            fw,
+            fh,
+        );
+    }
+    Atlas { w, h, fw, fh, rgba }
+}
+
 // ------------------------------------------------------------------ raster
 
 struct Raster {

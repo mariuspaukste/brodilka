@@ -75,6 +75,8 @@ pub struct SpriteCache {
     pub jobs: Vec<BakeJob>,
     /// the shared atlas of baked props (furniture, trees, mushrooms...)
     pub props: Option<u32>,
+    /// the great trees' atlas, baked the first time one is in view
+    pub great: Option<u32>,
     /// what each figure was last drawn as, by entity id: shown while a new
     /// look of it (fresh armour, a lantern lit) is still being baked
     pub shown: std::cell::RefCell<HashMap<u32, Look>>,
@@ -91,6 +93,7 @@ impl Default for SpriteCache {
             bake_ms: 5.0,
             jobs: vec![],
             props: None,
+            great: None,
             shown: Default::default(),
         }
     }
@@ -1798,6 +1801,13 @@ impl Game {
             let id = self.sprites.next;
             self.sprites.next += 1;
             self.sprites.props = Some(id);
+            self.sprites.pending.push_back((id, atlas));
+        }
+        if self.sprites.great.is_none() {
+            let atlas = bake::bake_great_trees();
+            let id = self.sprites.next;
+            self.sprites.next += 1;
+            self.sprites.great = Some(id);
             self.sprites.pending.push_back((id, atlas));
         }
         // the nearest first: they're the ones looked at
@@ -6133,6 +6143,16 @@ impl Game {
         let (hw, hh) = (32.0 * z + 0.6, 16.0 * z + 0.6);
         let hgt = STOREY_PX * z * wall_h(WALL_BURROW);
         let ink = self.pix.max(z);
+        // is the bank carried on at a neighbouring tile (a wall or the door)?
+        let bank = |nx: i32, ny: i32| -> bool {
+            matches!(self.map.obj(nx, ny), O_WALL | O_DOOR)
+                && self
+                    .map
+                    .building_at(nx, ny)
+                    .is_some_and(|b| self.map.buildings[b].style == WALL_BURROW)
+        };
+        let (open_l, open_r) = (!bank(x, y + 1), !bank(x + 1, y));
+        let (open_bl, open_br) = (!bank(x - 1, y), !bank(x, y - 1));
         let left = [
             (sx - hw, sy),
             (sx, sy + hh),
@@ -6151,23 +6171,89 @@ impl Game {
             (sx, sy + hh - hgt),
             (sx - hw, sy - hgt),
         ];
-        c.outline(INK, ink);
-        c.fill(0x5a4430ff);
-        c.poly(&left);
-        c.fill(0x6a5038ff);
-        c.poly(&right);
-        // turf over the top
-        c.fill(0x4e6e2cff);
-        c.poly(&top);
+        // the faces: earth packed with stones, the side toward the light
+        // (x+1) lit, the one toward y+1 in shade; a bank running on along a
+        // row shows no seam, only its outer edges are inked
         c.outline(0, 0.0);
-        // a course of stones at the foot
-        c.fill(0x6a645aff);
-        c.poly(&[
-            (sx - hw, sy),
-            (sx, sy + hh),
-            (sx, sy + hh - hgt * 0.22),
-            (sx - hw, sy - hgt * 0.22),
-        ]);
+        for (face, right_face, open) in [(&left, false, open_l), (&right, true, open_r)] {
+            if !open {
+                continue;
+            }
+            self.face_pat(c, TEX_CLIFF, right_face);
+            c.poly(face);
+            c.fill(if right_face { 0x6a4a2c38 } else { 0x0c0a1478 });
+            c.poly(face);
+            // a course of dressed stones at the foot
+            let foot = |k: f32| -> [(f32, f32); 4] {
+                [
+                    face[0],
+                    face[1],
+                    (face[1].0, face[1].1 - hgt * k),
+                    (face[0].0, face[0].1 - hgt * k),
+                ]
+            };
+            c.fill(if right_face { 0x5a544cc0 } else { 0x3a3632c8 });
+            c.poly(&foot(0.2));
+            c.stroke(0x0a0810a0, ink);
+            c.line(
+                face[0].0,
+                face[0].1 - hgt * 0.2,
+                face[1].0,
+                face[1].1 - hgt * 0.2,
+            );
+            // shadow under the turf's lip
+            c.fill(0x0a081060);
+            c.poly(&[
+                face[3],
+                face[2],
+                (face[2].0, face[2].1 + 4.0 * z),
+                (face[3].0, face[3].1 + 4.0 * z),
+            ]);
+        }
+        // turf over the top, the same grass as the ground
+        self.pat(c, TEX_GRASS, hgt);
+        c.poly(&top);
+        c.fill(0xc0e0600c);
+        c.poly(&top);
+        // the turf hangs a ragged lip over the open faces
+        for (a, b, open) in [(top[3], top[2], open_l), (top[2], top[1], open_r)] {
+            if !open {
+                continue;
+            }
+            let n = 6;
+            let mut lip = vec![a, b];
+            for k in (0..=n).rev() {
+                let f = k as f32 / n as f32;
+                let dip = (1.5 + 2.5 * h2(x * 7 + k, y * 5, 61)) * z;
+                lip.push((a.0 + (b.0 - a.0) * f, a.1 + (b.1 - a.1) * f + dip));
+            }
+            c.fill(0x3e5a24ff);
+            c.poly(&lip);
+        }
+        // ink along the bank's outer edges only
+        c.stroke(INK, ink);
+        if open_l {
+            c.line(left[0].0, left[0].1, left[1].0, left[1].1);
+        }
+        if open_r {
+            c.line(right[0].0, right[0].1, right[1].0, right[1].1);
+        }
+        if open_bl {
+            c.line(top[3].0, top[3].1, top[0].0, top[0].1);
+            if open_l {
+                c.line(left[0].0, left[0].1, left[3].0, left[3].1);
+            }
+        }
+        if open_br {
+            c.line(top[0].0, top[0].1, top[1].0, top[1].1);
+            if open_r {
+                c.line(right[1].0, right[1].1, right[2].0, right[2].1);
+            }
+        }
+        if open_l && open_r {
+            c.stroke(0x0a0810a0, ink);
+            c.line(left[1].0, left[1].1, left[2].0, left[2].1 + 3.0 * z);
+        }
         // the face toward y+1 is the front of the house
         let front = self.map.obj(x, y + 1) != O_WALL
             && !self
@@ -6261,7 +6347,16 @@ impl Game {
             } else {
                 c.outline(0, 0.0);
             }
-            c.fill(shade(0x456a28ff, 0.7 + f * 0.55));
+            // the turf is the same grass as the ground, darker at the eaves
+            // and lighter up toward the crown
+            self.pat(c, TEX_GRASS, h + floor);
+            c.poly(&pts);
+            let k2 = 0.72 + f * 0.5;
+            c.fill(if k2 < 1.0 {
+                with_a(0x0a1408ff, (1.0 - k2) * 0.9)
+            } else {
+                with_a(0xe0f0a0ff, (k2 - 1.0) * 0.35)
+            });
             c.poly(&pts);
             rings.push(pts);
         }
@@ -6821,43 +6916,23 @@ impl Game {
         t: f32,
         lights: &mut Vec<(f32, f32, f32, u32)>,
     ) {
-        let ink = self.pix.max(z);
         let golden = self.map.style[idx(x, y)] & 0x7f == GOLDEN;
-        c.outline(INK, ink);
-        // roots and trunk (silver-grey on the elves' trees)
-        c.fill(if golden { 0x9a9a92ff } else { 0x4a3220ff });
-        c.poly(&[
-            (sx - 16.0 * z, sy + 4.0 * z),
-            (sx + 16.0 * z, sy + 4.0 * z),
-            (sx + 8.0 * z, sy - 50.0 * z),
-            (sx - 8.0 * z, sy - 50.0 * z),
-        ]);
-        c.fill(if golden { 0xc0c0b8ff } else { 0x5a3e26ff });
-        c.poly(&[
-            (sx - 2.0 * z, sy + 4.0 * z),
-            (sx + 16.0 * z, sy + 4.0 * z),
-            (sx + 8.0 * z, sy - 50.0 * z),
-            (sx + 1.0 * z, sy - 50.0 * z),
-        ]);
-        // the crown, in layers from dark to light
-        let blobs: [(f32, f32, f32, f32, u32); 7] = [
-            (0.0, -86.0, 70.0, 44.0, 0x22401cff),
-            (-34.0, -78.0, 38.0, 28.0, 0x2a4a20ff),
-            (34.0, -80.0, 40.0, 28.0, 0x2a4a20ff),
-            (-12.0, -104.0, 44.0, 28.0, 0x33582aff),
-            (20.0, -98.0, 36.0, 24.0, 0x3a6230ff),
-            (-22.0, -92.0, 24.0, 16.0, 0x46723aff),
-            (8.0, -116.0, 26.0, 16.0, 0x46723aff),
-        ];
-        const GOLD: [u32; 7] = [
-            0x8a6a1aff, 0x9a7a22ff, 0x9a7a22ff, 0xb89430ff, 0xc8a438ff, 0xe0c050ff, 0xe8cc60ff,
-        ];
-        for (k, &(dx, dy, rx, ry, col)) in blobs.iter().enumerate() {
-            if k > 0 {
-                c.outline(0, 0.0);
-            }
-            c.fill(if golden { GOLD[k] } else { col });
-            c.ell(sx + dx * z, sy + dy * z, rx * z, ry * z);
+        // the tree is baked like every other (`bake::bake_great_trees`)
+        if let Some(gid) = self.sprites.great {
+            let (ax, ay) = bake::GREAT_ANCHOR;
+            c.outline(0, 0.0);
+            c.sprite(
+                gid,
+                golden as usize,
+                bake::GREAT_FW,
+                bake::GREAT_FH,
+                ax,
+                ay,
+                sx,
+                sy,
+                z,
+                0,
+            );
         }
         c.outline(0, 0.0);
         // lanterns on strings through the lower boughs
