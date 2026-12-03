@@ -477,7 +477,10 @@ fn planks(base: u32, along_x: bool, s: u32) -> Texture {
                 k = 0.45;
             } else if end < 2.0 || within < 2.0 {
                 k *= 1.12;
-            } else if (end - 3.0).abs() < 0.5 && (within - 4.0).abs() < 2.5 && (within as i32) % 3 == 1 {
+            } else if (end - 3.0).abs() < 0.5
+                && (within - 4.0).abs() < 2.5
+                && (within as i32) % 3 == 1
+            {
                 // a nail head by the joint
                 k *= 0.55;
             }

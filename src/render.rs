@@ -729,6 +729,38 @@ impl Game {
     }
 
     /// A woven rug laid in the middle of a building's ground floor.
+    /// The ground round a building's foot, darkened toward its walls, most
+    /// on the side away from the light, so it sits on the ground rather
+    /// than standing on it like a cut-out.
+    fn footing(&self, c: &mut Canvas, b: &crate::world::Building, z: f32) {
+        if b.part_of.is_some() {
+            return;
+        }
+        let lift = self.map.level(b.x + 1, b.y + 1) as f32 * LH * z;
+        let (x0, y0) = (b.x as f32 - 0.5, b.y as f32 - 0.5);
+        let (x1, y1) = (x0 + b.w as f32, y0 + b.h as f32);
+        let p = |x: f32, y: f32| {
+            let (a, bb) = self.to_screen(x, y);
+            (a, bb - lift)
+        };
+        // reach out from the wall: back (-x, -y), then front (+x, +y)
+        for (k, a) in [(1.0f32, 0.1f32), (0.5, 0.12), (0.22, 0.14)] {
+            let (bx, by, fx, fy) = (0.22 * k, 0.22 * k, 0.6 * k, 0.32 * k);
+            let i = [p(x0, y0), p(x1, y0), p(x1, y1), p(x0, y1)];
+            let o = [
+                p(x0 - bx, y0 - by),
+                p(x1 + fx, y0 - by),
+                p(x1 + fx, y1 + fy),
+                p(x0 - bx, y1 + fy),
+            ];
+            c.fill(with_a(0x0a0814ff, a));
+            for j in 0..4 {
+                let n = (j + 1) % 4;
+                c.poly(&[i[j], i[n], o[n], o[j]]);
+            }
+        }
+    }
+
     fn rug(&self, c: &mut Canvas, b: &crate::world::Building, z: f32) {
         let (ix0, iy0, ix1, iy1) = (b.x + 1, b.y + 1, b.x + b.w - 2, b.y + b.h - 2);
         if ix1 - ix0 < 2 || iy1 - iy0 < 2 || b.style == 4 {
@@ -957,6 +989,7 @@ impl Game {
                 continue;
             }
             self.rug(c, b, z);
+            self.footing(c, b, z);
         }
         // ---- foam where the water meets the land, on the water's own edge: a
         // pale line and a fainter one a little way out
