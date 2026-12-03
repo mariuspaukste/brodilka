@@ -729,6 +729,80 @@ impl Game {
     }
 
     /// A woven rug laid in the middle of a building's ground floor.
+    /// A wall under the ground: the face of the rock the halls are hewn
+    /// from. Only the faces that look into a hall are drawn, dark granite
+    /// running on from tile to tile without a seam, and over them the rock
+    /// is solid dark; ink only along the rock's edges.
+    #[allow(clippy::too_many_arguments)]
+    fn under_wall(&self, c: &mut Canvas, x: i32, y: i32, sx: f32, sy: f32, style: u8, z: f32) {
+        let (hw, hh) = (32.0 * z + 0.6, 16.0 * z + 0.6);
+        let hgt = STOREY_PX * z * wall_h(style) * self.wall_storeys(x, y) as f32;
+        let ink = self.pix.max(z);
+        let rock = |nx: i32, ny: i32| self.map.obj(nx, ny) == O_WALL;
+        let (open_l, open_r) = (!rock(x, y + 1), !rock(x + 1, y));
+        let left = [
+            (sx - hw, sy),
+            (sx, sy + hh),
+            (sx, sy + hh - hgt),
+            (sx - hw, sy - hgt),
+        ];
+        let right = [
+            (sx, sy + hh),
+            (sx + hw, sy),
+            (sx + hw, sy - hgt),
+            (sx, sy + hh - hgt),
+        ];
+        let top = [
+            (sx, sy - hh - hgt),
+            (sx + hw, sy - hgt),
+            (sx, sy + hh - hgt),
+            (sx - hw, sy - hgt),
+        ];
+        c.outline(0, 0.0);
+        for (face, r, open) in [(&left, false, open_l), (&right, true, open_r)] {
+            if !open {
+                continue;
+            }
+            self.face_pat(c, TEX_CRAG, r);
+            c.poly(face);
+            c.fill(if r { 0x10141a80 } else { 0x10141ab8 });
+            c.poly(face);
+            // darker toward the floor
+            c.fill(0x0a060440);
+            c.poly(&[
+                face[0],
+                face[1],
+                (face[1].0, face[1].1 - hgt * 0.3),
+                (face[0].0, face[0].1 - hgt * 0.3),
+            ]);
+        }
+        c.fill(0x0a0909ff);
+        c.poly(&top);
+        c.stroke(INK, ink);
+        if open_l {
+            c.line(top[3].0, top[3].1, top[2].0, top[2].1);
+            c.line(left[0].0, left[0].1, left[1].0, left[1].1);
+        }
+        if open_r {
+            c.line(top[2].0, top[2].1, top[1].0, top[1].1);
+            c.line(right[0].0, right[0].1, right[1].0, right[1].1);
+        }
+        if open_l && open_r {
+            c.line(left[1].0, left[1].1, left[2].0, left[2].1);
+        }
+        if open_l && rock(x + 1, y) && !rock(x + 1, y + 1) {
+            // the rock turns a corner back along y
+            c.line(left[1].0, left[1].1, left[2].0, left[2].1);
+        }
+        if !rock(x - 1, y) && open_l {
+            c.line(left[0].0, left[0].1, left[3].0, left[3].1);
+        }
+        if !rock(x, y - 1) && open_r {
+            c.line(right[1].0, right[1].1, right[2].0, right[2].1);
+        }
+        c.outline(INK, ink);
+    }
+
     /// The ground round a building's foot, darkened toward its walls, most
     /// on the side away from the light, so it sits on the ground rather
     /// than standing on it like a cut-out.
@@ -3906,6 +3980,10 @@ impl Game {
             O_WALL if style == WALL_TOWER && self.map.in_turret(x, y) => {
                 self.gloam_tower_tile(c, x, y, sx, sy, z, t, lights)
             }
+            O_WALL if self.map.in_under(x, y) => {
+                self.under_wall(c, x, y, sx, sy, style, z);
+                self.wall_deco(c, x, y, sx, sy, style, z, t, lights);
+            }
             O_WALL => {
                 // the dwarves' gate walls are battlemented; their halls are not
                 let castle = matches!(
@@ -3916,7 +3994,11 @@ impl Game {
                         | WALL_BASTION
                         | WALL_MUDWALL
                         | WALL_MUDTOWER
-                ) || (style == WALL_DWARF && self.map.tile(x, y) != T_FLOOR);
+                ) || (style == WALL_DWARF
+                    && self.map.tile(x, y) != T_FLOOR
+                    // under the ground a wall is the face of the rock: no
+                    // battlements against the roof of the earth
+                    && !self.map.in_under(x, y));
                 let storeys = self.wall_storeys(x, y);
                 let hgt = STOREY_PX * z * wall_h(style) * storeys as f32;
                 let tex = wall_tex(style);

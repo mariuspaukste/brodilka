@@ -705,6 +705,9 @@ Gloamhold's cellar exists after all (`src/world/under.rs`,
 dead, the hatch leads down: steps into **the Undercroft**, a realm of its
 own under the land, halls hewn from the rock in a chain running east and
 joined by passages, walled in black granite with a torch here and there.
+Its walls are the faces of the rock itself: drawn only where they look
+into a hall, running on from tile to tile without a seam, with the rock
+lying solid and dark above them (no battlements under the earth).
 It is never day there, so your lantern burns all the while (or drink a
 nightsight potion); there is no weather, only water dripping somewhere in
 the dark and the slowest, lowest music. Skeletons, zombies, great spiders,
