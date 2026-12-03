@@ -175,6 +175,9 @@ fn main() {
         g.ents[0].y = (n[1] + 5) as f32;
         g.update(1.0 / 30.0);
     }
+    // SHOT_FX=kind: that spell effect in flight beside the player (kept
+    // still: frames are drawn without updating the game)
+    let fx: Option<u8> = std::env::var("SHOT_FX").ok().map(|v| v.parse().unwrap());
     for spec in args {
         let f: Vec<&str> = spec.split_whitespace().collect();
         let name = f[0];
@@ -197,6 +200,21 @@ fn main() {
             p.path.clear();
         }
         g.snap_camera();
+        if let Some(kind) = fx {
+            let (px, py) = (g.ents[0].x, g.ents[0].y);
+            g.fx.push(brodilka::game::Fx {
+                kind,
+                x0: px - 3.0,
+                y0: py - 1.0,
+                x1: px + 2.0,
+                y1: py + 1.0,
+                tgt: 0,
+                t: 0.25,
+                dur: 0.6,
+                dmg: 0,
+                by_player: false,
+            });
+        }
         g.sprites.budget = 100000;
         g.sprites.bake_ms = f64::INFINITY;
         for _ in 0..4 {

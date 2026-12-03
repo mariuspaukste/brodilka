@@ -2622,7 +2622,7 @@ impl Game {
             if !self.seen(f.x0.round() as i32, f.y0.round() as i32) {
                 continue;
             }
-            self.effect(c, f, z, t);
+            self.effect(c, f, z, t, &mut lights);
         }
 
         // ---- smoke rising from the fires, over everything it rises past
@@ -5887,7 +5887,14 @@ impl Game {
         c.line(a.0, a.1, b.0, b.1);
     }
 
-    fn effect(&self, c: &mut Canvas, f: &Fx, z: f32, t: f32) {
+    fn effect(
+        &self,
+        c: &mut Canvas,
+        f: &Fx,
+        z: f32,
+        t: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
         let k = (f.t / f.dur).clamp(0.0, 1.0);
         let (x0, y0) = self.scr_h(
             f.x0,
@@ -5966,6 +5973,13 @@ impl Game {
                         0.0
                     };
                     let r = (8.0 - i as f32 * 1.5).max(2.0) * z;
+                    if i == 0 {
+                        c.alpha(0.8);
+                        c.glow(x + j, y + j * 0.5, r * 3.5, 0xff8030ff);
+                        c.alpha(1.0);
+                        // it lights the night as it flies
+                        lights.push((x, y, 70.0, 0xff8030ff));
+                    }
                     c.fill(0xff7020d0);
                     c.ell(x + j, y + j * 0.5, r, r);
                     c.fill(0xffe070ff);
@@ -5975,6 +5989,10 @@ impl Game {
             FX_EBOLT => {
                 let (x, y) = lerp(k);
                 let (a, _) = (lerp((k - 0.2).max(0.0)), 0);
+                c.alpha(0.8);
+                c.glow(x, y, 22.0 * z, 0x6080ffff);
+                c.alpha(1.0);
+                lights.push((x, y, 55.0, 0x8098ffff));
                 c.stroke(0x6080ffa0, 6.0 * z);
                 c.line(a.0, a.1, x, y);
                 c.fill(0xa0c0ffff);
@@ -5996,12 +6014,58 @@ impl Game {
                     };
                     pts.push((x1 + j * 30.0 * z, yy));
                 }
+                // forks off the main stroke, thinner and shorter
+                let rnd = |i: f32, s: f32| {
+                    ((i * 12.9898 + s * 78.233 + f.x1 * 7.0 + (t * 30.0).floor()).sin() * 43758.5)
+                        .fract()
+                };
+                let mut forks: Vec<Vec<(f32, f32)>> = vec![];
+                for b in 0..2 {
+                    let at = 2 + (rnd(b as f32, 3.0) * 4.0) as usize;
+                    let side = if b == 0 { -1.0 } else { 1.0 };
+                    let mut q = pts[at];
+                    let mut fk = vec![q];
+                    for j in 0..3 {
+                        q = (
+                            q.0 + side * (8.0 + rnd(j as f32, 5.0 + b as f32) * 14.0) * z,
+                            q.1 + (12.0 + rnd(j as f32, 7.0 + b as f32) * 14.0) * z,
+                        );
+                        fk.push(q);
+                    }
+                    forks.push(fk);
+                }
+                // the air lit round it
+                let fl = 1.0 - k;
+                c.alpha(0.5 * fl);
+                for p in pts.iter().step_by(2) {
+                    c.glow(p.0, p.1, 26.0 * z, 0x8ab0ffff);
+                }
+                c.alpha(0.9 * fl);
+                c.glow(x1, y1, 60.0 * z, 0xc0d4ffff);
+                c.alpha(1.0);
+                // the flash lights everything round the strike
+                if fl > 0.3 {
+                    lights.push((x1, y1, 160.0 * fl, 0xc0d4ffff));
+                }
                 c.stroke(0x8ab0ffc0, 6.0 * z);
                 c.poly_s(&pts);
+                c.stroke(0x8ab0ff90, 3.0 * z);
+                for fk in &forks {
+                    c.poly_s(fk);
+                }
                 c.stroke(0xffffffff, 2.0 * z);
                 c.poly_s(&pts);
-                c.fill(with_a(0xffffffff, 0.4 * (1.0 - k)));
-                c.ell(x1, y1 + 20.0 * z, 20.0 * z, 9.0 * z);
+                c.stroke(0xe8f0ffd0, 1.0 * z);
+                for fk in &forks {
+                    c.poly_s(fk);
+                }
+                c.haze(
+                    x1,
+                    y1 + 4.0 * z,
+                    30.0 * z,
+                    13.0 * z,
+                    with_a(0xffffffff, 0.55 * fl),
+                );
             }
             FX_EXPLOSION => {
                 let r = (10.0 + k * 34.0) * z;
