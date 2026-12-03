@@ -173,6 +173,19 @@ pub extern "C" fn ui_cmd(len: usize) {
     let s = input(len);
     g().ui_cmd(&s);
 }
+/// Run a line typed into the developer's console (`game/console.rs`); its
+/// output is read back with `out_ptr`.
+#[no_mangle]
+pub extern "C" fn console(len: usize) -> usize {
+    let s = input(len);
+    out(g().console(&s))
+}
+/// Ways to finish a console line, one to a line, read with `out_ptr`.
+#[no_mangle]
+pub extern "C" fn console_complete(len: usize) -> usize {
+    let s = input(len);
+    out(g().console_complete(&s).join("\n"))
+}
 #[no_mangle]
 pub extern "C" fn hud_ver() -> u32 {
     g().hud_ver

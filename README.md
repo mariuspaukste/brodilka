@@ -244,7 +244,34 @@ the rock of a range to climb it.
 Tap your horse to mount, yourself to dismount.
 Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, E mount/dismount, X hide, T track, B bandage, H heal potion,
 O lantern, P pack, K skills, J journal, C chronicle, M big map, L map window, R last spell, N sound, U music,
-1–9 cast, Esc close.
+1–9 cast, ` console, Esc close.
+
+### The developer's console
+
+As in Quake, `` ` `` (backquote) drops a console over the top of the screen;
+on a phone, open it from the foot of the Help window. Type a command and
+Enter; Tab (or ⇥) completes commands, item and monster ids, skills and
+place names, and tappable suggestions show above the line; ↑↓ (or the ↑
+button) walk the history, which is kept between visits. Esc or `` ` ``
+closes it. `help` lists everything; `help <command>` explains one.
+
+| Command | Does |
+|---|---|
+| `where` | your tile, realm, ground level and floor |
+| `tp <x> <y>` · `tp <place>` · `tp gate <n>` | go there at once (`places`, `gates` list them) |
+| `god` | blows do no harm, and nothing kills you |
+| `speed <×>` · `timescale <×>` | walk faster; run the clock and the world's turning faster |
+| `heal` · `res` | full health and mana, poison gone; back from the dead |
+| `kill [radius]` | slay your target, or every wild creature within the radius (not your pets, nor the farms' beasts) |
+| `spawn <monster> [n]` · `mons [filter]` | summon beside you; list monster ids |
+| `give <item> [n]` · `items [filter]` | into your pack; list item ids |
+| `gold` · `skill <skill\|all> <0-100>` · `skills` · `stat <str\|dex\|int\|all> <n>` · `spells` · `karma` · `fame` | set the character |
+| `time [day\|noon\|dusk\|night\|dawn\|0-1\|+days]` · `weather [clear\|rain\|storm\|fog\|snow\|auto]` | the hour and the sky |
+| `zoom <×>` · `near [radius]` · `seed` · `fps` · `clear` | the rest |
+
+The console's switches (god, speed, timescale) are not saved. Commands run
+in `src/game/console.rs`; the console itself is the host's, in
+`web/main.js`.
 
 ## The map
 

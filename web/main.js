@@ -701,6 +701,8 @@ function cmd(s) {
     return;
   }
   if (s === 'music') { if (typeof Sound !== 'undefined') Sound.toggleMusic(); refreshUI(true); return; }
+  // the developer's console is the host's (see below)
+  if (s === 'console') { ex.ui_cmd(writeIn('close')); refreshUI(true); conOpen(true); return; }
   ex.ui_cmd(writeIn(s));
   refreshUI(true);
 }
@@ -1448,6 +1450,9 @@ $('btrack').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('tr
 let keyBits = 0;
 const KEYMAP = { ArrowUp: 1, KeyW: 1, ArrowRight: 2, KeyD: 2, ArrowDown: 4, KeyS: 4, ArrowLeft: 8, KeyA: 8 };
 window.addEventListener('keydown', (e) => {
+  if (ex && created && e.code === 'Backquote' && e.target !== conIn && e.target.tagName !== 'INPUT') {
+    e.preventDefault(); conOpen(!conShown()); return;
+  }
   if (!ex || !created || e.target.tagName === 'INPUT') return;
   if (bmOpen && e.code === 'Escape') { closeBigMap(); return; }
   if (KEYMAP[e.code]) { keyBits |= KEYMAP[e.code]; ex.keys(keyBits); e.preventDefault(); return; }
@@ -1479,6 +1484,113 @@ window.addEventListener('keyup', (e) => {
 });
 window.addEventListener('blur', () => { keyBits = 0; if (ex) { ex.keys(0); setBlock(false); } });
 
+// ------------------------------------------------------------------ console
+// The developer's console, as in Quake: ` (backquote) opens and closes it,
+// as does Console at the foot of the Help window. Lines go to the core
+// (`console` in src/lib.rs, src/game/console.rs); `clear` and `fps` are
+// the host's. Tab (or ⇥) completes, ↑↓ walk the history, kept between
+// visits.
+const conEl = $('console'), conLog = $('conlog'), conIn = $('conin'), conSugg = $('consugg'), fpsEl = $('fps');
+const CON_HIST = 'brodilka.console.history';
+let conHist = [];
+try { conHist = JSON.parse(lsGet(CON_HIST) || '[]'); } catch (_) { conHist = []; }
+let conPos = conHist.length, conGreeted = false, fpsOn = false, fpsN = 0, fpsT = 0;
+function conShown() { return !conEl.classList.contains('hidden'); }
+function conPrint(text, cls) {
+  for (const l of String(text).split('\n')) {
+    const d = document.createElement('div');
+    const err = l.startsWith('! ');
+    d.className = cls || (err ? 'err' : '');
+    d.textContent = err ? l.slice(2) : l;
+    conLog.appendChild(d);
+  }
+  while (conLog.childNodes.length > 400) conLog.removeChild(conLog.firstChild);
+  conLog.scrollTop = conLog.scrollHeight;
+}
+function conOpen(on) {
+  conEl.classList.toggle('hidden', !on);
+  if (!on) { conIn.blur(); conSugg.textContent = ''; return; }
+  if (!conGreeted) { conGreeted = true; conPrint('Brodilka console. Type help for the commands.', 'sys'); }
+  // all keys come here while it is open: let go of any held
+  keyBits = 0; if (ex) ex.keys(0);
+  conIn.focus();
+  conSuggest();
+}
+function conRun(line) {
+  line = line.trim();
+  if (!line) return;
+  conPrint('] ' + line, 'cmd');
+  if (conHist[conHist.length - 1] !== line) conHist.push(line);
+  if (conHist.length > 60) conHist = conHist.slice(-60);
+  lsSet(CON_HIST, JSON.stringify(conHist));
+  conPos = conHist.length;
+  const w = line.split(/\s+/)[0].toLowerCase();
+  if (w === 'clear' || w === 'cls') { conLog.textContent = ''; return; }
+  if (w === 'fps') { fpsOn = !fpsOn; fpsEl.classList.toggle('hidden', !fpsOn); conPrint('fps ' + (fpsOn ? 'on' : 'off')); return; }
+  if (!ex) { conPrint('! the realm is not loaded'); return; }
+  let out;
+  try { out = outStr(ex.console(writeIn(line))); } catch (e) { out = '! ' + e; }
+  if (out) conPrint(out);
+  refreshUI(true);
+}
+function conCompletions() {
+  if (!ex || !ex.console_complete) return [];
+  const r = outStr(ex.console_complete(writeIn(conIn.value)));
+  return r ? r.split('\n') : [];
+}
+// the longest start the ways to finish share
+function conCommon(v) {
+  let p = v[0];
+  for (const s of v) while (!s.startsWith(p)) p = p.slice(0, -1);
+  return p;
+}
+function conComplete() {
+  const v = conCompletions();
+  if (!v.length) return;
+  if (v.length === 1) conIn.value = v[0];
+  else {
+    const p = conCommon(v);
+    if (p.length > conIn.value.length) conIn.value = p;
+    else conPrint(v.map((x) => x.trim().split(' ').pop()).join('  '), 'sys');
+  }
+  conSuggest();
+}
+// tappable ways to finish the line, for a phone's keyboard without Tab
+function conSuggest() {
+  conSugg.textContent = '';
+  const v = conCompletions().slice(0, 40);
+  if (v.length === 1 && v[0].trim() === conIn.value.trim()) return;
+  for (const s of v) {
+    const b = document.createElement('button');
+    b.textContent = s.trim().split(' ').pop();
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); conIn.value = s; conSuggest(); conIn.focus(); });
+    conSugg.appendChild(b);
+  }
+}
+function conHistory(d) {
+  if (!conHist.length) return;
+  conPos = Math.max(0, Math.min(conHist.length, conPos + d));
+  conIn.value = conHist[conPos] || '';
+  conSuggest();
+}
+conIn.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter') { e.preventDefault(); const l = conIn.value; conIn.value = ''; conRun(l); conSuggest(); }
+  else if (e.key === 'Tab') { e.preventDefault(); conComplete(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); conHistory(-1); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); conHistory(1); }
+  else if (e.key === 'Escape' || e.code === 'Backquote') { e.preventDefault(); conOpen(false); }
+});
+conIn.addEventListener('input', conSuggest);
+$('contab').addEventListener('pointerdown', (e) => { e.preventDefault(); conComplete(); conIn.focus(); });
+$('conhist').addEventListener('pointerdown', (e) => { e.preventDefault(); conHistory(-1); conIn.focus(); });
+$('conclose').addEventListener('pointerdown', (e) => { e.preventDefault(); conOpen(false); });
+function fpsTick(now) {
+  if (!fpsOn) return;
+  fpsN++;
+  if (now - fpsT >= 500) { fpsEl.textContent = `${Math.round(fpsN * 1000 / (now - fpsT))} fps`; fpsN = 0; fpsT = now; }
+}
+
 // ------------------------------------------------------------------ saving
 function saveGame() {
   if (!ex || !created) return;
@@ -1509,6 +1621,7 @@ function loop(now) {
   if (ex.mini_ver && ex.mini_ver() !== miniVer) { miniVer = ex.mini_ver(); buildMinimap(); }
   if (created && (frameNo++ % 3 === 0)) drawRadar();
   if (bmOpen && frameNo % 10 === 0) drawBigMap();
+  fpsTick(now);
   refreshUI();
   requestAnimationFrame(loop);
 }

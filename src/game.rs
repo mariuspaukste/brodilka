@@ -12,6 +12,7 @@ pub mod bowcraft;
 pub mod camping;
 pub mod carpentry;
 pub mod climb;
+pub mod console;
 pub mod critters;
 pub mod deep;
 pub mod dice;
@@ -815,6 +816,8 @@ pub struct Game {
     pub locks: Vec<(u32, i32)>,
     /// weather held fixed (for looking at the art), or None
     pub force_weather: Option<sky::Weather>,
+    /// the developer's console's switches (`game/console.rs`): not saved
+    pub dev: console::Dev,
     /// the day the Undercroft's strongboxes were last filled (not saved)
     pub restock_day: i64,
     /// sheep shorn of late: (id, seconds till the fleece is back)
@@ -912,6 +915,7 @@ impl Game {
             quests: quests::Quests::default(),
             locks: vec![],
             force_weather: None,
+            dev: console::Dev::default(),
             restock_day: i64::MIN,
             shorn: vec![],
             sim: crate::sim::Sim::new(crate::pack::get()),
@@ -1485,9 +1489,12 @@ impl Game {
         if !self.created {
             return;
         }
-        self.time += dt;
+        // (the console's timescale runs the clock and the world's slow
+        // turning faster; the creatures about keep their own pace)
+        let wdt = dt * self.dev.timescale;
+        self.time += wdt;
         self.map.tick(dt);
-        self.world_tick(dt);
+        self.world_tick(wdt);
         self.player_input(dt);
         self.sail_bounds();
         self.player_tick(dt);
@@ -1714,7 +1721,10 @@ impl Game {
         let dx = tx as f32 - e.x;
         let dy = ty as f32 - e.y;
         let d = (dx * dx + dy * dy).sqrt();
-        let speed = speed * PACE * if wood { crate::world::WOOD_PACE } else { 1.0 };
+        let speed = speed
+            * PACE
+            * if wood { crate::world::WOOD_PACE } else { 1.0 }
+            * if i == 0 { self.dev.speed } else { 1.0 };
         let step = speed * dt;
         let sdx = dx - dy;
         if sdx.abs() > 0.01 {
@@ -2422,7 +2432,7 @@ impl Game {
     }
 
     fn damage_player(&mut self, mut dmg: i32) {
-        if self.pl.ghost {
+        if self.pl.ghost || self.dev.god {
             return;
         }
         self.reveal("The blow drives you out of hiding!");
@@ -2601,6 +2611,15 @@ impl Game {
     }
 
     fn kill_player(&mut self) {
+        // the console's god mode: whatever brought them down (a fall, the
+        // poison), they stand again whole
+        if self.dev.god {
+            let p = &mut self.ents[0];
+            p.hp = p.mhp;
+            p.combat.poison = 0;
+            self.hud_ver += 1;
+            return;
+        }
         self.sfx_me(sfx::S_DEATH);
         // the rider falls; the horse stays where they died
         if self.pl.riding {

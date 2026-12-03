@@ -96,5 +96,13 @@ if (baked === 0) fail('no sprites baked');
   if (pk('pack_set', '[pack]\nid = "late"\n').ok) fail('pack_set after init');
   if (JSON.parse(out(ex.pack_info())).id !== 'brodilka') fail('pack_info');
 }
+// the developer's console: help, a command that changes the game, completion
+{
+  const con = (s) => out(ex.console(input(s)));
+  if (!con('help').includes('spawn')) fail('console help');
+  if (con('gold 777').startsWith('!') || JSON.parse(out(ex.hud_json())).gold !== 777) fail('console gold');
+  if (!con('nonsense').startsWith('!')) fail('console error');
+  if (!out(ex.console_complete(input('wea'))).startsWith('weather')) fail('console completion');
+}
 console.log(`atlases baked: ${baked}`);
 console.log('SMOKE OK');

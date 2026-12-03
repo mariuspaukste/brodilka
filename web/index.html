@@ -87,6 +87,19 @@
   </div>
 </div>
 
+<!-- the developer's console, as in Quake: ` (backquote) or Help → Console -->
+<div id="console" class="hidden">
+  <div id="conlog"></div>
+  <div id="consugg"></div>
+  <div id="conline">
+    <span class="prompt">]</span>
+    <input id="conin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="help">
+    <button id="conhist" title="Previous command (↑)">↑</button>
+    <button id="contab" title="Complete (Tab)">⇥</button>
+    <button id="conclose" title="Close (` or Esc)">✕</button>
+  </div>
+</div>
+<div id="fps" class="hidden"></div>
 <div id="loading">Loading the realm…</div>
 <div id="bigmap" class="hidden">
   <canvas id="bmc"></canvas>

@@ -1,0 +1,730 @@
+//! The developer's console, as in Quake: a line of text in, lines of text
+//! out. The host (`web/main.js`) opens it with the backquote key or from the
+//! Help window, keeps its history and log, and handles `clear` and `fps`
+//! itself; everything else comes here. Commands change the live game for
+//! testing: move about, summon, arm, heal, turn the clock and the weather.
+use super::*;
+use crate::sim::DAY;
+use crate::world::{REALM_NAMES, W};
+
+/// Switches the console sets that the game reads as it runs.
+#[derive(Clone, Copy)]
+pub struct Dev {
+    /// blows do the player no harm, and nothing (a fall, poison) kills them
+    pub god: bool,
+    /// the player's walking speed, times this
+    pub speed: f32,
+    /// the game's clock runs this many times as fast
+    pub timescale: f32,
+}
+
+impl Default for Dev {
+    fn default() -> Dev {
+        Dev {
+            god: false,
+            speed: 1.0,
+            timescale: 1.0,
+        }
+    }
+}
+
+/// Every command: name, arguments, what it does.
+pub const COMMANDS: &[(&str, &str, &str)] = &[
+    ("help", "[command]", "list the commands, or explain one"),
+    ("clear", "", "clear the console"),
+    ("fps", "", "show or hide the frame rate"),
+    ("where", "", "where you stand: tile, realm, ground"),
+    ("tp", "<x> <y> | <place> | gate <n>", "go somewhere at once"),
+    ("places", "[filter]", "list the named places tp knows"),
+    ("gates", "", "list the moongates"),
+    ("god", "", "toggle: blows do no harm, and nothing kills you"),
+    (
+        "speed",
+        "<times>",
+        "walk this many times as fast (1 is normal)",
+    ),
+    (
+        "timescale",
+        "<times>",
+        "run the clock this many times as fast",
+    ),
+    ("heal", "", "full health and mana, poison drawn out"),
+    ("res", "", "bring your ghost back to life"),
+    (
+        "kill",
+        "[radius]",
+        "slay your target, or every hostile within radius",
+    ),
+    ("spawn", "<monster> [n]", "summon monsters beside you"),
+    ("mons", "[filter]", "list monster ids"),
+    ("give", "<item> [n]", "put items in your pack"),
+    ("items", "[filter]", "list item ids"),
+    ("gold", "<n>", "set the gold you carry"),
+    ("skill", "<skill|all> <0-100>", "set a skill"),
+    ("skills", "", "list skills and their values"),
+    ("stat", "<str|dex|int|all> <n>", "set a stat"),
+    ("spells", "", "write every spell into your book"),
+    ("karma", "<n>", "set your karma"),
+    ("fame", "<n>", "set your fame"),
+    (
+        "time",
+        "[day|dusk|night|dawn|0-1|+days]",
+        "show or set the hour",
+    ),
+    (
+        "weather",
+        "[clear|rain|storm|fog|snow|auto]",
+        "show or force the weather",
+    ),
+    ("zoom", "<times>", "set the zoom"),
+    ("near", "[radius]", "list what stands near you"),
+    ("seed", "", "the world's seed"),
+];
+
+fn num<T: std::str::FromStr>(a: Option<&&str>) -> Option<T> {
+    a.and_then(|s| s.parse().ok())
+}
+
+impl Game {
+    /// Run one console line; returns what it prints. A line starting `!`
+    /// is an error.
+    pub fn console(&mut self, line: &str) -> String {
+        let line = line.trim();
+        let a: Vec<&str> = line.split_whitespace().collect();
+        let Some(&c) = a.first() else {
+            return String::new();
+        };
+        let rest = line[c.len()..].trim();
+        let c = c.to_ascii_lowercase();
+        let out = self.console_run(&c, &a[1..], rest);
+        self.hud_ver += 1;
+        self.touch_ui();
+        out
+    }
+
+    fn console_run(&mut self, c: &str, a: &[&str], rest: &str) -> String {
+        let p0 = self.ents[0].tile();
+        match c {
+            "help" | "?" | "cmdlist" => match a.first() {
+                Some(n) => match COMMANDS.iter().find(|k| k.0 == *n) {
+                    Some((n, args, what)) => format!("{n} {args}\n  {what}"),
+                    None => format!("! no command '{n}'"),
+                },
+                None => {
+                    let mut s = String::from("Commands (Tab completes, ↑↓ history):");
+                    for (n, args, what) in COMMANDS {
+                        s.push_str(&format!("\n  {n} {args} — {what}"));
+                    }
+                    s
+                }
+            },
+            "where" | "pos" => {
+                let (x, y) = p0;
+                format!(
+                    "{x} {y} in {} · ground level {} · floor {}{}",
+                    REALM_NAMES[self.map.realm(x, y) as usize],
+                    self.map.level(x, y),
+                    self.ents[0].fl,
+                    if self.pl.sailing { " · afloat" } else { "" }
+                )
+            }
+            "tp" | "goto" | "teleport" => {
+                if a.first() == Some(&"gate") {
+                    let Some(k) = num::<usize>(a.get(1)) else {
+                        return "! tp gate <n> (see: gates)".into();
+                    };
+                    if k >= self.map.gates.len() {
+                        return format!("! there are {} gates", self.map.gates.len());
+                    }
+                    let (x, y) = self.map.gates[k];
+                    return self.dev_tp(x, y + 1);
+                }
+                if let (Some(x), Some(y)) = (num::<i32>(a.first()), num::<i32>(a.get(1))) {
+                    return self.dev_tp(x, y);
+                }
+                if rest.is_empty() {
+                    return "! tp <x> <y> | <place> | gate <n>".into();
+                }
+                match self.find_place(rest) {
+                    Some((n, x, y)) => {
+                        let r = self.dev_tp(x, y);
+                        format!("{n}: {r}")
+                    }
+                    None => format!("! no place like '{rest}' (see: places)"),
+                }
+            }
+            "places" => {
+                let f = rest.to_lowercase();
+                let mut s = String::new();
+                for (n, x, y) in &self.map.pois {
+                    if n.to_lowercase().contains(&f) {
+                        s.push_str(&format!("{n} — {x} {y}\n"));
+                    }
+                }
+                if s.is_empty() {
+                    "! none".into()
+                } else {
+                    s.trim_end().into()
+                }
+            }
+            "gates" => {
+                let mut s = String::new();
+                for (k, (x, y)) in self.map.gates.iter().enumerate() {
+                    s.push_str(&format!(
+                        "{k}: {x} {y} in {} → {}\n",
+                        REALM_NAMES[self.map.realm(*x, *y) as usize],
+                        REALM_NAMES[self.map.gate_leads_to(k) as usize]
+                    ));
+                }
+                if s.is_empty() {
+                    "! no gates".into()
+                } else {
+                    s.trim_end().into()
+                }
+            }
+            "god" => {
+                self.dev.god = !self.dev.god;
+                format!("god mode {}", if self.dev.god { "on" } else { "off" })
+            }
+            "speed" => match num::<f32>(a.first()) {
+                Some(v) if v > 0.0 && v <= 20.0 => {
+                    self.dev.speed = v;
+                    format!("speed ×{v}")
+                }
+                Some(_) => "! between 0 and 20".into(),
+                None => format!("speed ×{}", self.dev.speed),
+            },
+            "timescale" => match num::<f32>(a.first()) {
+                Some(v) if v > 0.0 && v <= 200.0 => {
+                    self.dev.timescale = v;
+                    format!("timescale ×{v}")
+                }
+                Some(_) => "! between 0 and 200".into(),
+                None => format!("timescale ×{}", self.dev.timescale),
+            },
+            "heal" => {
+                if self.pl.ghost {
+                    return "! you are a ghost: res".into();
+                }
+                self.sync_stats();
+                let p = &mut self.ents[0];
+                p.hp = p.mhp;
+                p.mana = p.mmana;
+                p.combat.poison = 0;
+                "healed".into()
+            }
+            "res" | "resurrect" => {
+                if !self.pl.ghost {
+                    return "! you are alive".into();
+                }
+                self.resurrect();
+                "resurrected".into()
+            }
+            "kill" => {
+                let tid = self.ents[0].combat.target;
+                let r: Option<f32> = num(a.first());
+                let mut n = 0;
+                if r.is_none() && tid != 0 {
+                    if let Some(i) = self.ents.iter().position(|e| e.id == tid && !e.dead) {
+                        if matches!(self.ents[i].k, EK::Mon(_)) {
+                            self.kill_mon(i, true);
+                            return "target slain".into();
+                        }
+                    }
+                }
+                let r = r.unwrap_or(8.0);
+                let (px, py) = (self.ents[0].x, self.ents[0].y);
+                for i in 1..self.ents.len() {
+                    let e = &self.ents[i];
+                    // every wild thing: not the farms' and streets' beasts,
+                    // nor your own pets and horse
+                    let wild = matches!(e.mon(), Some(d) if !d.domestic);
+                    if e.dead || !wild || e.pet > 0 || e.tame() > 0 || e.dist(px, py) > r {
+                        continue;
+                    }
+                    self.kill_mon(i, true);
+                    n += 1;
+                }
+                format!("{n} slain within {r}")
+            }
+            "spawn" | "summon" => {
+                let Some(id) = a.first() else {
+                    return "! spawn <monster> [n] (see: mons)".into();
+                };
+                let Some(mi) = MONS.iter().position(|m| m.id == *id) else {
+                    return format!("! no monster '{id}' (see: mons)");
+                };
+                let n = num::<usize>(a.get(1)).unwrap_or(1).clamp(1, 30);
+                let mut made = 0;
+                let (px, py) = p0;
+                'all: for ring in 1i32..8 {
+                    for dy in -ring..=ring {
+                        for dx in -ring..=ring {
+                            if made >= n {
+                                break 'all;
+                            }
+                            if dx.abs().max(dy.abs()) != ring {
+                                continue;
+                            }
+                            let (x, y) = (px + dx, py + dy);
+                            if !self.map.passable(x, y) || self.occupied(x, y, 0) {
+                                continue;
+                            }
+                            let d = &MONS[mi];
+                            let id = self.nid();
+                            let mut e = Ent::new(id, EK::Mon(mi), d.name.to_string(), x, y, d.hp);
+                            e.home = (x, y);
+                            e.look = self.rng.next_u32();
+                            e.fl = self.ents[0].fl;
+                            self.ents.push(e);
+                            made += 1;
+                        }
+                    }
+                }
+                format!("{made} × {} summoned", MONS[mi].id)
+            }
+            "mons" | "monsters" => {
+                let f = rest.to_lowercase();
+                let v: Vec<String> = MONS
+                    .iter()
+                    .filter(|m| m.id.contains(&f) || m.name.to_lowercase().contains(&f))
+                    .map(|m| format!("{} ({}, hp {})", m.id, m.name, m.hp))
+                    .collect();
+                if v.is_empty() {
+                    "! none".into()
+                } else {
+                    v.join("\n")
+                }
+            }
+            "give" | "item" => {
+                let Some(id) = a.first() else {
+                    return "! give <item> [n] (see: items)".into();
+                };
+                let Some(ii) = try_item_idx(id) else {
+                    return format!("! no item '{id}' (see: items)");
+                };
+                let n = num::<u32>(a.get(1)).unwrap_or(1).clamp(1, 10_000);
+                // things that don't stack come one by one: keep it sane
+                let n = if ITEMS[ii].stack { n } else { n.min(20) };
+                self.pl.add(Item::new(ii, n));
+                format!("{n} × {} into your pack", ITEMS[ii].name)
+            }
+            "items" => {
+                let f = rest.to_lowercase();
+                let v: Vec<String> = ITEMS
+                    .iter()
+                    .filter(|d| d.id.contains(&f) || d.name.to_lowercase().contains(&f))
+                    .map(|d| format!("{} ({})", d.id, d.name))
+                    .collect();
+                if v.is_empty() {
+                    "! none".into()
+                } else {
+                    v.join("\n")
+                }
+            }
+            "gold" => match num::<i64>(a.first()) {
+                Some(g) if g >= 0 => {
+                    self.pl.gold = g;
+                    format!("gold {g}")
+                }
+                _ => format!("gold {} (bank {})", self.pl.gold, self.pl.bank_gold),
+            },
+            "skill" => {
+                let (Some(s), Some(v)) = (a.first(), num::<f32>(a.get(1))) else {
+                    return "! skill <skill|all> <0-100> (see: skills)".into();
+                };
+                let v = (v.clamp(0.0, 100.0) * 10.0).round() as i32;
+                if *s == "all" {
+                    self.pl.skills = [v; N_SKILLS];
+                    return format!("every skill {:.1}", v as f32 / 10.0);
+                }
+                match SKILL_ID
+                    .iter()
+                    .position(|k| k.starts_with(&s.to_lowercase()))
+                {
+                    Some(k) => {
+                        self.pl.skills[k] = v;
+                        format!("{} {:.1}", SKILL_ID[k], v as f32 / 10.0)
+                    }
+                    None => format!("! no skill '{s}' (see: skills)"),
+                }
+            }
+            "skills" => SKILL_ID
+                .iter()
+                .enumerate()
+                .map(|(k, n)| format!("{n} {:.1}", self.pl.sk(k)))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            "stat" => {
+                let (Some(s), Some(v)) = (a.first(), num::<i32>(a.get(1))) else {
+                    return format!(
+                        "str {} · dex {} · int {}",
+                        self.pl.str_, self.pl.dex, self.pl.int_
+                    );
+                };
+                let v = v.clamp(1, 500);
+                let which: &[usize] = match *s {
+                    "str" => &[0],
+                    "dex" => &[1],
+                    "int" => &[2],
+                    "all" => &[0, 1, 2],
+                    _ => return "! str, dex, int or all".into(),
+                };
+                for &k in which {
+                    *self.pl.stat_mut(k) = v;
+                }
+                self.sync_stats();
+                format!(
+                    "str {} · dex {} · int {}",
+                    self.pl.str_, self.pl.dex, self.pl.int_
+                )
+            }
+            "spells" => {
+                let n = SPELLS.len().min(32);
+                self.pl.spells = if n >= 32 { u32::MAX } else { (1u32 << n) - 1 };
+                if !self.pl.has_book() {
+                    self.pl.add(Item::new(item_idx("spellbook"), 1));
+                }
+                format!("{n} spells in your book")
+            }
+            "karma" | "fame" => match num::<i32>(a.first()) {
+                Some(v) => {
+                    if c == "karma" {
+                        self.pl.karma = v;
+                    } else {
+                        self.pl.fame = v;
+                    }
+                    format!("{c} {v}")
+                }
+                None => format!("karma {} · fame {}", self.pl.karma, self.pl.fame),
+            },
+            "time" => {
+                let day = crate::sim::Sim::day(self.time);
+                let set = match a.first().copied() {
+                    None => None,
+                    Some("day") | Some("morning") => Some(0.05),
+                    Some("noon") => Some(0.25),
+                    Some("dusk") => Some(0.5),
+                    Some("night") => Some(0.7),
+                    Some("dawn") => Some(0.85),
+                    Some(s) if s.starts_with('+') => match s[1..].parse::<f32>() {
+                        Ok(d) => {
+                            self.time += d * DAY;
+                            return format!("{d} days on: {}", self.time_line());
+                        }
+                        Err(_) => return "! +<days>".into(),
+                    },
+                    Some(s) => match s.parse::<f32>() {
+                        Ok(f) if (0.0..1.0).contains(&f) => Some(f),
+                        _ => return "! day, dusk, night, dawn, 0-1 or +days".into(),
+                    },
+                };
+                if let Some(f) = set {
+                    self.time = day as f32 * DAY + f * DAY;
+                }
+                self.time_line()
+            }
+            "weather" => {
+                use sky::Weather;
+                let w = match a.first().copied() {
+                    None => {
+                        let (w, k) = self.weather();
+                        let word = if w.word().is_empty() || k <= 0.0 {
+                            "clear"
+                        } else {
+                            w.word()
+                        };
+                        return format!(
+                            "{word} ({:.0}%){}",
+                            k * 100.0,
+                            if self.force_weather.is_some() {
+                                ", forced"
+                            } else {
+                                ""
+                            }
+                        );
+                    }
+                    Some("auto") | Some("off") => None,
+                    Some("clear") => Some(Weather::Clear),
+                    Some("rain") => Some(Weather::Rain),
+                    Some("storm") => Some(Weather::Storm),
+                    Some("fog") => Some(Weather::Fog),
+                    Some("snow") => Some(Weather::Snow),
+                    Some(s) => return format!("! no weather '{s}'"),
+                };
+                self.force_weather = w;
+                format!("weather {}", a[0])
+            }
+            "zoom" => match num::<f32>(a.first()) {
+                Some(z) if (0.25..=4.0).contains(&z) => {
+                    self.zoom_mul = z;
+                    self.apply_zoom();
+                    format!("zoom ×{z}")
+                }
+                Some(_) => "! between 0.25 and 4".into(),
+                None => format!("zoom ×{}", self.zoom_mul),
+            },
+            "near" => {
+                let r: f32 = num(a.first()).unwrap_or(10.0);
+                let (px, py) = (self.ents[0].x, self.ents[0].y);
+                let mut v: Vec<(f32, String)> = self.ents[1..]
+                    .iter()
+                    .filter(|e| !e.dead && e.dist(px, py) <= r)
+                    .map(|e| {
+                        let kind = match e.k {
+                            EK::Mon(m) => MONS[m].id.to_string(),
+                            EK::Npc(_) => "npc".into(),
+                            _ => "other".into(),
+                        };
+                        (
+                            e.dist(px, py),
+                            format!(
+                                "#{} {} [{kind}] hp {}/{} at {:.0} {:.0}",
+                                e.id, e.name, e.hp, e.mhp, e.x, e.y
+                            ),
+                        )
+                    })
+                    .collect();
+                v.sort_by(|a, b| a.0.total_cmp(&b.0));
+                if v.is_empty() {
+                    format!("nothing within {r}")
+                } else {
+                    v.into_iter().map(|x| x.1).collect::<Vec<_>>().join("\n")
+                }
+            }
+            "seed" => format!("seed {}", self.seed),
+            _ => format!("! unknown command '{c}' (try: help)"),
+        }
+    }
+
+    fn time_line(&self) -> String {
+        let day = crate::sim::Sim::day(self.time);
+        let f = (self.time / DAY).fract();
+        let part = match f {
+            f if f < 0.5 => "day",
+            f if f < 4.0 / 6.0 => "dusk",
+            f if f < 5.0 / 6.0 => "night",
+            _ => "dawn",
+        };
+        format!("day {day}, {part} ({f:.2}) · {}", self.sim.date_str(day))
+    }
+
+    /// The named place whose name best fits `q`: an exact name, then one it
+    /// starts, then one it is part of.
+    fn find_place(&self, q: &str) -> Option<(&'static str, i32, i32)> {
+        let q = q.to_lowercase();
+        let pois = &self.map.pois;
+        let by = |f: &dyn Fn(&str) -> bool| pois.iter().find(|p| f(&p.0.to_lowercase())).copied();
+        by(&|n| n == q)
+            .or_else(|| by(&|n| n.starts_with(&q)))
+            .or_else(|| by(&|n| n.contains(&q)))
+    }
+
+    /// Set the player down at (or nearest open ground to) a tile.
+    fn dev_tp(&mut self, x: i32, y: i32) -> String {
+        if !(0..W).contains(&x) || !(0..crate::world::H).contains(&y) {
+            return format!("! off the map (0-{} × 0-{})", W - 1, crate::world::H - 1);
+        }
+        let mut to = None;
+        'find: for ring in 0i32..12 {
+            for dy in -ring..=ring {
+                for dx in -ring..=ring {
+                    if dx.abs().max(dy.abs()) != ring {
+                        continue;
+                    }
+                    let (nx, ny) = (x + dx, y + dy);
+                    if self.map.passable(nx, ny) && !self.occupied(nx, ny, 0) {
+                        to = Some((nx, ny));
+                        break 'find;
+                    }
+                }
+            }
+        }
+        let Some((tx, ty)) = to else {
+            return "! no open ground near there".into();
+        };
+        self.cancel_activity();
+        self.fold_boat();
+        let followers: Vec<usize> = self
+            .pets()
+            .into_iter()
+            .filter(|&i| self.ents[i].pet == pets::P_FOLLOW)
+            .collect();
+        let p = &mut self.ents[0];
+        p.x = tx as f32;
+        p.y = ty as f32;
+        p.fl = 0;
+        p.path.clear();
+        p.combat.target = 0;
+        self.pl.chase = false;
+        self.pl.pending = Pending::None;
+        self.dest = None;
+        self.snap_camera();
+        for i in followers {
+            self.heel(i);
+        }
+        self.isle_seen = None;
+        format!(
+            "at {tx} {ty} in {}",
+            REALM_NAMES[self.map.realm(tx, ty) as usize]
+        )
+    }
+
+    /// Ways to finish a console line: whole lines, each ending where the
+    /// completion stops.
+    pub fn console_complete(&self, line: &str) -> Vec<String> {
+        let ends_space = line.ends_with(' ');
+        let a: Vec<&str> = line.split_whitespace().collect();
+        let mut out = vec![];
+        if a.is_empty() || (a.len() == 1 && !ends_space) {
+            let q = a.first().copied().unwrap_or("").to_lowercase();
+            for (n, _, _) in COMMANDS {
+                if n.starts_with(&q) {
+                    out.push(format!("{n} "));
+                }
+            }
+            return out;
+        }
+        let c = a[0].to_lowercase();
+        let head = |n: usize| a[..n].join(" ") + " ";
+        // which word is being written, and what it may be
+        let (k, q) = if ends_space {
+            (a.len(), String::new())
+        } else {
+            (a.len() - 1, a[a.len() - 1].to_lowercase())
+        };
+        let words: Vec<String> = match (c.as_str(), k) {
+            ("give" | "item" | "items", 1) => ITEMS.iter().map(|d| d.id.to_string()).collect(),
+            ("spawn" | "summon" | "mons", 1) => MONS.iter().map(|d| d.id.to_string()).collect(),
+            ("skill", 1) => {
+                let mut v: Vec<String> = SKILL_ID.iter().map(|s| s.to_string()).collect();
+                v.push("all".into());
+                v
+            }
+            ("stat", 1) => ["str", "dex", "int", "all"].map(String::from).to_vec(),
+            ("time", 1) => ["day", "noon", "dusk", "night", "dawn", "+1"]
+                .map(String::from)
+                .to_vec(),
+            ("weather", 1) => ["clear", "rain", "storm", "fog", "snow", "auto"]
+                .map(String::from)
+                .to_vec(),
+            ("help", 1) => COMMANDS.iter().map(|c| c.0.to_string()).collect(),
+            ("tp" | "goto" | "teleport" | "places", _) => {
+                // place names have spaces: match the whole rest of the line
+                let rest = line[a[0].len()..].trim_start().to_lowercase();
+                for (n, _, _) in &self.map.pois {
+                    if n.to_lowercase().starts_with(&rest) {
+                        out.push(format!("{} {n}", a[0]));
+                    }
+                }
+                if rest.is_empty() || "gate".starts_with(&rest) {
+                    out.push(format!("{} gate ", a[0]));
+                }
+                return out;
+            }
+            _ => vec![],
+        };
+        for w in words {
+            if w.starts_with(&q) {
+                out.push(format!("{}{w} ", head(k)));
+            }
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn game() -> Game {
+        let mut g = Game::new(1997);
+        g.created = true;
+        g
+    }
+
+    #[test]
+    fn help_lists_every_command() {
+        let mut g = game();
+        let h = g.console("help");
+        for (n, _, _) in COMMANDS {
+            assert!(h.contains(n), "{n} missing from help");
+        }
+        assert!(g.console("nonsense").starts_with('!'));
+    }
+
+    #[test]
+    fn give_gold_skill_stat_and_spells() {
+        let mut g = game();
+        let ii = item_idx(ITEMS[1].id);
+        let before = g.pl.count(ii);
+        g.console(&format!("give {} 3", ITEMS[1].id));
+        assert!(g.pl.count(ii) >= before + 1);
+        g.console("gold 12345");
+        assert_eq!(g.pl.gold, 12345);
+        g.console("skill magery 87.5");
+        assert_eq!(g.pl.skills[MAGERY], 875);
+        g.console("stat str 90");
+        assert_eq!(g.pl.str_, 90);
+        assert_eq!(g.ents[0].mhp, g.pl.mhp());
+        g.console("spells");
+        assert!(g.pl.has_book());
+        assert!(g.pl.spells != 0);
+    }
+
+    #[test]
+    fn teleport_spawn_kill() {
+        let mut g = game();
+        let (n, x, y) = g.map.pois[0];
+        let r = g.console(&format!("tp {}", n.to_lowercase()));
+        assert!(!r.starts_with('!'), "{r}");
+        let (px, py) = g.ents[0].tile();
+        assert!((px - x).abs() <= 12 && (py - y).abs() <= 12);
+        let r = g.console("tp 10 10");
+        assert!(!r.starts_with('!'), "{r}");
+        let hostile = MONS.iter().find(|m| m.karma < 0 && !m.passive).unwrap().id;
+        let before = g.ents.len();
+        g.console(&format!("spawn {hostile} 3"));
+        assert_eq!(g.ents.len(), before + 3);
+        let r = g.console("kill 10");
+        assert!(r.starts_with(char::is_numeric), "{r}");
+        assert!(g.ents[before..].iter().all(|e| e.dead));
+    }
+
+    #[test]
+    fn god_keeps_harm_away() {
+        let mut g = game();
+        g.console("god");
+        let hp = g.ents[0].hp;
+        g.damage_player_for_test(25);
+        assert_eq!(g.ents[0].hp, hp);
+        g.console("god");
+        g.damage_player_for_test(5);
+        assert!(g.ents[0].hp < hp);
+        g.console("heal");
+        assert_eq!(g.ents[0].hp, g.ents[0].mhp);
+    }
+
+    #[test]
+    fn time_and_weather() {
+        let mut g = game();
+        g.console("time night");
+        assert!(g.console("time").contains("night"));
+        g.console("weather storm");
+        assert!(matches!(g.weather().0, sky::Weather::Storm));
+        g.console("weather auto");
+        assert!(g.force_weather.is_none());
+    }
+
+    #[test]
+    fn completion() {
+        let g = game();
+        assert!(g.console_complete("sp").contains(&"spawn ".to_string()));
+        assert!(g
+            .console_complete("weather st")
+            .contains(&"weather storm ".to_string()));
+        let n = g.map.pois[0].0;
+        let c = g.console_complete(&format!("tp {}", &n[..3]));
+        assert!(c.iter().any(|l| l.ends_with(n)), "{c:?}");
+    }
+}
