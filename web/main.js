@@ -513,6 +513,18 @@ function fontWidth(s) {
   }
   return Math.max(0, w - 1);
 }
+// split `s` at spaces into lines no wider than `max` font pixels
+function fontWrap(s, max) {
+  if (fontWidth(s) <= max) return [s];
+  const out = [];
+  let cur = '';
+  for (const word of s.split(' ')) {
+    const t = cur ? cur + ' ' + word : word;
+    if (cur && fontWidth(t) > max) { out.push(cur); cur = word; } else cur = t;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
 function fontDraw(c, s, x, y, color) {
   const t = fontTint(color);
   for (let i = 0; i < s.length; i++) {
@@ -525,15 +537,26 @@ function fontDraw(c, s, x, y, color) {
 function drawTexts(c, texts) {
   c.setTransform(1, 0, 0, 1, 0, 0);
   if (font) {
-    for (const [s, x, y, size, align, outline, fill, alpha] of texts) {
+    const lw = c.canvas.width;
+    for (const [str, x, y, size, align, outline, fill, alpha] of texts) {
       c.globalAlpha = alpha;
-      const w = fontWidth(s);
-      const X = Math.round(x / pix - (align === 0 ? w / 2 : 0)), Y = Math.round(y / pix) - 4;
-      if ((outline & 255) > 0) {
-        const o = col(outline);
-        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) fontDraw(c, s, X + dx, Y + dy, o);
+      const cx = x / pix;
+      // centred text over something on screen (speech, names) is wrapped
+      // to the screen's width and kept inside its edges
+      const keep = align === 0 && cx >= 0 && cx <= lw;
+      const lines = keep ? fontWrap(str, lw - 6) : [str];
+      for (let li = 0; li < lines.length; li++) {
+        const s = lines[li];
+        const w = fontWidth(s);
+        let X = Math.round(cx - (align === 0 ? w / 2 : 0));
+        if (keep) X = Math.max(3, Math.min(lw - 3 - w, X));
+        const Y = Math.round(y / pix) - 4 - (lines.length - 1 - li) * 10;
+        if ((outline & 255) > 0) {
+          const o = col(outline);
+          for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) fontDraw(c, s, X + dx, Y + dy, o);
+        }
+        fontDraw(c, s, X, Y, fill);
       }
-      fontDraw(c, s, X, Y, fill);
     }
     c.globalAlpha = 1;
     return;
