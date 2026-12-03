@@ -478,7 +478,7 @@ fn planks(base: u32, along_x: bool, s: u32) -> Texture {
 fn water() -> Texture {
     let (w, h) = (128usize, 64usize);
     let mut m = Img::new(w, h);
-    m.fill_noise(0x112830, 0.72, 1.2, 21);
+    m.fill_noise(0x123038, 0.72, 1.18, 21);
     for y in 0..h {
         for x in 0..w {
             // long low swells running along the iso x axis
@@ -487,17 +487,36 @@ fn water() -> Texture {
             m.mul(x as i32, y as i32, 1.0 + swell);
         }
     }
-    // ripple crests: a pale line with darker water before it
-    for i in 0..34 {
-        let (x, y) = (
-            (hash(i, 1, 22) * w as f32) as i32,
-            (hash(i, 2, 22) * h as f32) as i32,
-        );
-        let len = 3 + (hash(i, 3, 22) * 7.0) as i32;
-        for j in 0..len {
-            let mid = (j - len / 2).abs() <= 1;
-            m.set(x + j, y, rgb(if mid { 0x6a9a98 } else { 0x2a5058 }));
-            m.mul(x + j, y + 1, 0.75);
+    // wavelets, as a pixel artist paints open water: each a low arch of
+    // pale crest over a dark trough, scattered in loose rows, brighter at
+    // the arch's top where it catches the sky
+    let mut i = 0;
+    for row in 0..8 {
+        let ry = row as f32 * h as f32 / 8.0;
+        for k in 0..5 {
+            i += 1;
+            if hash(i, 5, 22) < 0.2 {
+                continue;
+            }
+            let x = ((k as f32 + hash(i, 1, 22)) * w as f32 / 5.0 + row as f32 * 13.0) as i32;
+            let y = (ry + hash(i, 2, 22) * 5.0) as i32;
+            let len = 6 + (hash(i, 3, 22) * 10.0) as i32;
+            let bright = hash(i, 4, 22);
+            for j in 0..len {
+                let u = (j as f32 + 0.5) / len as f32 * 2.0 - 1.0;
+                let lift = ((1.0 - u * u) * 1.2).round() as i32;
+                let top = u.abs() < 0.4;
+                let crest = if top && bright > 0.6 {
+                    0x6a9a9c
+                } else if top || u.abs() < 0.7 {
+                    0x3e6a72
+                } else {
+                    0x26505a
+                };
+                m.set(x + j, y - lift, rgb(crest));
+                m.mul(x + j, y - lift + 1, 0.66);
+                m.mul(x + j, y - lift + 2, 0.86);
+            }
         }
     }
     // glints of sky
