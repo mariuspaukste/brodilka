@@ -3058,8 +3058,8 @@ impl Game {
                 // shows through it
                 // how thick the snow lies: more the higher above the line
                 // and the gentler the slope; sheer rock shows through it
-                let snow = ((hm - snow_at) * 0.7 + 0.35).clamp(0.0, 1.0)
-                    * ((up - 0.55) * 2.6).clamp(0.0, 1.0);
+                let snow = ((hm - snow_at) * 0.8 + 0.5).clamp(0.0, 1.0)
+                    * ((up - 0.42) * 3.0).clamp(0.0, 1.0);
                 self.crag_pat(c, n, hm * LH * z);
                 c.poly(&pts);
                 if snow > 0.05 {
