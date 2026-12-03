@@ -281,15 +281,21 @@ function replay(ctx, U, F, S, texts) {
         if (rx <= 0 || ry <= 0) break;
         const a = (c & 255) / 255;
         const fs = ctx.fillStyle;
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-        g.addColorStop(0, rgbA(c, a));
-        g.addColorStop(0.45, rgbA(c, a * 0.75));
+        // the gradient at its true size, squashed only by the ellipse's
+        // own proportions (Safari draws a unit-radius gradient blown up by
+        // a large scale as a solid block), and filled as an ellipse so it
+        // can never show as a rectangle
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+        g.addColorStop(0, rgbA(c, a.toFixed(3)));
+        g.addColorStop(0.45, rgbA(c, (a * 0.75).toFixed(3)));
         g.addColorStop(1, rgbA(c, 0));
         ctx.save();
         ctx.translate(x, y);
-        ctx.scale(rx, ry);
+        ctx.scale(1, ry / rx);
         ctx.fillStyle = g;
-        ctx.fillRect(-1, -1, 2, 2);
+        ctx.beginPath();
+        ctx.arc(0, 0, rx, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
         ctx.fillStyle = fs;
         break;

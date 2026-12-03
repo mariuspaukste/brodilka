@@ -12,7 +12,8 @@ fn main() {
     g.w = w;
     g.h = h;
     g.pix = 4.0 / 3.0;
-    g.ground.enabled = false;
+    // SHOT_CHUNKS: the ground cached in chunks, as the game draws it
+    g.ground.enabled = std::env::var("SHOT_CHUNKS").is_ok();
     g.apply_zoom();
     let texs = brodilka::tex::textures();
     let mut meta = String::from("[");
