@@ -1196,6 +1196,22 @@ impl Game {
                     if self.terraced(nx, ny) {
                         continue;
                     }
+                    // the shallows: the water paler and greener over the
+                    // sand along the bank, deepening away from it (and the
+                    // tips of a ragged bank over it darkened as wet sand)
+                    {
+                        let (ox, oy) = (-(dx - dy) as f32, -(dx + dy) as f32 * 0.5);
+                        let (p, q) = (dm[a], dm[b]);
+                        for (w0, w1, al) in [(8.0f32, 30.0f32, 0.08f32), (11.0, 20.0, 0.1)] {
+                            c.fill(with_a(0x4a8a80ff, al));
+                            c.poly(&[
+                                (p.0 + ox * w0 * z, p.1 + oy * w0 * z),
+                                (q.0 + ox * w0 * z, q.1 + oy * w0 * z),
+                                (q.0 + ox * w1 * z, q.1 + oy * w1 * z),
+                                (p.0 + ox * w1 * z, p.1 + oy * w1 * z),
+                            ]);
+                        }
+                    }
                     // a bank at the water's level spills its ragged edge over
                     // the water, with its own foam (see `fringe`)
                     if self.map.level(nx, ny) == self.map.level(x, y)
