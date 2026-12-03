@@ -142,13 +142,14 @@ fn main() {
         e.dir8 = n.get(2).copied().unwrap_or(3) as u8;
         g.ents.push(e);
     }
-    // SHOT_WEATHER=fog|rain|storm|snow
+    // SHOT_WEATHER=clear|fog|rain|storm|snow
     if let Ok(v) = std::env::var("SHOT_WEATHER") {
         use brodilka::game::sky::Weather;
         g.force_weather = Some(match v.as_str() {
             "rain" => Weather::Rain,
             "storm" => Weather::Storm,
             "snow" => Weather::Snow,
+            "clear" => Weather::Clear,
             _ => Weather::Fog,
         });
     }

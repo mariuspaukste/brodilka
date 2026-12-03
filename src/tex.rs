@@ -38,6 +38,8 @@ pub const TEX_YSTONE: u32 = 23;
 pub const TEX_DFLAG: u32 = 24;
 /// a ploughed field: furrows of turned earth
 pub const TEX_FIELD: u32 = 25;
+/// the mountains' bedded rock: courses of broken blocks, laid along a slope
+pub const TEX_CRAG: u32 = 26;
 
 pub struct Texture {
     pub w: usize,
@@ -842,7 +844,91 @@ pub fn textures() -> Vec<Texture> {
         coursed_stone(0x8c6c4c, 91),
         flag_of(0x8a6c4a, 29),
         field(),
+        crag(),
     ]
+}
+
+/// A mountain's bedded rock, as Pagan's crags are drawn: slabs of stone
+/// much wider than they are tall, packed in broken beds; each slab catches
+/// the light along its upper edge and falls into shadow at its foot, with
+/// dark clefts between them and a few softer beds weathered back.
+fn crag() -> Texture {
+    let (w, h) = (128usize, 96usize);
+    let mut m = Img::new(w, h);
+    let stone = rgb(0x847868);
+    let deep = rgb(0x221c1c);
+    // slab centres, loosely in beds: rows of points jittered about
+    let mut pts: Vec<(f32, f32, f32)> = vec![];
+    let rows = 8;
+    for r in 0..rows {
+        let ry = (r as f32 + 0.5) * h as f32 / rows as f32;
+        let n = 3 + (hash(r, 1, 54) * 3.0) as i32;
+        for k in 0..n {
+            let i = r * 8 + k;
+            pts.push((
+                (k as f32 + hash(i, 2, 54) * 0.8) * w as f32 / n as f32,
+                ry + (hash(i, 3, 54) - 0.5) * 7.0,
+                0.72 + hash(i, 4, 54) * 0.5,
+            ));
+        }
+    }
+    for y in 0..h {
+        for x in 0..w {
+            let (mut d1, mut d2, mut best, mut v) = (1e9f32, 1e9f32, 0usize, (0.0f32, 0.0f32));
+            for (k, &(px, py, _)) in pts.iter().enumerate() {
+                for ox in [-1.0f32, 0.0, 1.0] {
+                    for oy in [-1.0f32, 0.0, 1.0] {
+                        // slabs about three times as wide as tall
+                        let dx = (x as f32 - (px + ox * w as f32)) * 0.36;
+                        let dy = y as f32 - (py + oy * h as f32);
+                        let d = (dx * dx + dy * dy).sqrt();
+                        if d < d1 {
+                            d2 = d1;
+                            d1 = d;
+                            best = k;
+                            v = (dx, dy);
+                        } else if d < d2 {
+                            d2 = d;
+                        }
+                    }
+                }
+            }
+            let n = fbm(x as f32, y as f32, w, h, 55);
+            // a crack wandering through some slabs
+            let crack = pnoise(x as f32, y as f32 * 0.5, 6.0, w, h, 57);
+            let edge = d2 - d1;
+            let px = if edge < 1.0 {
+                // a cleft between slabs
+                let k = 0.8 + n * 0.4;
+                [deep[0] * k, deep[1] * k, deep[2] * k]
+            } else {
+                let len = (v.0 * v.0 + v.1 * v.1).sqrt().max(0.01);
+                let up = -v.1 / len;
+                // lit along the upper rim, dark toward the foot, the slab's
+                // face rounding off below
+                let rim = if edge < 2.4 { up * 0.42 } else { up * 0.12 };
+                let mut k = pts[best].2 * (0.74 + n * 0.5) * (1.0 + rim);
+                if (crack - 0.5).abs() < 0.018 && pts[best].2 > 0.9 {
+                    k *= 0.55;
+                }
+                [stone[0] * k, stone[1] * k, stone[2] * k]
+            };
+            m.px[y * w + x] = px;
+        }
+    }
+    // lichen
+    for i in 0..40 {
+        let (x, y) = (
+            (hash(i, 1, 53) * w as f32) as i32,
+            (hash(i, 2, 53) * h as f32) as i32,
+        );
+        let c = if i % 3 == 0 { 0x5a6a34 } else { 0x7a6a50 };
+        m.set(x, y, rgb(c));
+        if i % 2 == 0 {
+            m.set(x + 1, y, rgb(c));
+        }
+    }
+    m.done()
 }
 
 /// The starfield of the Void: black with a blue-violet haze, and stars of
@@ -954,7 +1040,7 @@ mod tests {
     #[test]
     fn textures_are_periodic_sized() {
         let t = textures();
-        assert_eq!(t.len(), TEX_FIELD as usize + 1);
+        assert_eq!(t.len(), TEX_CRAG as usize + 1);
         for x in t.iter() {
             assert_eq!(x.rgba.len(), x.w * x.h * 4);
             assert_eq!(x.w % 64, 0);

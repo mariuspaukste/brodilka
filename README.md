@@ -974,6 +974,19 @@ flared roots and fork into limbs under their clumps; pines rise in tiers of
 drooping boughs to a spire; birches carry light crowns with hanging ends;
 dead trees fork crookedly twice over. Hedges are banks of leafy clumps.
 
+The mountains are broken into crags: each tile of rock is a 3x3 grid of
+heights, pushed up and down by how deep into the range it lies (and not
+at all at its edge, so the rock still meets the ground), cut into eight
+small faces. Each face is lit in hard steps graded against level ground,
+so the slopes turned to the light stand out from those turned away, and
+is laid with bedded rock (`TEX_CRAG`: slabs wider than tall, lit along
+their upper rims, dark clefts between) turned to run along the slope's
+contour, so the beds go level round the mountain. Snow lies thicker the
+higher above the season's line and the gentler the slope, the beds
+showing through it on the steeper faces. Rock that stands between you
+and the eye is cut back above your height to faint panes of glass, the
+rock below you staying solid.
+
 Houses have thin walls, as Ultima Online's do: a wall stands on the outer
 edge of the house's footprint rather than filling a whole tile, so the rooms
 run right up to it, furniture stands against it, and the doors swing in
@@ -1198,6 +1211,13 @@ python3 -m http.server -d web   # open http://localhost:8000
 `cargo run --example dump -- /tmp/dump` dumps draw commands for inspection.
 `cargo run --release --example props_sheet -- /tmp/props.rgba` bakes the prop
 atlas alone and writes it as raw RGBA (it prints the width and height).
+To see the world without a wasm build, `cargo run --release --example shot --
+/tmp/shot "town - - 1" "peak 70 185 1 0 1.3"` dumps views (name, x, y, zoom,
+floor, days; `SHOT_WEATHER=clear` and more in the example's source) and
+`python3 tools/view.py /tmp/shot town peak` replays them through `web/main.js`
+in headless Chrome with Playwright, writing `town.png` and `peak.png` there.
+`cargo run --release --example minimap -- /tmp/mini.rgba` writes the whole
+map's minimap colours (240 x 520 RGBA), for finding places to look at.
 
 Pushes to `main` are built and deployed to GitHub Pages by
 `.github/workflows/pages.yml`.

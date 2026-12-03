@@ -2282,18 +2282,13 @@ impl Game {
                     // rock between the player and the eye turns see-through,
                     // as much of it as covers them: peaks reach a long way up
                     let rock = 2.0 + self.map.rock_depth(x, y) as f32 * 1.6;
-                    let a = if (s as f32) > ps + 0.3 && hides_player(sx, sy, rock) {
-                        0.45
+                    let cut = if (s as f32) > ps + 0.3 && hides_player(sx, sy, rock) {
+                        let (ptx, pty) = p.tile();
+                        Some(self.map.surface(ptx, pty))
                     } else {
-                        1.0
+                        None
                     };
-                    if a < 1.0 {
-                        c.alpha(a);
-                    }
-                    self.mountain(c, x, y, sx, sy, self.map.shade[i], z);
-                    if a < 1.0 {
-                        c.alpha(1.0);
-                    }
+                    self.mountain(c, x, y, cut, z);
                 }
                 // the front walls of a house just behind this tile
                 self.thin_walls_at(c, x, y, near_front, false, 0, z, t, &mut lights);
@@ -2853,20 +2848,90 @@ impl Game {
         h
     }
 
-    /// A mountain tile: its piece of the range's rock, a quad between its
-    /// four corner heights (`rock_vertex`) cut into two faces along its
-    /// higher diagonal, so ridges run along the rock. Each face is lit by
-    /// which way it slopes, from the upper left like everything else; above
-    /// the season's snow line it is snow.
-    #[allow(clippy::too_many_arguments)]
-    fn mountain(&self, c: &mut Canvas, x: i32, y: i32, _sx: f32, _sy: f32, _sh: u8, z: f32) {
-        let v = |vx: i32, vy: i32| -> ([f32; 3], (f32, f32)) {
-            let h = self.rock_vertex(vx, vy);
-            let (px, py) = self.to_screen(vx as f32 - 0.5, vy as f32 - 0.5);
-            ([vx as f32, vy as f32, h * 0.44], (px, py - h * LH * z))
+    /// The height of the rock halfway along a tile edge or at a tile's
+    /// middle, in ground levels: the mean of the corners it lies between,
+    /// pushed up or down by as much as the rock is deep there (nothing at a
+    /// range's edge, so the rock still meets the ground). `hx`, `hy` are
+    /// in half tiles, odd on the axis the point lies halfway along; the
+    /// tiles that share an edge agree on its middle.
+    fn rock_mid(&self, hx: i32, hy: i32, mean: f32) -> f32 {
+        let depth = |x: i32, y: i32| -> u8 {
+            if self.map.tile(x, y) == T_MOUNT {
+                self.map.rock_depth(x, y)
+            } else {
+                0
+            }
         };
-        // top, right, bottom, left as drawn
-        let q = [v(x, y), v(x + 1, y), v(x + 1, y + 1), v(x, y + 1)];
+        let d = match (hx & 1, hy & 1) {
+            // a tile's middle
+            (1, 1) => depth(hx >> 1, hy >> 1),
+            // halfway along an edge running down-right: the tiles above and below it
+            (1, _) => depth(hx >> 1, (hy >> 1) - 1).min(depth(hx >> 1, hy >> 1)),
+            // halfway along an edge running down-left
+            _ => depth((hx >> 1) - 1, hy >> 1).min(depth(hx >> 1, hy >> 1)),
+        };
+        if d == 0 {
+            return mean;
+        }
+        let d = d.min(4) as f32;
+        mean + (h2(hx, hy, 81) - 0.45) * 0.55 * d
+    }
+
+    /// A mountain tile: its piece of the range's rock. The tile is a 3x3
+    /// grid of heights (`rock_vertex` at its corners, `rock_mid` between),
+    /// so each tile is four small quads, each cut along its higher diagonal
+    /// into two faces, and the rock breaks up into crags and gullies rather
+    /// than a few big planes. Each face is lit by which way it slopes, from
+    /// the upper left like everything else, in a few hard steps; steep faces
+    /// carry the bedded crag texture laid along the slope's contour, so the
+    /// strata run round the mountain; gentle ones the plain rock; above the
+    /// season's snow line, snow.
+    #[allow(clippy::too_many_arguments)]
+    ///
+    /// `cut`: the rock stands between the player and the eye, and they stand
+    /// this high; the faces above them are cut back to a faint glass so they
+    /// show through, while the rock below them stays solid.
+    fn mountain(&self, c: &mut Canvas, x: i32, y: i32, cut: Option<f32>, z: f32) {
+        let pt = |hx: i32, hy: i32, h: f32| -> ([f32; 3], (f32, f32)) {
+            let (wx, wy) = (hx as f32 * 0.5 - 0.5, hy as f32 * 0.5 - 0.5);
+            let (px, py) = self.to_screen(wx, wy);
+            ([wx, wy, h * 0.44], (px, py - h * LH * z))
+        };
+        let corner = [
+            self.rock_vertex(x, y),
+            self.rock_vertex(x + 1, y),
+            self.rock_vertex(x, y + 1),
+            self.rock_vertex(x + 1, y + 1),
+        ];
+        // g[j][i]: i across (x), j down (y), in half tiles from the tile's top
+        let mut g = [[([0.0f32; 3], (0.0f32, 0.0f32)); 3]; 3];
+        let (bx, by) = (x * 2, y * 2);
+        g[0][0] = pt(bx, by, corner[0]);
+        g[0][2] = pt(bx + 2, by, corner[1]);
+        g[2][0] = pt(bx, by + 2, corner[2]);
+        g[2][2] = pt(bx + 2, by + 2, corner[3]);
+        g[0][1] = pt(
+            bx + 1,
+            by,
+            self.rock_mid(bx + 1, by, (corner[0] + corner[1]) / 2.0),
+        );
+        g[2][1] = pt(
+            bx + 1,
+            by + 2,
+            self.rock_mid(bx + 1, by + 2, (corner[2] + corner[3]) / 2.0),
+        );
+        g[1][0] = pt(
+            bx,
+            by + 1,
+            self.rock_mid(bx, by + 1, (corner[0] + corner[2]) / 2.0),
+        );
+        g[1][2] = pt(
+            bx + 2,
+            by + 1,
+            self.rock_mid(bx + 2, by + 1, (corner[1] + corner[3]) / 2.0),
+        );
+        let mean = corner.iter().sum::<f32>() / 4.0;
+        g[1][1] = pt(bx + 1, by + 1, self.rock_mid(bx + 1, by + 1, mean));
         let snow_at = {
             let sl = self.snow_line(x, y);
             if sl == u8::MAX {
@@ -2877,82 +2942,134 @@ impl Game {
             }
         };
         let mined = self.map.res[idx(x, y)] == 0;
-        // split along the higher diagonal: a ridge, not a valley
-        let tris: [[usize; 3]; 2] = if q[0].0[2] + q[2].0[2] >= q[1].0[2] + q[3].0[2] {
-            [[0, 1, 2], [0, 2, 3]]
-        } else {
-            [[0, 1, 3], [1, 2, 3]]
-        };
         let l = {
             let (a, b, cz) = (-0.7f32, -0.35f32, 0.6f32);
             let m = (a * a + b * b + cz * cz).sqrt();
             [a / m, b / m, cz / m]
         };
         c.outline(0, 0.0);
-        let mut lits = [0.0f32; 2];
-        for (ti, t) in tris.iter().enumerate() {
-            let (a, b, d) = (q[t[0]].0, q[t[1]].0, q[t[2]].0);
-            let t = *t;
-            let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-            let w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
-            let mut n = [
-                u[1] * w[2] - u[2] * w[1],
-                u[2] * w[0] - u[0] * w[2],
-                u[0] * w[1] - u[1] * w[0],
-            ];
-            if n[2] < 0.0 {
-                n = [-n[0], -n[1], -n[2]];
-            }
-            let nm = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
-            let lit = ((n[0] * l[0] + n[1] * l[1] + n[2] * l[2]) / nm).clamp(0.0, 1.0);
-            lits[ti] = lit;
-            // stepped, as a pixel artist would shade it
-            let k = [0.34, 0.54, 0.76, 0.96, 1.16][((lit * 5.0) as usize).min(4)];
-            let pts = [q[t[0]].1, q[t[1]].1, q[t[2]].1];
-            let hm = (a[2] + b[2] + d[2]) / 3.0 / 0.44;
-            // snow lies on the gentler slopes above the line, sheer rock
-            // shows through it
-            let snow = hm >= snow_at && n[2] / nm > 0.62;
-            self.pat(c, TEX_ROCK, hm * LH * z);
-            c.poly(&pts);
-            if snow {
-                // snow over the rock, its grain still showing
-                c.fill(0xdce2eac8);
-                c.poly(&pts);
+        let pw = self.pix.max(z);
+        // the four small quads back to front: the far one, the two beside, the near one
+        for (qi, qj) in [(0usize, 0usize), (1, 0), (0, 1), (1, 1)] {
+            // top, right, bottom, left as drawn
+            let q = [g[qj][qi], g[qj][qi + 1], g[qj + 1][qi + 1], g[qj + 1][qi]];
+            // split along the higher diagonal: a ridge, not a valley
+            let tris: [[usize; 3]; 2] = if q[0].0[2] + q[2].0[2] >= q[1].0[2] + q[3].0[2] {
+                [[0, 1, 2], [0, 2, 3]]
             } else {
-                // the range's own warm grey-brown stone
-                c.fill(0x6a4a3036);
+                [[0, 1, 3], [1, 2, 3]]
+            };
+            let mut lits = [0.0f32; 2];
+            let mut glass = false;
+            for (ti, t) in tris.iter().enumerate() {
+                let (a, b, d) = (q[t[0]].0, q[t[1]].0, q[t[2]].0);
+                let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+                let w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+                let mut n = [
+                    u[1] * w[2] - u[2] * w[1],
+                    u[2] * w[0] - u[0] * w[2],
+                    u[0] * w[1] - u[1] * w[0],
+                ];
+                if n[2] < 0.0 {
+                    n = [-n[0], -n[1], -n[2]];
+                }
+                let nm = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
+                let lit = ((n[0] * l[0] + n[1] * l[1] + n[2] * l[2]) / nm).clamp(0.0, 1.0);
+                lits[ti] = lit;
+                let up = n[2] / nm;
+                // stepped, as a pixel artist would shade it: graded against
+                // how level ground is lit, so the slopes facing the light
+                // stand out bright from those turned away
+                let rel = (1.0 + (lit - l[2]) * 2.8).clamp(0.25, 1.45);
+                let k = [0.3, 0.5, 0.72, 0.92, 1.12, 1.36]
+                    [(((rel - 0.25) / 1.2 * 6.0) as usize).min(5)];
+                let pts = [q[t[0]].1, q[t[1]].1, q[t[2]].1];
+                let hm = (a[2] + b[2] + d[2]) / 3.0 / 0.44;
+                if cut.is_some_and(|ph| hm > ph + 0.5) {
+                    // one flat pane in the face's own light, no texture
+                    // over texture to show the faces behind it
+                    c.fill(with_a(shade(0x5a5048ff, k), 0.3));
+                    c.poly(&pts);
+                    glass = true;
+                    continue;
+                }
+                // snow lies on the gentler slopes above the line, sheer rock
+                // shows through it
+                // how thick the snow lies: more the higher above the line
+                // and the gentler the slope; sheer rock shows through it
+                let snow = ((hm - snow_at) * 0.7 + 0.35).clamp(0.0, 1.0)
+                    * ((up - 0.55) * 2.6).clamp(0.0, 1.0);
+                self.crag_pat(c, n, hm * LH * z);
                 c.poly(&pts);
+                if snow > 0.05 {
+                    c.fill(with_a(0xd4dae4ff, snow * 0.8));
+                    c.poly(&pts);
+                } else {
+                    // the range's own warm grey-brown stone
+                    c.fill(0x6a4a3030);
+                    c.poly(&pts);
+                }
+                // the shade turns cool and violet, the light warm
+                if k < 1.0 {
+                    c.fill(with_a(0x0c0a20ff, (1.0 - k) * 0.85));
+                    c.poly(&pts);
+                } else if k > 1.0 {
+                    c.fill(with_a(0xffe8c0ff, (k - 1.0) * 0.55));
+                    c.poly(&pts);
+                }
+                if mined {
+                    c.fill(0x00000050);
+                    c.poly(&pts);
+                }
             }
-            if k < 1.0 {
-                c.fill(with_a(0x0a0818ff, (1.0 - k) * 0.95));
-                c.poly(&pts);
-            } else if k > 1.0 {
-                c.fill(with_a(0xfff0d0ff, (k - 1.0) * 0.6));
-                c.poly(&pts);
-            }
-            if mined {
-                c.fill(0x00000050);
-                c.poly(&pts);
-            }
-        }
-        // a crisp line along the fold where the light breaks sharply over it
-        if (lits[0] - lits[1]).abs() > 0.3 {
-            let (i, j) = if tris[0] == [0, 1, 2] { (0, 2) } else { (1, 3) };
-            c.stroke(0x0a081890, self.pix.max(z));
-            c.line(q[i].1 .0, q[i].1 .1, q[j].1 .0, q[j].1 .1);
-        }
-        // ink where the rock stands out against what is behind it: along
-        // corner edges much higher than the tile behind them
-        c.stroke(INK, self.pix.max(z));
-        for (nx, ny, i, j) in [(x - 1, y, 3usize, 0usize), (x, y - 1, 0, 1)] {
-            let behind = self.map.tile(nx, ny) != T_MOUNT
-                || self.map.surface(nx, ny) + 1.5 < self.map.surface(x, y);
-            if behind && (q[i].0[2] + q[j].0[2]) / 0.88 > self.map.level(nx, ny) as f32 + 0.6 {
+            // a crisp line along the fold where the light breaks sharply over it
+            if !glass && (lits[0] - lits[1]).abs() > 0.3 {
+                let (i, j) = if tris[0] == [0, 1, 2] { (0, 2) } else { (1, 3) };
+                c.stroke(0x0a081890, pw);
                 c.line(q[i].1 .0, q[i].1 .1, q[j].1 .0, q[j].1 .1);
             }
         }
-        c.outline(INK, self.pix.max(z));
+        // ink where the rock stands out against what is behind it: along
+        // the back edges much higher than the tile behind them
+        c.stroke(INK, pw);
+        let ci = [corner[0], corner[1], corner[2]];
+        for (nx, ny, row) in [(x - 1, y, false), (x, y - 1, true)] {
+            let behind = self.map.tile(nx, ny) != T_MOUNT
+                || self.map.surface(nx, ny) + 1.5 < self.map.surface(x, y);
+            let (h0, h1) = if row { (ci[0], ci[1]) } else { (ci[0], ci[2]) };
+            if cut.is_none() && behind && (h0 + h1) / 2.0 > self.map.level(nx, ny) as f32 + 0.6 {
+                for k in 0..2 {
+                    let (p0, p1) = if row {
+                        (g[0][k].1, g[0][k + 1].1)
+                    } else {
+                        (g[k][0].1, g[k + 1][0].1)
+                    };
+                    c.line(p0.0, p0.1, p1.0, p1.1);
+                }
+            }
+        }
+        c.outline(INK, pw);
+    }
+
+    /// The crag texture as the fill of a sloping face with normal `n`: its
+    /// rows laid along the face's contour as it shows on screen (so the
+    /// beds of the rock run level round the mountain) and its columns
+    /// straight down, anchored to the world and lifted with the face.
+    fn crag_pat(&self, c: &mut Canvas, n: [f32; 3], lift: f32) {
+        let z = self.zoom;
+        // the contour runs across the slope: perpendicular to its fall
+        let (cx, cy) = (-n[1], n[0]);
+        // on screen
+        let (dx, dy) = ((cx - cy) * 32.0, (cx + cy) * 16.0);
+        let (dx, dy) = if dx < 0.0 { (-dx, -dy) } else { (dx, dy) };
+        let sk = if dx.abs() < 1e-3 {
+            0.0
+        } else {
+            (dy / dx).clamp(-0.7, 0.7)
+        };
+        let e = -self.camx * z + self.w / 2.0;
+        let f = -self.camy * z + self.h / 2.0 - lift;
+        c.pattern(TEX_CRAG, z, sk * z, 0.0, z, e, f);
     }
 
     /// Grass tufts, ferns, pebbles and twigs scattered over open ground, as
