@@ -154,5 +154,77 @@ impl Game {
                 }
             }
         }
+        // ragged borders between cells of one level and different ground,
+        // as between square tiles (`fringe`): the ground of higher
+        // priority spills over the hex edge in a wandering line, so no
+        // hard hexagon shows where sand meets earth
+        let ground = |x: i32, y: i32, t: u8| {
+            !self.map.is_ramp(x, y)
+                && !matches!(t, T_WATER | T_MOUNT | T_VOID)
+                && (1..10).contains(&self.prio_at(x, y))
+        };
+        for &(_, (q, r)) in &cells {
+            let (x, y, lv, tl) = cell(q, r);
+            if !ground(x, y, tl) {
+                continue;
+            }
+            let pr = self.prio_at(x, y);
+            let mine = self.ground_tex(x, y, tl);
+            for k in 0..6 {
+                let (nq, nr) = (q + HEX_NB[k].0, r + HEX_NB[k].1);
+                let (nx, ny, nl, nt) = cell(nq, nr);
+                if nl != lv || !ground(nx, ny, nt) {
+                    continue;
+                }
+                let theirs = self.ground_tex(nx, ny, nt);
+                if theirs == mine {
+                    continue;
+                }
+                // which spills over the edge: the higher priority, or on
+                // one ground under two textures (the desert's sand and
+                // stony pavement) the later texture
+                let np = self.prio_at(nx, ny);
+                let i_spill = pr > np || (pr == np && mine > theirs);
+                // a neighbour that is drawn as a cell spills on its own
+                // turn; one that is square ground has none, so spill for it
+                let (from, into, tex) = if i_spill {
+                    ((q, r), (nq, nr), mine)
+                } else if !seen.contains(&(nq, nr)) {
+                    ((nq, nr), (q, r), theirs)
+                } else {
+                    continue;
+                };
+                let (c0, c1) = (hex_corner(q, r, k), hex_corner(q, r, (k + 1) % 6));
+                let into_c = hex_centre(into.0, into.1);
+                let n = 10;
+                let mut pts = Vec::with_capacity(2 * n + 2);
+                for i in 0..=n {
+                    let t = i as f32 / n as f32;
+                    pts.push(scr(
+                        (c0.0 + (c1.0 - c0.0) * t, c0.1 + (c1.1 - c0.1) * t),
+                        lv,
+                    ));
+                }
+                // the same wandering line whichever side it is drawn from
+                let (kq, kr) = (from.0 * 2 + into.0, from.1 * 2 + into.1);
+                for i in (0..=n).rev() {
+                    let t = i as f32 / n as f32;
+                    let (bx, by) = (c0.0 + (c1.0 - c0.0) * t, c0.1 + (c1.1 - c0.1) * t);
+                    let f = t * 3.0;
+                    let (j, u) = (f.floor() as i32, f.fract());
+                    let u = u * u * (3.0 - 2.0 * u);
+                    let a = 0.1 + h2(kq, kr, j) * 0.4;
+                    let b = 0.1 + h2(kq, kr, j + 1) * 0.4;
+                    let taper = (std::f32::consts::PI * t).sin().min(1.0);
+                    let d = (a + (b - a) * u) * taper;
+                    pts.push(scr(
+                        (bx + (into_c.0 - bx) * d, by + (into_c.1 - by) * d),
+                        lv,
+                    ));
+                }
+                self.pat(c, tex, lv * lz);
+                c.poly(&pts);
+            }
+        }
     }
 }

@@ -766,7 +766,14 @@ impl Game {
             c.poly(face);
             // where the sea stood: a dark wet band with weed at its edge
             let tide = full * 0.32;
-            let band = [face[0], face[1], face[2], (face[2].0, face[2].1 - tide), (face[1].0, face[1].1 - tide), (face[0].0, face[0].1 - tide)];
+            let band = [
+                face[0],
+                face[1],
+                face[2],
+                (face[2].0, face[2].1 - tide),
+                (face[1].0, face[1].1 - tide),
+                (face[0].0, face[0].1 - tide),
+            ];
             c.fill(0x14201870);
             c.poly(&band);
             c.stroke(0x3a5a2ab0, ink);
@@ -779,7 +786,14 @@ impl Game {
             }
         }
         // the broken top, mossed
-        let top = [up(pt, ht), up(pr, hr), up(mr, hmr), up(pb, hb), up(ml, hml), up(pl, hl)];
+        let top = [
+            up(pt, ht),
+            up(pr, hr),
+            up(mr, hmr),
+            up(pb, hb),
+            up(ml, hml),
+            up(pl, hl),
+        ];
         self.pat(c, TEX_ASHLAR, hb);
         c.poly(&top);
         c.fill(0x4a5a3060);
