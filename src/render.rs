@@ -3184,10 +3184,24 @@ impl Game {
         };
         c.outline(0, 0.0);
         let pw = self.pix.max(z);
-        // the four small quads back to front: the far one, the two beside, the near one
-        for (qi, qj) in [(0usize, 0usize), (1, 0), (0, 1), (1, 1)] {
+        // the four small quads back to front: the far one, the two beside,
+        // the near one; zoomed far out (where a crag is a few pixels and
+        // the ranges fill the screen) the tile's own corners make one quad
+        let fine = z >= 0.7;
+        let quads: &[(usize, usize)] = if fine {
+            &[(0, 0), (1, 0), (0, 1), (1, 1)]
+        } else {
+            &[(0, 0)]
+        };
+        for &(qi, qj) in quads {
+            let st = if fine { 1 } else { 2 };
             // top, right, bottom, left as drawn
-            let q = [g[qj][qi], g[qj][qi + 1], g[qj + 1][qi + 1], g[qj + 1][qi]];
+            let q = [
+                g[qj][qi],
+                g[qj][qi + st],
+                g[qj + st][qi + st],
+                g[qj + st][qi],
+            ];
             // split along the higher diagonal: a ridge, not a valley
             let tris: [[usize; 3]; 2] = if q[0].0[2] + q[2].0[2] >= q[1].0[2] + q[3].0[2] {
                 [[0, 1, 2], [0, 2, 3]]
@@ -3236,12 +3250,9 @@ impl Game {
                     * ((up - 0.42) * 3.0).clamp(0.0, 1.0);
                 self.crag_pat(c, n, hm * LH * z);
                 c.poly(&pts);
+                // (the range's warm grey-brown is in the crag texture itself)
                 if snow > 0.05 {
                     c.fill(with_a(0xd4dae4ff, snow * 0.8));
-                    c.poly(&pts);
-                } else {
-                    // the range's own warm grey-brown stone
-                    c.fill(0x6a4a3030);
                     c.poly(&pts);
                 }
                 // the shade turns cool and violet, the light warm

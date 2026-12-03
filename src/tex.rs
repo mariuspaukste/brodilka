@@ -892,8 +892,9 @@ pub fn textures() -> Vec<Texture> {
 fn crag() -> Texture {
     let (w, h) = (128usize, 96usize);
     let mut m = Img::new(w, h);
-    let stone = rgb(0x847868);
-    let deep = rgb(0x221c1c);
+    // a grey-brown, a touch warm
+    let stone = rgb(0x84745e);
+    let deep = rgb(0x221c1a);
     // slab centres, loosely in beds: rows of points jittered about
     let mut pts: Vec<(f32, f32, f32)> = vec![];
     let rows = 8;
