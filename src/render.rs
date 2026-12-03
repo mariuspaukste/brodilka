@@ -917,6 +917,8 @@ impl Game {
             let (a, bb) = self.to_screen(x, y);
             (a, bb - lift)
         };
+        // washes, not ink: the outline may have been left on before
+        c.outline(0, 0.0);
         // reach out from the wall: back (-x, -y), then front (+x, +y)
         for (k, a) in [(1.0f32, 0.1f32), (0.5, 0.12), (0.22, 0.14)] {
             let (bx, by, fx, fy) = (0.22 * k, 0.22 * k, 0.6 * k, 0.32 * k);
