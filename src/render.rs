@@ -2585,7 +2585,16 @@ impl Game {
         if tl == T_VOID {
             return;
         }
-        if tl != T_MOUNT {
+        if tl == T_MOUNT {
+            // rock underfoot, under the mountain drawn over it later: where
+            // the rock's edge and the ground's don't quite meet, rock shows
+            // through rather than the sky colour
+            let pts = self.diamond(sx, sy, &cn);
+            self.pat(c, TEX_CRAG, base * lz);
+            c.poly(&pts);
+            c.fill(0x0c0a2070);
+            c.poly(&pts);
+        } else {
             let pts = self.diamond(sx, sy, &cn);
             self.pat(c, self.ground_tex(x, y, tl), base * lz);
             c.poly(&pts);
