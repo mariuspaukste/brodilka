@@ -463,11 +463,23 @@ fn planks(base: u32, along_x: bool, s: u32) -> Texture {
             let idx = (v / 8.0).floor() as i32;
             let within = v.rem_euclid(8.0);
             let grain = pnoise(x as f32, y as f32 * 4.0, 8.0, 128, 256, s) * 0.25;
-            let mut k = 0.8 + hash(idx.rem_euclid(8), 0, s) * 0.3 + grain;
+            // each board is laid in lengths of 64 px, butted end to end, the
+            // joints staggered from board to board; each length its own shade
+            let row = idx.rem_euclid(8);
+            let off = (hash(row, 1, s) * 64.0).floor();
+            let along = (x as f32 - off).rem_euclid(128.0);
+            let piece = (along / 64.0) as i32;
+            let mut k = 0.8 + hash(row, piece + 2, s) * 0.3 + grain;
+            let end = along.rem_euclid(64.0);
             if within < 1.0 {
                 k = 0.4;
-            } else if within < 2.0 {
+            } else if end < 1.0 {
+                k = 0.45;
+            } else if end < 2.0 || within < 2.0 {
                 k *= 1.12;
+            } else if (end - 3.0).abs() < 0.5 && (within - 4.0).abs() < 2.5 && (within as i32) % 3 == 1 {
+                // a nail head by the joint
+                k *= 0.55;
             }
             *m.at(x, y) = [b[0] * k, b[1] * k, b[2] * k];
         }
