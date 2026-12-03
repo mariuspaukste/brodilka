@@ -382,6 +382,16 @@ impl Canvas {
         self.f(r);
         self.cmd.push(c);
     }
+    /// A soft-edged ellipse of colour `c` (its alpha at the middle), thinning
+    /// away to nothing at its rim: a bank of mist, a pall of smoke.
+    pub fn haze(&mut self, x: f32, y: f32, rx: f32, ry: f32, c: u32) {
+        self.cmd.push(23);
+        self.f(x);
+        self.f(y);
+        self.f(rx);
+        self.f(ry);
+        self.cmd.push(c);
+    }
 }
 
 pub fn shade(c: u32, f: f32) -> u32 {
@@ -2407,9 +2417,8 @@ impl Game {
             let fi = i as f32;
             let fx = (h2(i, 3, 1) * (self.w + 500.0) + t * (5.0 + fi)) % (self.w + 500.0) - 250.0;
             let fy = h2(i, 5, 2) * self.h;
-            c.fill(fog);
-            c.ell(fx, fy, 260.0 * z, 70.0 * z);
-            c.ell(fx + 90.0 * z, fy + 20.0 * z, 180.0 * z, 50.0 * z);
+            c.haze(fx, fy, 300.0 * z, 80.0 * z, fog);
+            c.haze(fx + 90.0 * z, fy + 20.0 * z, 210.0 * z, 58.0 * z, fog);
         }
         // falling ash and the odd ember (in the same layer as the banks)
         let px1 = self.pix.max(1.0);
@@ -7568,8 +7577,7 @@ impl Game {
                     % (self.w + 600.0)
                     - 300.0;
                 let fy = h2(i, 37, 8) * self.h;
-                c.fill(with_a(bank, 0.12 * k));
-                c.ell(fx, fy, 300.0 * z, 90.0 * z);
+                c.haze(fx, fy, 340.0 * z, 100.0 * z, with_a(bank, 0.2 * k));
             }
             c.fill(with_a(
                 mix(0x9a9a96ff, 0x262a32ff, night),

@@ -274,6 +274,26 @@ function replay(ctx, U, F, S, texts) {
         break;
       }
       case 20: ctx.globalCompositeOperation = U[i++] ? 'destination-out' : 'source-over'; break;
+      case 23: {
+        // a soft-edged ellipse: a circle's radial fade, stretched
+        const x = F[i], y = F[i + 1], rx = F[i + 2], ry = F[i + 3], c = U[i + 4];
+        i += 5;
+        if (rx <= 0 || ry <= 0) break;
+        const a = (c & 255) / 255;
+        const fs = ctx.fillStyle;
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        g.addColorStop(0, rgbA(c, a));
+        g.addColorStop(0.45, rgbA(c, a * 0.75));
+        g.addColorStop(1, rgbA(c, 0));
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(rx, ry);
+        ctx.fillStyle = g;
+        ctx.fillRect(-1, -1, 2, 2);
+        ctx.restore();
+        ctx.fillStyle = fs;
+        break;
+      }
       default:
         console.warn('bad draw op', op, 'at', i - 1);
         if (batch) flush();
