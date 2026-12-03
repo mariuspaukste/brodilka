@@ -1739,6 +1739,40 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
             }
         }
     }
+    if kind == Body::Wolf {
+        // a pale belly and throat, and a shaggy ruff over the shoulders
+        let pale = shade_col(col, 1.35);
+        prim(
+            &mut v,
+            add(hip, [0.04, 0.0, -rb * 0.5]),
+            add(sho, [-0.02, 0.0, -rf * 0.5]),
+            rb * 0.7,
+            rf * 0.75,
+            pale,
+            Mat::Hair,
+        );
+        for (dx, dy, dz) in [
+            (0.0f32, 0.0f32, 0.55f32),
+            (-0.06, 0.6, 0.4),
+            (-0.06, -0.6, 0.4),
+            (0.05, 0.45, -0.1),
+            (0.05, -0.45, -0.1),
+            (-0.12, 0.0, 0.6),
+        ] {
+            let c = add(sho, [dx, dy * rf, dz * rf]);
+            prim(&mut v, c, c, rf * 0.78, rf * 0.78, col, Mat::Hair);
+        }
+        // the dark saddle down the back
+        prim(
+            &mut v,
+            add(hip, [0.02, 0.0, rb * 0.55]),
+            add(sho, [-0.06, 0.0, rf * 0.6]),
+            rb * 0.55,
+            rf * 0.5,
+            dark,
+            Mat::Hair,
+        );
+    }
     if kind == Body::Dragon {
         // pale belly
         prim(
@@ -2160,6 +2194,16 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
                 0xe0d8c0ff,
                 Mat::Bone,
             ),
+            // a wolf's ears stand pricked and pointed
+            Body::Wolf => prim(
+                &mut v,
+                hoff(-hr * 0.15, es * hr * 0.5, hr * 0.55),
+                hoff(-hr * 0.3, es * hr * 0.62, hr * 1.45),
+                0.04,
+                0.006,
+                dark,
+                Mat::Matte,
+            ),
             // pricked (`ears`) or hanging
             Body::Dog if look.ears => prim(
                 &mut v,
@@ -2366,6 +2410,32 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
                 prim(&mut v, p0, p1, 0.013, 0.012, col, Mat::Matte);
                 p0 = p1;
             }
+        }
+        Body::Wolf => {
+            // a bushy brush, carried low and swinging, its tip dark
+            let t0 = add(hip, [-rb * 0.6, 0.0, rb * 0.5]);
+            let (t1, t2) = if run {
+                (
+                    add(t0, [-0.16, wag * 0.4, -0.02]),
+                    add(t0, [-0.32, wag, -0.06]),
+                )
+            } else {
+                (
+                    add(t0, [-0.12, wag * 0.4, -0.08]),
+                    add(t0, [-0.22, wag, -0.3]),
+                )
+            };
+            prim(&mut v, t0, t1, 0.045, 0.07, col, Mat::Hair);
+            prim(&mut v, t1, t2, 0.07, 0.045, col, Mat::Hair);
+            prim(
+                &mut v,
+                t2,
+                add(t2, [-0.02, wag * 0.2, -0.05]),
+                0.045,
+                0.02,
+                dark,
+                Mat::Hair,
+            );
         }
         _ => {
             let t0 = add(hip, [-0.05, 0.0, 0.03]);
