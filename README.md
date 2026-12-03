@@ -966,8 +966,9 @@ all off and on, and the choice is remembered.
 
 The ground is painted in two greens, a deep one and a sunlit olive, with
 blades of grass, clover and the odd flower; tracks have pebbles, ruts and dry
-grass at their edges; water swells and catches the sky, with a line of foam
-where it meets the bank; rock is cracked and spotted with lichen. Woods mix
+grass at their edges; water swells and is painted in scattered wavelets
+(low arches of pale crest over dark trough), paler and greener in the
+shallows along a bank, with a line of foam where it meets it; rock is cracked and spotted with lichen. Woods mix
 oaks, pines and white-barked birches, and the oaks turn amber in autumn and
 stand bare in winter. Trees are baked from clumps of small leaves, each leaf
 lit as part of its clump (`src/bake/trees.rs`), so a crown reads as a few
@@ -1005,6 +1006,11 @@ shutters and, on the ground floor, boxes of flowers, and they glow warm after
 dark. Roofs are laid tile by tile, a few darker, some green with moss, under
 an eave that shades the wall below. Halls and houses have a woven rug on the
 ground floor.
+
+Floor boards are laid in lengths with staggered butt joints and a nail
+by each. Every building sits in a soft shadow at its feet, reaching
+furthest on the side away from the light. Smoke and fog banks are drawn
+as soft haze (a radial fade, draw op 23), never as hard discs.
 
 Timber and masonry are textured as they are baked: wood shows grain along
 each board, dark seams between planks and the odd knot, and stone is laid in
