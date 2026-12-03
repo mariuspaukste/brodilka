@@ -1167,6 +1167,9 @@ impl Game {
         }
         // ---- foam where the water meets the land, on the water's own edge: a
         // pale line and a fainter one a little way out
+        // (the shallows are washes: no ink round them, whatever was drawn
+        // before left the outline set to)
+        c.outline(0, 0.0);
         for s in s0..=s1 {
             for d in d0..=d1 {
                 if (s + d) & 1 != 0 {
@@ -7302,9 +7305,14 @@ impl Game {
 }
 
 impl Game {
-    /// The elves' white ship at the haven quay: a long pale hull with a
-    /// swan's neck for a prow, one mast and a grey sail, riding the swell.
+    /// The elves' white ship at the haven quay: a long clinker hull of
+    /// limewashed planks gone grey with salt, grimed and weedy at the
+    /// waterline, a planked deck inside its gunwales, a swan's neck for a
+    /// prow, and one mast with a weathered square sail bellied by the wind,
+    /// ragged at the foot; stays to prow and stern, a lantern aft. Rides the
+    /// swell; ink only on its outline.
     fn ship(&self, c: &mut Canvas, x: i32, y: i32, z: f32, t: f32) {
+        use std::f32::consts::PI;
         let lz = LH * z;
         let bob = (t * 1.3).sin() * 1.5 * z;
         let sp = |wx: f32, wy: f32, h: f32| {
@@ -7312,56 +7320,214 @@ impl Game {
             (a, b - h * lz + bob)
         };
         let ink = self.pix.max(z);
-        // the hull runs along x, from stern (x-1.6) to prow (x+1.5)
-        let (y0, y1) = (y as f32 - 0.45, y as f32 + 0.45);
-        let (xa, xb) = (x as f32 - 1.6, x as f32 + 1.5);
-        c.outline(INK, ink);
-        c.fill(0xc8ccd0ff);
-        c.poly(&[
-            sp(xa, y1, 0.4),
-            sp(xb, y1, 0.4),
-            sp(xb + 0.4, y as f32, 1.0),
-            sp(xb, y1, 1.0),
-            sp(xa - 0.2, y1, 1.1),
-        ]);
-        c.fill(0xe8ecf0ff);
-        c.poly(&[
-            sp(xa - 0.2, y1, 1.1),
-            sp(xb, y1, 1.0),
-            sp(xb, y0, 1.0),
-            sp(xa - 0.2, y0, 1.1),
-        ]);
-        // the swan's neck and head at the prow
+        let (xf, yf) = (x as f32, y as f32);
+        // the keel runs along x, stern (f = -1) to prow (f = 1)
+        let (xm, half) = (xf - 0.05, 1.6);
+        let beam = 0.5;
+        let k = 14;
+        let fs: Vec<f32> = (0..=k).map(|j| j as f32 / k as f32 * 2.0 - 1.0).collect();
+        // half-beam: full amidships, fine at the prow, a blunter stern
+        let wof = |f: f32| {
+            let r = (1.0 - f * f).max(0.0).sqrt();
+            beam * if f > 0.0 {
+                r.powf(1.3)
+            } else {
+                r.powf(0.6).max(0.35)
+            }
+        };
+        // the sheer: the gunwale sweeps up to prow and stern
+        let gun = |f: f32| 1.0 + 0.32 * f * f + 0.1 * f.max(0.0);
+        let (wl, deck) = (0.08, 0.6);
+        let at = |f: f32, side: f32, h: f32, sq: f32| sp(xm + half * f, yf + side * wof(f) * sq, h);
+        // the wash of dark water about the hull
         c.outline(0, 0.0);
-        c.stroke(0xf4f6f8ff, 3.0 * z);
-        let n0 = sp(xb + 0.3, y as f32, 1.0);
-        let n1 = sp(xb + 0.5, y as f32, 2.2);
-        let n2 = sp(xb + 0.2, y as f32, 2.9);
-        c.line(n0.0, n0.1, n1.0, n1.1);
-        c.line(n1.0, n1.1, n2.0, n2.1);
-        c.fill(0xe8c040ff);
-        c.ell(n2.0 + 3.0 * z, n2.1 + 1.0 * z, 2.5 * z, 1.2 * z);
-        // mast and sail
-        let m0 = sp(x as f32, y as f32, 1.0);
-        let m1 = sp(x as f32, y as f32, 6.0);
-        c.stroke(0x6a5a44ff, 2.0 * z);
-        c.line(m0.0, m0.1, m1.0, m1.1);
+        c.fill(0x060c1450);
+        let (wx, wy) = sp(xm, yf + 0.05, 0.0);
+        c.ell(wx, wy + 2.0 * z, 64.0 * z, 30.0 * z);
+        // inside of the far side, then the deck
+        let far: Vec<(f32, f32)> = fs
+            .iter()
+            .map(|&f| at(f, -1.0, gun(f), 1.0))
+            .chain(fs.iter().rev().map(|&f| at(f, -1.0, deck, 0.86)))
+            .collect();
+        let (_, fy) = sp(0.0, 0.0, 0.0);
+        let (e0, f0) = (-self.camx * z + self.w / 2.0, fy + bob);
+        c.pattern(TEX_WOODWALL, 0.0, z, z, 0.5 * z, e0, f0);
+        c.poly(&far);
+        c.fill(0x2a2e3490);
+        c.poly(&far);
+        let dk: Vec<(f32, f32)> = fs
+            .iter()
+            .map(|&f| at(f, -1.0, deck, 0.86))
+            .chain(fs.iter().rev().map(|&f| at(f, 1.0, deck, 0.86)))
+            .collect();
+        c.pattern(TEX_FLOOR, z, 0.5 * z, -z, 0.5 * z, e0, f0 - deck * lz);
+        c.poly(&dk);
+        c.fill(0x8a8a8070);
+        c.poly(&dk);
+        c.fill(0x10141c50);
+        c.poly(&dk);
+        // the near side: planks run along the hull, limewash worn thin
+        let side: Vec<(f32, f32)> = fs
+            .iter()
+            .map(|&f| at(f, 1.0, wl, 0.92))
+            .chain(fs.iter().rev().map(|&f| at(f, 1.0, gun(f), 1.0)))
+            .collect();
+        c.pattern(TEX_WOODWALL, 0.0, z, z, 0.5 * z, e0, f0);
+        c.poly(&side);
+        c.fill(0xbcc0b89c);
+        c.poly(&side);
+        // darker toward the waterline, where the hull turns under
+        let low: Vec<(f32, f32)> = fs
+            .iter()
+            .map(|&f| at(f, 1.0, wl, 0.92))
+            .chain(
+                fs.iter()
+                    .rev()
+                    .map(|&f| at(f, 1.0, wl + 0.45 * (gun(f) - wl), 0.97)),
+            )
+            .collect();
+        c.fill(0x1a222c40);
+        c.poly(&low);
+        // the grime of the tide line, and weed hanging from it
+        let tide: Vec<(f32, f32)> = fs
+            .iter()
+            .map(|&f| at(f, 1.0, wl, 0.92))
+            .chain(fs.iter().rev().map(|&f| at(f, 1.0, wl + 0.16, 0.93)))
+            .collect();
+        c.fill(0x1c241c90);
+        c.poly(&tide);
+        c.stroke(0x3a5a2ac0, ink);
+        for j in 1..k {
+            if h2(x * 5 + j as i32, y, 94) < 0.45 {
+                continue;
+            }
+            let (a, b) = at(fs[j], 1.0, wl + 0.16, 0.93);
+            let l = (2.0 + 4.0 * h2(x + j as i32, y * 3, 95)) * z;
+            c.line(a, b, a + 0.5 * z, b + l);
+        }
+        // strake lines: the clinker laps, following the sheer
+        c.stroke(0x5a5e6060, ink * 0.8);
+        for s in [0.3f32, 0.55, 0.78] {
+            let pts: Vec<(f32, f32)> = fs
+                .iter()
+                .map(|&f| at(f, 1.0, wl + s * (gun(f) - wl), 0.92 + 0.08 * s))
+                .collect();
+            c.poly_s(&pts);
+        }
+        // the gunwale's capping rail, catching the light
+        let rail: Vec<(f32, f32)> = fs.iter().map(|&f| at(f, 1.0, gun(f), 1.0)).collect();
+        c.stroke(0xe4e6e0ff, 1.6 * z);
+        c.poly_s(&rail);
+        // ink round the hull's outline
+        c.stroke(INK, ink);
+        let base: Vec<(f32, f32)> = fs.iter().map(|&f| at(f, 1.0, wl, 0.92)).collect();
+        c.poly_s(&base);
+        let farrail: Vec<(f32, f32)> = fs.iter().map(|&f| at(f, -1.0, gun(f), 1.0)).collect();
+        c.poly_s(&farrail);
+        let (s0, s1) = (at(-1.0, 1.0, wl, 0.92), at(-1.0, 1.0, gun(-1.0), 1.0));
+        c.line(s0.0, s0.1, s1.0, s1.1);
+        // the swan's neck rising from the prow, and its head
+        let neck = [
+            sp(xm + half, yf, gun(1.0) - 0.1),
+            sp(xm + half + 0.28, yf, gun(1.0) + 0.6),
+            sp(xm + half + 0.22, yf, gun(1.0) + 1.3),
+            sp(xm + half - 0.02, yf, gun(1.0) + 1.75),
+            sp(xm + half + 0.1, yf, gun(1.0) + 2.0),
+        ];
+        let wdt = [4.5f32, 3.6, 3.0, 2.6];
+        for i in 0..4 {
+            c.stroke(INK, (wdt[i] + 2.0) * z);
+            c.line(neck[i].0, neck[i].1, neck[i + 1].0, neck[i + 1].1);
+        }
+        for i in 0..4 {
+            c.stroke(0xd8dad4ff, wdt[i] * z);
+            c.line(neck[i].0, neck[i].1, neck[i + 1].0, neck[i + 1].1);
+        }
+        let hd = neck[4];
         c.outline(INK, ink);
-        c.fill(0xd8dce0e0);
+        c.fill(0xd8dad4ff);
+        c.ell(hd.0, hd.1, 2.6 * z, 2.0 * z);
+        c.fill(0x9a7a30ff);
         c.poly(&[
-            sp(x as f32 - 0.05, y as f32 + 0.6, 5.6),
-            sp(x as f32 - 0.05, y as f32 - 0.6, 5.6),
-            sp(x as f32 - 0.05, y as f32 - 0.7, 2.0),
-            sp(x as f32 - 0.05, y as f32 + 0.7, 2.0),
+            (hd.0 + 1.8 * z, hd.1 - 1.0 * z),
+            (hd.0 + 6.0 * z, hd.1 + 1.2 * z),
+            (hd.0 + 1.8 * z, hd.1 + 1.0 * z),
         ]);
         c.outline(0, 0.0);
+        c.fill(0x101010ff);
+        c.ell(hd.0 + 0.6 * z, hd.1 - 0.4 * z, 0.6 * z, 0.6 * z);
+        // mast and yard
+        let (mx, my) = (xf - 0.1, yf);
+        let foot = sp(mx, my, 0.95);
+        let head = sp(mx, my, 6.3);
+        c.ink_line(foot, head, 0x5a4a38ff, 2.2 * z);
+        let (ya, yb) = (sp(mx + 0.05, my - 0.9, 5.6), sp(mx + 0.05, my + 0.9, 5.6));
+        c.ink_line(ya, yb, 0x4a3c2eff, 1.6 * z);
+        // stays, fore and aft
+        c.stroke(0x1a140ec0, 0.8 * z);
+        let bow = sp(xm + half + 0.1, yf, gun(1.0) + 0.3);
+        let stern = sp(xm - half, yf, gun(-1.0));
+        c.line(head.0, head.1, bow.0, bow.1);
+        c.line(head.0, head.1, stern.0, stern.1);
+        // the sail: hung from the yard, bellied forward, ragged at the foot
+        let (nv, ns) = (8usize, 5usize);
+        let pt = |v: f32, s: f32| {
+            let belly = 0.32 * (1.0 - v * v) * (PI * (0.15 + 0.75 * s)).sin();
+            let rag = if s >= 1.0 {
+                (h2((v * 40.0) as i32, x, 96) - 0.5) * 0.25
+            } else {
+                0.0
+            };
+            sp(mx + 0.06 + belly, my + v * 0.85, 5.55 - 3.0 * s + rag)
+        };
+        for i in 0..nv {
+            let (v0, v1) = (
+                i as f32 / nv as f32 * 2.0 - 1.0,
+                (i + 1) as f32 / nv as f32 * 2.0 - 1.0,
+            );
+            let mut q: Vec<(f32, f32)> = (0..=ns).map(|j| pt(v0, j as f32 / ns as f32)).collect();
+            q.extend((0..=ns).rev().map(|j| pt(v1, j as f32 / ns as f32)));
+            // lit where it turns toward the light, grey where it falls away
+            let vm = (v0 + v1) * 0.5;
+            let lit = 0.78 + 0.16 * (-vm * 1.2).tanh() + 0.06 * (1.0 - vm * vm);
+            c.fill(shade(0xc6c2b6ff, lit));
+            c.poly(&q);
+        }
+        // the cloths' seams, and the stains of salt and weather
+        c.stroke(0x6a665c70, ink * 0.8);
+        for j in 1..4 {
+            let v = j as f32 / 4.0 * 2.0 - 1.0;
+            let seam: Vec<(f32, f32)> = (0..=ns).map(|s| pt(v, s as f32 / ns as f32)).collect();
+            c.poly_s(&seam);
+        }
+        c.fill(0x5a564c30);
+        for j in 0..4 {
+            let (a, b) = pt(h2(x + j, y, 97) * 1.6 - 0.8, 0.55 + 0.4 * h2(x, y + j, 98));
+            c.ell(
+                a,
+                b,
+                (2.0 + 3.0 * h2(j, x, 99)) * z,
+                (3.0 + 4.0 * h2(j, y, 100)) * z,
+            );
+        }
+        let mut edge: Vec<(f32, f32)> = (0..=ns).map(|j| pt(-1.0, j as f32 / ns as f32)).collect();
+        edge.extend((0..=nv * 2).map(|i| pt(i as f32 / (nv * 2) as f32 * 2.0 - 1.0, 1.0)));
+        edge.extend((0..=ns).rev().map(|j| pt(1.0, j as f32 / ns as f32)));
+        edge.push(edge[0]);
+        c.stroke(INK, ink);
+        c.poly_s(&edge);
         // a lantern at the stern
-        let (lx, ly) = sp(xa, y as f32, 2.0);
+        let (lx, ly) = sp(xm - half + 0.05, yf, gun(-1.0) + 0.9);
+        c.stroke(0x2a2018ff, 1.2 * z);
+        c.line(lx, ly, lx, ly + 0.9 * lz);
         c.alpha(0.5);
         c.glow(lx, ly, 12.0 * z, 0xc0d8ffff);
         c.alpha(1.0);
+        c.outline(INK, ink);
         c.fill(0xf0f8ffff);
         c.ell(lx, ly, 2.0 * z, 2.5 * z);
+        c.outline(0, 0.0);
     }
 }
 
