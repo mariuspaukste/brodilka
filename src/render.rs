@@ -1227,8 +1227,28 @@ impl Game {
                     let lc = self.map.corners(nx, ny);
                     let (lx, ly) = self.to_screen(nx as f32, ny as f32);
                     let ld = self.diamond(lx, ly, &lc);
-                    let p = if lc[la] > wc[a] { ld[la] } else { dm[a] };
-                    let q = if lc[lb] > wc[b] { ld[lb] } else { dm[b] };
+                    // (a bank behind the water shows its face, and the foam
+                    // lies at its foot, on the water's own edge)
+                    let behind = dx < 0 || dy < 0;
+                    let higher = lc[la] > wc[a] || lc[lb] > wc[b];
+                    // hex terraces reach over the square tiles beside them,
+                    // and their faces have their own foam: a raised bank
+                    // next to one is left to it
+                    if higher
+                        && (-1..=1).any(|ey| (-1..=1).any(|ex| self.terraced(nx + ex, ny + ey)))
+                    {
+                        continue;
+                    }
+                    let p = if lc[la] > wc[a] && !behind {
+                        ld[la]
+                    } else {
+                        dm[a]
+                    };
+                    let q = if lc[lb] > wc[b] && !behind {
+                        ld[lb]
+                    } else {
+                        dm[b]
+                    };
                     let (ox, oy) = (-(dx - dy) as f32, -(dx + dy) as f32 * 0.5);
                     let wob = (h2(x * 3 + dx, y * 5 + dy, 17) - 0.5) * 2.0 * z;
                     c.stroke(0xd8e4e070, 1.5 * self.pix.max(z));

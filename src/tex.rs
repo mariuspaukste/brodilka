@@ -151,7 +151,7 @@ impl Img {
 fn jungle() -> Texture {
     let (w, h) = (128usize, 64usize);
     let mut m = Img::new(w, h);
-    let (deep, bright) = (rgb(0x1f4a24), rgb(0x3e6a26));
+    let (deep, bright) = (rgb(0x1e4024), rgb(0x3a5c28));
     for y in 0..h {
         for x in 0..w {
             let big = pnoise(x as f32, y as f32, 32.0, w, h, 41);

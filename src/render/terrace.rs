@@ -144,7 +144,16 @@ impl Game {
                         self.ledge_lip(c, x, y, &face, k as i32 + q * 7, z);
                     }
                 }
-                if nt == T_WATER {
+                // (a hex edge need not lie where the square tiles' water
+                // is: foam only where there is water just over it)
+                let wet = {
+                    let (c0, c1) = (hex_corner(q, r, k), hex_corner(q, r, (k + 1) % 6));
+                    let m = ((c0.0 + c1.0) / 2.0, (c0.1 + c1.1) / 2.0);
+                    let o = hex_centre(nq, nr);
+                    let pr = (m.0 + (o.0 - m.0) * 0.25, m.1 + (o.1 - m.1) * 0.25);
+                    self.map.tile(pr.0.round() as i32, pr.1.round() as i32) == T_WATER
+                };
+                if nt == T_WATER && wet {
                     // foam where the bank meets the water
                     let (d0, d1) = ((h0 - n0.min(h0)) * lz, (h1 - n1.min(h1)) * lz);
                     c.stroke(0xc8d4d880, 1.4 * ink);
