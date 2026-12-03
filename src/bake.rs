@@ -412,7 +412,7 @@ impl Look {
     /// extra frame room for wide creatures
     fn room(&self) -> (f32, f32) {
         match self.body_type {
-            Body::Dragon => (1.55, 1.3),
+            Body::Dragon => (1.8, 1.55),
             Body::Bat => (1.2, 1.0),
             Body::Spider => (1.35, 1.0),
             Body::Cow => (1.5, 1.4),
@@ -1624,27 +1624,37 @@ fn wing(v: &mut Vec<Prim>, root: V3, side: f32, span: f32, flap: f32, color: u32
             )
         })
         .collect();
-    let bone = shade_col(color, 0.6);
-    let r = 0.02 * span.max(0.4);
+    // the finger bones stand out from the membrane: lighter on the
+    // dragon's great wings, darker on a bat's
+    let bone = shade_col(color, if span > 1.0 { 1.35 } else { 0.6 });
+    let r = 0.02 * span.max(0.4) * if span > 1.0 { 1.9 } else { 1.0 };
     prim(v, root, elbow, r * 1.4, r, bone, Mat::Matte);
     for t in tips.iter() {
         prim(v, elbow, *t, r, r * 0.6, bone, Mat::Matte);
     }
     // membrane between root, elbow and the finger tips
-    let mut tri = |a: V3, b: V3, c: V3| {
-        let steps = 9;
+    // `scallop`: the membrane between two finger tips sags in toward the
+    // elbow, so the trailing edge runs in arcs from tip to tip
+    let mut tri = |a: V3, b: V3, c: V3, scallop: bool| {
+        let steps = if span > 1.0 { 18 } else { 9 };
         for i in 0..=steps {
             for j in 0..=(steps - i) {
                 let (u, w) = (i as f32 / steps as f32, j as f32 / steps as f32);
+                let e = u + w;
+                if scallop && e > 0.0 && e > 1.0 - 0.17 * (std::f32::consts::PI * u / e).sin() {
+                    continue;
+                }
                 let pt = add(add(mul(a, 1.0 - u - w), mul(b, u)), mul(c, w));
-                prim(v, pt, pt, 0.05 * span, 0.05 * span, color, Mat::Membrane);
+                // (thinner on the great wings, so the bones stand proud)
+                let mr = if span > 1.0 { 0.034 } else { 0.05 } * span;
+                prim(v, pt, pt, mr, mr, color, Mat::Membrane);
             }
         }
     };
     for k in 0..3 {
-        tri(elbow, tips[k], tips[k + 1]);
+        tri(elbow, tips[k], tips[k + 1], span > 1.0);
     }
-    tri(root, elbow, tips[3]);
+    tri(root, elbow, tips[3], false);
 }
 
 fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
@@ -1666,7 +1676,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     let (len, hgt, rb, rf, lr, neck, hr) = match kind {
         Body::Rabbit => (0.22, 0.12, 0.1, 0.08, 0.025, 0.06, 0.07),
         Body::Rat => (0.3, 0.1, 0.08, 0.07, 0.022, 0.05, 0.06),
-        Body::Dragon => (1.3, 0.75, 0.38, 0.33, 0.09, 0.75, 0.2),
+        Body::Dragon => (1.3, 0.75, 0.38, 0.33, 0.09, 0.95, 0.2),
         Body::Dog => (0.44, 0.42, 0.1, 0.11, 0.036, 0.2, 0.09),
         Body::Cat => (0.34, 0.2, 0.075, 0.07, 0.022, 0.07, 0.068),
         Body::Cow => (0.95, 0.92, 0.26, 0.28, 0.05, 0.36, 0.15),
@@ -1917,7 +1927,54 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         sho,
         [neck * np.cos() + lunge * 0.1 * len, 0.0, neck * np.sin()],
     );
-    prim(&mut v, sho, neck_top, rf * 0.6, hr * 0.8, col, Mat::Matte);
+    if kind == Body::Dragon {
+        // a long neck arching up from the shoulders and over to the head,
+        // a row of spines down its crest
+        let ctrl = add(sho, [neck * 0.05, 0.0, neck * 0.95]);
+        let at = |t: f32| {
+            add(
+                mul(sho, (1.0 - t) * (1.0 - t)),
+                add(mul(ctrl, 2.0 * t * (1.0 - t)), mul(neck_top, t * t)),
+            )
+        };
+        let segs = 5;
+        for k in 0..segs {
+            let (t0, t1) = (k as f32 / segs as f32, (k + 1) as f32 / segs as f32);
+            let (r0, r1) = (
+                rf * 0.62 + (hr * 0.75 - rf * 0.62) * t0,
+                rf * 0.62 + (hr * 0.75 - rf * 0.62) * t1,
+            );
+            prim(&mut v, at(t0), at(t1), r0, r1, col, Mat::Matte);
+            let b = at(t0 + 0.5 / segs as f32);
+            let r = (r0 + r1) * 0.5;
+            prim(
+                &mut v,
+                add(b, [-r * 0.3, 0.0, r * 0.85]),
+                add(b, [-r * 0.9, 0.0, r * 1.7]),
+                0.04,
+                0.004,
+                dark,
+                Mat::Matte,
+            );
+        }
+        // and down the back
+        for k in 0..6 {
+            let t = 0.1 + k as f32 * 0.16;
+            let c = lerp3(hip, sho, t);
+            let r = rb + (rf - rb) * t;
+            prim(
+                &mut v,
+                add(c, [0.0, 0.0, r * 0.9]),
+                add(c, [-0.1, 0.0, r * 0.9 + 0.2]),
+                0.05,
+                0.005,
+                dark,
+                Mat::Matte,
+            );
+        }
+    } else {
+        prim(&mut v, sho, neck_top, rf * 0.6, hr * 0.8, col, Mat::Matte);
+    }
     if kind == Body::Cow {
         // the dewlap hanging from throat to brisket
         prim(
@@ -2223,6 +2280,18 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
                     ],
                 );
                 prim(&mut v, p0, p1, r, r * 0.8, col, Mat::Matte);
+                if k < 6 {
+                    let m = lerp3(p0, p1, 0.5);
+                    prim(
+                        &mut v,
+                        add(m, [0.0, 0.0, r * 0.8]),
+                        add(m, [-0.08, 0.0, r * 0.8 + 0.12 * (1.0 - kf / 7.0)]),
+                        0.035,
+                        0.004,
+                        dark,
+                        Mat::Matte,
+                    );
+                }
                 r *= 0.8;
                 p0 = p1;
             }
@@ -2320,7 +2389,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         };
         for side in [-1.0f32, 1.0] {
             let root = add(sho, [-0.25, side * rf * 0.6, rf * 0.6]);
-            wing(&mut v, root, side, 0.85, flap, shade_col(col, 0.75));
+            wing(&mut v, root, side, 1.3, flap, shade_col(col, 0.8));
         }
     }
     Figure {
