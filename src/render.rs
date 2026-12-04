@@ -1912,11 +1912,7 @@ impl Game {
                     "scorpion" | "dunequeen" => {
                         return Some(Look::creature(bake::Body::Spider, d.color, 128))
                     }
-                    "tiger" => {
-                        let mut t = Look::creature(bake::Body::Wolf, d.color, 128);
-                        t.stripes = 0x1a1008ff;
-                        return Some(t);
-                    }
+                    "tiger" => return Some(tiger_look()),
                     // the cattle of the farms in the north are not zebu
                     "cow"
                         if !self.map.tropic(e.home.0, e.home.1)
@@ -2022,6 +2018,9 @@ impl Game {
 
     /// Bake atlases for figures on screen that have none yet (a few per frame).
     fn prebake(&mut self) {
+        // the player's own figure: baked through all its directions before
+        // anyone else's, or on a busy first load it stays stuck facing one way
+        let hero = self.look_for(0).map(|l| l.key());
         let mut want: Vec<(f32, Look, u8)> = vec![];
         let onscreen = |g: &Game, x: f32, y: f32| {
             let (sx, sy) = g.to_screen(x, y);
@@ -2108,8 +2107,8 @@ impl Game {
         // bake a slice of frames per game frame so play never stalls: so many
         // frames, and no longer than so long (zoomed out, many new figures
         // come into view at once and a slow device would stutter for seconds).
-        // A figure not yet shown at all goes first; the rest of an atlas
-        // already shown in one direction can wait its turn.
+        // The player's figure goes first, then any not yet shown at all; the
+        // rest of an atlas already shown in one direction can wait its turn.
         let mut left = self.sprites.budget;
         let t0 = crate::now_ms();
         while left > 0
@@ -2120,7 +2119,8 @@ impl Game {
                 .sprites
                 .jobs
                 .iter()
-                .position(|j| j.id.is_none())
+                .position(|j| Some(j.key) == hero)
+                .or_else(|| self.sprites.jobs.iter().position(|j| j.id.is_none()))
                 .unwrap_or(0);
             let job = &mut self.sprites.jobs[ji];
             let cost = if job.look.scale > 130 {
@@ -8432,6 +8432,13 @@ pub fn panda_look() -> Look {
 
 /// The beasts of the streets, each in one of a few coats picked by `seed`
 /// (a monkey's: 0 and 1 are macaques, 2 and 3 langurs).
+/// the jungle's tiger: a great striped cat, low and long
+pub fn tiger_look() -> Look {
+    let mut t = Look::creature(bake::Body::Tiger, 0xc8681cff, 128);
+    t.stripes = 0x140c08ff;
+    t
+}
+
 pub fn street_look(id: &str, seed: u32) -> Option<Look> {
     use bake::Body;
     let k = seed as usize;

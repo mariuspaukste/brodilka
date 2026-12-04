@@ -262,6 +262,8 @@ pub enum Body {
     Crab,
     /// a sea serpent, coiled in the water (`bake/deep.rs`)
     Serpent,
+    /// a tiger of the southern jungles: a great striped cat
+    Tiger,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -421,6 +423,7 @@ impl Look {
             Body::Pig => (1.1, 1.2),
             Body::Sheep => (1.15, 1.25),
             Body::Dog => (1.0, 1.15),
+            Body::Tiger => (1.25, 1.05),
             // small beasts drawn large: their frames needn't be
             Body::Bird => (0.6, 0.55),
             Body::Cat => (0.8, 0.7),
@@ -1683,6 +1686,8 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         Body::Dragon => (1.3, 0.75, 0.38, 0.33, 0.09, 0.95, 0.2),
         Body::Dog => (0.44, 0.42, 0.1, 0.11, 0.036, 0.2, 0.09),
         Body::Cat => (0.34, 0.2, 0.075, 0.07, 0.022, 0.07, 0.068),
+        // long and low, heavy in the shoulder, on thick legs
+        Body::Tiger => (0.8, 0.36, 0.15, 0.175, 0.056, 0.12, 0.125),
         Body::Cow => (0.95, 0.92, 0.26, 0.28, 0.05, 0.36, 0.15),
         Body::Pig => (0.7, 0.36, 0.21, 0.19, 0.042, 0.07, 0.13),
         Body::Sheep => (0.58, 0.4, 0.2, 0.19, 0.028, 0.12, 0.08),
@@ -1712,7 +1717,9 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         sho[2] -= 0.04;
     }
     prim(&mut v, hip, sho, rb, rf, col, Mat::Matte);
-    if look.stripes != 0 {
+    if kind == Body::Tiger {
+        tiger_coat(&mut v, look, hip, sho, rb, rf);
+    } else if look.stripes != 0 {
         // bands over the back and down both flanks, a pale belly beneath
         let k = rb / 0.15;
         prim(
@@ -1862,6 +1869,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     let width = rb * 0.75;
     let paw = match kind {
         Body::Cow | Body::Pig => hoof,
+        Body::Tiger => TIGER_PALE,
         Body::Dog if look.patch != 0 => look.patch,
         _ => dark,
     };
@@ -1912,11 +1920,43 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
             col
         } else if kind == Body::Sheep && look.patch != 0 {
             look.patch
+        } else if kind == Body::Tiger {
+            col
         } else {
             dark
         };
         prim(&mut v, top, knee, lr * 1.3, lr, col, Mat::Matte);
         prim(&mut v, knee, foot, lr, lr * 0.85, shin, Mat::Matte);
+        if kind == Body::Tiger {
+            // dark bands round the thigh and forearm, and broad pale paws
+            for (a0, b0, t, r) in [
+                (top, knee, 0.45f32, lr * 1.17),
+                (top, knee, 0.8, lr * 1.07),
+                (knee, foot, 0.35, lr * 0.98),
+            ] {
+                let c = lerp3(a0, b0, t);
+                let d = add(b0, mul(a0, -1.0));
+                prim(
+                    &mut v,
+                    add(c, mul(d, -0.05)),
+                    add(c, mul(d, 0.05)),
+                    r,
+                    r,
+                    look.stripes,
+                    Mat::Matte,
+                );
+            }
+            prim(
+                &mut v,
+                add(foot, [-lr * 0.2, 0.0, 0.0]),
+                add(foot, [lr * 1.4, 0.0, -lr * 0.1]),
+                lr * 1.1,
+                lr * 0.85,
+                paw,
+                Mat::Matte,
+            );
+            continue;
+        }
         prim(
             &mut v,
             foot,
@@ -1942,6 +1982,11 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         Body::Cow if a != Anim::Die => np = 0.55 + 0.04 * (ph * 0.5).sin(),
         Body::Pig if a != Anim::Die => np = 0.15,
         Body::Dog if matches!(a, Anim::Idle | Anim::Walk) => np = 0.85 + 0.05 * (ph * 0.5).sin(),
+        // a cat carries its head low, level with its shoulders, and stalks
+        Body::Tiger if matches!(a, Anim::Idle | Anim::Walk | Anim::Look) => {
+            np = 0.25 + 0.04 * (ph * 0.5).sin()
+        }
+        Body::Tiger if a == Anim::Stance => np = 0.0,
         _ => {}
     }
     if run && kind != Body::Dragon {
@@ -2043,6 +2088,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         Body::Dragon => (0.32, 0.12),
         Body::Dog => (0.1, 0.042),
         Body::Cat => (0.025, 0.03),
+        Body::Tiger => (0.05, 0.062),
         Body::Cow => (0.19, 0.085),
         Body::Pig => (0.08, 0.07),
         _ => (0.14, 0.05),
@@ -2051,6 +2097,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         Body::Cow => 0x5a5250ff,
         Body::Sheep => headc,
         Body::Dog if look.patch != 0 => look.patch,
+        Body::Tiger => TIGER_PALE,
         _ => col,
     };
     let jaw_open = if kind == Body::Dragon && (a == Anim::Attack || a == Anim::Cast) {
@@ -2085,6 +2132,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
             let nose = hoff(hr * 0.6 + snout + 0.012, 0.0, 0.0);
             prim(&mut v, nose, nose, 0.01, 0.01, 0xb87878ff, Mat::Matte);
         }
+        Body::Tiger => tiger_face(&mut v, look, a, lunge, hr, snout, snr, &hoff),
         Body::Cow => {
             let nose = hoff(hr * 0.6 + snout + 0.02, 0.0, -0.03);
             prim(
@@ -2151,6 +2199,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         let ec = match kind {
             Body::Dragon => 0xffd040ff,
             Body::Cat => 0xa8a030ff,
+            Body::Tiger => 0xe0b028ff,
             _ => 0x100808ff,
         };
         prim(
@@ -2230,6 +2279,16 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
                     Mat::Matte,
                 );
             }
+            // short and round, black-backed
+            Body::Tiger => prim(
+                &mut v,
+                hoff(-hr * 0.15, es * hr * 0.55, hr * 0.7),
+                hoff(-hr * 0.22, es * hr * 0.68, hr * 1.08),
+                0.042,
+                0.03,
+                look.stripes,
+                Mat::Matte,
+            ),
             Body::Cat => prim(
                 &mut v,
                 hoff(-hr * 0.1, es * hr * 0.5, hr * 0.6),
@@ -2387,6 +2446,29 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
                 p0 = p1;
             }
         }
+        Body::Tiger => {
+            // long and heavy, ringed black: it hangs from the rump, sweeps
+            // low and lifts at the tip; out straight behind at a run
+            let mut p0 = add(hip, [-rb * 0.7, 0.0, rb * 0.35]);
+            let segs = 10;
+            for k in 0..segs {
+                let t = k as f32 / (segs - 1) as f32;
+                let ang = if run {
+                    0.05 - 0.15 * t
+                } else {
+                    -1.0 + 1.7 * t * t
+                };
+                let p1 = add(p0, [-0.066 * ang.cos(), wag * 0.4 * t, 0.066 * ang.sin()]);
+                let r = 0.034 - 0.012 * t;
+                let tc = if k == segs - 1 || k % 2 == 1 {
+                    look.stripes
+                } else {
+                    col
+                };
+                prim(&mut v, p0, p1, r, r * 0.95, tc, Mat::Matte);
+                p0 = p1;
+            }
+        }
         Body::Cow => {
             // a long thin tail with a dark tuft at the hock
             let t0 = add(hip, [-rb * 0.55, 0.0, rb * 0.7]);
@@ -2472,6 +2554,150 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         pitch: 0.0,
         roll: 1.45 * die,
         lift: 0.0,
+    }
+}
+
+/// the cream of a tiger's belly, muzzle, cheeks and paws
+const TIGER_PALE: u32 = 0xf0e4c8ff;
+
+/// A tiger's coat over the barrel: a cream belly, a heavy shoulder, and
+/// black bands from the spine down each flank, sweeping back as they fall.
+fn tiger_coat(v: &mut Vec<Prim>, look: &Look, hip: V3, sho: V3, rb: f32, rf: f32) {
+    let col = look.skin;
+    prim(
+        v,
+        add(hip, [0.06, 0.0, -rb * 0.42]),
+        add(sho, [-0.04, 0.0, -rf * 0.45]),
+        rb * 0.66,
+        rf * 0.62,
+        TIGER_PALE,
+        Mat::Matte,
+    );
+    // the shoulder blades riding up over the back
+    for side in [-1.0f32, 1.0] {
+        let c = add(sho, [-rf * 0.15, side * rf * 0.35, rf * 0.35]);
+        prim(v, c, c, rf * 0.72, rf * 0.72, col, Mat::Matte);
+    }
+    let n = 10;
+    for s in 0..n {
+        let t = 0.04 + s as f32 * (0.9 / (n - 1) as f32);
+        let c = lerp3(hip, sho, t);
+        let r = rb + (rf - rb) * t;
+        // thick over the spine, thinning to points low on the flank;
+        // every other one forks short
+        let long = s % 2 == 0;
+        let top = add(c, [0.0, 0.0, r * 1.02]);
+        for side in [-1.0f32, 1.0] {
+            let mid = add(c, [-0.035, side * r * 0.8, r * 0.62]);
+            let low = add(
+                c,
+                [
+                    -0.06,
+                    side * r * 0.98,
+                    if long { -r * 0.05 } else { r * 0.25 },
+                ],
+            );
+            prim(v, top, mid, 0.026, 0.021, look.stripes, Mat::Matte);
+            prim(v, mid, low, 0.021, 0.008, look.stripes, Mat::Matte);
+        }
+    }
+}
+
+/// A tiger's face: a broad cream muzzle and cheek ruffs, white brows, black
+/// marks on the forehead and cheeks, and a snarl of fangs when it strikes.
+fn tiger_face(
+    v: &mut Vec<Prim>,
+    look: &Look,
+    a: Anim,
+    lunge: f32,
+    hr: f32,
+    snout: f32,
+    snr: f32,
+    hoff: &dyn Fn(f32, f32, f32) -> V3,
+) {
+    let nose = hoff(hr * 0.6 + snout + 0.012, 0.0, 0.0);
+    prim(
+        v,
+        nose,
+        nose,
+        snr * 0.42,
+        snr * 0.38,
+        0x6a3428ff,
+        Mat::Matte,
+    );
+    for es in [-1.0f32, 1.0] {
+        // the white ruff flaring out below each cheek
+        let ruff = hoff(hr * 0.05, es * hr * 0.78, -hr * 0.3);
+        prim(
+            v,
+            ruff,
+            hoff(-hr * 0.25, es * hr * 1.0, -hr * 0.45),
+            hr * 0.42,
+            hr * 0.28,
+            TIGER_PALE,
+            Mat::Hair,
+        );
+        // a white spot over each eye
+        let b = hoff(hr * 0.62, es * hr * 0.42, hr * 0.58);
+        prim(v, b, b, hr * 0.16, hr * 0.16, TIGER_PALE, Mat::Matte);
+        // black marks swept back over the cheek
+        prim(
+            v,
+            hoff(hr * 0.35, es * hr * 0.9, hr * 0.05),
+            hoff(-hr * 0.35, es * hr * 0.95, -hr * 0.2),
+            hr * 0.09,
+            hr * 0.04,
+            look.stripes,
+            Mat::Matte,
+        );
+        // and over the brow
+        prim(
+            v,
+            hoff(hr * 0.55, es * hr * 0.2, hr * 0.85),
+            hoff(-hr * 0.15, es * hr * 0.45, hr * 0.92),
+            hr * 0.08,
+            hr * 0.04,
+            look.stripes,
+            Mat::Matte,
+        );
+    }
+    let f = hoff(hr * 0.35, 0.0, hr * 1.0);
+    prim(
+        v,
+        f,
+        hoff(-hr * 0.3, 0.0, hr * 1.0),
+        hr * 0.07,
+        hr * 0.04,
+        look.stripes,
+        Mat::Matte,
+    );
+    if a == Anim::Attack && lunge > 0.25 {
+        // the jaw drops: a red maw and four fangs
+        let gape = lunge.min(1.0);
+        let jaw = hoff(hr * 0.55 + snout, 0.0, -hr * (0.35 + 0.45 * gape));
+        prim(
+            v,
+            hoff(hr * 0.2, 0.0, -hr * 0.45),
+            jaw,
+            snr * 0.95,
+            snr * 0.75,
+            TIGER_PALE,
+            Mat::Matte,
+        );
+        let maw = hoff(hr * 0.5 + snout, 0.0, -hr * (0.2 + 0.25 * gape));
+        prim(v, maw, maw, snr * 0.7, snr * 0.6, 0x5a1010ff, Mat::Matte);
+        for es in [-1.0f32, 1.0] {
+            let up = hoff(hr * 0.55 + snout, es * snr * 0.5, -hr * 0.12);
+            prim(
+                v,
+                up,
+                add(up, [0.0, 0.0, -hr * 0.3]),
+                0.012,
+                0.003,
+                0xf4f0e0ff,
+                Mat::Bone,
+            );
+        }
     }
 }
 

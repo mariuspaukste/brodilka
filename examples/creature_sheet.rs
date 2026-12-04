@@ -14,6 +14,7 @@ fn main() {
         "Bat" => Body::Bat,
         "Crab" => Body::Crab,
         "Rat" => Body::Rat,
+        "Tiger" => Body::Tiger,
         _ => Body::Dragon,
     };
     let color =
