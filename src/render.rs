@@ -8074,10 +8074,14 @@ impl Game {
             }
             // the outer rings barely thin the dark, the inner ones more and
             // more, so the light dies away softly into the night
-            let rings = if r >= 40.0 { 14 } else { 7 };
+            // six even steps (four for a window or a candle), each a flat
+            // band: lamplight falling off in clean bands, as a pixel artist
+            // paints it, not a smooth fade the palette can only dither
+            let rings = if r >= 40.0 { 6 } else { 4 };
+            let cut = if r >= 40.0 { 0.56 } else { 0.6 };
             for k in 0..rings {
                 let s = k as f32 / rings as f32;
-                c.fill(with_a(0xffffffff, 0.035 + 0.3 * s * s));
+                c.fill(with_a(0xffffffff, 0.08 + cut * s * s));
                 let f = 1.0 - s;
                 c.ell(lx, ly + 8.0 * z, rr * f, rr * f * 0.8);
             }
