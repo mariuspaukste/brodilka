@@ -186,7 +186,10 @@ impl Game {
             "under"
         } else if self.map.in_astra(px, py) {
             "astra"
-        } else if self.map.in_hollow(px, py) || self.map.in_gloam(px, py) {
+        } else if self.map.in_hollow(px, py)
+            || self.map.in_gloam(px, py)
+            || self.map.in_abbey(px, py)
+        {
             "eerie"
         } else if self.map.in_hold(px, py) {
             "hold"

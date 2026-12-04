@@ -25,7 +25,7 @@ fn wall_tex(style: u8) -> u32 {
         2 => TEX_WOODWALL,
         3 => TEX_PLASTER,
         WALL_CASTLE | WALL_TOWER | WALL_ELVEN | WALL_DWARF | WALL_DROWNED | WALL_DROWNED_LOW
-        | WALL_GOTHIC => TEX_ASHLAR,
+        | WALL_GOTHIC | WALL_ABBEY => TEX_ASHLAR,
         WALL_FORT | WALL_BASTION | WALL_PALACE | WALL_TEMPLE => TEX_SANDSTONE,
         WALL_HAVELI => TEX_LIMEWASH,
         WALL_TOWERHOUSE | WALL_MUDWALL | WALL_MUDTOWER => TEX_YSTONE,
@@ -1390,6 +1390,52 @@ impl Game {
                 l.bulk = (r(6) % 18) as u8;
                 l.scale = 94 + (r(7) % 10) as u16;
                 match v {
+                    // Greyveil's monks: grey shrouds of undyed linen, the hood
+                    // drawn so far forward the face is only a shadow, a cord at
+                    // the waist; now and then a lantern or a staff
+                    V_MONK => {
+                        const SHROUD: [u32; 4] = [0x8a8478ff, 0x9a948aff, 0x7a766eff, 0x8e8a80ff];
+                        l.female = e.name.starts_with("Sister");
+                        l.long_hair = false;
+                        l.robe = true;
+                        l.body = SHROUD[(r(8) % 4) as usize];
+                        l.legs = l.body;
+                        l.hood = shade(l.body, 0.9);
+                        l.skin = shade(l.skin, 0.42);
+                        l.hair = 0;
+                        l.sash = 0x4a4038ff;
+                        l.boots = 0x2a241eff;
+                        l.hunch = 6;
+                        l.lantern = r(9) % 4 == 0;
+                        if !l.lantern && r(9) % 3 == 0 {
+                            l.weapon = Weapon::Staff;
+                        }
+                    }
+                    // and those who have been at the barrels: hoods thrown
+                    // back, red in the face, the habit stained with wine
+                    V_DRUNKMONK => {
+                        l.female = false;
+                        l.long_hair = false;
+                        l.robe = true;
+                        l.body = vd.robe;
+                        l.legs = l.body;
+                        l.skin = 0xe0947cff;
+                        l.hair = 0x8a8278ff;
+                        l.sash = 0x6a1a2aff;
+                        l.bulk = 30 + (r(8) % 15) as u8;
+                        l.hunch = 10;
+                    }
+                    V_CELLARER => {
+                        l.female = e.name.starts_with("Sister");
+                        l.long_hair = false;
+                        l.robe = true;
+                        l.body = vd.robe;
+                        l.legs = l.body;
+                        l.hood = 0;
+                        l.hair = 0x6a6258ff;
+                        l.sash = 0x5a1a24ff;
+                        l.bulk = 22;
+                    }
                     V_GUARD => {
                         l.metal_body = true;
                         l.skirt = true;
@@ -3917,6 +3963,17 @@ impl Game {
                 O_STATUE if style & 0x7f == 1 => Some((bake::P_DWARFKING, flip_v)),
                 O_STATUE => Some((bake::P_STATUE, false)),
                 O_VEIN => Some((bake::P_VEIN + (style as usize & 3), flip_v)),
+                // Greyveil's vines: heavy with grapes in late summer and
+                // autumn, in leaf from spring, bare sticks in winter
+                O_VINE => {
+                    let (_, month, _) = self.sim.date(crate::sim::Sim::day(self.time));
+                    let k = match month {
+                        7..=10 => 0,
+                        4..=6 | 11 => 1,
+                        _ => 2,
+                    };
+                    Some((bake::P_VINE + k, false))
+                }
                 O_PILLAR if style & 1 == 1 => Some((bake::P_PILLAR_BROKEN, flip_v)),
                 O_PILLAR => Some((bake::P_PILLAR, false)),
                 O_DEEPDOOR if self.map.in_deep(x, y) => Some((bake::P_STAIR_UP, false)),
@@ -4798,6 +4855,8 @@ impl Game {
             WALL_ELVEN => 0x6a8098ff,
             // heavy slabs of dark slate
             WALL_DWARF => 0x2a2e34ff,
+            // old brown slate, mossed
+            WALL_ABBEY => 0x4a3e36ff,
             _ => 0x3a3a40ff,
         };
         let faces: [(Vec<(f32, f32)>, f32); 4] = [
@@ -6289,6 +6348,7 @@ fn wall_h(style: u8) -> f32 {
         WALL_TEMPLE => 1.1,
         WALL_DWARF => 1.25,
         WALL_GOTHIC => 2.0,
+        WALL_ABBEY => 1.3,
         WALL_DROWNED => 0.7,
         WALL_DROWNED_LOW => 0.35,
         WALL_MUDWALL => 1.6,

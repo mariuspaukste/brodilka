@@ -5,6 +5,7 @@
 //! Rendering is "sphere splatting": every limb is a chain of overlapping
 //! spheres rasterised with a depth buffer, lit from the upper left, rendered
 //! at 2x and reduced, then given a dark silhouette outline.
+mod abbey;
 mod deep;
 mod dolgrim;
 mod furniture;
@@ -3939,7 +3940,9 @@ pub const P_DIMGATE: usize = 138;
 pub const P_STAIR_UP: usize = 139;
 pub const P_FISSURE: usize = 140; // 3
 pub const P_DWARFKING: usize = 143;
-pub const N_PROPS: usize = 144;
+// Greyveil Abbey's (`bake/abbey.rs`)
+pub const P_VINE: usize = 144; // in fruit, in leaf, bare
+pub const N_PROPS: usize = 147;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -3999,6 +4002,7 @@ fn prop(kind: usize) -> Figure {
         || trees::build(kind, &mut p, &mut b)
         || deep::build(kind, &mut p, &mut b)
         || dolgrim::build(kind, &mut p, &mut b)
+        || abbey::build(kind, &mut p, &mut b)
     {
         return Figure {
             prims: p,

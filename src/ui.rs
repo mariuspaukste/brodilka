@@ -484,7 +484,7 @@ impl Game {
                         K::Consumable => r.btn(
                             match d.id {
                                 "fish" | "bread" => "Eat",
-                                "ale" => "Drink",
+                                "ale" | "wine" => "Drink",
                                 _ => "Use",
                             },
                             &format!("use:{}", k),

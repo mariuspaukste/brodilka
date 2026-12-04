@@ -2784,7 +2784,9 @@ impl Game {
         }
         e.ai_t = 3.0 + self.rng.f() * 6.0;
         let pd = self.ents[0].dist(self.ents[i].x, self.ents[i].y);
-        if pd < 6.0 && self.rng.chance(0.3) {
+        // (the monks who have been at the wine will not stop talking)
+        let chatty = if v == V_DRUNKMONK { 0.65 } else { 0.3 };
+        if pd < 6.0 && self.rng.chance(chatty) {
             // the gossips pass on what has happened lately in the wider world
             let day = crate::sim::Sim::day(self.time);
             let pick = self.rng.next_u32();
@@ -2830,6 +2832,9 @@ impl Game {
         let r = match v {
             V_GUARD => 4,
             V_FOLK | V_VILLAGER | V_ELF => 6,
+            // the monks pace the cloister; the drunk ones lurch about it
+            V_MONK => 3,
+            V_DRUNKMONK => 4,
             V_LORD | V_RAJA | V_THANE | V_CASTELLAN | V_RAO => 0,
             _ => 1,
         };
@@ -4132,13 +4137,22 @@ impl Game {
                     self.msg("You eat the fish, hot and crisp-skinned.", C_SYS);
                     self.touch_ui();
                 }
-                "ale" | "bread" => {
+                "ale" | "bread" | "wine" => {
                     let id = self.pl.pack[k].id;
                     self.pl.take(id, 1);
-                    let (hp, line) = if d.id == "ale" {
-                        (2, "You drain the tankard. The world seems a little warmer.")
-                    } else {
-                        (6, "You eat the bread. Dense, dark and filling.")
+                    let (hp, line) = match d.id {
+                        "ale" => (2, "You drain the tankard. The world seems a little warmer."),
+                        // Greyveil's red (`world/monastery.rs`)
+                        "wine" => (
+                            4,
+                            *self.rng.pick(&[
+                                "You drink the Greyveil red. It tastes of the mountain, and of something under the mountain.",
+                                "The wine is dark and warm. For a moment you hear a bell, very far off.",
+                                "You drink. The shadows lean a little closer, as if to listen.",
+                                "A fine red. You feel you have forgotten something, and do not mind.",
+                            ]),
+                        ),
+                        _ => (6, "You eat the bread. Dense, dark and filling."),
                     };
                     let p = self.pm();
                     p.hp = (p.hp + hp).min(p.mhp);

@@ -151,6 +151,8 @@ pub const O_FISSURE: u8 = 64;
 /// a shaft of grey daylight falling from high in the roof of a hall of
 /// Dolgrim, where the old builders cut windows up through the mountain
 pub const O_SHAFT: u8 = 65;
+/// a vine on its stakes in a vineyard of Greyveil Abbey (`world/monastery.rs`)
+pub const O_VINE: u8 = 66;
 /// O_RUIN styles: R'lyeh's monolith, door and jumble (0–2), the idol in
 /// drowned Saltgrave, a wrecked boat
 pub const RUIN_IDOL: u8 = 3;
@@ -192,6 +194,8 @@ pub const WALL_MUDTOWER: u8 = 19;
 /// the old chapel in Hollowmere's cemetery: soot-black gothic stone,
 /// buttressed, with pointed windows under a steep slate roof and a spire
 pub const WALL_GOTHIC: u8 = 20;
+/// Greyveil Abbey's halls: weathered grey ashlar under old brown slate
+pub const WALL_ABBEY: u8 = 21;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)
@@ -219,6 +223,7 @@ pub fn size(o: u8) -> (i32, f32) {
         O_PILLAR => (1, 3.6),
         O_VEIN => (1, 1.3),
         O_DEEPDOOR => (1, 2.6),
+        O_VINE => (1, 1.3),
         O_MOONGATE => (1, 3.0),
         O_CRYSTAL => (1, 1.2),
         O_GAMEBOARD => (1, 0.9),
@@ -435,6 +440,8 @@ pub struct Map {
     pub deep_door: ((i32, i32), (i32, i32)),
     pub deep_chests: Vec<(i32, i32)>,
     pub dolgrim: (i32, i32, i32, i32),
+    /// Greyveil Abbey and its vineyards (`world/monastery.rs`)
+    pub abbey: (i32, i32, i32, i32),
     /// tiles a path being planned must keep off (creatures in the way);
     /// set only for the moment of planning
     pub avoid: Vec<(i32, i32)>,
@@ -1045,6 +1052,7 @@ impl Map {
             || self.in_elf(x, y)
             || self.in_raj(x, y)
             || self.in_hold(x, y)
+            || self.in_abbey(x, y)
             || self.in_shabwa(x, y)
             || (x >= sx0 && y >= sy0 && x < sx1 && y < sy1)
             || self
@@ -2074,6 +2082,7 @@ mod dwarves;
 mod farms;
 mod forts;
 pub mod house;
+pub mod monastery;
 mod realms;
 mod south;
 pub mod under;
@@ -2138,6 +2147,7 @@ pub fn generate(seed: u32) -> Map {
         deep_door: ((0, 0), (0, 0)),
         deep_chests: vec![],
         dolgrim: (0, 0, 0, 0),
+        abbey: (0, 0, 0, 0),
         avoid: vec![],
         crypt: ((0, 0), (0, 0)),
         groves: vec![],
@@ -2642,6 +2652,9 @@ pub fn generate(seed: u32) -> Map {
 
     // --- the farms that feed the towns
     m.farms(&mut elev, seed);
+
+    // --- Greyveil Abbey, high in the southern range, and its vineyards
+    m.monastery(&mut elev, seed);
 
     m.thin_walls();
     // --- spawn regions (monster, x, y, radius, max) (the farms' beasts

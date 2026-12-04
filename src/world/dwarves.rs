@@ -46,7 +46,7 @@ impl Map {
     /// Lay a rectangle of ground (x0..x1, y0..y1 exclusive) as `t`, bare, at
     /// height `e`; `road` marks it as a way to walk.
     #[allow(clippy::too_many_arguments)]
-    fn hew(
+    pub(super) fn hew(
         &mut self,
         elev: &mut [f32],
         x0: i32,

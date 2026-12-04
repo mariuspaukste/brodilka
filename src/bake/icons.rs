@@ -79,6 +79,7 @@ pub const ICONS: &[&str] = &[
     "mythril",
     "mythrilsword",
     "mythrilmail",
+    "wine",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -869,6 +870,29 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0.025,
                 0.025,
                 0x101010ff,
+                Mat::Matte,
+            );
+        }
+        "wine" => {
+            // a dark green bottle, sealed with wax, a pale label
+            let glass = 0x24402cff;
+            m.seg((0.0, -0.36), (0.0, 0.06), 0.16, 0.16, glass, Mat::Metal);
+            m.seg((0.0, 0.06), (0.0, 0.2), 0.16, 0.06, glass, Mat::Metal);
+            m.seg((0.0, 0.2), (0.0, 0.36), 0.055, 0.05, glass, Mat::Metal);
+            m.seg(
+                (0.0, 0.34),
+                (0.0, 0.42),
+                0.062,
+                0.062,
+                0x7a1a24ff,
+                Mat::Matte,
+            );
+            m.seg3(
+                [-0.12, -0.18, 0.12],
+                [0.12, -0.18, 0.12],
+                0.07,
+                0.07,
+                0xd8ccacff,
                 Mat::Matte,
             );
         }

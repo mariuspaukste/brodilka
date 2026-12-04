@@ -805,6 +805,31 @@ and mythril to **mythril ingots**. With mythril ingots in the pack the
 smithing window offers a **mythril sword** (8 ingots, 85 Blacksmithy) and a
 **mythril shirt** (14 ingots, 90): armour stronger than plate.
 
+## Greyveil Abbey
+
+High in the southern range, just east of the old pass road, the mountain
+closes round **Greyveil Abbey** (`src/world/monastery.rs`): a cloister on
+the topmost terrace, walled in by the rock, its gate looking south over
+the slope below. Its **church** is soot-dark gothic stone under a spire,
+the altar between candles and benches down the aisle; beside it the
+**cellar**; in the middle the green **garth** with its well and herb beds,
+the wine barrels stacked by the gate. It is guarded ground: nothing wild
+comes into it or its vineyards, and its music is the eerie kind.
+
+Its **monks** go about the cloister in grey shrouds of undyed linen, the
+hood drawn so far forward the face is only a shadow; a lantern or a staff
+now and then. They speak seldom and strangely (the bell that rang itself,
+the stair with one step more going down, the door under the church that
+is opened from the other side). Two or three of the brothers have been at
+the barrels: hoods thrown back, red in the face, wine on their habits,
+they lurch about the barrels talking nonsense, and will not stop.
+
+Below the gate, on the terraced south-facing slope, are the **vineyards**:
+rows of old gnarled vines trained on stakes and wires, a lane winding down
+through them to the pass road. They follow the year, heavy with dark
+grapes from midsummer to autumn, green in spring, bare canes in winter.
+The **cellarer** sells the abbey's wine, *Greyveil red* (and bread): drink
+it from the pack for a little health and a strange moment.
 
 ## Boats
 

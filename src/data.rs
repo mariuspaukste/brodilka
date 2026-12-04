@@ -796,6 +796,15 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "wine",
+        name: "bottle of Greyveil red",
+        k: K::Consumable,
+        price: 14,
+        stack: true,
+        icon: "🍷",
+        ..B
+    },
+    ItemDef {
         id: "bread",
         name: "loaf of bread",
         k: K::Consumable,
@@ -2180,6 +2189,11 @@ pub const V_CASTELLAN: usize = 18;
 /// the lords and ladies of the tropics' hill forts and lake palace: a Rao,
 /// a Rana or a Rani, in the palace hall
 pub const V_RAO: usize = 19;
+/// the monks of Greyveil Abbey, in their grey shrouds (`world/monastery.rs`),
+/// those of them who have been at the wine, and their cellarer
+pub const V_MONK: usize = 20;
+pub const V_DRUNKMONK: usize = 21;
+pub const V_CELLARER: usize = 22;
 
 /// What each kind of market stall sells, by its style.
 pub const STALL_WARES: [&[&str]; 6] = [
@@ -2733,6 +2747,81 @@ static VENDORS_DEF: &[VendorDef] = &[
             "Sit. Thou hast climbed far. Bring our guest water, and something sweet.",
         ],
     },
+    // the monks of Greyveil Abbey (`world/monastery.rs`): grey shrouds, few
+    // words, and those strange
+    VendorDef {
+        title: "of Greyveil",
+        names: &[
+            "Brother Anselm",
+            "Brother Ivo",
+            "Brother Corvin",
+            "Brother Hesk",
+            "Sister Maud",
+            "Sister Oriel",
+            "Brother Tobiah",
+            "Sister Ysolde",
+        ],
+        sells: &[],
+        buys: &[],
+        buys_ids: &[],
+        robe: 0x8a8478ff,
+        chatter: &[
+            "The bell rang at midnight. No one rang it.",
+            "We do not speak of the eighth hour. Thou hast not heard of it. Good.",
+            "Every stair in the abbey has one step more going down than coming up.",
+            "The mountain is listening. Speak softly, and only of small things.",
+            "The candle on the altar has burned three hundred years. It is the same candle.",
+            "Thou art expected. Thou wert always expected.",
+            "The first abbot walked into the rock and did not come out. We keep his chair.",
+            "There is a door under the church we do not open. It is opened from the other side.",
+            "The vines remember every hand that tended them. Some hands they remember fondly.",
+            "Silence is a language. Thou art speaking it badly.",
+            "What thou seekest is not here. What seeks thee is.",
+            "The stars over the cloister are not the stars over the town. Count them.",
+            "We wear the grey so the dead will think us their own, and pass us by.",
+            "Drink of the wine and thou wilt dream of us. Everyone does.",
+        ],
+    },
+    // the brothers who have been at the barrels
+    VendorDef {
+        title: "of Greyveil",
+        names: &["Brother Barnabas", "Brother Fulk", "Brother Oswin", "Brother Dunstan"],
+        sells: &[],
+        buys: &[],
+        buys_ids: &[],
+        robe: 0x8a7e70ff,
+        chatter: &[
+            "*hic* The vow of silence... is... *hic* ...overrated.",
+            "I have seen God and He is a very large cheese. A very holy cheese.",
+            "Shh! Shh. The barrels are sleeping. Do not wake the barrels.",
+            "Thou hast two heads. Both of them are lovely. *hic*",
+            "The abbot says one cup. I had one cup. Seven times.",
+            "I am not drunk. I am... contemplating... horizontally.",
+            "The mountain moved! No. That was me. I moved.",
+            "Sing with me! 'O the grape, the grape, the holy holy grape...' Thou knowest it!",
+            "Every saint was a sinner once. I am getting a head start. *hic*",
+            "Where is my sandal? This is a goat. Why is there a goat?",
+            "Brother Anselm says the bell rings itself. Nonsense. It is the bats. *hic*",
+            "I love thee. I love everyone. I love that wall.",
+            "Tell the abbot I was praying. Very... very deeply... praying.",
+        ],
+    },
+    // the cellarer, who keeps the wine and sells it
+    VendorDef {
+        title: "the cellarer",
+        names: &["Brother Ambrose", "Sister Gisla", "Brother Petronus"],
+        sells: &["wine", "bread"],
+        buys: &[],
+        buys_ids: &[],
+        robe: 0x6a5a4aff,
+        chatter: &[
+            "The Greyveil red. Grown on the mountain's knees, pressed under the full moon.",
+            "One bottle for the road. Two for the night. Three, and thou wilt see the bell-ringer.",
+            "The barrels in the deep cellar are older than the abbey. We do not ask who filled them.",
+            "Taste it slowly. It tastes of the mountain, and of something under the mountain.",
+            "The brothers say it is the vintage of the long silence. It is the year I lost the key.",
+        ],
+    },
 ];
 
 /// The southern cities' own people: their names by trade (none: the trade's
@@ -3264,7 +3353,7 @@ pub const HAIR: [u32; 6] = [
 
 // ---------------------------------------------------------------- world packs
 /// Vendor ids as a world pack names them in `[vendor.<id>]`, by V_* index.
-pub const VENDOR_IDS: [&str; 20] = [
+pub const VENDOR_IDS: [&str; 23] = [
     "smith",
     "mage",
     "provisioner",
@@ -3285,6 +3374,9 @@ pub const VENDOR_IDS: [&str; 20] = [
     "castlefolk",
     "castellan",
     "rao",
+    "monk",
+    "drunkmonk",
+    "cellarer",
 ];
 
 /// A game table built once from the engine's data and the active world pack
