@@ -8,7 +8,13 @@ use super::*;
 
 impl Game {
     pub fn hide_chance(&self) -> f32 {
-        ((self.pl.skills[HIDING] + 300) as f32 / 800.0).clamp(0.1, 0.95)
+        // (Dolgrim's shadows hide anyone who keeps out of the light)
+        let dark = if self.deep_lit() == Some(false) {
+            0.3
+        } else {
+            0.0
+        };
+        ((self.pl.skills[HIDING] + 300) as f32 / 800.0 + dark).clamp(0.1, 0.95)
     }
 
     /// The Hide command (the X key, or the Hiding skill's button).
@@ -78,7 +84,10 @@ impl Game {
             self.reveal("You can't move that fast and stay hidden.");
             return;
         }
-        let risk = (0.35 - self.pl.skills[HIDING] as f32 / 4000.0).clamp(0.05, 0.35);
+        let mut risk = (0.35 - self.pl.skills[HIDING] as f32 / 4000.0).clamp(0.05, 0.35);
+        if self.deep_lit() == Some(false) {
+            risk *= 0.4;
+        }
         self.gain(HIDING, true);
         if self.rng.chance(risk) {
             self.reveal("You have revealed yourself.");

@@ -268,6 +268,8 @@ impl Game {
             Action::Cast { .. } => "Casting…",
             Action::None if self.poisoned() => "Poisoned",
             Action::None if self.pl.hidden => "Hidden",
+            // out of the light in Dolgrim, where the orcs see little
+            Action::None if self.deep_lit() == Some(false) => "In shadow",
             Action::None => "",
         };
         let mut j = String::from("[");

@@ -7,7 +7,8 @@
 //!
 //! - **The Old Delvings**: winding mine galleries and their side chambers,
 //!   the rock veined with iron, silver and gold, ore carts left standing;
-//!   orcs and a troll hold them now.
+//!   orcs and a troll hold them now, and a war-band of them comes up out
+//!   of them now and then on its round of the city.
 //! - **The Pillared Hall**: the city's great hall, a forest of carved
 //!   pillars (some fallen), where the orcs keep their fires.
 //! - **The Deep Street**: the old houses either side of it broken open, a
@@ -356,13 +357,8 @@ impl Map {
         if let Some(&(cx, cy)) = chambers.get(2) {
             sp("troll", cx, cy, 3, 1);
         }
-        sp("orc", 95, MID + 6, 9, 4);
-        sp("orcarcher", 106, MID - 8, 8, 3);
-        sp("orclord", 100, MID, 5, 1);
-        sp("orc", 140, MID, 10, 3);
-        sp("skeleton", 150, MID + 8, 6, 2);
-        sp("orc", kc, ky0 + 12, 5, 3);
-        sp("orclord", kc, ky0 + 5, 3, 1);
+        // (the city itself is still: its orcs come up out of the Delvings
+        // on their rounds, `game/dolgrim.rs`)
         sp("deepbane", pcx, pcy, 4, 1);
         self.pois
             .push(("Dolgrim: the stair", stair.0 + 2, stair.1 + 1));

@@ -775,7 +775,8 @@ stair's foot below to come back up). Drums answer from the deep.
 - **The Pillared Hall**: the city's great hall, rows of carved pillars
   banded in bronze (some fallen, their drums lying beside them), shafts of
   grey daylight slanting down from windows cut high in the mountain, and
-  the orcs' fires, an orc lord among them.
+  the fires the orcs keep burning there for their rounds (keep out of
+  their light).
 - **The Deep Street**: the old houses either side broken open and looted;
   a **forge yard** whose forges and anvils still work; and at the street's
   head the **Hall of Kings**, worn statues of the dwarf kings between its
@@ -789,6 +790,19 @@ stair's foot below to come back up). Drums answer from the deep.
   giant of shadow and flame with a burning blade, who cracks a whip of fire
   at those who come near and casts fireballs and flame strikes. Its hoard
   lies at the Pit's far side.
+
+**The orcs and the dark.** The city itself is still: the orcs hold the
+Old Delvings, between the stair and the city, and keep there. But every few
+minutes the **drums** begin (the music quickens with them) and a
+**war-band** of four or five orcs, an archer or two and now and then an
+orc lord comes up out of the Delvings on its round: through the Pillared
+Hall, up the Deep Street to the Hall of Kings, and back down again. In
+Dolgrim **the dark is your friend**: shutter your lantern (use it from the
+pack) and keep away from fires, the shafts of daylight and the glowing
+rock, and the orcs see you only within three or four paces, and harder
+even then; you hide more easily and stay hidden longer as you creep. The
+status line says *In shadow* when you are. With the lantern lit or in the
+light they see you as anywhere.
 
 It is darker than the land but not as black as the Undercroft (the light
 shafts and fires help, and the mythril shines of itself), and it has its own

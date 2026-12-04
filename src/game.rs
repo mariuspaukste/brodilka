@@ -829,6 +829,8 @@ pub struct Game {
     pub travels: Vec<travel::Travel>,
     /// the mood of drowned Saltgrave toward the player
     pub salt: saltgrave::Salt,
+    /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
+    pub patrol: dolgrim::Patrol,
     /// seconds until the Shadow is worked out again
     pub shadow_t: f32,
     /// how dark the view is about the player, 0..1, eased
@@ -922,6 +924,7 @@ impl Game {
             sim: crate::sim::Sim::new(crate::pack::get()),
             travels: vec![],
             salt: saltgrave::Salt::default(),
+            patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
             gloom_view: 0.0,
             in_shadow: false,
@@ -2745,6 +2748,7 @@ impl Game {
         }
         self.travel_tick(dt);
         self.deep_tick(dt);
+        self.dolgrim_tick(dt);
         self.salt_tick(dt);
         self.shadow_tick(dt);
         self.sky_tick(dt);

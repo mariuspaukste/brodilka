@@ -18,6 +18,52 @@ pub const VEIN_NEED: [f32; 4] = [0.0, 40.0, 60.0, 85.0];
 pub const VEIN_ORE: [&str; 4] = ["ore", "silverore", "goldore", "mythrilore"];
 const VEIN_NAME: [&str; 4] = ["iron", "silver", "gold", "mythril"];
 
+/// the way the war-band goes: out of the Old Delvings, through the
+/// Pillared Hall and up the Deep Street to the Hall of Kings (and back)
+const ROUTE: [(i32, i32); 7] = [
+    (73, 561),
+    (90, 561),
+    (108, 561),
+    (126, 561),
+    (146, 561),
+    (163, 550),
+    (163, 541),
+];
+/// seconds between the drums and the war-band coming up out of the mines
+const WARNING: f32 = 14.0;
+
+/// The orcs' war-band. They keep to the Old Delvings, but every few minutes
+/// a band comes up out of them on its round of the city, drums beating
+/// before it, and goes back down again.
+#[derive(Default)]
+pub struct Patrol {
+    /// seconds till the drums (the first comes a while after arriving)
+    pub t: f32,
+    /// the drums are beating: seconds till the band comes up
+    pub drums: f32,
+    pub members: Vec<u32>,
+    /// the step of its round it is heading for (out along `ROUTE`, then
+    /// back)
+    pub wp: usize,
+}
+
+impl Patrol {
+    /// Is a war-band out, or coming?
+    pub fn abroad(&self) -> bool {
+        self.drums > 0.0 || !self.members.is_empty()
+    }
+}
+
+/// where the band is heading at step `wp` of its round
+fn waypoint(wp: usize) -> (i32, i32) {
+    let n = ROUTE.len();
+    if wp < n {
+        ROUTE[wp]
+    } else {
+        ROUTE[(2 * n - 2).saturating_sub(wp).min(n - 1)]
+    }
+}
+
 impl Game {
     /// Is the player in Dolgrim?
     pub fn in_deep(&self) -> bool {
@@ -42,7 +88,12 @@ impl Game {
                 "The Dimgate grinds open on its hidden hinges. A stair goes down and down into the \
                  roots of the mountain, to a hall where no dwarf has walked in a thousand years.",
             );
-            self.msg("Far off in the dark, drums. Drums in the deep.", C_WARN);
+            self.msg(
+                "The halls are still. But the orcs that hold the Delvings below come up on their rounds: \
+                 shutter thy lantern and keep to the shadows, for they see well only what is lit.",
+                C_LORE,
+            );
+            self.patrol.t = 50.0 + self.rng.f() * 40.0;
             true
         } else if near(self, down) && self.in_deep() {
             self.step_through(
@@ -53,6 +104,163 @@ impl Game {
         } else {
             false
         }
+    }
+
+    /// In Dolgrim, is the player in the light (their lantern, or near a
+    /// fire, a shaft of daylight, the molten rock or a mythril vein), where
+    /// the orcs see them as anywhere? None outside Dolgrim.
+    pub fn deep_lit(&self) -> Option<bool> {
+        if !self.in_deep() {
+            return None;
+        }
+        if self.lamp_lit() {
+            return Some(true);
+        }
+        let (px, py) = self.ents[0].tile();
+        let r = 4;
+        for y in py - r..=py + r {
+            for x in px - r..=px + r {
+                let d = (x - px).abs().max((y - py).abs());
+                let lit = match self.map.obj(x, y) {
+                    O_FIRE | O_FORGE | O_LAMP => d <= 4,
+                    O_SHAFT => d <= 3,
+                    O_FISSURE => d <= 2,
+                    O_VEIN => d <= 1 && self.map.style[idx(x, y)] & 3 == VEIN_MYTHRIL,
+                    _ => false,
+                };
+                if lit {
+                    return Some(true);
+                }
+            }
+        }
+        Some(false)
+    }
+
+    /// The war-band's round: the drums, the band coming up out of the
+    /// Delvings, its march through the city and back down.
+    pub(crate) fn dolgrim_tick(&mut self, dt: f32) {
+        let pid = self.ents[0].id;
+        let alive: Vec<usize> = self
+            .patrol
+            .members
+            .iter()
+            .filter_map(|&id| self.ents.iter().position(|e| e.id == id && !e.dead))
+            .collect();
+        if !self.in_deep() {
+            // gone back down while no one was there to see it
+            let ids = std::mem::take(&mut self.patrol.members);
+            for e in self.ents.iter_mut() {
+                if ids.contains(&e.id) {
+                    e.dead = true;
+                }
+            }
+            self.patrol.drums = 0.0;
+            self.patrol.t = 40.0 + self.rng.f() * 30.0;
+            return;
+        }
+        if self.patrol.drums > 0.0 {
+            self.patrol.drums -= dt;
+            if self.patrol.drums <= 0.0 {
+                self.patrol.drums = 0.0;
+                self.muster();
+            }
+            return;
+        }
+        if self.patrol.members.is_empty() {
+            self.patrol.t -= dt;
+            if self.patrol.t <= 0.0 {
+                self.patrol.drums = WARNING;
+                self.msg(
+                    "Drums! Drums in the deep. A war-band is coming up out of the Delvings. Hide, or keep to the shadows.",
+                    C_WARN,
+                );
+                self.sfx_me(sfx::S_ROAR);
+            }
+            return;
+        }
+        if alive.is_empty() {
+            self.patrol.members.clear();
+            self.patrol.t = 120.0 + self.rng.f() * 90.0;
+            return;
+        }
+        // on along the round; those not after the player keep together
+        let (gx, gy) = waypoint(self.patrol.wp);
+        let lead = alive
+            .iter()
+            .filter(|&&i| self.ents[i].combat.target != pid)
+            .map(|&i| self.ents[i].dist(gx as f32, gy as f32))
+            .fold(f32::MAX, f32::min);
+        if lead < 3.0 {
+            self.patrol.wp += 1;
+            if self.patrol.wp >= 2 * ROUTE.len() - 1 {
+                // home again: they go back down into the dark, unless the
+                // player is right there to see it
+                let near = alive
+                    .iter()
+                    .any(|&i| self.ents[i].dist(self.ents[0].x, self.ents[0].y) < 10.0);
+                if !near {
+                    for &i in &alive {
+                        self.ents[i].dead = true;
+                    }
+                    self.patrol.members.clear();
+                    self.patrol.t = 120.0 + self.rng.f() * 90.0;
+                    return;
+                }
+                self.patrol.wp -= 1;
+            }
+        }
+        let (gx, gy) = waypoint(self.patrol.wp);
+        for (k, &i) in alive.iter().enumerate() {
+            if self.ents[i].combat.target == pid {
+                continue;
+            }
+            // in file, a pace or two apart
+            let (tx, ty) = (gx - (k as i32 % 2), gy + (k as i32 / 2) - 1);
+            self.ents[i].home = (tx, ty);
+            if self.ents[i].path.is_empty() && self.ents[i].dist(tx as f32, ty as f32) > 1.5 {
+                let (sx, sy) = self.ents[i].tile();
+                if let Some(mut p) = self.map.find_path(sx, sy, tx, ty, 1) {
+                    p.truncate(8);
+                    self.ents[i].path = p;
+                }
+            }
+        }
+    }
+
+    /// The war-band comes up out of the Delvings: three or four orcs and an
+    /// archer, now and then under an orc lord.
+    fn muster(&mut self) {
+        let mut band = vec!["orc", "orc", "orcarcher", "orc"];
+        if self.rng.chance(0.4) {
+            band.push("orclord");
+        } else if self.rng.chance(0.5) {
+            band.push("orcarcher");
+        }
+        // out of the dark of the galleries, never at the player's elbow
+        let (px, py) = (self.ents[0].x, self.ents[0].y);
+        let from = [(66, 561), (58, 561), (74, 561)]
+            .into_iter()
+            .find(|&(x, y)| ((x as f32 - px).powi(2) + (y as f32 - py).powi(2)).sqrt() > 9.0)
+            .unwrap_or((50, 561));
+        let mut members = vec![];
+        for (k, m) in band.into_iter().enumerate() {
+            let mi = mon_idx(m);
+            let d = &MONS[mi];
+            let Some((x, y)) = self.map.nearest_open(from.0 - k as i32, from.1, 3) else {
+                continue;
+            };
+            let id = self.nid();
+            let mut e = Ent::new(id, EK::Mon(mi), d.name.to_string(), x, y, d.hp);
+            e.ai_t = self.rng.f();
+            if !d.caster.is_empty() {
+                e.mana = 200;
+                e.mmana = 200;
+            }
+            self.ents.push(e);
+            members.push(id);
+        }
+        self.patrol.members = members;
+        self.patrol.wp = 0;
     }
 
     /// Mine a vein of the deep: true if (x, y) is one, and this was done.
@@ -209,6 +417,77 @@ mod tests {
         assert_eq!(bane.len(), 1);
         let (x, y) = bane[0].tile();
         assert!(g.map.in_pit(x, y));
+    }
+
+    #[test]
+    fn a_war_band_comes_up_after_the_drums_and_makes_its_round() {
+        let mut g = Game::new(1997);
+        g.create("Nori", false, 0, "warrior", [0, 0, 0]);
+        // in the Hall of Kings, out of the band's way
+        g.ents[0].x = 160.0;
+        g.ents[0].y = 545.0;
+        // the city is still
+        let orcs = |g: &Game| {
+            g.ents
+                .iter()
+                .filter(|e| {
+                    !e.dead
+                        && matches!(e.k, EK::Mon(m) if MONS[m].id.starts_with("orc"))
+                        && e.x > 80.0
+                        && g.map.in_deep(e.x as i32, e.y as i32)
+                })
+                .count()
+        };
+        assert_eq!(orcs(&g), 0, "no orcs in the city");
+        g.patrol.t = 0.1;
+        g.dolgrim_tick(0.2);
+        assert!(g.patrol.drums > 0.0, "the drums first");
+        assert!(g.patrol.members.is_empty());
+        g.dolgrim_tick(WARNING + 0.1);
+        assert!(g.patrol.members.len() >= 4, "then the band");
+        let start: f32 = g
+            .patrol
+            .members
+            .iter()
+            .map(|&id| g.ents.iter().find(|e| e.id == id).unwrap().x)
+            .sum();
+        for _ in 0..600 {
+            g.update(0.1);
+        }
+        let now: f32 = g
+            .patrol
+            .members
+            .iter()
+            .filter_map(|&id| g.ents.iter().find(|e| e.id == id && !e.dead))
+            .map(|e| e.x)
+            .sum();
+        assert!(g.patrol.wp > 1, "on its round: {}", g.patrol.wp);
+        assert!(now > start || g.patrol.members.is_empty());
+    }
+
+    #[test]
+    fn in_the_dark_the_orcs_see_only_close_to() {
+        let mut g = Game::new(1997);
+        g.create("Ori", false, 0, "warrior", [0, 0, 0]);
+        g.ents[0].x = 140.0;
+        g.ents[0].y = 563.0;
+        g.pl.lamp_off = true;
+        assert_eq!(
+            g.deep_lit(),
+            Some(false),
+            "a dark corner of the Deep Street"
+        );
+        let mi = mon_idx("orc");
+        let id = g.nid();
+        g.ents
+            .push(Ent::new(id, EK::Mon(mi), "an orc".into(), 145, 563, 40));
+        let i = g.ents.len() - 1;
+        for _ in 0..30 {
+            g.ents[i].notice_t = 0.0;
+            assert!(!g.notices(i, 5.0), "unseen at five paces in the dark");
+        }
+        g.pl.lamp_off = false;
+        assert_eq!(g.deep_lit(), Some(true), "the lantern gives one away");
     }
 
     #[test]

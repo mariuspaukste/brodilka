@@ -237,6 +237,12 @@ impl Game {
         if self.pl.war || pd < 2.0 {
             return true;
         }
+        // in Dolgrim's dark, away from any light and with the lantern
+        // shuttered, the player is seen only close to (`game/dolgrim.rs`)
+        let shadow = self.deep_lit() == Some(false);
+        if shadow && pd > 3.5 {
+            return false;
+        }
         if self.ents[i].notice_t > 0.0 {
             return false;
         }
@@ -245,7 +251,7 @@ impl Game {
         let r = Roll {
             nat: self.d20(),
             bonus: d.skill / 10,
-            target: self.stealth_dc(),
+            target: self.stealth_dc() + if shadow { 5 } else { 0 },
         };
         if r.success() {
             let nm = cap(&self.ents[i].name);
