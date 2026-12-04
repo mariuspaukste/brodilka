@@ -72,6 +72,13 @@ pub const ICONS: &[&str] = &[
     "mortar",
     "rune",
     "fletchkit",
+    "silverore",
+    "goldore",
+    "mythrilore",
+    "silver",
+    "mythril",
+    "mythrilsword",
+    "mythrilmail",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -691,7 +698,7 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
         "dagger" => m.sword((-0.2, -0.2), (R2, R2), 0.45, 0.04, 0.0),
         "katana" => m.sword((-0.33, -0.33), (R2, R2), 0.85, 0.028, 0.05),
         "broadsword" => m.sword((-0.3, -0.3), (R2, R2), 0.72, 0.06, 0.0),
-        "longsword" => m.sword((-0.35, -0.35), (R2, R2), 0.9, 0.045, 0.0),
+        "longsword" | "mythrilsword" => m.sword((-0.35, -0.35), (R2, R2), 0.9, 0.045, 0.0),
         "hatchet" | "pickaxe" | "smithhammer" | "warhammer" | "mace" => {
             let (a, b) = ((-0.35, -0.38), (0.25, 0.32));
             m.haft(a, b);
@@ -759,7 +766,7 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
         }
         "robe" => m.torso(color, Mat::Matte, true),
         "leather" => m.torso(color, Mat::Hair, false),
-        "ringmail" | "chainmail" => {
+        "ringmail" | "chainmail" | "mythrilmail" => {
             m.torso(color, Mat::Metal, false);
             for i in 0..5 {
                 let v = 0.22 - i as f32 * 0.11;
@@ -969,11 +976,13 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 );
             }
         }
-        "ore" | "sa" => {
-            let (c, fleck) = if name == "ore" {
-                (0x4a4642ffu32, 0xc08a50ffu32)
-            } else {
-                (0x8a8470ff, 0xd8c860ff)
+        "ore" | "sa" | "silverore" | "goldore" | "mythrilore" => {
+            let (c, fleck) = match name {
+                "ore" => (0x4a4642ffu32, 0xc08a50ffu32),
+                "silverore" => (0x46464cff, 0xe4e8eeff),
+                "goldore" => (0x4a4440ff, 0xf2c43cff),
+                "mythrilore" => (0x3e4450ff, 0xc8ecffff),
+                _ => (0x8a8470ff, 0xd8c860ff),
             };
             for k in 0..7 {
                 let h = (hsh(k, 3) - 0.5) * 0.55;
@@ -995,19 +1004,24 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 );
             }
         }
-        "ingot" => {
+        "ingot" | "silver" | "mythril" => {
+            let col = match name {
+                "silver" => 0xd8dce4ffu32,
+                "mythril" => 0xc4dcf0ff,
+                _ => 0xa8acb4ff,
+            };
             m.b.push(BoxP {
                 c: [0.0, 0.0, 0.0],
                 h: [0.4, 0.18, 0.08],
                 yaw: -0.4,
-                color: 0xa8acb4ff,
+                color: col,
                 mat: Mat::Metal,
             });
             m.b.push(BoxP {
                 c: [0.0, 0.0, 0.11],
                 h: [0.34, 0.13, 0.04],
                 yaw: -0.4,
-                color: 0xc0c4ccff,
+                color: shade_col(col, 1.12),
                 mat: Mat::Metal,
             });
         }

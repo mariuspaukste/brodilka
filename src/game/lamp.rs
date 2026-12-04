@@ -30,7 +30,7 @@ impl Game {
 
     /// Is it dark enough for a lantern?
     fn lamp_hour(&self) -> bool {
-        self.daylight().0 > DUSK || self.in_under()
+        self.daylight().0 > DUSK || self.below()
     }
 
     /// Whether the player's lantern burns now.

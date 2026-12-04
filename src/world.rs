@@ -17,8 +17,13 @@ pub const LAND_N: usize = (W * LAND_H) as usize;
 /// Below the land, beyond a gulf of nothing that no eye on the land can see
 /// across, lies the Ethereal Void (`world/void.rs`): from `VOID_Y0` to `H`.
 pub const VOID_Y0: i32 = 440;
-/// the whole map, the land and the Void
-pub const H: i32 = 520;
+/// where the Void ends: below it, beyond another gulf, lie the deeps under
+/// the mountains (`world/dolgrim.rs`)
+pub const VOID_Y1: i32 = 520;
+/// the tiles of the land and the Void, row by row: Dolgrim's come after
+pub const VOID_N: usize = (W * VOID_Y1) as usize;
+/// the whole map: the land, the Void, and Dolgrim under the mountains
+pub const H: i32 = 600;
 /// where the Void began before the desert pushed it south (old saves)
 pub const OLD_VOID_Y0: i32 = 360;
 pub const N: usize = (W * H) as usize;
@@ -129,6 +134,23 @@ pub const O_BAMBOO: u8 = 58;
 pub const O_CROP: u8 = 59;
 /// a trapdoor in a floor (the cellar no one at Gloamhold speaks of)
 pub const O_HATCH: u8 = 60;
+/// the old dwarf door into Dolgrim, set in a mountain's face, and the stair
+/// up to it from below (`world/dolgrim.rs`)
+pub const O_DEEPDOOR: u8 = 61;
+/// a vein of ore in the rock (style: which metal, `VEIN_*`), mined with a
+/// pickaxe (`game/dolgrim.rs`)
+pub const O_VEIN: u8 = 62;
+pub const VEIN_IRON: u8 = 0;
+pub const VEIN_SILVER: u8 = 1;
+pub const VEIN_GOLD: u8 = 2;
+pub const VEIN_MYTHRIL: u8 = 3;
+/// one of the great carved pillars of Dolgrim's halls (style 1: broken)
+pub const O_PILLAR: u8 = 63;
+/// a crack in the floor of the deep, molten rock glowing in it
+pub const O_FISSURE: u8 = 64;
+/// a shaft of grey daylight falling from high in the roof of a hall of
+/// Dolgrim, where the old builders cut windows up through the mountain
+pub const O_SHAFT: u8 = 65;
 /// O_RUIN styles: R'lyeh's monolith, door and jumble (0–2), the idol in
 /// drowned Saltgrave, a wrecked boat
 pub const RUIN_IDOL: u8 = 3;
@@ -194,6 +216,9 @@ pub fn size(o: u8) -> (i32, f32) {
         O_WHEEL => (1, 2.0),
         O_SHIP => (1, 3.0),
         O_RUIN => (1, 3.2),
+        O_PILLAR => (1, 3.6),
+        O_VEIN => (1, 1.3),
+        O_DEEPDOOR => (1, 2.6),
         O_MOONGATE => (1, 3.0),
         O_CRYSTAL => (1, 1.2),
         O_GAMEBOARD => (1, 0.9),
@@ -405,6 +430,11 @@ pub struct Map {
     /// lie (`world/under.rs`)
     pub under_hatch: (i32, i32),
     pub under_chests: Vec<(i32, i32)>,
+    /// the Dimgate in the mountains and the stair up to it in Dolgrim; the
+    /// strongboxes left there; the city's bounds (`world/dolgrim.rs`)
+    pub deep_door: ((i32, i32), (i32, i32)),
+    pub deep_chests: Vec<(i32, i32)>,
+    pub dolgrim: (i32, i32, i32, i32),
     /// tiles a path being planned must keep off (creatures in the way);
     /// set only for the moment of planning
     pub avoid: Vec<(i32, i32)>,
@@ -591,6 +621,8 @@ pub fn blocks(o: u8) -> bool {
             | O_TREE
             | O_CROP
             | O_HATCH
+            | O_DEEPDOOR
+            | O_SHAFT
     )
 }
 
@@ -2036,6 +2068,7 @@ mod bamboo;
 mod castle;
 mod cemetery;
 mod desert;
+pub mod dolgrim;
 mod drowned;
 mod dwarves;
 mod farms;
@@ -2102,6 +2135,9 @@ pub fn generate(seed: u32) -> Map {
         astra: (0, 0, 0, 0),
         under_hatch: (0, 0),
         under_chests: vec![],
+        deep_door: ((0, 0), (0, 0)),
+        deep_chests: vec![],
+        dolgrim: (0, 0, 0, 0),
         avoid: vec![],
         crypt: ((0, 0), (0, 0)),
         groves: vec![],
@@ -2693,6 +2729,8 @@ pub fn generate(seed: u32) -> Map {
     m.star_city(seed);
     // and under Gloamhold, the Undercroft (`world/under.rs`)
     m.undercroft(seed);
+    // and deep under the mountains, forgotten Dolgrim (`world/dolgrim.rs`)
+    m.dolgrim(seed);
     m.rock_depths();
     m
 }

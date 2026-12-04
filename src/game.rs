@@ -16,6 +16,7 @@ pub mod console;
 pub mod critters;
 pub mod deep;
 pub mod dice;
+pub mod dolgrim;
 pub mod hiding;
 pub mod house;
 pub mod lamp;
@@ -1146,7 +1147,11 @@ impl Game {
         let s = &self.spawners[si];
         if MONS[s.mon].domestic {
             s.max
-        } else if of_the_void(MONS[s.mon].id) || gentle_wild(MONS[s.mon].id) {
+        } else if of_the_void(MONS[s.mon].id)
+            || gentle_wild(MONS[s.mon].id)
+            // (the Bane is always in its Pit)
+            || MONS[s.mon].id == "deepbane"
+        {
             s.max
         } else if of_the_deep(MONS[s.mon].id) {
             // drowned Saltgrave teems while R'lyeh stands
@@ -3052,7 +3057,12 @@ impl Game {
         // dragon breath
         if d.breath && pd < 6.0 && self.ents[i].combat.breath_t <= 0.0 {
             self.ents[i].combat.breath_t = 9.0 + self.rng.f() * 5.0;
-            self.ents[i].talk("*breathes fire*", 0xff9040ff);
+            let roar = if d.id == "deepbane" {
+                "*a whip of flame cracks*"
+            } else {
+                "*breathes fire*"
+            };
+            self.ents[i].talk(roar, 0xff9040ff);
             let (x0, y0) = (self.ents[i].x, self.ents[i].y);
             let dmg = self.rng.range(20, 34);
             self.fx.push(Fx {
@@ -3694,6 +3704,8 @@ impl Game {
                     self.sit_to_lines();
                 } else if o == O_HATCH {
                     self.open_hatch();
+                } else if o == O_DEEPDOOR {
+                    self.take_deep_door();
                 } else if o == O_CHEST {
                     self.open_strongbox();
                 } else if o == O_RUIN {
@@ -3787,6 +3799,10 @@ impl Game {
     }
 
     fn do_gather(&mut self, skill: usize, x: i32, y: i32) {
+        // the deep veins have their own metals (`game/dolgrim.rs`)
+        if skill == MINING && self.mine_vein(x, y) {
+            return;
+        }
         let s = self.pl.sk(skill);
         let chance = ((s + 35.0) / 100.0).clamp(0.15, 0.98);
         self.gain(skill, true);
@@ -3898,9 +3914,16 @@ impl Game {
             self.msg("Thou must be near a forge to smelt ore.", C_WARN);
             return;
         }
+        let deep = self.smelt_deep_ores();
+        for line in &deep {
+            self.msg(&format!("You smelt {line}."), C_SYS);
+        }
         let ore = self.pl.count(item_idx("ore"));
         if ore == 0 {
-            self.msg("Thou hast no ore to smelt.", C_WARN);
+            if deep.is_empty() {
+                self.msg("Thou hast no ore to smelt.", C_WARN);
+            }
+            self.touch_ui();
             return;
         }
         self.pl.take(item_idx("ore"), ore);
@@ -3936,9 +3959,13 @@ impl Game {
             self.msg("Thou needest a smith's hammer.", C_WARN);
             return;
         }
-        let ingot = item_idx("ingot");
+        let metal = recipe_metal(id);
+        let ingot = item_idx(metal);
         if self.pl.count(ingot) < ing {
-            self.msg("Thou dost not have enough iron ingots.", C_WARN);
+            self.msg(
+                &format!("Thou dost not have enough {}s.", ITEMS[ingot].name),
+                C_WARN,
+            );
             return;
         }
         let sk = self.pl.skills[SMITHING];
@@ -4591,7 +4618,7 @@ impl Game {
             let t = self.map.tile(x, y);
             let gather = if o == O_TREE {
                 Some(LUMBER)
-            } else if t == T_MOUNT {
+            } else if t == T_MOUNT || o == O_VEIN {
                 Some(MINING)
             } else {
                 None
@@ -4621,7 +4648,12 @@ impl Game {
             // (the Sleeper's idol only when sent to break it)
             let idol =
                 o == O_RUIN && self.map.style[idx(x, y)] == RUIN_IDOL && self.quests.idol == 1;
-            if matches!(o, O_ANVIL | O_FORGE | O_ANKH | O_GAMEBOARD | O_HATCH) || own_box || idol {
+            if matches!(
+                o,
+                O_ANVIL | O_FORGE | O_ANKH | O_GAMEBOARD | O_HATCH | O_DEEPDOOR
+            ) || own_box
+                || idol
+            {
                 self.cancel_activity();
                 let pend = if o == O_ANKH {
                     Pending::Ankh(x, y)
@@ -4739,6 +4771,9 @@ mod tests {
             } else if g.map.in_under(x, y) {
                 let (hx, hy) = g.map.under_hatch;
                 (hx + 1, hy)
+            } else if g.map.in_deep(x, y) {
+                let (_, (hx, hy)) = g.map.deep_door;
+                (hx + 1, hy + 1)
             } else {
                 g.map.way_in(g.map.realm(x, y))
             };

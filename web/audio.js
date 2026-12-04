@@ -233,7 +233,7 @@ const Sound = (() => {
     const a = ambState, now = ctx.currentTime;
     const land = a.realm < 3, out = !a.in;
     // under the ground: water dripping somewhere in the dark
-    if (a.realm === 4 && now > nextDrip) {
+    if ((a.realm === 4 || a.realm === 5) && now > nextDrip) {
       nextDrip = now + rnd(1.2, 4.5);
       const o = ambOut(rnd(0.04, 0.1), rnd(-0.9, 0.9));
       const f = rnd(1400, 2400);
@@ -297,12 +297,15 @@ const Sound = (() => {
     void:    { sc: 'lydian',   root: 48, bpm: 44, lead: 'bell',  pad: true,  drone: false, dens: 0.22, chords: [0, 1, 0, 4] },
     astra:   { sc: 'lydian',   root: 53, bpm: 58, lead: 'harp',  pad: true,  drone: false, dens: 0.55, chords: [0, 4, 1, 0] },
     under:   { sc: 'phrygian', root: 33, bpm: 40, lead: 'bell',  pad: true,  drone: true,  dens: 0.16, chords: [0, 1, 0, 5] },
+    // Dolgrim: a low horn over the drone, and far off, drums in the deep
+    deep:    { sc: 'minor',    root: 31, bpm: 44, lead: 'horn',  pad: true,  drone: true,  dens: 0.14, chords: [0, 5, 0, 6], perc: 'deep' },
     fight:   { sc: 'phrygian', root: 40, bpm: 126, lead: 'ostinato', pad: false, drone: true, dens: 1, chords: [0, 0, 1, 0], perc: 'toms' },
   };
   const PERC = {
     frame: [1, 0, 0, 2, 0, 0, 2, 0],
     tabla: [1, 0, 3, 2, 0, 3, 2, 3],
     toms:  [1, 0, 2, 0, 1, 1, 2, 0],
+    deep:  [1, 0, 0, 0, 1, 0, 0, 0],
   };
   const OSTINATO = [0, 0, 1, 0, 0, 0, 3, 1];
   const Music = (() => {
@@ -411,6 +414,10 @@ const Sound = (() => {
         if (hit === 1) { const g = tone(o, t, 0.5, 'sine', 95, 70, 0.003, 0.5); g.frequency.setValueAtTime(95, t); g.frequency.linearRampToValueAtTime(110, t + 0.15); }
         else if (hit === 2) tone(o, t, 0.18, 'sine', rnd(380, 420), 360, 0.002, 0.25);
         else noise(o, t, 0.04, 'bandpass', 3200, 3000, 3, 0.001, 0.15);
+      } else if (kind === 'deep') {
+        // a great drum far off down a hall: low, dull, long in the dying
+        tone(o, t, 1.1, 'sine', 62, 38, 0.004, 0.55);
+        noise(o, t, 0.25, 'lowpass', 260, 90, 1, 0.003, 0.18);
       } else if (kind === 'toms') {
         tone(o, t, 0.28, 'sine', hit === 1 ? 105 : 150, hit === 1 ? 55 : 80, 0.002, hit === 1 ? 0.7 : 0.45);
         noise(o, t, 0.05, 'lowpass', 900, 300, 1, 0.001, 0.2);
@@ -437,7 +444,7 @@ const Sound = (() => {
           // first; now and then a bar's rest
           if (bar % 4 === 0) { phraseNo++; if (phraseNo % 2 === 0) memory = phrase.slice(); else memory = null; phrase = []; }
         }
-        if (theme.perc && !(night && theme.perc !== 'toms')) {
+        if (theme.perc && !(night && theme.perc !== 'toms' && theme.perc !== 'deep')) {
           const p = PERC[theme.perc][s8];
           if (p) drum(t, p, theme.perc);
         }

@@ -112,7 +112,7 @@ mod tests {
     fn sheep_to_robes() {
         let mut g = Game::new(1997);
         g.create("Wren", false, 0, "warrior", [0, 0, 0]);
-        let (i, id) = g
+        let (i, _) = g
             .ents
             .iter()
             .enumerate()
@@ -126,6 +126,8 @@ mod tests {
         g.shear();
         let w = g.pl.count(item_idx("wool"));
         assert!(w >= 2);
+        // (the nearest sheep is shorn: another of the flock may stand nearer)
+        let id = g.shorn.last().map(|s| s.0).expect("a sheep shorn");
         assert!(g.is_shorn(id));
         g.shear();
         assert_eq!(g.pl.count(item_idx("wool")), w, "no second fleece");

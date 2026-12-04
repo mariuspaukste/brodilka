@@ -180,7 +180,9 @@ impl Game {
         let indoors = self.map.building_at(px, py).is_some() || self.ents[0].fl > 0;
         // the music's place (`web/audio.js`), and whether something is on
         // the player
-        let zone = if self.map.in_under(px, py) {
+        let zone = if self.map.in_deep(px, py) {
+            "deep"
+        } else if self.map.in_under(px, py) {
             "under"
         } else if self.map.in_astra(px, py) {
             "astra"

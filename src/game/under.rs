@@ -24,7 +24,12 @@ impl Game {
 
     /// The light under the ground, if that is where the player is.
     pub fn under_light(&self) -> Option<(f32, u32)> {
-        self.in_under().then_some(UNDER_LIGHT)
+        if self.in_deep() {
+            // Dolgrim's halls are vast, and a little grey light comes down
+            // its old shafts from the mountain tops: the dark is not so deep
+            return Some(super::dolgrim::DEEP_LIGHT);
+        }
+        self.below().then_some(UNDER_LIGHT)
     }
 
     /// The crypt stair by the old graveyard, or its foot below, if the
@@ -50,7 +55,18 @@ impl Game {
         self.go_through(to, down);
     }
 
-    fn go_through(&mut self, (tx, ty): (i32, i32), down: bool) {
+    fn go_through(&mut self, to: (i32, i32), down: bool) {
+        let say = match (down, self.map.in_gloam(to.0, to.1)) {
+            (true, _) => "You go down the steps into the dark. The air is cold and smells of old stone and older things.",
+            (false, true) => "You climb back up into Gloamhold's hall. Someone has laid the table again.",
+            (false, false) => "You climb the crypt stair and push up a slab into the grey air of the graveyard.",
+        };
+        self.step_through(to, say);
+    }
+
+    /// Take a stair or a hatch to `(tx, ty)`, followers at heel, and say how
+    /// it went.
+    pub(crate) fn step_through(&mut self, (tx, ty): (i32, i32), say: &str) {
         let to = [(1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (-1, 1), (1, -1)]
             .into_iter()
             .map(|(dx, dy)| (tx + dx, ty + dy))
@@ -78,14 +94,7 @@ impl Game {
         for i in followers {
             self.heel(i);
         }
-        self.msg(
-            match (down, self.map.in_gloam(tx, ty)) {
-                (true, _) => "You go down the steps into the dark. The air is cold and smells of old stone and older things.",
-                (false, true) => "You climb back up into Gloamhold's hall. Someone has laid the table again.",
-                (false, false) => "You climb the crypt stair and push up a slab into the grey air of the graveyard.",
-            },
-            C_LORE,
-        );
+        self.msg(say, C_LORE);
         self.build_minimap();
         self.mini_ver += 1;
         self.touch_ui();
@@ -96,7 +105,7 @@ impl Game {
     /// fill them again).
     pub fn emptied_under_chests(&self) -> Vec<usize> {
         self.map
-            .under_chests
+            .strongboxes()
             .iter()
             .enumerate()
             .filter(|(_, &(x, y))| {
@@ -114,7 +123,7 @@ impl Game {
     /// After a load: the strongboxes the player emptied stand empty again.
     pub(crate) fn empty_under_chests(&mut self, which: &[usize]) {
         for &k in which {
-            let Some(&(x, y)) = self.map.under_chests.get(k) else {
+            let Some(&(x, y)) = self.map.strongboxes().get(k) else {
                 continue;
             };
             if let Some(c) = self
@@ -133,6 +142,10 @@ impl Game {
     /// The Undercroft's strongboxes, filled (at the start of a world).
     /// What one of the Undercroft's strongboxes holds when filled.
     fn under_hoard(&mut self, k: usize) -> (Vec<Item>, i64) {
+        // Dolgrim's come after the Undercroft's (`game/dolgrim.rs`)
+        if let Some(d) = k.checked_sub(self.map.under_chests.len()) {
+            return self.deep_hoard(d);
+        }
         let gold = self.rng.range(120, 400) as i64;
         let mut items = vec![Item::new(
             item_idx(self.rng.pick(&GEMS)),
@@ -161,7 +174,7 @@ impl Game {
     }
 
     pub(crate) fn fill_under_chests(&mut self) {
-        let spots = self.map.under_chests.clone();
+        let spots = self.map.strongboxes();
         for (k, (x, y)) in spots.into_iter().enumerate() {
             let (items, gold) = self.under_hoard(k);
             let id = self.nid();
@@ -198,7 +211,7 @@ impl Game {
         self.restock_day = day;
         let (px, py) = (self.ents[0].x, self.ents[0].y);
         for k in self.emptied_under_chests() {
-            let (x, y) = self.map.under_chests[k];
+            let (x, y) = self.map.strongboxes()[k];
             if self.ents[0].fl == 0 && ((x as f32 - px).abs()).max((y as f32 - py).abs()) < 10.0 {
                 continue;
             }

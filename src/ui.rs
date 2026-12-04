@@ -934,26 +934,45 @@ impl Game {
             Win::Craft => {
                 let mut w = WinJ::new("craft", "Blacksmithy");
                 let ing = pl.count(item_idx("ingot"));
+                let myth = pl.count(item_idx("mythril"));
+                let ores: u32 = ["ore", "silverore", "goldore", "mythrilore"]
+                    .iter()
+                    .map(|o| pl.count(item_idx(o)))
+                    .sum();
                 w.head.push(format!(
                     "Blacksmithy {:.1} · 🧱 {} ingots · 🪨 {} ore",
                     pl.sk(SMITHING),
                     ing,
-                    pl.count(item_idx("ore"))
+                    ores
                 ));
+                if myth > 0 {
+                    w.head.push(format!("✨ {} mythril ingots", myth));
+                }
                 if !pl.has_tool(SMITHING) {
                     w.head
                         .push("Thou needest a smith's hammer (the blacksmith sells them).".into());
                 }
                 for &(id, n, min) in RECIPES {
+                    // mythril is shown once there is some to work
+                    let mythril = recipe_metal(id) == "mythril";
+                    if mythril && myth == 0 {
+                        continue;
+                    }
+                    let have = if mythril { myth } else { ing };
                     let d = &ITEMS[item_idx(id)];
                     let ch = ((pl.skills[SMITHING] - min + 250) as f32 / 500.0).clamp(0.0, 1.0);
                     let mut r = Row::new(
                         &icon(d),
                         d.name,
-                        &format!("{} ingots · {:.0}% success", n, ch * 100.0),
+                        &format!(
+                            "{} {}ingots · {:.0}% success",
+                            n,
+                            if mythril { "mythril " } else { "" },
+                            ch * 100.0
+                        ),
                     )
                     .btn("Make", &format!("craft:{}", id));
-                    r.dim = ing < n || ch <= 0.0;
+                    r.dim = have < n || ch <= 0.0;
                     w.rows.push(r);
                 }
                 if self.near_obj(O_FORGE, 3) {

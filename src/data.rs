@@ -283,6 +283,18 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "mythrilsword",
+        name: "mythril sword",
+        k: K::Weapon,
+        skill: SWORDS,
+        dmg: (12, 24),
+        speed: 2.7,
+        price: 1500,
+        icon: "⚔️",
+        color: 0xd8e4f0ff,
+        ..B
+    },
+    ItemDef {
         id: "hatchet",
         name: "hatchet",
         k: K::Weapon,
@@ -385,6 +397,18 @@ static ITEMS_DEF: &[ItemDef] = &[
         price: 140,
         icon: "🛡️",
         color: 0xa0a6aeff,
+        ..B
+    },
+    // mythril, smithed only at the forges of Dolgrim's kind: as light as
+    // cloth and harder than steel
+    ItemDef {
+        id: "mythrilmail",
+        name: "mythril shirt",
+        k: K::Armor,
+        ar: 42,
+        price: 1800,
+        icon: "🛡️",
+        color: 0xd8e4f0ff,
         ..B
     },
     ItemDef {
@@ -794,6 +818,52 @@ static ITEMS_DEF: &[ItemDef] = &[
         name: "iron ingot",
         k: K::Resource,
         price: 8,
+        stack: true,
+        icon: "🧱",
+        ..B
+    },
+    // the ores of the deep veins (`game/dolgrim.rs`), and what they smelt to
+    ItemDef {
+        id: "silverore",
+        name: "silver ore",
+        k: K::Resource,
+        price: 18,
+        stack: true,
+        icon: "🪨",
+        ..B
+    },
+    ItemDef {
+        id: "goldore",
+        name: "gold ore",
+        k: K::Resource,
+        price: 30,
+        stack: true,
+        icon: "🪨",
+        ..B
+    },
+    ItemDef {
+        id: "mythrilore",
+        name: "mythril ore",
+        k: K::Resource,
+        price: 90,
+        stack: true,
+        icon: "🪨",
+        ..B
+    },
+    ItemDef {
+        id: "silver",
+        name: "silver bar",
+        k: K::Resource,
+        price: 30,
+        stack: true,
+        icon: "🧱",
+        ..B
+    },
+    ItemDef {
+        id: "mythril",
+        name: "mythril ingot",
+        k: K::Resource,
+        price: 150,
         stack: true,
         icon: "🧱",
         ..B
@@ -1630,6 +1700,35 @@ static MONS_DEF: &[MonDef] = &[
         drops: &["gems", "gems", "gems", "platemail", "scroll", "scroll"],
         ..MB
     },
+    // the Bane of Dolgrim, woken in the Pit of Flame (`world/dolgrim.rs`):
+    // a demon of shadow and flame, with a whip of fire
+    MonDef {
+        id: "deepbane",
+        name: "the Bane of Dolgrim",
+        hp: 900,
+        dmg: (20, 34),
+        skill: 110,
+        speed: 2.6,
+        mv: 3.4,
+        gold: (1500, 2500),
+        fame: 4000,
+        karma: -4000,
+        size: 2.6,
+        color: 0x1a0e0cff,
+        ar: 50,
+        caster: &[3, 8],
+        magery: 1100,
+        breath: true,
+        drops: &[
+            "mythrilore",
+            "mythrilore",
+            "mythrilore",
+            "gems",
+            "gems",
+            "scroll",
+        ],
+        ..MB
+    },
     // the jungles of the south
     MonDef {
         id: "tiger",
@@ -2181,7 +2280,15 @@ static VENDORS_DEF: &[VendorDef] = &[
             "ingot",
         ],
         buys: &[K::Weapon, K::Armor, K::Shield],
-        buys_ids: &["ingot", "ore"],
+        buys_ids: &[
+            "ingot",
+            "ore",
+            "silverore",
+            "goldore",
+            "mythrilore",
+            "silver",
+            "mythril",
+        ],
         robe: 0x5a3a22ff,
         chatter: &[
             "Fine steel, forged this very morn!",
@@ -3137,7 +3244,19 @@ pub static RECIPES: &[(&str, u32, i32)] = &[
     ("chainmail", 20, 550),
     ("warhammer", 16, 600),
     ("platemail", 25, 700),
+    // of mythril ingots, not iron (`recipe_metal`)
+    ("mythrilsword", 8, 850),
+    ("mythrilmail", 14, 900),
 ];
+
+/// The ingots a recipe is smithed from.
+pub fn recipe_metal(id: &str) -> &'static str {
+    if id.starts_with("mythril") {
+        "mythril"
+    } else {
+        "ingot"
+    }
+}
 
 pub const HAIR: [u32; 6] = [
     0x3b2414ff, 0x8a5a2bff, 0xd8b45aff, 0x1a1a1aff, 0xa83a1eff, 0xd0d0d0ff,

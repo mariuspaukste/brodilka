@@ -78,7 +78,7 @@ const LAND_GATE_NEAR: (i32, i32) = (112, 72);
 impl Map {
     /// Is (x, y) in the Ethereal Void's band of the map?
     pub fn in_void(&self, x: i32, y: i32) -> bool {
-        inb(x, y) && y >= VOID_Y0 - 20
+        inb(x, y) && y >= VOID_Y0 - 20 && y < VOID_Y1
     }
 
     /// The isle (x, y) is on or near, if any.
@@ -95,6 +95,7 @@ impl Map {
     pub(super) fn make_void(&mut self, seed: u32) {
         let mut rng = Rng::new(seed as u64 ^ 0x5741_5253);
         for i in LAND_N..N {
+            // (Dolgrim's rows too: solid dark until it is hewn)
             self.t[i] = T_VOID;
             self.o[i] = O_NONE;
             self.lv[i] = 0;
@@ -186,7 +187,7 @@ impl Map {
             }
         }
         // every walkable tile of the Void can be reached, by the gate
-        for i in LAND_N..N {
+        for i in LAND_N..VOID_N {
             if self.t[i] == T_ASTRAL {
                 let (x, y) = (i as i32 % W, i as i32 / W);
                 self.reach[i] = self.passable(x, y);
@@ -285,7 +286,7 @@ mod tests {
             }
             assert!(m.ankhs.iter().any(|&(x, y)| m.in_void(x, y)));
             for (mon, x, y, _, _) in &m.spawns {
-                if *y >= VOID_Y0 {
+                if *y >= VOID_Y0 && *y < VOID_Y1 {
                     assert!(of_the_void(mon), "{mon}");
                     let _ = x;
                 }

@@ -35,14 +35,17 @@ pub const R_DESERT: u8 = 2;
 pub const R_VOID: u8 = 3;
 /// the dark under Gloamhold (`world/under.rs`)
 pub const R_UNDER: u8 = 4;
+/// forgotten Dolgrim, deep under the mountains (`world/dolgrim.rs`)
+pub const R_DEEP: u8 = 5;
 
 /// what each realm is called in the journal and on the map
-pub const REALM_NAMES: [&str; 5] = [
+pub const REALM_NAMES: [&str; 6] = [
     "the North",
     "the Tropics",
     "the Desert",
     "the Ethereal Void",
     "the Undercroft",
+    "Dolgrim",
 ];
 
 /// A moongate's name, after the realm it leads to.
@@ -77,7 +80,9 @@ const HUB_GATES: [(u8, (i32, i32), (i32, i32)); 2] = [
 impl Map {
     /// The realm (x, y) lies in.
     pub fn realm(&self, x: i32, y: i32) -> u8 {
-        if (under::UNDER_Y0 - 1..=under::UNDER_Y1).contains(&y) {
+        if y >= dolgrim::DEEP_Y0 - 2 {
+            R_DEEP
+        } else if (under::UNDER_Y0 - 1..=under::UNDER_Y1).contains(&y) {
             R_UNDER
         } else if y >= LAND_H {
             R_VOID
@@ -100,7 +105,8 @@ impl Map {
             R_TROPICS => (lo(&self.tropic_line, LAND_H), hi(&self.desert_line, LAND_H)),
             R_DESERT => (lo(&self.desert_line, LAND_H), LAND_H),
             R_UNDER => (under::UNDER_Y0 - 1, under::UNDER_Y1 + 1),
-            _ => (VOID_Y0, H),
+            R_DEEP => (dolgrim::DEEP_Y0 - 2, H),
+            _ => (VOID_Y0, VOID_Y1),
         }
     }
 

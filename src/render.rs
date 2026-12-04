@@ -9,6 +9,7 @@ use std::collections::{HashMap, VecDeque};
 
 mod castle;
 mod desert;
+mod dolgrim;
 mod farms;
 mod gothic;
 mod light;
@@ -156,7 +157,8 @@ const GLOOM: u32 = 0x160b20ff;
 
 fn weapon_of(id: Option<&str>) -> Weapon {
     match id {
-        Some("dagger") | Some("katana") | Some("broadsword") | Some("longsword") => Weapon::Sword,
+        Some("dagger") | Some("katana") | Some("broadsword") | Some("longsword")
+        | Some("mythrilsword") => Weapon::Sword,
         Some("hatchet") => Weapon::Axe,
         Some("mace") | Some("warhammer") => Weapon::Mace,
         Some("pickaxe") => Weapon::Pick,
@@ -1330,7 +1332,7 @@ impl Game {
                 l.robe = arm == Some("robe");
                 l.metal_body = matches!(
                     arm,
-                    Some("ringmail") | Some("chainmail") | Some("platemail")
+                    Some("ringmail") | Some("chainmail") | Some("platemail") | Some("mythrilmail")
                 );
                 l.skirt = l.metal_body;
                 l.helm = if arm == Some("platemail") {
@@ -1896,6 +1898,21 @@ impl Game {
                         l.skirt = true;
                         l.eyes = 0x200808ff;
                     }
+                    // the Bane of Dolgrim: a giant of shadow and flame, horned
+                    // and winged, a burning blade in its fist
+                    "deepbane" => {
+                        l.skin = 0x1c0e0bff;
+                        l.body = 0x22100cff;
+                        l.legs = 0x1c0e0bff;
+                        l.boots = 0x140a08ff;
+                        l.eyes = 0xffb020ff;
+                        l.horns = 0x2e241cff;
+                        l.wings = 0x30160fff;
+                        l.bulk = 70;
+                        l.hunch = 18;
+                        l.scale = 230;
+                        l.weapon = Weapon::Sword;
+                    }
                     "lich" => {
                         l.skin = 0xe8e2cfff;
                         l.skeleton = true;
@@ -2429,7 +2446,7 @@ impl Game {
         // ---- the ground: live water under the cached chunks, or all of it;
         // in the Void, the stars under everything
         let void = self.in_void();
-        let under = self.in_under();
+        let under = self.below();
         if void {
             self.stars(c, t);
         }
@@ -2625,6 +2642,15 @@ impl Game {
                 let e = &self.ents[order[oi].1];
                 let (sx, sy) = self.scr_h(e.x, e.y, e.anim.vz);
                 if sx > -150.0 && sx < self.w + 150.0 && sy > -150.0 && sy < self.h + 250.0 {
+                    // the Bane of Dolgrim burns: a red light about it in the dark
+                    if matches!(e.k, EK::Mon(m) if MONS[m].id == "deepbane") && !e.dead {
+                        let fl = 0.85 + (t * 9.0).sin() * 0.1 + (t * 21.0).sin() * 0.05;
+                        c.outline(0, 0.0);
+                        c.alpha(0.22);
+                        c.glow(sx, sy - 60.0 * z, 70.0 * z * fl, 0xff4a10ff);
+                        c.alpha(1.0);
+                        lights.push((sx, sy - 20.0 * z, 200.0 * fl, 0xb03010ff));
+                    }
                     c.outline(INK, self.pix.max(z));
                     self.entity(c, e, sx, sy, z, t);
                     c.outline(0, 0.0);
@@ -2662,7 +2688,7 @@ impl Game {
         let house = self.house_shapes(z);
         // (none of it under the ground or out among the stars: no open sky)
         let (qx, qy) = self.ents[0].tile();
-        let sky = !self.map.in_under(qx, qy) && !self.map.in_void(qx, qy);
+        let sky = !self.map.below(qx, qy) && !self.map.in_void(qx, qy);
         let layer = sky && self.outdoors_begin(c, &house);
         // drifting fog banks, thick and dark in the Shadow
         let gv = self.gloom_view;
@@ -3794,6 +3820,11 @@ impl Game {
             self.hatch(c, x, y, sx, sy, z);
             return;
         }
+        // a shaft of daylight from the roof of a hall of Dolgrim
+        if o == O_SHAFT {
+            self.light_shaft(c, x, y, sx, sy, z, t, lights);
+            return;
+        }
         // a field's crop, as the year has it
         if o == O_CROP {
             self.crop(c, x, y, sx, sy, style & 0x7f, z, t);
@@ -3882,7 +3913,15 @@ impl Game {
                 O_CHEST => Some((bake::P_CHEST, style & FACE_S != 0)),
                 O_SACKS => Some((bake::P_SACKS, flip_v)),
                 O_SKULLS => Some((bake::P_SKULLS, flip_v)),
+                // Dolgrim's kings stand worn on their plinths
+                O_STATUE if style & 0x7f == 1 => Some((bake::P_DWARFKING, flip_v)),
                 O_STATUE => Some((bake::P_STATUE, false)),
+                O_VEIN => Some((bake::P_VEIN + (style as usize & 3), flip_v)),
+                O_PILLAR if style & 1 == 1 => Some((bake::P_PILLAR_BROKEN, flip_v)),
+                O_PILLAR => Some((bake::P_PILLAR, false)),
+                O_DEEPDOOR if self.map.in_deep(x, y) => Some((bake::P_STAIR_UP, false)),
+                O_DEEPDOOR => Some((bake::P_DIMGATE, false)),
+                O_FISSURE => Some((bake::P_FISSURE + (style as usize % 3), flip_v)),
                 O_WELL => Some((bake::P_WELL, false)),
                 O_LONGTABLE => Some((bake::P_LONGTABLE, style & FACE_S != 0)),
                 O_CART => Some((bake::P_CART, style & FACE_S != 0)),
@@ -3969,6 +4008,34 @@ impl Game {
                         lights.push((sx, sy - 30.0 * z, 110.0, 0xffe090ff));
                     }
                     O_HOARD => lights.push((sx, sy - 6.0 * z, 70.0, 0xffd060ff)),
+                    // mythril shines in the dark of its own
+                    O_VEIN if style & 3 == crate::world::VEIN_MYTHRIL => {
+                        let gl = 0.35 + (t * 1.7 + x as f32).sin() * 0.12;
+                        glow(c, 26.0, 26.0, 0xa8d8ffff, gl);
+                        lights.push((sx, sy - 26.0 * z, 90.0, 0x9cc8ffff));
+                    }
+                    // a glint of silver or gold in the dark
+                    O_VEIN if style & 3 != crate::world::VEIN_IRON => {
+                        let gl = 0.16 + (t * 2.3 + (x * 5 + y) as f32).sin().max(0.0) * 0.12;
+                        let col = if style & 3 == crate::world::VEIN_GOLD {
+                            0xffd860ff
+                        } else {
+                            0xe8f0ffff
+                        };
+                        glow(c, 22.0, 14.0, col, gl);
+                    }
+                    O_FISSURE => {
+                        glow(c, 2.0, 24.0, 0xff5a14ff, 0.3);
+                        lights.push((sx, sy - 2.0 * z, 100.0, 0xd04818ff));
+                        if (x + y) % 3 == 0 {
+                            self.smoke_from(x, y, sx, sy - 4.0 * z, 0.5, SMOKE_FIRE);
+                        }
+                    }
+                    // the runes of the Dimgate, glimmering
+                    O_DEEPDOOR if !self.map.in_deep(x, y) => {
+                        let gl = 0.18 + (t * 0.9).sin() * 0.08;
+                        glow(c, 46.0, 30.0, 0x9cc8ffff, gl);
+                    }
                     O_CANDLES => {
                         glow(c, 36.0, 12.0, 0xffb050ff, 0.35);
                         lights.push((sx, sy - 34.0 * z, 90.0, 0xffb060ff));
@@ -4135,7 +4202,9 @@ impl Game {
             O_WALL if matches!(style, WALL_DROWNED | WALL_DROWNED_LOW) => {
                 self.ruin_wall(c, x, y, sx, sy, style, z)
             }
-            O_WALL if self.map.in_under(x, y) => {
+            // (the halls dwarves built in Dolgrim stand on their own floor,
+            // and are drawn as built walls, not the face of the rock)
+            O_WALL if self.map.below(x, y) && self.map.tile(x, y) != T_FLOOR => {
                 self.under_wall(c, x, y, sx, sy, style, z);
                 self.wall_deco(c, x, y, sx, sy, style, z, t, lights);
             }
@@ -4153,7 +4222,7 @@ impl Game {
                     && self.map.tile(x, y) != T_FLOOR
                     // under the ground a wall is the face of the rock: no
                     // battlements against the roof of the earth
-                    && !self.map.in_under(x, y));
+                    && !self.map.below(x, y));
                 let storeys = self.wall_storeys(x, y);
                 let hgt = STOREY_PX * z * wall_h(style) * storeys as f32;
                 let tex = wall_tex(style);
@@ -8001,7 +8070,7 @@ impl Game {
     fn wind(&self) -> f32 {
         use crate::game::sky::Weather;
         let (x, y) = self.ents[0].tile();
-        if self.map.in_under(x, y) || self.map.in_void(x, y) {
+        if self.map.below(x, y) || self.map.in_void(x, y) {
             return 0.0;
         }
         let (w, k) = self.weather();

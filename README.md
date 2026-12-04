@@ -760,6 +760,52 @@ entered from the graveyard before Gloamhold's cellar is dealt with).
 Its strongboxes are locked, stay empty once emptied (through saves too), and
 are filled again by whoever keeps the place every three days.
 
+## Dolgrim, the forgotten dwarf city
+
+Deep under the mountains lies **Dolgrim** (`src/world/dolgrim.rs`,
+`src/game/dolgrim.rs`), a realm of its own in a band of the map below the
+Void. Its way in is **the Dimgate**, an old dwarf door set in the foot of
+the western range north-west of the town, rune-tree and stars drawn on it
+in lines of pale light; tap it to take the long stair down (and tap the
+stair's foot below to come back up). Drums answer from the deep.
+
+- **The Old Delvings**: winding mine galleries with side chambers, ore
+  carts left standing and the bones of miners, the rock veined with
+  **iron, silver and gold**. Orcs, orc archers and a troll hold them now.
+- **The Pillared Hall**: the city's great hall, rows of carved pillars
+  banded in bronze (some fallen, their drums lying beside them), shafts of
+  grey daylight slanting down from windows cut high in the mountain, and
+  the orcs' fires, an orc lord among them.
+- **The Deep Street**: the old houses either side broken open and looted;
+  a **forge yard** whose forges and anvils still work; and at the street's
+  head the **Hall of Kings**, worn statues of the dwarf kings between its
+  pillars, the bones of the last stand all about, a throne, and the last
+  king's tomb with a locked strongbox (mythril ingots, now and then a
+  mythril shirt, and arms with a virtue in them).
+- **The Chasm**, crossed by one narrow bridge of stone.
+- **The Pit of Flame** beyond it, its floor split by glowing fissures of
+  molten rock, its walls veined with shining **mythril**: where the dwarves
+  delved too deep and woke **the Bane of Dolgrim**, a horned and winged
+  giant of shadow and flame with a burning blade, who cracks a whip of fire
+  at those who come near and casts fireballs and flame strikes. Its hoard
+  lies at the Pit's far side.
+
+It is darker than the land but not as black as the Undercroft (the light
+shafts and fires help, and the mythril shines of itself), and it has its own
+music: a low horn over a drone and, far off, slow drums in the deep.
+
+### Mining and mythril
+
+The deep veins are mined like the mountains, with a pickaxe, but each metal
+wants skill: **iron** any miner, **silver** 40 Mining, **gold** 60, and
+**mythril** 85. A vein is worked out after a while and shows again later.
+At a forge, *Smelt all ore* smelts every ore in the pack: iron to ingots,
+silver to silver bars (the smith buys them well), gold straight to coin,
+and mythril to **mythril ingots**. With mythril ingots in the pack the
+smithing window offers a **mythril sword** (8 ingots, 85 Blacksmithy) and a
+**mythril shirt** (14 ingots, 90): armour stronger than plate.
+
+
 ## Boats
 
 A **small boat** (400 gold, from a provisioner) goes in the pack folded, as

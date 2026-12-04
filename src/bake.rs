@@ -6,6 +6,7 @@
 //! spheres rasterised with a depth buffer, lit from the upper left, rendered
 //! at 2x and reduced, then given a dark silhouette outline.
 mod deep;
+mod dolgrim;
 mod furniture;
 pub mod icons;
 mod monkey;
@@ -346,6 +347,9 @@ pub struct Look {
     pub horns: u32,
     /// a sheep shorn of its fleece (`game/tailoring.rs`)
     pub shorn: bool,
+    /// a demon's wings, membrane of this colour, with horns (in `horns`) and
+    /// a mane of fire: the Bane of Dolgrim (0 = none)
+    pub wings: u32,
 }
 
 impl Look {
@@ -391,6 +395,7 @@ impl Look {
             patch: 0,
             horns: 0,
             shorn: false,
+            wings: 0,
         }
     }
     pub fn creature(body: Body, color: u32, scale: u16) -> Look {
@@ -430,6 +435,7 @@ impl Look {
             Body::Monkey => (0.95, 0.85),
             Body::Panda => (1.5, 1.45),
             _ if self.equine() => (1.8, 1.4),
+            _ if self.wings != 0 => (2.0, 1.2),
             _ => (1.0, 1.0),
         }
     }
@@ -1515,7 +1521,92 @@ fn build(look: &Look, q: &Pose) -> Vec<Prim> {
             }
         }
     }
+    if look.wings != 0 {
+        demon(&mut v, look, q, chest, head_c, la, bulk);
+    }
     v
+}
+
+/// The Bane of Dolgrim's horns, wings and burning: horns sweeping out and
+/// up from the brow, great membrane wings half spread from the shoulder
+/// blades, a mane of flame over the head and shoulders, and the fire
+/// showing through cracks in the dark hide of its chest.
+fn demon(v: &mut Vec<Prim>, look: &Look, q: &Pose, chest: V3, head: V3, la: V3, bulk: f32) {
+    let fwd = rotz([1.0, 0.0, 0.0], q.twist);
+    let back = mul(fwd, -1.0);
+    for s in [-1.0f32, 1.0] {
+        let root = add(head, add(mul(la, s * 0.07), [0.0, 0.0, 0.07]));
+        let mid = add(
+            root,
+            add(mul(la, s * 0.11), add(mul(back, 0.03), [0.0, 0.0, 0.06])),
+        );
+        let tip = add(
+            mid,
+            add(mul(la, s * 0.02), add(mul(fwd, 0.07), [0.0, 0.0, 0.13])),
+        );
+        prim(v, root, mid, 0.032, 0.022, look.horns, Mat::Bone);
+        prim(v, mid, tip, 0.022, 0.005, look.horns, Mat::Bone);
+    }
+    // wings, rising and spread a little more as it breathes
+    let flap = 0.85 + 0.08 * q.lean.sin();
+    for s in [-1.0f32, 1.0] {
+        let root = add(
+            add(chest, mul(back, 0.1 * bulk)),
+            add(mul(la, s * 0.1 * bulk), [0.0, 0.0, 0.06]),
+        );
+        // a dragon's wing swept back along its length; a demon's spread
+        // out to the sides, so it is turned outward about its root
+        let mut w = vec![];
+        wing(&mut w, [0.0; 3], s, 1.25, flap, look.wings);
+        let turn = q.twist - s * 1.05;
+        for mut pr in w {
+            pr.a = add(root, rotz(pr.a, turn));
+            pr.b = add(root, rotz(pr.b, turn));
+            v.push(pr);
+        }
+    }
+    // the mane of fire
+    for k in 0..9 {
+        let kf = k as f32;
+        let a = (kf / 8.0 - 0.5) * 2.6;
+        // over the crown and down the back of the neck
+        let base = add(
+            add(head, mul(back, 0.06 + a.abs() * 0.05)),
+            add(mul(la, a.sin() * 0.09), [0.0, 0.0, 0.08 - a.abs() * 0.12]),
+        );
+        let len = 0.2 + 0.12 * ((kf * 1.7).sin() * 0.5 + 0.5);
+        let tip = add(
+            base,
+            add(
+                mul(back, 0.12),
+                add(mul(la, a.sin() * 0.05), [0.0, 0.0, len]),
+            ),
+        );
+        prim(v, base, tip, 0.045, 0.004, 0xe8400cff, Mat::Glow);
+        prim(
+            v,
+            base,
+            lerp3(base, tip, 0.55),
+            0.022,
+            0.004,
+            0xffc050ff,
+            Mat::Glow,
+        );
+    }
+    // fire through the cracks of its hide
+    for (a, b) in [
+        ([0.0f32, -0.08, 0.1], [0.0, 0.02, -0.08]),
+        ([0.0, 0.02, -0.08], [0.0, 0.1, -0.18]),
+        ([0.0, 0.06, 0.08], [0.0, 0.12, -0.02]),
+    ] {
+        let at = |o: V3| {
+            add(
+                add(chest, mul(fwd, 0.19 * bulk)),
+                add(mul(la, o[1]), [0.0, 0.0, o[2]]),
+            )
+        };
+        prim(v, at(a), at(b), 0.014, 0.012, 0xff7a20ff, Mat::Glow);
+    }
 }
 
 // ------------------------------------------------------------------ creatures
@@ -3840,7 +3931,15 @@ pub const P_LAMP_OUT: usize = 127;
 pub const P_TORCH_OUT: usize = 128;
 /// a standing stone of a moongate's ring: 3 shapes
 pub const P_MENHIR: usize = 129;
-pub const N_PROPS: usize = 132;
+// Dolgrim's (`bake/dolgrim.rs`)
+pub const P_VEIN: usize = 132; // iron, silver, gold, mythril
+pub const P_PILLAR: usize = 136;
+pub const P_PILLAR_BROKEN: usize = 137;
+pub const P_DIMGATE: usize = 138;
+pub const P_STAIR_UP: usize = 139;
+pub const P_FISSURE: usize = 140; // 3
+pub const P_DWARFKING: usize = 143;
+pub const N_PROPS: usize = 144;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -3899,6 +3998,7 @@ fn prop(kind: usize) -> Figure {
         || tropic::build(kind, &mut p, &mut b)
         || trees::build(kind, &mut p, &mut b)
         || deep::build(kind, &mut p, &mut b)
+        || dolgrim::build(kind, &mut p, &mut b)
     {
         return Figure {
             prims: p,
