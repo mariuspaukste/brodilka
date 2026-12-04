@@ -2194,6 +2194,9 @@ pub const V_RAO: usize = 19;
 pub const V_MONK: usize = 20;
 pub const V_DRUNKMONK: usize = 21;
 pub const V_CELLARER: usize = 22;
+/// the players of the pubs and inns, who give verses by the hearth
+/// (`game/minstrel.rs`)
+pub const V_MINSTREL: usize = 23;
 
 /// What each kind of market stall sells, by its style.
 pub const STALL_WARES: [&[&str]; 6] = [
@@ -2822,6 +2825,22 @@ static VENDORS_DEF: &[VendorDef] = &[
             "The brothers say it is the vintage of the long silence. It is the year I lost the key.",
         ],
     },
+    // the minstrel by the hearth, who plays, and gives verses of their own
+    VendorDef {
+        title: "the minstrel",
+        names: &["Wat", "Linnet", "Corwen", "Merry Tam", "Isolde", "Fennick"],
+        sells: &[],
+        buys: &[],
+        buys_ids: &[],
+        robe: 0x2e5048ff,
+        chatter: &[
+            "A verse, friend? I have one for every road, and two for the bad ones.",
+            "Mind the lute. It has been to Dolgrim and back, which is more than most.",
+            "Every tale in this land ends in a grave. I only rhyme them.",
+            "Sit. The fire is warm and the dead are not invited.",
+            "I learnt my trade on the ghat road, where they pay in dust and good advice.",
+        ],
+    },
 ];
 
 /// The southern cities' own people: their names by trade (none: the trade's
@@ -3353,7 +3372,7 @@ pub const HAIR: [u32; 6] = [
 
 // ---------------------------------------------------------------- world packs
 /// Vendor ids as a world pack names them in `[vendor.<id>]`, by V_* index.
-pub const VENDOR_IDS: [&str; 23] = [
+pub const VENDOR_IDS: [&str; 24] = [
     "smith",
     "mage",
     "provisioner",
@@ -3377,6 +3396,7 @@ pub const VENDOR_IDS: [&str; 23] = [
     "monk",
     "drunkmonk",
     "cellarer",
+    "minstrel",
 ];
 
 /// A game table built once from the engine's data and the active world pack

@@ -33,8 +33,9 @@ function checkDraw() {
 
 ex.init(1997);
 if (ex.tex_count() !== 31) fail('textures: ' + ex.tex_count());
-// interface art: icon sheet, panel, frame, font, glyph advances
-for (let i = 0; i < 4; i++) if (!(ex.ui_img_w(i) > 0 && ex.ui_img_h(i) > 0)) fail('ui art ' + i);
+// interface art: icon sheet, panel, frame, font, tellers' portraits, glyph advances
+if (ex.ui_img_count() !== 5) fail('ui art count');
+for (let i = 0; i < 5; i++) if (!(ex.ui_img_w(i) > 0 && ex.ui_img_h(i) > 0)) fail('ui art ' + i);
 {
   const w = ex.ui_img_w(0), h = ex.ui_img_h(0);
   const px = new Uint8Array(ex.memory.buffer, ex.ui_img_ptr(0), w * h * 4);

@@ -1429,6 +1429,10 @@ impl Map {
             part_of: None,
         });
         self.npcs.push((vendor, bx + 3, by + 2));
+        // pubs and inns keep a minstrel by the hearth (`game/minstrel.rs`)
+        if vendor == V_BARKEEP || inn {
+            self.npcs.push((V_MINSTREL, bx + 5, by + 2));
+        }
     }
 
     /// A door, open while the world is being made (so the town can reach

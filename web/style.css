@@ -170,6 +170,11 @@ body.painted #status { width: 186px; }
   flex: none; color: #e83a2a; font-weight: bold; font-size: 15px; text-transform: uppercase; letter-spacing: .5px;
   text-shadow: 0 1px 0 #000, 0 0 3px #000, 0 0 3px #000; }
 #win.talk .foot button::before { content: '• '; color: #e83a2a; }
+/* a teller's portrait in its bronze frame, the words and replies beside it */
+#win.withface { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: start; }
+#win.withface > .face { grid-column: 1; grid-row: 1 / span 6; image-rendering: pixelated;
+  box-shadow: 0 2px 8px rgba(0,0,0,.7); }
+#win.withface > :not(.face) { grid-column: 2; }
 
 body.arrowcursor #c { cursor: none; }
 

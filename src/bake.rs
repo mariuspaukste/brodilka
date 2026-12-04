@@ -8,6 +8,7 @@
 mod abbey;
 mod deep;
 mod dolgrim;
+pub mod faces;
 mod furniture;
 pub mod icons;
 mod monkey;

@@ -465,6 +465,7 @@ function glPresent(lw, lh) {
 // overhead text is drawn at art resolution with a small pixel-ish font
 // ------------------------------------------------------------------ interface art from Rust
 let font = null; // { img, adv, tints: Map }
+let faces = null; // the sheet of tellers' portraits
 function uiImg(i) {
   const w = ex.ui_img_w(i), h = ex.ui_img_h(i);
   const c = document.createElement('canvas');
@@ -482,6 +483,8 @@ function initUiArt() {
   root.setProperty('--frame', `url(${uiImg(2).toDataURL()})`);
   document.body.classList.add('painted');
   font = { img: uiImg(3), adv: new Uint8Array(mem(), ex.font_adv_ptr(), 95).slice(), tints: new Map() };
+  // the tellers' portraits, side by side (bake/faces.rs)
+  if (ex.ui_img_count && ex.ui_img_count() > 4) faces = uiImg(4);
   // toolbar icons replace the emoji, in toolbar order
   document.querySelectorAll('#bar button').forEach((b, k) => {
     const sp = b.querySelector('span');
@@ -1071,6 +1074,18 @@ function renderUI(u) {
   win.classList.toggle('talk', w.id === 'ctx');
   // the living hear the line spoken over the speaker's head; a ghost reads it here
   win.classList.toggle('spoken', w.id === 'ctx' && !isGhost);
+  // a teller's portrait, framed, to the left of the replies, as in the old games
+  win.classList.toggle('withface', !!(w.face && faces));
+  if (w.face && faces) {
+    const [k, fw, fh] = w.face;
+    const cv = document.createElement('canvas');
+    cv.width = fw; cv.height = fh;
+    cv.getContext('2d').drawImage(faces, k * fw, 0, fw, fh, 0, 0, fw, fh);
+    cv.className = 'face';
+    cv.style.width = `${fw * 3}px`;
+    cv.style.height = `${fh * 3}px`;
+    win.appendChild(cv);
+  }
   const t = el('div', 'wt');
   t.appendChild(el('span', '', w.title));
   const x = el('button', 'x', '✕');

@@ -512,10 +512,16 @@ fn ui_art() -> &'static UiArt {
                 uiart::panel(),
                 uiart::frame(),
                 (frgba, fw, fh),
+                bake::faces::bake_faces(),
             ],
             adv,
         }
     })
+}
+/// how many interface images there are: icons, panel, frame, font, faces
+#[no_mangle]
+pub extern "C" fn ui_img_count() -> usize {
+    ui_art().imgs.len()
 }
 #[no_mangle]
 pub extern "C" fn ui_img_w(i: usize) -> usize {

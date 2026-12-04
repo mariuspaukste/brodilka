@@ -542,6 +542,35 @@ impl Game {
     }
 
     // ------------------------------------------------------------ the tellers
+    /// The portrait shown beside a teller's replies (`bake/faces.rs`): only
+    /// those who set the player tales, and the players of the pubs, have one.
+    pub(crate) fn teller_face(&self, i: usize, v: usize) -> Option<usize> {
+        let (hx, hy) = self.ents[i].home;
+        let m = &self.map;
+        let name = match v {
+            V_MAGE if m.in_astra(hx, hy) => "starwright",
+            V_HEALER if self.temple_priest(i) => "priestess",
+            V_THANE => "thane",
+            V_PROV if m.in_shabwa(hx, hy) => "outfitter",
+            // the city's guards, who keep the bounties (not the hold's,
+            // the south's or the desert's, who look otherwise)
+            V_GUARD
+                if !m.in_hold(hx, hy)
+                    && !m.in_raj(hx, hy)
+                    && !m.in_shabwa(hx, hy)
+                    && !m.in_astra(hx, hy) =>
+            {
+                "guard"
+            }
+            V_OLDMAGE => "loremaster",
+            V_CASTELLAN => "castellan",
+            V_RAO => "rao",
+            V_MINSTREL => "minstrel",
+            _ => return None,
+        };
+        crate::bake::faces::face_index(name)
+    }
+
     /// What a quest-giver adds to their window: lines, and buttons as
     /// (label, command).
     pub(crate) fn quest_talk(&self, i: usize, v: usize) -> (Vec<String>, Vec<(String, String)>) {
@@ -635,6 +664,7 @@ impl Game {
                 3 => head.push("\"Thou hast always been welcome here. Always.\"".into()),
                 _ => {}
             },
+            V_MINSTREL => btn("Ask for a verse", "quest:verse"),
             V_RAO => match self.quests.dacoits {
                 0 => btn("Offer thy sword", "quest:dacoits"),
                 1 => head.push(format!(
@@ -683,7 +713,7 @@ impl Game {
         let (px, py) = (self.ents[0].x, self.ents[0].y);
         self.ents
             .iter()
-            .position(|e| e.k == EK::Npc(v) && !e.dead && e.dist(px, py) < 6.0)
+            .position(|e| e.k == EK::Npc(v) && !e.dead && e.dist(px, py) < TALK_REACH)
     }
     fn say(&mut self, v: usize, line: &str) {
         if let Some(i) = self.teller(v) {
@@ -714,6 +744,7 @@ impl Game {
                 _ => {}
             },
             "bounty" if self.teller(V_GUARD).is_some() => self.ask_bounty(),
+            "verse" => self.ask_verse(),
             "idol" => {
                 let Some(i) = self.teller(V_HEALER) else {
                     return;
@@ -1223,6 +1254,69 @@ mod tests {
         assert_eq!(g.quests.hollow, 3);
         assert!(g.pl.gold > gold);
         assert_eq!(g.pl.count(item_idx("signet")), 0);
+    }
+
+    /// Walk up to the old mage and speak with him.
+    fn talk_to_oldmage(g: &mut Game) -> usize {
+        let m = g
+            .ents
+            .iter()
+            .position(|e| e.k == EK::Npc(V_OLDMAGE))
+            .expect("the old mage");
+        let at = g.ents[m].tile();
+        put(g, (at.0, at.1 + 1));
+        let id = g.ents[m].id;
+        g.arrive(Pending::Talk(id));
+        assert_eq!(g.win, Win::Ctx(id));
+        m
+    }
+
+    #[test]
+    fn a_teller_speaks_aloud_of_the_tale_under_way() {
+        let mut g = game();
+        let m = talk_to_oldmage(&mut g);
+        g.quest_cmd("hollow");
+        assert_eq!(g.quests.hollow, 1);
+        // spoken to again, he says where the knight is, not the weather
+        g.win = Win::None;
+        g.ents[m].say.t = 0.0;
+        let m = talk_to_oldmage(&mut g);
+        let said = &g.ents[m].say.text;
+        assert!(said.contains("signet"), "said: {said}");
+        assert!(
+            !said.starts_with('"'),
+            "spoken aloud without quotation marks"
+        );
+    }
+
+    #[test]
+    fn a_line_being_spoken_is_not_cut_off_by_chatter() {
+        let mut g = game();
+        let m = talk_to_oldmage(&mut g);
+        g.quest_cmd("hollow");
+        let told = g.ents[m].say.text.clone();
+        assert!(told.contains("unshriven"));
+        // the long telling stays up while it is read, chatter or no
+        run(&mut g, 8.0);
+        let m = g
+            .ents
+            .iter()
+            .position(|e| e.k == EK::Npc(V_OLDMAGE))
+            .unwrap();
+        assert_eq!(g.ents[m].say.text, told);
+        assert!(g.ents[m].say.t > 0.0);
+    }
+
+    #[test]
+    fn walking_away_ends_the_conversation() {
+        let mut g = game();
+        let m = talk_to_oldmage(&mut g);
+        run(&mut g, 0.5);
+        assert!(matches!(g.win, Win::Ctx(_)), "close by, the talk goes on");
+        let at = g.ents[m].tile();
+        put(&mut g, (at.0, at.1 + 9));
+        run(&mut g, 0.2);
+        assert_eq!(g.win, Win::None);
     }
 
     #[test]

@@ -588,6 +588,34 @@ there. The pub chalks your best score on its board (kept in the save), and
 each time you beat it the barkeep, who has money on the regulars, stands you
 a fifth of the new score in gold, up to 300 (`src/game/lines.rs`).
 
+## Talking, and the faces of the tellers
+
+Speaking with someone is done as in Pagan: their words float over their
+head, and the replies stand beside them as red keywords. Those who set the
+tales (the old loremaster of Hollowmere, Gloamhold's castellan, the Rao, the
+starwright, Savitri at the temple, the thane of Karak Dhum, Shabwa's
+outfitter, the city's guards) and the pubs' minstrels show their portrait
+beside the replies, as in the older Ultimas: small busts painted in code a
+pixel at a time, five-step ramps shifted cool in the shadows and warm in the
+light, lit from the upper left like every figure, sparingly dithered and
+outlined, in a bronze frame (`src/bake/faces.rs`; `cargo run --release
+--example faces_sheet` writes the sheet out to look at).
+
+A teller with a tale under way speaks of it when you walk up (where to go,
+how many yet), rather than of the weather, and is not talked over by their
+own idle chatter while a line is being read. Walk out of earshot and the
+conversation ends.
+
+## Minstrels
+
+Every pub and inn keeps a minstrel by the hearth. While anyone is there to
+hear, they rest a while, strike up a tune on the lute, then stand and give a
+verse of their own, a line at a time over their head, the title going into
+the journal: of the lantern on the moor, of Hollowmere's sleepers, the
+smith's daughter, the oldest mine, the salt road, the weaver of Asterhal,
+the twelve who went down to Dolgrim, and more. Ask, and they give one at
+once (`src/game/minstrel.rs`).
+
 ## The desert and Shabwa
 
 South of the tropics the land runs on past where the old southern shore

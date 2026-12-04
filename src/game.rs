@@ -24,6 +24,7 @@ pub mod lines;
 pub mod locks;
 pub mod magic;
 pub mod market;
+pub mod minstrel;
 pub mod music;
 pub mod panda;
 pub mod pets;
@@ -179,6 +180,18 @@ impl Default for Anim {
             vz: 0.0,
             air: 0.0,
         }
+    }
+}
+
+/// How far the player may stand from someone and still be talking with them.
+pub const TALK_REACH: f32 = 6.0;
+
+/// A line written as one quotation, without its marks, to be spoken aloud
+/// (overhead speech carries no quotation marks).
+pub fn unquote(s: &str) -> &str {
+    match s.strip_prefix('"').and_then(|r| r.strip_suffix('"')) {
+        Some(inner) if !inner.contains('"') => inner,
+        _ => s,
     }
 }
 
@@ -813,6 +826,8 @@ pub struct Game {
     pub spawners: Vec<Spawner>,
     /// the tales of Hollowmere, Gloamhold and the hill forts (`game/quests.rs`)
     pub quests: quests::Quests,
+    /// the evenings of the pubs' minstrels (`game/minstrel.rs`)
+    pub minstrels: Vec<minstrel::Minstrel>,
     /// locked chests: (chest id, the lock in tenths of skill)
     pub locks: Vec<(u32, i32)>,
     /// weather held fixed (for looking at the art), or None
@@ -916,6 +931,7 @@ impl Game {
             decals: vec![],
             spawners: vec![],
             quests: quests::Quests::default(),
+            minstrels: vec![],
             locks: vec![],
             force_weather: None,
             dev: console::Dev::default(),
@@ -1583,6 +1599,18 @@ impl Game {
                     self.win = Win::None;
                     self.touch_ui();
                 }
+            }
+        }
+        // a conversation ends when the player walks out of earshot (or the
+        // one spoken to is gone), so its replies are never pressed in vain
+        if let Win::Ctx(id) = self.win {
+            let (px, py) = (self.ents[0].x, self.ents[0].y);
+            let near = self
+                .find(id)
+                .is_some_and(|i| self.ents[i].dist(px, py) < TALK_REACH);
+            if !near {
+                self.win = Win::None;
+                self.touch_ui();
             }
         }
         self.ents.retain(|e| !e.dead || e.k == EK::Player);
@@ -2783,6 +2811,11 @@ impl Game {
                 return;
             }
         }
+        // the minstrel keeps to the hearth, and plays and gives verses
+        if v == V_MINSTREL {
+            self.minstrel_tick(i, dt);
+            return;
+        }
         let e = &mut self.ents[i];
         e.ai_t -= dt;
         if e.ai_t > 0.0 {
@@ -2792,7 +2825,10 @@ impl Game {
         let pd = self.ents[0].dist(self.ents[i].x, self.ents[i].y);
         // (the monks who have been at the wine will not stop talking)
         let chatty = if v == V_DRUNKMONK { 0.65 } else { 0.3 };
-        if pd < 6.0 && self.rng.chance(chatty) {
+        // one still speaking, or in talk with the player, is not cut off by
+        // their own idle chatter
+        let busy = self.ents[i].say.t > 0.0 || self.win == Win::Ctx(self.ents[i].id);
+        if pd < 6.0 && !busy && self.rng.chance(chatty) {
             // the gossips pass on what has happened lately in the wider world
             let day = crate::sim::Sim::day(self.time);
             let pick = self.rng.next_u32();
@@ -3687,7 +3723,16 @@ impl Game {
                             } else {
                                 VENDORS[v].chatter
                             };
-                            if !self.pl.ghost && !ch.is_empty() {
+                            // a teller with a tale under way speaks of it
+                            // (where to go, how many yet), not of the weather:
+                            // the window's own words are not shown to the living
+                            let (tale, _) = self.quest_talk(i, v);
+                            if self.reciting(id) {
+                                // a verse is not broken off to say good day
+                            } else if !self.pl.ghost && !tale.is_empty() {
+                                let line = tale.join(" ");
+                                self.ents[i].talk(unquote(&line), 0xf0ead8ff);
+                            } else if !self.pl.ghost && !ch.is_empty() {
                                 let line = ch[(self.clock as usize / 4) % ch.len()];
                                 self.ents[i].talk(line, 0xf0ead8ff);
                             }

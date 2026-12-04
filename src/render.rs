@@ -1452,6 +1452,16 @@ impl Game {
                         l.bulk = 30 + (r(8) % 15) as u8;
                         l.hunch = 10;
                     }
+                    // the minstrel: a bright jerkin, a feathered cap worn
+                    // aslant, the lute's strap across the chest
+                    V_MINSTREL => {
+                        l.female = ["Linnet", "Isolde"].iter().any(|n| e.name.starts_with(n));
+                        l.long_hair = l.female;
+                        l.body = vd.robe;
+                        l.hat = 0x7a2a3aff;
+                        l.sash = 0x5a3a22ff;
+                        l.hair = [0x6a3a1eff, 0x3a2418ff, 0xa87a3aff][(r(9) % 3) as usize];
+                    }
                     V_CELLARER => {
                         l.female = e.name.starts_with("Sister");
                         l.long_hair = false;

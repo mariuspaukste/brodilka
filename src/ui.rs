@@ -92,6 +92,8 @@ struct WinJ {
     tabs: Vec<(String, String, bool)>,
     /// a baked figure to show: atlas id, frame, frame size, anchor
     doll: Option<(u32, usize, usize, usize, f32, f32)>,
+    /// a teller's portrait: its place on the sheet of faces (`bake/faces.rs`)
+    face: Option<usize>,
 }
 impl WinJ {
     fn new(id: &'static str, title: &str) -> WinJ {
@@ -103,6 +105,7 @@ impl WinJ {
             foot: vec![],
             tabs: vec![],
             doll: None,
+            face: None,
         }
     }
     fn foot(&mut self, l: &str, c: &str) {
@@ -152,6 +155,10 @@ impl WinJ {
         s.push(']');
         if let Some((id, f, fw, fh, ax, ay)) = self.doll {
             let _ = write!(s, ",\"doll\":[{id},{f},{fw},{fh},{ax},{ay}]");
+        }
+        if let Some(k) = self.face {
+            use crate::bake::faces::{FACE_H, FACE_W};
+            let _ = write!(s, ",\"face\":[{k},{FACE_W},{FACE_H}]");
         }
         s.push('}');
         s
@@ -779,6 +786,7 @@ impl Game {
                     _ => return None,
                 };
                 let vd = &VENDORS[v];
+                w.face = self.teller_face(i, v);
                 if pl.ghost {
                     if v == V_HEALER {
                         w.head
