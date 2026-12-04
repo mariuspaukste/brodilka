@@ -188,6 +188,9 @@ impl Game {
     /// A beast's window: the player's own (its health, and its biddings),
     /// or a wild one that might be tamed (`game/pets.rs`).
     fn beast_window(&self, i: usize, m: usize, mut w: WinJ) -> WinJ {
+        // a beast says nothing aloud, so it gets a framed window (with its
+        // close button and its words shown), not the floating Pagan talk
+        w.id = "beast";
         let e = &self.ents[i];
         let id = e.id;
         if e.pet > 0 {
@@ -212,6 +215,7 @@ impl Game {
             w.foot("Follow", &format!("pet:{id}:follow"));
             w.foot("Stay", &format!("pet:{id}:stay"));
             w.foot("Release", &format!("pet:{id}:release"));
+            w.foot("Bye", "close");
             return w;
         }
         let d = &MONS[m];
@@ -236,6 +240,7 @@ impl Game {
                 .head
                 .push(format!("{} cannot be tamed.", crate::game::cap(d.name))),
         }
+        w.foot("Bye", "close");
         w
     }
 
