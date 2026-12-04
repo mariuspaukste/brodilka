@@ -393,7 +393,10 @@ function glTex(filter, wrap) {
 }
 function glSetup() {
   const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
-  // ordered dither, then snap to the 256-colour palette through the LUT
+  // a light ordered dither, then snap to the 256-colour palette through the
+  // LUT. The palette is fitted to the art (src/tex.rs), so flat ground lands
+  // on one colour and stays a clean cluster: the dither only shows as a
+  // fine checker where a light or shade falls off between two tones.
   // Rows are 1.2× taller than columns, so they don't land on whole screen
   // pixels: the last screen pixel of a row blends into the next one.
   // Each screen pixel finds its art pixel from gl_FragCoord in exact steps of
@@ -409,7 +412,7 @@ function glSetup() {
     uniform sampler2D src; uniform sampler2D lut; uniform sampler2D bay; uniform vec2 size; uniform vec2 k; uniform float top;
     vec3 quant(vec2 px){
       vec3 c = texture2D(src, (px + 0.5) / size).rgb * 255.0;
-      float o = (texture2D(bay, (px + 0.5) / 4.0).r * 255.0 / 16.0 / 16.0 - 0.47) * 18.0;
+      float o = (texture2D(bay, (px + 0.5) / 4.0).r * 255.0 / 16.0 / 16.0 - 0.47) * 6.0;
       vec3 q = floor(clamp(c + o, 0.0, 255.0) / 8.0);
       return texture2D(lut, vec2((q.b * 32.0 + q.g + 0.5) / 1024.0, (q.r + 0.5) / 32.0)).rgb;
     }

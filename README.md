@@ -113,10 +113,17 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
 ## Look
 
 The renderer aims for Ultima VIII: Pagan — the world is drawn into a ~320-pixel
-wide buffer, then a WebGL shader ordered-dithers it into a 256-colour VGA-style
-palette and scales it up with nearest-neighbour pixels. Terrain uses seamless,
-world-anchored textures generated in Rust (`src/tex.rs`), so no tile grid shows;
-terrain types meet on ragged borders. Thick ink outlines, a grim twilight
+wide buffer, then a WebGL shader snaps it to a 256-colour VGA-style palette,
+with only a light ordered dither, and scales it up with nearest-neighbour
+pixels. As a VGA game's was, the palette is picked for the art: fitted
+(`tools/palette.py`) to the world as the game draws it, by day and night and
+in every weather, so ground lands on its own tones in clean clusters, flames
+and lamps keep their gold, and the dither shows only where light falls off.
+Terrain uses seamless, world-anchored textures generated in Rust
+(`src/tex.rs`), so no tile grid shows; terrain types meet on ragged borders.
+The textures are shaded in steps, as on a pixel artist's ramp, cooler in each
+darker step and warmer in each lighter one, and the grass grows in tufts of a
+few fanned blades, lit at the tips. Thick ink outlines, a grim twilight
 palette with fog and ash, Voronoi flagstones (laid in a few flat tones, each
 stone with a hard one-texel bevel lit from the upper left), brick and timber walls, rock
 cliffs, deep blue water, braziers and giant mushrooms. Every person and creature is a **baked sprite**, as Pagan's were rendered

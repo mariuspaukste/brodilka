@@ -233,7 +233,7 @@ fn grass() -> Texture {
             let big = pnoise(x as f32, y as f32, 32.0, w, h, 11);
             let fine = fbm(x as f32, y as f32, w, h, 1);
             let t = (big * 1.3 - 0.15).clamp(0.0, 1.0);
-            let k = 0.78 + fine * 0.42;
+            let k = 0.86 + fine * 0.26;
             m.px[y * w + x] = [
                 (deep[0] + (warm[0] - deep[0]) * t) * k,
                 (deep[1] + (warm[1] - deep[1]) * t) * k,
@@ -241,24 +241,45 @@ fn grass() -> Texture {
             ];
         }
     }
-    // blades: a lit tip over a shaded root, leaning either way
-    for i in 0..520 {
+    // tufts, as a pixel artist draws them: three to five blades fanned out
+    // from one root, each a lit tip over a body over a shaded foot, and a
+    // little shadow pooled under the clump
+    for i in 0..120 {
         let (x, y) = (
             (hash(i, 1, 2) * w as f32) as i32,
             (hash(i, 2, 2) * h as f32) as i32,
         );
-        let len = 2 + (hash(i, 3, 2) * 3.0) as i32;
-        let lean = if i % 2 == 0 { 1 } else { -1 };
-        for j in 0..len {
-            let k = if j == len - 1 {
-                1.45
-            } else if j == 0 {
-                0.6
-            } else {
-                1.12
-            };
-            m.mul(x + (j / 2) * lean, y - j, k);
+        for dx in -1..=1 {
+            m.mul(x + dx, y + 1, 0.74);
         }
+        let blades = 2 + (hash(i, 3, 2) * 3.0) as i32;
+        for b in 0..blades {
+            // fanned, a pixel of ground between each: the middle ones upright
+            // and tallest, the outer ones leaning out and shorter
+            let off = b * 2 - (blades - 1);
+            let len = (5 - off.abs() + (hash(i, b + 10, 2) * 2.0) as i32).max(2);
+            for j in 0..len {
+                let k = if j == len - 1 {
+                    1.7
+                } else if j == 0 {
+                    0.78
+                } else {
+                    1.3
+                };
+                let lean = if j * 2 >= len { off.signum() } else { 0 };
+                m.mul(x + off / 2 + lean, y - j, k);
+            }
+        }
+    }
+    // and single stray blades between the tufts
+    for i in 0..160 {
+        let (x, y) = (
+            (hash(i, 21, 2) * w as f32) as i32,
+            (hash(i, 22, 2) * h as f32) as i32,
+        );
+        m.mul(x, y, 0.8);
+        m.mul(x, y - 1, 1.15);
+        m.mul(x + if i % 2 == 0 { 1 } else { -1 }, y - 2, 1.4);
     }
     // clover and moss in small darker clumps
     for i in 0..26 {
@@ -854,7 +875,7 @@ fn woodwall() -> Texture {
 }
 
 pub fn textures() -> Vec<Texture> {
-    vec![
+    let mut t = vec![
         grass(),
         dirt(0x58402e, 2),
         sand(),
@@ -882,7 +903,41 @@ pub fn textures() -> Vec<Texture> {
         flag_of(0x8a6c4a, 29),
         field(),
         crag(),
-    ]
+    ];
+    // all but the water and the skies are shaded in steps, as on a pixel
+    // artist's ramp, not in smooth gradients
+    for (i, x) in t.iter_mut().enumerate() {
+        let i = i as u32;
+        if i != TEX_WATER && i != TEX_STARS && i != TEX_ASTRAL {
+            stepped(x, 0.13);
+        }
+    }
+    t
+}
+
+/// Snap a texture's shading to steps of `step` in lightness about its own
+/// mean, the way a pixel artist shades with a ramp of a few tones: broad
+/// flat clusters instead of smooth noise. Each step darker leans cool and
+/// violet, each step lighter warm, as hand-made ramps shift their hue.
+fn stepped(t: &mut Texture, step: f32) {
+    let lum = |p: &[u8]| 0.3 * p[0] as f32 + 0.55 * p[1] as f32 + 0.15 * p[2] as f32 + 1.0;
+    let n = (t.w * t.h) as f32;
+    let mean = (t.rgba.chunks(4).map(|p| lum(p).ln()).sum::<f32>() / n).exp();
+    let ls = (1.0 + step).ln();
+    for p in t.rgba.chunks_mut(4) {
+        let l = (lum(p) / mean).ln() / ls;
+        let q = l.round();
+        let k = (1.0 + step).powf(q - l);
+        let s = (q.clamp(-4.0, 4.0)) * 0.025;
+        let tint = if s > 0.0 {
+            [1.0, 1.0 - 0.1 * s, 1.0 - 0.4 * s]
+        } else {
+            [1.0 + 0.32 * s, 1.0 + 0.2 * s, 1.0 - 0.32 * s]
+        };
+        for c in 0..3 {
+            p[c] = (p[c] as f32 * k * tint[c]).round().clamp(0.0, 255.0) as u8;
+        }
+    }
 }
 
 /// A mountain's bedded rock, as Pagan's crags are drawn: slabs of stone
@@ -1029,48 +1084,50 @@ fn astral() -> Texture {
 }
 
 /// A Pagan-ish 256-colour VGA palette built from hue ramps.
+/// The screen's 256 colours. Like a VGA game's, they were picked for the
+/// art rather than laid out in even ramps: fitted (`tools/palette.py`) to
+/// the world as the game draws it, by day, dusk and night, in fog, rain and
+/// snow, so that every surface finds close tones of its own hue and the
+/// screen needs only a light dither between them. Refit it when the art
+/// changes a good deal.
 pub fn palette() -> Vec<u8> {
-    let ramps: [(u32, usize); 14] = [
-        (0x8a8a8a, 24), // neutral greys
-        (0x7a7468, 20), // warm stone
-        (0x6a7484, 16), // cool steel
-        (0x8a5a34, 24), // browns / wood
-        (0xa8843a, 16), // ochre / gold
-        (0x6a7a34, 22), // olive / foliage
-        (0x3a6a2a, 12), // deep green
-        (0x2a3c86, 20), // pagan blues
-        (0x9a1a10, 18), // blood
-        (0xc89070, 16), // skin
-        (0xe06a1a, 16), // fire
-        (0x6a4a8a, 14), // violet
-        (0x2a7a7a, 10), // teal
-        (0xd8d0b8, 28), // bone / parchment highlights
-    ];
-    let mut pal = vec![];
-    for &(c, n) in ramps.iter() {
-        let b = rgb(c);
-        for i in 0..n {
-            let t = (i as f32 + 0.5) / n as f32;
-            // dark end goes to near-black, top end lifts towards a pale tint
-            let (k, lift) = if t < 0.75 {
-                (0.06 + t / 0.75 * 0.94, 0.0)
-            } else {
-                (1.0, (t - 0.75) / 0.25 * 0.45)
-            };
-            for ch in b.iter() {
-                let v = ch * k + (235.0 - ch) * lift;
-                pal.push(v.clamp(0.0, 255.0) as u8);
-            }
-        }
-    }
-    while pal.len() < 768 {
-        let i = pal.len() / 3;
-        let v = ((i * 37) % 64) as u8;
-        pal.extend_from_slice(&[v, v, v]);
-    }
-    pal.truncate(768);
-    pal
+    PALETTE
+        .iter()
+        .flat_map(|&c| [(c >> 16) as u8, (c >> 8) as u8, c as u8])
+        .collect()
 }
+
+pub const PALETTE: [u32; 256] = [
+    0x000000, 0x050409, 0x080610, 0x0a0a11, 0x0c0a0c, 0x110f12, 0x161311, 0x15131e, 0x211411,
+    0x141b17, 0x1d191b, 0x191f14, 0x1f1b29, 0x291a15, 0x221f1f, 0x1f2417, 0x34152d, 0x3b1415,
+    0x1c1e3f, 0x2f1f17, 0x252231, 0x182a2e, 0x2a2625, 0x35231a, 0x232b19, 0x25264a, 0x481c19,
+    0x322b22, 0x2b2a3a, 0x3f251a, 0x26331b, 0x332e2e, 0x1f3536, 0x402c1f, 0x282e57, 0x561f18,
+    0x303240, 0x32361e, 0x521c3e, 0x4d2b1d, 0x3a3534, 0x3a3149, 0x273d20, 0x433325, 0x393d20,
+    0x4d3624, 0x294141, 0x3b385a, 0x583121, 0x423c35, 0x66271d, 0x393e4b, 0x463a42, 0x2f4725,
+    0x7a0c08, 0x414324, 0x523c2a, 0x48433f, 0x2a3c86, 0x633724, 0x47405c, 0x344f28, 0x464a27,
+    0x5c402b, 0x534528, 0x772351, 0x51463c, 0x374e4c, 0x434a56, 0x554550, 0x7c2f1e, 0x6c3e28,
+    0x4c4f33, 0x5d4832, 0x514c48, 0x3b572a, 0x50496b, 0x68492d, 0x4f552c, 0x5d4f43, 0x3748a1,
+    0x49565e, 0x585353, 0x78462b, 0x86383e, 0x415f2d, 0x60552f, 0x5c5066, 0x375f55, 0x6c5037,
+    0x525a48, 0x8d3922, 0x66574a, 0x66507a, 0x6b545a, 0x596031, 0x555881, 0x5f5c59, 0x7d5232,
+    0x476932, 0x6f5a3e, 0x735b2b, 0x51626a, 0x894d30, 0x9b3269, 0x59644f, 0xb02010, 0x675c71,
+    0x4757b8, 0x715f53, 0x9e452a, 0x626b37, 0x805d41, 0x686562, 0x507231, 0x7652a1, 0x79653c,
+    0x6f6085, 0x8f5a34, 0x656c56, 0x556f6d, 0x3a5ad8, 0x5e6c7c, 0x7b646f, 0x7a685a, 0x387d49,
+    0x62679d, 0xa05a32, 0xb3482f, 0x716f6d, 0x876948, 0x75743b, 0x607956, 0x8c6a30, 0x5f7d39,
+    0x6f7561, 0x796d89, 0x9d663b, 0x62797e, 0x8c6d65, 0x807567, 0x90724d, 0xc2457a, 0x8b62ba,
+    0x886e98, 0x5f893d, 0x5872d9, 0x82797c, 0x768066, 0x6f76b2, 0x977838, 0x798445, 0xab6c3d,
+    0xbf5e34, 0x698291, 0x668882, 0x917c6a, 0x9d7950, 0x509263, 0xd84c34, 0x877f9c, 0x878683,
+    0xb97340, 0x7f8d69, 0xa07d82, 0x9a6ae0, 0xa78158, 0xac8039, 0x789647, 0x71909b, 0x9b7cb3,
+    0x978d47, 0x7686d0, 0x9a8974, 0x71988f, 0xa46cf2, 0xe06a1a, 0xc67e47, 0x949092, 0x6fa075,
+    0x918eaf, 0xb18b5c, 0x4daa68, 0x6a8aff, 0xb18a7a, 0xbb8c3d, 0x949d72, 0x76a0a9, 0xa59784,
+    0x8ba650, 0xd88340, 0xb47fe7, 0xad9c4d, 0x80a69c, 0xaf8dc6, 0xf3713f, 0xd08d55, 0x819be7,
+    0xa29ca0, 0xbf966a, 0x71b285, 0xc99942, 0xc49795, 0xa1a0c3, 0xb0a38e, 0x7eafb6, 0xe4914c,
+    0x59c177, 0x8ab5a6, 0xcea077, 0x9cb958, 0xb0aaac, 0xc3ad4d, 0xb4b17d, 0xc69ce4, 0xbdae9d,
+    0xf59954, 0xe1a64b, 0x7cc694, 0x7ac1c5, 0xafb2d6, 0xff9a2a, 0xdfaa79, 0xdda8ac, 0x40d0d0,
+    0x98c4b0, 0xcfb699, 0xc1bab5, 0xcebf52, 0x71d988, 0x60e060, 0xf9ae5c, 0xcfc596, 0xedba90,
+    0xf0be58, 0x80d8db, 0xe7b2f2, 0x99dab3, 0xc4c7df, 0xbed75c, 0xd4c7b9, 0xe0d040, 0xf7bebe,
+    0xddd696, 0xf8cc9f, 0xffd060, 0xe5d5c3, 0x9af4a9, 0xdbdae5, 0x96eef0, 0xf2e166, 0xf4e2af,
+    0xf0ecdc, 0xfdf770, 0xfef7bf, 0xffffff,
+];
 
 #[cfg(test)]
 mod tests {

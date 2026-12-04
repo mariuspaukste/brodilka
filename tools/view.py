@@ -8,8 +8,10 @@ Loads web/index.html in headless Chrome (no wasm: its boot fails quietly),
 hands web/main.js the dumped textures, palette and sprite atlases through its
 window.brodilka* hooks, and presents each dumped frame at the size `shot`
 draws for (390 x 780 CSS pixels at 3x, art pixels 4 screen pixels wide).
-Writes NAME.png next to the dump.
+Writes NAME.png next to the dump (and, with LOWDUMP=1 set, NAME.low.png: the
+art-pixel frame as drawn, before the palette).
 """
+import base64
 import os
 import sys
 from playwright.sync_api import sync_playwright
@@ -78,6 +80,11 @@ def main():
                 n,
             )
             pg.screenshot(path=os.path.join(shot, n + ".png"))
+            if os.environ.get("LOWDUMP"):
+                # the frame before the palette: what tools/palette.py fits to
+                url = pg.evaluate("() => low.toDataURL('image/png')")
+                with open(os.path.join(shot, n + ".low.png"), "wb") as fh:
+                    fh.write(base64.b64decode(url.split(",", 1)[1]))
             print(os.path.join(shot, n + ".png"))
         b.close()
 
