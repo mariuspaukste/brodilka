@@ -2698,9 +2698,10 @@ pub fn generate(seed: u32) -> Map {
 }
 
 /// The beasts of the streets (`game/critters.rs`): flocks of pigeons on the
-/// squares, dogs and cats about the town, Duskhold and the village, and in
-/// the two cities of the south cows and pigs wandering the streets as well,
-/// and troops of monkeys.
+/// squares, dogs and cats about the town, Duskhold and the village, hens
+/// scratching about the back streets of all of them, and in the two cities
+/// of the south cows and pigs wandering the streets as well, and troops of
+/// monkeys.
 fn street_beasts(m: &Map, town_c: (i32, i32)) -> Vec<(&'static str, i32, i32, i32, usize)> {
     let centre = |(x0, y0, x1, y1): (i32, i32, i32, i32)| ((x0 + x1) / 2, (y0 + y1) / 2);
     let mut v = vec![];
@@ -2724,6 +2725,10 @@ fn street_beasts(m: &Map, town_c: (i32, i32)) -> Vec<(&'static str, i32, i32, i3
         2,
         2,
     );
+    // hens kept behind the houses, let out to scratch in the street: by the
+    // pub and the library, out of the square
+    v.push(("hen", x0 + 8, y0 + 33, 4, 3));
+    v.push(("hen", x0 + 28, y0 + 33, 4, 3));
     // Duskhold: flocks on the market and in the castle bailey; dogs and cats
     // by the south gate, the market, the pub and the bailey
     let (cx0, cy0, _, cy1) = m.city;
@@ -2742,6 +2747,9 @@ fn street_beasts(m: &Map, town_c: (i32, i32)) -> Vec<(&'static str, i32, i32, i3
         2,
         2,
     );
+    // the city's hens, by the pub and inside the south gate
+    v.push(("hen", cx0 + 15, cy0 + 26, 4, 3));
+    v.push(("hen", cx, cy1 - 5, 4, 3));
     // the village
     let (vx, vy) = centre(m.village);
     let (vx0, _, vx1, _) = m.village;
@@ -2751,6 +2759,10 @@ fn street_beasts(m: &Map, town_c: (i32, i32)) -> Vec<(&'static str, i32, i32, i3
         1,
         1,
     );
+    // and every cottage there keeps a few hens
+    for x in [(vx0 + vx) / 2, vx, (vx + vx1) / 2] {
+        v.push(("hen", x, vy, 4, 3));
+    }
     // Suryagarh and Kanakpur: their squares and streets
     for &r in &m.raj {
         let (rx, ry) = centre(r);
@@ -2768,6 +2780,7 @@ fn street_beasts(m: &Map, town_c: (i32, i32)) -> Vec<(&'static str, i32, i32, i3
         for &(x, y) in &spots {
             v.push(("cow", x, y, 7, 2));
             v.push(("pig", x, y, 6, 1));
+            v.push(("hen", x, y, 5, 2));
         }
     }
     // troops of monkeys about the temples, Suryagarh's square and

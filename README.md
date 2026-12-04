@@ -37,8 +37,8 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   saddle, you can't kick from horseback, and if you lose your horse the
   stablemaster will send a lad to fetch it. Wild horses run the western
   meadows, and the stablemaster's own graze in his paddock.
-- **Street life**: pigeons that flock up when you come near, dogs and cats
-  in the towns, and cows and pigs in the streets of the southern cities.
+- **Street life**: pigeons that flock up when you come near, dogs, cats and
+  hens in the towns, and cows and pigs in the streets of the southern cities.
 - **The awakening**: every so many days R'lyeh rises from the bay below
   Kanakpur and Cthulhu wakes, until it sinks again or someone drives him
   back into the deep.
@@ -445,6 +445,8 @@ yards off. **Dogs** and **cats** live in the town, Duskhold, the village and
 the south. Dogs roam the streets, sniff the ground, now and then trot along
 at your heels a while, and chase the cats. They keep away from monsters but
 bark at them. Cats sit a good deal, wander, and run hissing from the dogs.
+**Hens**, brown, white, speckled and black, scratch and cluck about the back
+streets of the town, Duskhold, the village and both southern cities.
 In **Suryagarh** and **Kanakpur** humped white, grey and red **cows**, some
 with painted horns, amble and graze in the streets. **Pigs**, pink, black
 and spotted, root about and grunt.
@@ -545,7 +547,7 @@ well, a cart and a stack of fodder. The pens' gates are doors a person opens
 and a beast can't, so the beasts keep to their pens. The northern cattle are
 humpless, black-and-white, red-and-white or brown, unlike the south's zebu.
 The sheep are woolly, some with black faces, and the hens plump with red
-combs. They graze, root and peck, and moo, baa, grunt and cluck. No guards
+combs, a few of them let out of the coop to peck about the yard. They graze, root and peck, and moo, baa, grunt and cluck. No guards
 keep a farm: a warband marching on the town may pass it by.
 
 The fields go with the year (`src/render/farms.rs`). Wheat and barley lie

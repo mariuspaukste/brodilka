@@ -109,6 +109,11 @@ mod tests {
             g.locked(c.0).is_some(),
             "the Undercroft's chests are locked"
         );
+        // the Undercroft's dead cleared off first, so no zombie wanders up
+        // and breaks off the picking (what lives where shifts with the world)
+        let (cx, cy) = (c.1 as f32, c.2 as f32);
+        g.ents
+            .retain(|e| !matches!(e.k, EK::Mon(_)) || e.dist(cx, cy) > 16.0);
         let p = &mut g.ents[0];
         p.x = c.1 as f32;
         p.y = c.2 as f32 + 1.0;

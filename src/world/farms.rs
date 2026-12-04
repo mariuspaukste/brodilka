@@ -291,6 +291,8 @@ impl Map {
         self.spawns.push((plan.paddock, pcx, pcy, 2, herd));
         self.spawns.push(("pig", sx + 11, y0 + 12, 1, 2));
         self.spawns.push(("hen", sx + 11, y0 + 16, 1, 4));
+        // and a few let out to scratch about the yard
+        self.spawns.push(("hen", sx + 3, y0 + 8, 2, 3));
         // the farmer's hands about the yard
         self.npcs.push((V_FOLK, sx + 5, y0 + 8));
         let _ = rng.f();

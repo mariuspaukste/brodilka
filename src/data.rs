@@ -1739,8 +1739,8 @@ static MONS_DEF: &[MonDef] = &[
         drops: &["fish"],
         ..MB
     },
-    // the beasts of the streets: pigeons, dogs and cats in the towns and
-    // cities, and cows, pigs and monkeys in the cities of the south as well
+    // the beasts of the streets: pigeons, dogs, cats and hens in the towns
+    // and cities, and cows, pigs and monkeys in the cities of the south as well
     MonDef {
         id: "pigeon",
         name: "a pigeon",
@@ -1797,7 +1797,7 @@ static MONS_DEF: &[MonDef] = &[
         domestic: true,
         ..MB
     },
-    // the farms': sheep in the paddocks, hens in the yards
+    // the farms': sheep in the paddocks, hens in the yards (and the streets)
     MonDef {
         id: "sheep",
         name: "a sheep",

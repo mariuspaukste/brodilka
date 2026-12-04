@@ -71,7 +71,9 @@ mod tests {
         g.pl.add(Item::new(item_idx("fletchkit"), 1));
         g.pl.add(Item::new(item_idx("logs"), 60));
         let a0 = g.pl.count(item_idx("arrow"));
-        for _ in 0..10 {
+        // a novice spoils two in five: enough tries that the tally doesn't
+        // hang on a lucky run of the dice
+        for _ in 0..20 {
             g.fletch("arrow");
         }
         assert!(

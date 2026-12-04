@@ -603,7 +603,7 @@ mod tests {
         for seed in [1u32, 1997] {
             let mut g = Game::new(seed);
             g.create("Walker", false, 0, "warrior", [0, 0, 0]);
-            for id in ["pigeon", "dog", "cat", "cow", "pig", "monkey"] {
+            for id in ["pigeon", "dog", "cat", "hen", "cow", "pig", "monkey"] {
                 let all = of(&g, id);
                 assert!(!all.is_empty(), "seed {seed}: no {id}");
                 for &i in &all {
@@ -634,21 +634,26 @@ mod tests {
                     g.map.in_raj(x, y)
                 }));
             }
+            // hens in the village and on the farms' open yards as well
+            assert!(of(&g, "hen").iter().any(|&i| {
+                let (x, y) = g.ents[i].tile();
+                g.map.in_village(x, y)
+            }));
             // a few minutes of street life: the guards leave them be, they
             // keep out of doors and near home
-            let before: usize = ["pigeon", "dog", "cat", "cow", "pig", "monkey"]
+            let before: usize = ["pigeon", "dog", "cat", "hen", "cow", "pig", "monkey"]
                 .iter()
                 .map(|id| of(&g, id).len())
                 .sum();
             for _ in 0..30 * 120 {
                 g.update(1.0 / 30.0);
             }
-            let after: usize = ["pigeon", "dog", "cat", "cow", "pig", "monkey"]
+            let after: usize = ["pigeon", "dog", "cat", "hen", "cow", "pig", "monkey"]
                 .iter()
                 .map(|id| of(&g, id).len())
                 .sum();
             assert_eq!(before, after, "seed {seed}: street beasts died");
-            for id in ["cow", "pig", "cat", "monkey"] {
+            for id in ["cow", "pig", "cat", "hen", "monkey"] {
                 for i in of(&g, id) {
                     let (x, y) = g.ents[i].tile();
                     assert!(g.map.outdoors(x, y), "seed {seed}: {id} indoors at {x},{y}");
