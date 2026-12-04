@@ -107,9 +107,9 @@ impl Default for SpriteCache {
 /// as holes in the chunks and drawn live underneath, so it still flows.
 pub struct GroundCache {
     pub enabled: bool,
-    /// (zoom, pix, realm) the chunks were drawn at; any change redraws
-    /// them all
-    key: (u32, u32, u8),
+    /// (zoom, pix, realm, season) the chunks were drawn at; any change
+    /// redraws them all
+    key: (u32, u32, u8, u8),
     /// chunk (column, row) -> (host id, frame last on screen)
     chunks: HashMap<(i32, i32), (u32, u32)>,
     frame: u32,
@@ -128,7 +128,7 @@ impl Default for GroundCache {
     fn default() -> Self {
         GroundCache {
             enabled: true,
-            key: (0, 0, 0),
+            key: (0, 0, 0, 0),
             chunks: HashMap::new(),
             frame: 0,
             zoomed: 0,
@@ -426,11 +426,33 @@ pub fn with_a(c: u32, a: f32) -> u32 {
 }
 
 impl Game {
-    /// The ground's texture on a tile: the tropics have their own.
+    /// The season on a tile, 0 spring to 3 winter: only the North turns
+    /// through the year so; the tropics have their rains, the desert none,
+    /// and the Void and the deeps under the ground no seasons at all (None).
+    pub(crate) fn season_at(&self, x: i32, y: i32) -> Option<u8> {
+        (self.map.realm(x, y) == crate::world::R_NORTH)
+            .then(|| self.sim.season_ix(crate::sim::Sim::day(self.time)))
+    }
+    /// The season's grass on a tile (turf roofs as well as the ground).
+    fn grass_tex(&self, x: i32, y: i32) -> u32 {
+        match self.season_at(x, y) {
+            Some(0) => TEX_GRASS_SPRING,
+            Some(2) => TEX_GRASS_AUTUMN,
+            Some(3) => TEX_SNOW,
+            _ => TEX_GRASS,
+        }
+    }
+    /// The ground's texture on a tile: the tropics have their own, and the
+    /// North's grass and earth follow the season.
     fn ground_tex(&self, x: i32, y: i32, t: u8) -> u32 {
         // a field's furrows
         if t == T_DIRT && self.map.obj(x, y) == O_CROP {
             return TEX_FIELD;
+        }
+        match (t, self.season_at(x, y)) {
+            (T_GRASS, Some(_)) => return self.grass_tex(x, y),
+            (T_DIRT, Some(3)) => return TEX_SNOWDIRT,
+            _ => {}
         }
         if self.map.in_desert(x, y) {
             match t {
@@ -589,7 +611,12 @@ impl Game {
     fn ground_chunks(&mut self, c: &mut Canvas) -> Option<Vec<(u32, f32, f32)>> {
         self.ground.frame = self.ground.frame.wrapping_add(1);
         let frame = self.ground.frame;
-        let key = (self.zoom.to_bits(), self.pix.to_bits(), self.view_realm());
+        let key = (
+            self.zoom.to_bits(),
+            self.pix.to_bits(),
+            self.view_realm(),
+            self.sim.season_ix(crate::sim::Sim::day(self.time)),
+        );
         if !self.ground.enabled || key != self.ground.key {
             for (_, (id, _)) in self.ground.chunks.drain() {
                 c.chunk_free(id);
@@ -3444,7 +3471,13 @@ impl Game {
         let h = ((x as u32).wrapping_mul(0x9e37_79b9) ^ (y as u32).wrapping_mul(0x85eb_ca6b))
             .wrapping_mul(0xc2b2_ae35);
         let r = (h >> 24) as usize; // 0..255
+                                    // the winter's snow covers all but the odd tall tuft and the twigs
+        let snowed = self.season_at(x, y) == Some(3);
         let k = match tl {
+            T_GRASS if snowed && r < 18 => bake::P_TUFT + 2,
+            T_GRASS | T_SAND if snowed => return,
+            T_DIRT if snowed && (40..60).contains(&r) => bake::P_TWIGS,
+            T_DIRT if snowed => return,
             T_GRASS if r < 70 => bake::P_TUFT + r % 3,
             T_GRASS if r < 84 => bake::P_FERN,
             T_GRASS if r < 92 => bake::P_PEBBLES + r % 2,
@@ -3933,17 +3966,8 @@ impl Game {
                         bake::P_DEAD + (sh as usize % 2)
                     } else if self.map.res[idx(x, y)] == 0 {
                         bake::P_STUMP
-                    } else if sh % 3 == 0 {
-                        bake::P_PINE + (sh as usize / 3 % 2)
-                    } else if sh % 7 == 1 {
-                        bake::P_BIRCH + (sh as usize / 7 % 2)
                     } else {
-                        // the oaks follow the season: amber in autumn, bare in winter
-                        match self.sim.season(crate::sim::Sim::day(self.time)) {
-                            "autumn" => bake::P_AUTUMN + (sh as usize % 2),
-                            "winter" if sh % 3 == 1 => bake::P_DEAD + (sh as usize % 2),
-                            _ => bake::P_OAK + (sh as usize % 3),
-                        }
+                        self.north_tree(x, y, sh)
                     };
                     Some((k, flip_v))
                 }
@@ -4015,7 +4039,16 @@ impl Game {
                 O_LAMP if lamps => Some((bake::P_LAMP + anim4, false)),
                 O_LAMP => Some((bake::P_LAMP_OUT, false)),
                 O_BONES => Some((bake::P_BONES, flip_v)),
-                O_BUSH => Some((bake::P_BUSH + (sh as usize % 2), flip_v)),
+                O_BUSH => Some((
+                    match self.season_at(x, y) {
+                        Some(2) => bake::P_BUSH_AUTUMN,
+                        Some(3) => bake::P_BUSH_SNOW,
+                        _ => bake::P_BUSH,
+                    } + (sh as usize % 2),
+                    flip_v,
+                )),
+                // the flowers die back under the snow, and come again
+                O_FLOWERS if self.season_at(x, y) == Some(3) => return,
                 O_BOULDER => Some((bake::P_BOULDER + (sh as usize % 2), flip_v)),
                 O_FLOWERS => Some((bake::P_FLOWERS + (sh as usize % 2), flip_v)),
                 O_HOARD => Some((bake::P_HOARD, flip_v)),
@@ -4153,6 +4186,9 @@ impl Game {
                         z,
                         flip as u32,
                     );
+                }
+                if o == O_TREE {
+                    self.drift(c, x, y, sx, sy, k, z, t);
                 }
                 if o == O_SIGN {
                     if let Some(l) = self.sign_label(x, y) {
@@ -6683,7 +6719,7 @@ impl Game {
             ]);
         }
         // turf over the top, the same grass as the ground
-        self.pat(c, TEX_GRASS, hgt);
+        self.pat(c, self.grass_tex(x, y), hgt);
         c.poly(&top);
         c.fill(0xc0e0600c);
         c.poly(&top);
@@ -6821,7 +6857,7 @@ impl Game {
             }
             // the turf is the same grass as the ground, darker at the eaves
             // and lighter up toward the crown
-            self.pat(c, TEX_GRASS, h + floor);
+            self.pat(c, self.grass_tex(b.x, b.y), h + floor);
             c.poly(&pts);
             let k2 = 0.72 + f * 0.5;
             c.fill(if k2 < 1.0 {
@@ -6847,8 +6883,14 @@ impl Game {
         let (cx, cy) = sp(mx + 0.3, my - 0.3, eave + rise);
         c.fill(0xc0e08030);
         c.ell(cx, cy, 26.0 * z, 12.0 * z);
-        // hummocks of lighter and darker turf
-        for k in 0..((b.w * b.h) / 2) {
+        // hummocks of lighter and darker turf, and tufts and flowers in it
+        // (none under the winter's snow)
+        let spots = if self.season_at(b.x, b.y) == Some(3) {
+            0
+        } else {
+            b.w * b.h
+        };
+        for k in 0..spots / 2 {
             let hx = h2(k, b.x * 3 + b.y, 47);
             let hy = h2(k, b.y * 3 + b.x, 49);
             let (tx, ty) = (
@@ -6862,8 +6904,7 @@ impl Game {
             c.fill(if k % 2 == 0 { 0x5e8236a0 } else { 0x34521c90 });
             c.ell(a, bb, 7.0 * z, 3.5 * z);
         }
-        // tufts and flowers in the turf
-        for k in 0..((b.w * b.h) as u32) {
+        for k in 0..spots as u32 {
             let hx = h2(k as i32, b.x * 7 + b.y, 41);
             let hy = h2(k as i32, b.y * 5 + b.x, 43);
             let (tx, ty) = (
@@ -7375,6 +7416,110 @@ impl Game {
         c.ell(fx, fy - base, 18.0 * z, 5.0 * z);
     }
 
+    /// Which of the North's trees stands on a tile, and how the year finds
+    /// it: pines (snow-laden in winter), birches (gold in autumn, bare in
+    /// winter), cherries, and the oaks between them (fresh in spring, amber
+    /// in autumn, bare in winter).
+    fn north_tree(&self, x: i32, y: i32, sh: u8) -> usize {
+        let s = self.season_at(x, y).unwrap_or(1);
+        let sh = sh as usize;
+        if sh % 3 == 0 {
+            return if s == 3 {
+                bake::P_PINE_SNOW
+            } else {
+                bake::P_PINE
+            } + sh / 3 % 2;
+        }
+        if sh % 7 == 1 {
+            let k = match s {
+                2 => bake::P_BIRCH_GOLD,
+                3 => bake::P_BIRCH_BARE,
+                _ => bake::P_BIRCH,
+            };
+            return k + sh / 7 % 2;
+        }
+        if self.cherry(x, y) {
+            let (_, month, _) = self.sim.date(crate::sim::Sim::day(self.time));
+            return bake::P_CHERRY
+                + match month {
+                    // in blossom from the first spring month into the second,
+                    // in leaf through the summer, crimson in the autumn
+                    3 | 4 => sh % 2,
+                    5..=8 => 2,
+                    9..=11 => 3,
+                    _ => 4,
+                };
+        }
+        match s {
+            0 => bake::P_SPRING + sh % 2,
+            2 => bake::P_AUTUMN + sh % 2,
+            3 => bake::P_WINTER + sh % 2,
+            _ => bake::P_OAK + sh % 3,
+        }
+    }
+
+    /// Is the broadleaf on this tile a cherry? The folk plant them in the
+    /// village and round the towns, the elves in their own towns; a wild
+    /// one stands here and there in the woods. Only in the North.
+    fn cherry(&self, x: i32, y: i32) -> bool {
+        if self.map.realm(x, y) != crate::world::R_NORTH {
+            return false;
+        }
+        let h = h2(x, y, 0xc4e7);
+        let near_folk = self.map.in_village(x, y)
+            || self.map.in_elf(x, y)
+            || [self.map.town, self.map.city]
+                .iter()
+                .any(|&(x0, y0, x1, y1)| {
+                    x >= x0 - 10 && y >= y0 - 10 && x < x1 + 10 && y < y1 + 10
+                });
+        h < if near_folk { 0.45 } else { 0.08 }
+    }
+
+    /// Petals drifting down from a cherry in blossom, and leaves from the
+    /// trees turned for the autumn, each falling slowly, swaying, borne on
+    /// the wind, and gone as it reaches the ground. `k` is the tree's sprite.
+    #[allow(clippy::too_many_arguments)]
+    fn drift(&self, c: &mut Canvas, x: i32, y: i32, sx: f32, sy: f32, k: usize, z: f32, t: f32) {
+        let (n, cols, top): (usize, &[u32], f32) =
+            if (bake::P_CHERRY..bake::P_CHERRY + 2).contains(&k) {
+                (6, &[0xf6a8b8ff, 0xfdd0dcff, 0xe8889eff], 48.0)
+            } else if (bake::P_AUTUMN..bake::P_AUTUMN + 2).contains(&k) {
+                (2, &[0xb87020ff, 0xa85a1aff, 0xc89030ff], 62.0)
+            } else if k == bake::P_CHERRY + 3 {
+                (2, &[0x9a3024ff, 0xb8482aff], 48.0)
+            } else if (bake::P_BIRCH_GOLD..bake::P_BIRCH_GOLD + 2).contains(&k) {
+                (2, &[0xcaa83aff, 0xe0c456ff], 66.0)
+            } else {
+                return;
+            };
+        let wind = self.wind();
+        let ink = self.pix.max(z);
+        c.outline(0, 0.0);
+        for i in 0..n {
+            let seed = (x * 31 + y * 17) * 8 + i as i32;
+            let period = 5.0 + h2(seed, 1, 0x51) * 4.0;
+            let ph = (t / period + h2(seed, 2, 0x52)).fract();
+            // from somewhere in the crown down to the ground before it
+            let (x0, y0) = (
+                (h2(seed, 3, 0x53) - 0.5) * 46.0,
+                -top + (h2(seed, 4, 0x54) - 0.5) * 18.0,
+            );
+            let y1 = 4.0 + h2(seed, 5, 0x55) * 10.0;
+            let sway = (t * (1.3 + h2(seed, 6, 0x56)) + seed as f32).sin() * 5.0;
+            let px = sx + (x0 + sway + wind * ph * 40.0) * z;
+            let py = sy + (y0 + (y1 - y0) * ph) * z;
+            let a = (ph * 8.0).min(1.0) * ((1.0 - ph) * 6.0).min(1.0);
+            c.alpha(a);
+            c.fill(cols[i % cols.len()]);
+            // a petal turning over as it falls: now flat, now edge-on
+            let flip = (t * 3.0 + seed as f32).sin().abs();
+            c.rect(px, py, 2.0 * z * (0.4 + flip * 0.6), 1.5 * z);
+        }
+        c.alpha(1.0);
+        c.outline(INK, ink);
+    }
+
     /// The village's great tree, lanterns hung in its boughs.
     #[allow(clippy::too_many_arguments)]
     fn great_tree(
@@ -7389,13 +7534,24 @@ impl Game {
         lights: &mut Vec<(f32, f32, f32, u32)>,
     ) {
         let golden = self.map.style[idx(x, y)] & 0x7f == GOLDEN;
-        // the tree is baked like every other (`bake::bake_great_trees`)
+        // the tree is baked like every other (`bake::bake_great_trees`);
+        // the old oak turns with the year, the elves' tree keeps its gold
+        let frame = if golden {
+            1
+        } else {
+            match self.season_at(x, y) {
+                Some(0) => 2,
+                Some(2) => 3,
+                Some(3) => 4,
+                _ => 0,
+            }
+        };
         if let Some(gid) = self.sprites.great {
             let (ax, ay) = bake::GREAT_ANCHOR;
             c.outline(0, 0.0);
             c.sprite(
                 gid,
-                golden as usize,
+                frame,
                 bake::GREAT_FW,
                 bake::GREAT_FH,
                 ax,

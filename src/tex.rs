@@ -40,6 +40,13 @@ pub const TEX_DFLAG: u32 = 24;
 pub const TEX_FIELD: u32 = 25;
 /// the mountains' bedded rock: courses of broken blocks, laid along a slope
 pub const TEX_CRAG: u32 = 26;
+/// the North's grass through the year: fresh in spring, browned and strewn
+/// with fallen leaves in autumn, under snow in winter; and bare earth frozen,
+/// snow lying in its hollows
+pub const TEX_GRASS_SPRING: u32 = 27;
+pub const TEX_GRASS_AUTUMN: u32 = 28;
+pub const TEX_SNOW: u32 = 29;
+pub const TEX_SNOWDIRT: u32 = 30;
 
 pub struct Texture {
     pub w: usize,
@@ -224,10 +231,143 @@ fn limewash() -> Texture {
 }
 
 fn grass() -> Texture {
+    grass_of(0x37441f, 0x55542a, &[0xc8c4a8, 0xc8b040, 0x7a6aa8], 14).done()
+}
+
+/// Spring's grass: fresher and brighter, starred with flowers, daisies,
+/// primroses, cowslips and violets.
+fn grass_spring() -> Texture {
+    grass_of(
+        0x36501f,
+        0x5a6a2a,
+        &[0xe8e4d0, 0xe0c850, 0x8a6ab8, 0xf0b8c4],
+        40,
+    )
+    .done()
+}
+
+/// Autumn's grass: gone tawny and olive, dead leaves blown over it.
+fn grass_autumn() -> Texture {
+    let mut m = grass_of(0x3c3e1e, 0x6a5a2a, &[0x8a6a3a], 4);
+    let (w, h) = (m.w, m.h);
+    for i in 0..90 {
+        let (x, y) = (
+            (hash(i, 31, 5) * w as f32) as i32,
+            (hash(i, 32, 5) * h as f32) as i32,
+        );
+        let c = rgb([0x9a3a14, 0xb8642a, 0xc89034, 0x7a3a1a, 0xa85a1a][i as usize % 5]);
+        m.set(x, y, c);
+        if i % 2 == 0 {
+            m.set(x + 1, y, c);
+        }
+        if i % 3 == 0 {
+            m.set(x, y - 1, [c[0] * 1.15, c[1] * 1.15, c[2] * 1.1]);
+        }
+        m.mul(x, y + 1, 0.7);
+    }
+    m.done()
+}
+
+/// Snow over the ground: a blue-white ground in soft drifts, their lee sides
+/// cool and blue, the odd blade or dead stalk standing up through it, and
+/// sparkles where the light catches.
+fn snow() -> Texture {
+    let (w, h) = (128usize, 64usize);
+    let mut m = Img::new(w, h);
+    let (shade, lit) = (rgb(0x9098a8), rgb(0xcdd2da));
+    for y in 0..h {
+        for x in 0..w {
+            let big = pnoise(x as f32, y as f32, 32.0, w, h, 51);
+            let fine = fbm(x as f32, y as f32, w, h, 52);
+            let t = (big * 1.5 - 0.2).clamp(0.0, 1.0);
+            let k = 0.94 + fine * 0.1;
+            m.px[y * w + x] = [
+                (shade[0] + (lit[0] - shade[0]) * t) * k,
+                (shade[1] + (lit[1] - shade[1]) * t) * k,
+                (shade[2] + (lit[2] - shade[2]) * t) * k,
+            ];
+        }
+    }
+    // drifts: a lit crest with a blue hollow in its lee
+    for i in 0..40 {
+        let (x, y) = (
+            (hash(i, 1, 53) * w as f32) as i32,
+            (hash(i, 2, 53) * h as f32) as i32,
+        );
+        let len = 4 + (hash(i, 3, 53) * 6.0) as i32;
+        for j in 0..len {
+            m.mul(x + j, y, 1.06);
+            m.mul(x + j, y + 1, 0.9);
+        }
+    }
+    // stalks and blades through the snow
+    for i in 0..16 {
+        let (x, y) = (
+            (hash(i, 4, 54) * w as f32) as i32,
+            (hash(i, 5, 54) * h as f32) as i32,
+        );
+        let c = rgb([0x4a4a2a, 0x6a5a34, 0x3a3e22][i as usize % 3]);
+        let len = 1 + (hash(i, 6, 54) * 3.0) as i32;
+        for j in 0..len {
+            m.set(x + if j == len - 1 { i % 2 * 2 - 1 } else { 0 }, y - j, c);
+        }
+        m.mul(x + 1, y + 1, 0.88);
+    }
+    for i in 0..20 {
+        let (x, y) = (
+            (hash(i, 7, 55) * w as f32) as i32,
+            (hash(i, 8, 55) * h as f32) as i32,
+        );
+        m.set(x, y, rgb(0xeef0f4));
+    }
+    m.done()
+}
+
+/// Bare earth in winter, trodden and frozen hard: rimed pale in soft
+/// patches, flecked with snow caught in its hollows.
+fn snowdirt() -> Texture {
+    let (w, h) = (128usize, 64usize);
+    let mut m = Img::new(w, h);
+    m.fill_noise(0x4e4034, 0.72, 1.15, 56);
+    let rime = rgb(0x8e96a8);
+    for y in 0..h as i32 {
+        for x in 0..w as i32 {
+            let n = pnoise(x as f32, y as f32, 32.0, w, h, 57);
+            let t = (n * 0.7 - 0.05).clamp(0.0, 0.5);
+            let p = m.at(x, y);
+            *p = [
+                p[0] + (rime[0] - p[0]) * t,
+                p[1] + (rime[1] - p[1]) * t,
+                p[2] + (rime[2] - p[2]) * t,
+            ];
+            if hash(x, y, 58) < 0.03 {
+                m.mul(x, y, 0.85);
+            }
+        }
+    }
+    // snow in the hollows: small clusters, lit on top, a shadow under
+    for i in 0..110 {
+        let (x, y) = (
+            (hash(i, 1, 59) * w as f32) as i32,
+            (hash(i, 2, 59) * h as f32) as i32,
+        );
+        let n = 1 + (hash(i, 3, 59) * 3.0) as i32;
+        for j in 0..n {
+            m.set(x + j, y, rgb(0xb8bcc8));
+        }
+        m.set(x + n / 2, y - 1, rgb(0xd0d4dc));
+        m.mul(x, y + 1, 0.8);
+    }
+    m.done()
+}
+
+/// Grass of two greens in broad patches, `deep` a cool one and `warm` a
+/// sunlit olive, tufted, with `n` tiny flowers of the colours `flowers`.
+fn grass_of(deep: u32, warm: u32, flowers: &[u32], n: i32) -> Img {
     // two greens in broad patches: a deep, cool one and a warm, sunlit olive
     let (w, h) = (128usize, 64usize);
     let mut m = Img::new(w, h);
-    let (deep, warm) = (rgb(0x37441f), rgb(0x55542a));
+    let (deep, warm) = (rgb(deep), rgb(warm));
     for y in 0..h {
         for x in 0..w {
             let big = pnoise(x as f32, y as f32, 32.0, w, h, 11);
@@ -293,16 +433,16 @@ fn grass() -> Texture {
         m.mul(x, y - 1, 1.25);
     }
     // a few tiny flowers: white, butter-yellow, harebell
-    for i in 0..14 {
+    for i in 0..n {
         let (x, y) = (
             (hash(i, 9, 3) * w as f32) as i32,
             (hash(i, 8, 3) * h as f32) as i32,
         );
-        let c = [0xc8c4a8, 0xc8b040, 0x7a6aa8][i as usize % 3];
+        let c = flowers[i as usize % flowers.len()];
         m.set(x, y, rgb(c));
         m.mul(x, y + 1, 0.6);
     }
-    m.done()
+    m
 }
 
 /// A small stone as a pixel artist sets one down: a little blob of
@@ -952,6 +1092,10 @@ pub fn textures() -> Vec<Texture> {
         flag_of(0x8a6c4a, 29),
         field(),
         crag(),
+        grass_spring(),
+        grass_autumn(),
+        snow(),
+        snowdirt(),
     ];
     // all but the water and the skies are shaded in steps, as on a pixel
     // artist's ramp, not in smooth gradients
@@ -1184,7 +1328,7 @@ mod tests {
     #[test]
     fn textures_are_periodic_sized() {
         let t = textures();
-        assert_eq!(t.len(), TEX_CRAG as usize + 1);
+        assert_eq!(t.len(), TEX_SNOWDIRT as usize + 1);
         for x in t.iter() {
             assert_eq!(x.rgba.len(), x.w * x.h * 4);
             assert_eq!(x.w % 64, 0);

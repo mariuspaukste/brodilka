@@ -76,6 +76,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "[clear|rain|storm|fog|snow|auto]",
         "show or force the weather",
     ),
+    (
+        "season",
+        "[spring|summer|autumn|winter|blossom]",
+        "show the season, or go on to the next one",
+    ),
     ("zoom", "<times>", "set the zoom"),
     ("near", "[radius]", "list what stands near you"),
     ("seed", "", "the world's seed"),
@@ -86,6 +91,18 @@ fn num<T: std::str::FromStr>(a: Option<&&str>) -> Option<T> {
 }
 
 impl Game {
+    /// Go on to the first day of season `s` (0 spring to 3 winter; the next
+    /// one, if it is that season now), keeping the hour.
+    pub fn go_to_season(&mut self, s: u8) {
+        let day = crate::sim::Sim::day(self.time);
+        let mut d = day + 1;
+        // a season's first day: that season, the day before another
+        while !(self.sim.season_ix(d) == s && self.sim.season_ix(d - 1) != s) {
+            d += 1;
+        }
+        self.time += (d - day) as f32 * DAY;
+    }
+
     /// Run one console line; returns what it prints. A line starting `!`
     /// is an error.
     pub fn console(&mut self, line: &str) -> String {
@@ -424,6 +441,23 @@ impl Game {
                 }
                 self.time_line()
             }
+            "season" => {
+                let s = match a.first().copied() {
+                    None => None,
+                    Some("spring") => Some(0),
+                    Some("summer") => Some(1),
+                    Some("autumn") | Some("fall") => Some(2),
+                    Some("winter") => Some(3),
+                    // the cherries flower in the first weeks of spring
+                    Some("blossom") => Some(0),
+                    Some(s) => return format!("! no season '{s}'"),
+                };
+                if let Some(s) = s {
+                    self.go_to_season(s);
+                }
+                let day = crate::sim::Sim::day(self.time);
+                format!("{}: {}", self.sim.season(day), self.time_line())
+            }
             "weather" => {
                 use sky::Weather;
                 let w = match a.first().copied() {
@@ -605,6 +639,9 @@ impl Game {
             ("time", 1) => ["day", "noon", "dusk", "night", "dawn", "+1"]
                 .map(String::from)
                 .to_vec(),
+            ("season", 1) => ["spring", "summer", "autumn", "winter", "blossom"]
+                .map(String::from)
+                .to_vec(),
             ("weather", 1) => ["clear", "rain", "storm", "fog", "snow", "auto"]
                 .map(String::from)
                 .to_vec(),
@@ -714,6 +751,15 @@ mod tests {
         assert!(matches!(g.weather().0, sky::Weather::Storm));
         g.console("weather auto");
         assert!(g.force_weather.is_none());
+        // the seasons come round in turn, each from its first day, the hour kept
+        let hour = g.time.rem_euclid(DAY);
+        for s in ["summer", "autumn", "winter", "spring", "winter"] {
+            assert!(g.console(&format!("season {s}")).starts_with(s));
+            let day = crate::sim::Sim::day(g.time);
+            assert_ne!(g.sim.season(day - 1), s);
+            assert!((g.time.rem_euclid(DAY) - hour).abs() < 0.5);
+        }
+        assert!(g.console("season monsoon").starts_with('!'));
     }
 
     #[test]

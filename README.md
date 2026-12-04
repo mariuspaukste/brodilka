@@ -278,6 +278,7 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `give <item> [n]` · `items [filter]` | into your pack; list item ids |
 | `gold` · `skill <skill\|all> <0-100>` · `skills` · `stat <str\|dex\|int\|all> <n>` · `spells` · `karma` · `fame` | set the character |
 | `time [day\|noon\|dusk\|night\|dawn\|0-1\|+days]` · `weather [clear\|rain\|storm\|fog\|snow\|auto]` | the hour and the sky |
+| `season [spring\|summer\|autumn\|winter\|blossom]` | the season, or on to the first day of the next one named |
 | `zoom <×>` · `near [radius]` · `seed` · `fps` · `clear` | the rest |
 
 The console's switches (god, speed, timescale) are not saved. Commands run
@@ -706,6 +707,33 @@ fire hangs a soft halo in it. Trees and bushes bend in the wind, harder as the w
 worsens, and rain splashes rings on the ground. Walking into thick
 forest dims the light to a green gloom, with sun coming through in patches.
 
+## The seasons
+
+The year turns through four seasons of three months each, and the North
+shows every one of them (the tropics keep their rains instead, the desert
+its dry, and the Void and the deeps under the ground no seasons at all):
+
+- **Spring**: the grass comes up fresh and bright and starred with daisies,
+  primroses, cowslips and violets, and the oaks are in new leaf, a lighter,
+  younger green. The cherries flower in its first two months, clouds of
+  pink blossom with petals drifting down from them on the wind and lying
+  round their feet.
+- **Summer**: the grass deep and olive, the woods dark green.
+- **Autumn**: the grass goes tawny and dead leaves blow over it; oaks turn
+  amber, birches butter-yellow, cherries crimson, the bushes rust, and
+  leaves drift down from them.
+- **Winter**: snow lies over the grass, a few dead stalks standing up
+  through it, and the trodden earth of the paths is frozen hard, rimed, with
+  snow in its hollows. Oaks, birches and cherries stand bare, snow along
+  their limbs; pines are laden with it; bushes are snowy tangles, the
+  flowers die back, and the turf roofs of the burrows are white.
+
+The village's great oak turns with them (the elves' golden tree keeps its
+gold). Cherries grow in the village, round the town and Duskhold and in the
+elves' towns, and here and there wild in the woods. A season lasts three
+months of the game's 30-day months, some twelve hours of play; the console's
+`season` command goes straight on to the next one.
+
 ## Bounties
 
 The guards of each realm's towns pay for the beasts and brigands that
@@ -1094,14 +1122,18 @@ blades of grass, clover and the odd flower; tracks have pebbles, ruts and dry
 grass at their edges; water swells and is painted in scattered wavelets
 (low arches of pale crest over dark trough), paler and greener in the
 shallows along a bank, with a line of foam where it meets it; rock is cracked and spotted with lichen. Woods mix
-oaks, pines and white-barked birches, and the oaks turn amber in autumn and
-stand bare in winter. Trees are baked from clumps of small leaves, each leaf
+oaks, pines and white-barked birches, with cherries among them, and every
+one follows the season (see *The seasons*). Trees are baked from clumps of small leaves, each leaf
 lit as part of its clump (`src/bake/trees.rs`), so a crown reads as a few
 solid masses: yellow-green where the light falls on their upper left, cool
 and deep beneath, with glints and gaps between the leaves. Oaks stand on
 flared roots and fork into limbs under their clumps; pines rise in tiers of
 drooping boughs to a spire; birches carry light crowns with hanging ends;
-dead trees fork crookedly twice over. Hedges are banks of leafy clumps.
+cherries fling their limbs out wide and low under a broad flat crown; dead
+trees fork crookedly twice over. Bare in winter, a broadleaf's limbs end in
+sprays of forking twigs where its clumps would hang, snow lying along the
+tops of the limbs that are not too steep for it and caught where the twigs
+fan out. Hedges are banks of leafy clumps.
 
 The mountains are broken into crags: each tile of rock is a 3x3 grid of
 heights, pushed up and down by how deep into the range it lies (and not

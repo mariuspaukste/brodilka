@@ -291,6 +291,15 @@ impl Sim {
             _ => "winter",
         }
     }
+    /// the season as a number: 0 spring, 1 summer, 2 autumn, 3 winter
+    pub fn season_ix(&self, day: i64) -> u8 {
+        match self.date(day).1 {
+            3..=5 => 0,
+            6..=8 => 1,
+            9..=11 => 2,
+            _ => 3,
+        }
+    }
     fn note(&mut self, day: i64, s: String, out: &mut Vec<String>) {
         self.events.push((day, s.clone()));
         if self.events.len() > KEEP {
@@ -677,6 +686,10 @@ rise = "Orcs gather at {name}."
         assert_eq!(s.date(300), (641, 1, 1));
         assert_eq!(s.date_str(0), "1st of March, W.Y. 640");
         assert_eq!(s.season(0), "spring");
+        for d in 0..360 {
+            let n = ["spring", "summer", "autumn", "winter"][s.season_ix(d) as usize];
+            assert_eq!(n, s.season(d));
+        }
         assert_eq!(
             Sim::new(&crate::pack::builtin()).date_str(11),
             "12th of January, Year 1"

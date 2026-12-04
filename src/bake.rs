@@ -3963,7 +3963,16 @@ pub const P_FISSURE: usize = 140; // 3
 pub const P_DWARFKING: usize = 143;
 // Greyveil Abbey's (`bake/abbey.rs`)
 pub const P_VINE: usize = 144; // in fruit, in leaf, bare
-pub const N_PROPS: usize = 147;
+                               // the seasons' trees and bushes (`bake/trees.rs`)
+pub const P_SPRING: usize = 147; // 2: oaks in new leaf
+pub const P_WINTER: usize = 149; // 2: oaks bare under snow
+pub const P_PINE_SNOW: usize = 151; // 2
+pub const P_BIRCH_GOLD: usize = 153; // 2
+pub const P_BIRCH_BARE: usize = 155; // 2
+pub const P_CHERRY: usize = 157; // blossom, blossom, leaf, autumn, bare
+pub const P_BUSH_AUTUMN: usize = 162; // 2
+pub const P_BUSH_SNOW: usize = 164; // 2
+pub const N_PROPS: usize = 166;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -5986,15 +5995,18 @@ pub const GREAT_FW: usize = 256;
 pub const GREAT_FH: usize = 256;
 pub const GREAT_ANCHOR: (f32, f32) = (128.0, 240.0);
 
+/// how many frames the great trees' atlas has
+pub const GREAT_FRAMES: usize = 5;
+
 /// The village's great tree, baked once: frame 0 the old oak, frame 1 the
-/// elves' golden tree.
+/// elves' golden tree, then the old oak in spring, in autumn and in winter.
 pub fn bake_great_trees() -> Atlas {
     let (fw, fh) = (GREAT_FW, GREAT_FH);
-    let (w, h) = (fw * 2, fh);
+    let (w, h) = (fw * GREAT_FRAMES, fh);
     let mut rgba = vec![0u8; w * h * 4];
-    for k in 0..2 {
+    for k in 0..GREAT_FRAMES {
         let mut p: Vec<Prim> = vec![];
-        trees::great(&mut p, k == 1);
+        trees::great(&mut p, k);
         let fig = Figure {
             prims: p,
             boxes: vec![],

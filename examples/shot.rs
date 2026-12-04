@@ -192,6 +192,10 @@ fn main() {
         if let Some(hr) = f.get(5) {
             g.time = 480.0 * hr.parse::<f32>().unwrap();
         }
+        // SHOT_SEASON=spring|summer|autumn|winter: the next such season
+        if let Ok(s) = std::env::var("SHOT_SEASON") {
+            g.console(&format!("season {s}"));
+        }
         g.apply_zoom();
         {
             let p = &mut g.ents[0];
