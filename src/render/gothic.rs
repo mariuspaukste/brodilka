@@ -10,7 +10,7 @@ use super::*;
 
 /// the chapel's stone, its shadows, the slate and the iron
 const STONE: u32 = 0x4a4c4aff;
-const SLATE: u32 = 0x30343eff;
+pub(super) const SLATE: u32 = 0x30343eff;
 const IRON: u32 = 0x141418ff;
 /// candlelight through old green glass
 const GLASS_LIT: u32 = 0xb8c060ff;
@@ -219,6 +219,10 @@ impl Game {
             sp(sx0, ym, ridge),
         ];
         self.slates(c, &north, 0.55, b, z);
+        let snowy = self.snowy(b.x, b.y);
+        if snowy {
+            self.snow_slope(c, &north, 0.55, b.x * 13 + b.y * 7, z, false, SLATE);
+        }
 
         // ---- the east gable: stone, with a rose window
         let gable = [sp(gx1, wy0, eave), sp(gx1, wy1, eave), sp(gx1, ym, apex)];
@@ -248,6 +252,9 @@ impl Game {
             sp(sx0, ym, ridge),
         ];
         self.slates(c, &south, 1.0, b, z);
+        if snowy {
+            self.snow_slope(c, &south, 1.0, b.x * 13 + b.y * 7 + 303, z, true, SLATE);
+        }
         // the verge boards where the slopes end over the gable
         c.stroke(shade(SLATE, 0.4), 1.5 * ink);
         for p in [sp(sx1, y0, eave), sp(sx1, y1, eave)] {
@@ -259,6 +266,9 @@ impl Game {
         let (r0, r1) = (sp(sx0, ym, ridge), sp(sx1, ym, ridge));
         c.stroke(shade(SLATE, 0.5), 2.5 * ink);
         c.line(r0.0, r0.1, r1.0, r1.1);
+        if snowy {
+            self.snow_ridge(c, r0, r1, z);
+        }
         c.stroke(IRON, ink);
         let n = ((sx1 - sx0) * 2.0) as i32;
         for k in 0..=n {

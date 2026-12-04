@@ -40,6 +40,8 @@ struct Turret {
     /// the slate of its cone and the colour it flies
     roof: u32,
     flag: u32,
+    /// snow on its cone (the North's winter)
+    snow: bool,
 }
 
 impl Game {
@@ -94,6 +96,7 @@ impl Game {
             slits: 2,
             roof: self.castle_colours(tx, ty).0,
             flag: self.castle_colours(tx, ty).1,
+            snow: self.snowy(tx, ty),
         };
         self.turret(c, &tw, tx * 7 + ty, z, t, lights);
         if behind {
@@ -287,6 +290,9 @@ impl Game {
             c.fill(if k % 2 == 0 { 0x00000050 } else { 0x6a7a4a70 });
             c.ell(p.0, p.1, 2.0 * z, 1.2 * z);
         }
+        if tw.snow {
+            self.snow_cone(c, &base, apex, seed);
+        }
         // the eave's lip
         c.stroke(shade(tw.roof, 0.4), 1.5 * ink);
         c.poly_s(&base);
@@ -466,6 +472,7 @@ impl Game {
                     slits: 1,
                     roof,
                     flag,
+                    snow: self.snowy(b.x, b.y),
                 };
                 self.turret(c, &tw, b.x * 5 + k, z, self.clock, lights);
             };
@@ -558,12 +565,20 @@ impl Game {
                 1.0,
             ),
         ];
-        for (pts, k) in faces.iter() {
+        let snowy = self.snowy(b.x, b.y);
+        for (fi, (pts, k)) in faces.iter().enumerate() {
             self.slates(c, pts, *k, b, z);
+            if snowy {
+                let seed = b.x * 13 + b.y * 7 + fi as i32 * 101;
+                self.snow_slope(c, pts, *k, seed, z, fi >= 2, super::gothic::SLATE);
+            }
         }
         let (r0, r1) = (sp(rx0, ym, ridge), sp(rx1, ym, ridge));
         c.stroke(0x1a1a22ff, 2.5 * self.pix.max(z));
         c.line(r0.0, r0.1, r1.0, r1.1);
+        if snowy {
+            self.snow_ridge(c, r0, r1, z);
+        }
         // a chimney with a thread of smoke, for the supper nobody eats
         let (cx, cy) = sp(rx1 - 1.0, ym - 0.3, ridge - 8.0 * z);
         c.outline(INK, self.pix.max(z));

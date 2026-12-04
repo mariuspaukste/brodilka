@@ -14,6 +14,7 @@ mod farms;
 mod gothic;
 mod light;
 use light::{SMOKE_FIRE, SMOKE_FORGE, SMOKE_TORCH};
+mod snow;
 mod south;
 mod terrace;
 mod walls;
@@ -4938,7 +4939,9 @@ impl Game {
             c.alpha(a);
         }
         let ink = self.pix.max(z);
-        for (pts, k) in faces.iter() {
+        // the halls under the mountain have a mountain for a roof above them
+        let snowy = self.snowy(b.x, b.y) && b.style != WALL_DWARF;
+        for (fi, (pts, k)) in faces.iter().enumerate() {
             c.outline(INK, ink);
             c.fill(shade(base, *k));
             c.poly(pts);
@@ -5050,11 +5053,25 @@ impl Game {
             let (e0, e1) = course(0);
             c.stroke(shade(base, k * 0.4), 1.5 * ink);
             c.line(e0.0, e0.1, e1.0, e1.1);
+            if snowy {
+                // as eave left, eave right, ridge right, ridge left
+                let q = match fi {
+                    0 => [pts[0], pts[1], pts[2], pts[3]],
+                    1 => [pts[0], pts[2], pts[1], pts[1]],
+                    2 => [pts[0], pts[1], pts[2], pts[2]],
+                    _ => [pts[0], pts[3], pts[2], pts[1]],
+                };
+                let seed = b.x * 13 + b.y * 7 + fi as i32 * 101;
+                self.snow_slope(c, &q, *k, seed, z, fi >= 2, base);
+            }
         }
         // ridge cap
         c.stroke(shade(base, 0.45), 2.0 * ink);
         let (r0, r1) = (sp(rx0, ym, ridge), sp(rx1, ym, ridge));
         c.line(r0.0, r0.1, r1.0, r1.1);
+        if snowy {
+            self.snow_ridge(c, r0, r1, z);
+        }
         if b.style == WALL_DWARF {
             // a bronze ridge cap, catching what light reaches the hold
             c.stroke(0xa8823aff, ink);
@@ -5087,6 +5104,12 @@ impl Game {
             c.fill(0x2a2624ff);
             c.rect(cx - 6.0 * z, cy - 24.0 * z, 12.0 * z, 4.0 * z);
             c.outline(0, 0.0);
+            if snowy {
+                // snow on the cap, but for the flue the heat keeps clear
+                c.fill(shade(snow::ROOF_SNOW, 0.95));
+                c.rect(cx - 6.0 * z, cy - 26.0 * z, 4.0 * z, 2.5 * z);
+                c.rect(cx + 2.0 * z, cy - 26.0 * z, 4.0 * z, 2.5 * z);
+            }
             for k in 0..4 {
                 let kf = k as f32;
                 let t = (self.clock * 0.4 + kf * 0.25).fract();

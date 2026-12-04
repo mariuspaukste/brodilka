@@ -754,7 +754,14 @@ its dry, and the Void and the deeps under the ground no seasons at all):
   through it, and the trodden earth of the paths is frozen hard, rimed, with
   snow in its hollows. Oaks, birches and cherries stand bare, snow along
   their limbs; pines are laden with it; bushes are snowy tangles, the
-  flowers die back, and the turf roofs of the burrows are white.
+  flowers die back, and the turf roofs of the burrows are white. Snow lies
+  on the roofs (`src/render/snow.rs`): over the houses' tiles and shingles,
+  the chapel's and the abbey's slate and Gloamhold's keep, all but a ragged
+  strip along each eave where it has slid, the courses showing through it
+  and the roof itself in patches where it lies thin; on the ridges and the
+  chimney caps (the flues kept clear by the fires), and on the tops of the
+  turrets' cones. Icicles hang from the eaves that face the street. The
+  halls under the mountain have the mountain for a roof, and stay bare.
 
 The village's great oak turns with them (the elves' golden tree keeps its
 gold). Cherries grow in the village, round the town and Duskhold and in the
