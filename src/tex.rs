@@ -305,20 +305,72 @@ fn grass() -> Texture {
     m.done()
 }
 
+/// A small stone as a pixel artist sets one down: a little blob of
+/// `size` (1 to 3) with its top-left catching the light, its underside in
+/// shade, and its shadow cast down and to the right on the ground.
+fn stone(m: &mut Img, x: i32, y: i32, size: i32, tone: f32) {
+    let shape: &[(i32, i32)] = match size {
+        1 => &[(0, 0)],
+        2 => &[(0, 0), (1, 0), (0, 1), (1, 1)],
+        _ => &[
+            (1, 0),
+            (2, 0),
+            (0, 1),
+            (1, 1),
+            (2, 1),
+            (3, 1),
+            (1, 2),
+            (2, 2),
+        ],
+    };
+    // the cast shadow first, then the stone over it
+    for &(dx, dy) in shape {
+        m.mul(x + dx + 1, y + dy + 1, 0.72);
+    }
+    let bottom = shape.iter().map(|p| p.1).max().unwrap_or(0);
+    let left = |dy: i32| {
+        shape
+            .iter()
+            .filter(|p| p.1 == dy)
+            .map(|p| p.0)
+            .min()
+            .unwrap_or(0)
+    };
+    for &(dx, dy) in shape {
+        let k = if dy == 0 && dx == left(0) || size == 1 {
+            tone * 1.3
+        } else if dy == bottom && size > 1 {
+            tone * 0.78
+        } else {
+            tone
+        };
+        m.mul(x + dx, y + dy, k);
+    }
+}
+
 fn dirt(base: u32, s: u32) -> Texture {
     let mut m = Img::new(128, 64);
     m.fill_noise(base, 0.72, 1.22, s);
-    // pebbles: lit on top, a shadow beneath
-    for i in 0..70 {
-        let (x, y) = (
+    // stones of a few sizes, lit on top with a shadow cast beneath, and
+    // more of them in little drifts than alone
+    for i in 0..34 {
+        let (cx, cy) = (
             (hash(i, 1, s) * 128.0) as i32,
             (hash(i, 2, s) * 64.0) as i32,
         );
-        let k = 1.25 + hash(i, 3, s) * 0.35;
-        m.mul(x, y, k);
-        m.mul(x + 1, y, k * 0.92);
-        m.mul(x, y + 1, 0.55);
-        m.mul(x + 1, y + 1, 0.6);
+        let n = 1 + (hash(i, 4, s) * 3.0) as i32;
+        for j in 0..n {
+            let (x, y) = (
+                cx + (hash(i, j + 20, s) * 7.0) as i32 - 3,
+                cy + (hash(i, j + 30, s) * 4.0) as i32 - 2,
+            );
+            let size = if j == 0 {
+                1 + (hash(i, 3, s) * 2.6) as i32
+            } else {
+                1
+            };
+            stone(&mut m, x, y, size, 1.15 + hash(i, j + 40, s) * 0.25);
+        }
     }
     // ruts and cracks wandering along the ground
     for i in 0..7 {
@@ -362,7 +414,7 @@ fn sand() -> Texture {
             let u = y as f32 - x as f32 * 0.5 + wob;
             let r = (u * std::f32::consts::PI / 8.0).sin();
             let amp = 0.55 + 0.45 * (tau * (fx + 2.0 * fy)).sin() * (tau * (2.0 * fx - fy)).cos();
-            m.mul(x, y, 1.0 + r * 0.035 * amp);
+            m.mul(x, y, 1.0 + r * 0.085 * amp);
             // the crests catch the light, the lee falls dark, in short runs
             if hash(x / 6, y, 7) < 0.7 * amp {
                 if r > 0.88 {
@@ -374,16 +426,18 @@ fn sand() -> Texture {
             // damp and dry patches
             let blot = (tau * (fx * 2.0 + fy)).sin() * (tau * (fy * 2.0 - fx * 3.0)).cos();
             m.mul(x, y, 1.0 + blot * 0.04);
-            // grains: dark grit, pale shell, the odd pebble
-            let g = hash(x, y, 6);
-            if g < 0.045 {
-                m.mul(x, y, 0.84);
-            } else if g > 0.975 {
-                m.mul(x, y, 1.18);
-            }
-            if hash(x / 2, y / 2, 9) < 0.006 {
-                m.mul(x, y, 0.7);
-            }
+        }
+    }
+    // shells and pebbles washed up, a few, each a clean little shape
+    for i in 0..16 {
+        let (x, y) = (
+            (hash(i, 1, 13) * 128.0) as i32,
+            (hash(i, 2, 13) * 64.0) as i32,
+        );
+        if i % 3 == 0 {
+            stone(&mut m, x, y, 2, 0.85);
+        } else {
+            stone(&mut m, x, y, 1, 1.2);
         }
     }
     m.done()
@@ -786,20 +840,15 @@ fn dune() -> Texture {
 fn hamada() -> Texture {
     let mut m = Img::new(128, 64);
     m.fill_noise(0x6e563c, 0.82, 1.12, 81);
-    for i in 0..340 {
+    // gravel: stones of every size strewn thick, dark and pale
+    for i in 0..160 {
         let (x, y) = (
             (hash(i, 1, 82) * 128.0) as i32,
             (hash(i, 2, 82) * 64.0) as i32,
         );
-        let tone = [0.7, 1.25, 1.4, 0.9][(hash(i, 3, 82) * 4.0) as usize % 4];
-        m.mul(x, y, tone);
-        if hash(i, 4, 82) < 0.4 {
-            m.mul(x + 1, y, tone * 0.95);
-            m.mul(x, y + 1, 0.6);
-            m.mul(x + 1, y + 1, 0.65);
-        } else {
-            m.mul(x, y + 1, 0.7);
-        }
+        let tone = [1.12, 1.22, 1.34, 0.92][(hash(i, 3, 82) * 4.0) as usize % 4];
+        let size = [1, 1, 1, 2, 2, 3][(hash(i, 4, 82) * 6.0) as usize % 6];
+        stone(&mut m, x, y, size, tone);
     }
     for i in 0..6 {
         let (mut x, mut y) = (
