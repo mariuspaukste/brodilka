@@ -849,15 +849,16 @@ fn build(look: &Look, q: &Pose) -> Vec<Prim> {
             leg_col,
             if look.skeleton { Mat::Bone } else { Mat::Cloth },
         );
+        // and the feet too: big boots plant a figure on the ground
         let toe = add(
             ankle,
-            [0.17 * (q.hip[i] - q.knee[i]).cos().max(0.3), 0.0, -0.03],
+            [0.19 * (q.hip[i] - q.knee[i]).cos().max(0.3), 0.0, -0.03],
         );
         p(
             ankle,
             toe,
-            0.05 * bulk,
-            0.04 * bulk,
+            0.058 * bulk,
+            0.048 * bulk,
             if look.skeleton { look.skin } else { look.boots },
             if look.skeleton { Mat::Bone } else { Mat::Matte },
         );
@@ -1075,7 +1076,8 @@ fn build(look: &Look, q: &Pose) -> Vec<Prim> {
             look.skin,
             skin_mat,
         );
-        p(wr, wr, 0.048 * bulk, 0.048 * bulk, look.skin, skin_mat);
+        // hands a little large, as a sprite artist draws them, so they read
+        p(wr, wr, 0.058 * bulk, 0.058 * bulk, look.skin, skin_mat);
         if !look.skeleton && !look.robe {
             // leather bracer above the wrist
             let b0 = add(el, mul(d2, 0.12));
@@ -1519,6 +1521,25 @@ fn build(look: &Look, q: &Pose) -> Vec<Prim> {
                 let a = k as f32 / 8.0 * std::f32::consts::TAU;
                 let e = add(base, [a.cos() * 0.13, a.sin() * 0.13, -0.01]);
                 p(e, e, 0.045, 0.045, look.hat, Mat::Matte);
+            }
+        }
+    }
+    // the head drawn larger than life, as sprite figures are, so the face,
+    // the hair and the hat read at a few pixels across: everything made
+    // after the neck, grown about the top of the neck
+    if let Some(n) = v
+        .iter()
+        .rposition(|pr| pr.a == chest && pr.b == neck_top && pr.color == look.skin)
+    {
+        const HEAD: f32 = 1.24;
+        for pr in &mut v[n + 1..] {
+            let grow = |x: V3| add(neck_top, mul(add(x, mul(neck_top, -1.0)), HEAD));
+            pr.a = grow(pr.a);
+            pr.b = grow(pr.b);
+            pr.ra *= HEAD;
+            pr.rb *= HEAD;
+            if let Some((c, r)) = pr.vol {
+                pr.vol = Some((grow(c), r * HEAD));
             }
         }
     }
@@ -6471,6 +6492,21 @@ fn pixel_finish(
                 if o != src[i] {
                     step[i] = o;
                 }
+            }
+        }
+    }
+    // the light falls from above: the top edge of every shape catches it,
+    // one step brighter (the rim of a hat, the crown of the hair, the tops
+    // of the shoulders, a horse's back), as a pixel artist picks it out
+    for y in 1..fh {
+        for x in 0..fw {
+            let i = y * fw + x;
+            if src[i] != NONE
+                && !alpha[i - fw]
+                && (step[i] as usize) + 1 < RAMP.len()
+                && RAMP[step[i] as usize] >= 0.8
+            {
+                step[i] += 1;
             }
         }
     }

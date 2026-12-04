@@ -132,8 +132,10 @@ skeleton, poses it, lights it from the upper left, and then goes over it as
 a pixel artist would: the shading is snapped to a few stepped ramps that
 turn cool and violet in the shadows and warm in the light (skin alone shades
 to a ruddy brown), each step laid in its own flat tone, a lone pixel that
-breaks a cluster joins it, the eyes in a face are always set down however
-small the head, stray pixels come off the silhouette and pinholes are filled, and the outline is selective (a
+breaks a cluster joins it, the top edge of every shape catches the light a
+step brighter, the eyes in a face are always set down however small the head
+(and heads, hands and feet are drawn a little large, as sprites are, so they
+read), stray pixels come off the silhouette and pinholes are filled, and the outline is selective (a
 deep shade of the colour it borders on the lit side, near-black ink on the
 shadow side). It renders every frame in 8 directions (5 rendered, 3 mirrored) into an atlas the
 first time that figure appears on screen. Animations follow Pagan's set: idle,
