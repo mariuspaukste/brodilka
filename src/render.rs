@@ -4961,6 +4961,36 @@ impl Game {
             for r in 0..n {
                 let (l0, l1) = course(r);
                 let (m0, m1) = course(r + 1);
+                let at = |p: (f32, f32), q: (f32, f32), f: f32| {
+                    (p.0 + (q.0 - p.0) * f, p.1 + (q.1 - p.1) * f)
+                };
+                // each tile laid in its own tone, as a pixel artist varies
+                // them, with the shade of the course above falling across
+                // its top
+                if tiled {
+                    let len = ((l1.0 - l0.0).powi(2) + (l1.1 - l0.1).powi(2)).sqrt();
+                    let m = (len / (9.0 * z)).floor() as i32;
+                    let off = if r % 2 == 0 { 0.5 } else { 1.0 };
+                    let mut cuts = vec![0.0f32];
+                    for j in 0..m {
+                        let f = (j as f32 + off) / (m as f32 + 0.5);
+                        if f < 1.0 {
+                            cuts.push(f);
+                        }
+                    }
+                    cuts.push(1.0);
+                    for (j, w) in cuts.windows(2).enumerate() {
+                        let hv = h2(b.x * 13 + r * 7, b.y * 11 + j as i32, (k * 10.0) as i32 + 3);
+                        let tone = [0.86, 0.95, 1.04, 1.13][(hv * 4.0) as usize % 4];
+                        let (a0, a1) = (at(l0, l1, w[0]), at(l0, l1, w[1]));
+                        let (b0, b1) = (at(m0, m1, w[0]), at(m0, m1, w[1]));
+                        c.fill(shade(base, k * tone));
+                        c.poly(&[a0, a1, b1, b0]);
+                        let (s0, s1) = (at(b0, a0, 0.16), at(b1, a1, 0.16));
+                        c.fill(shade(base, k * tone * 0.78));
+                        c.poly(&[s0, s1, b1, b0]);
+                    }
+                }
                 if r > 0 {
                     c.stroke(shade(base, k * 0.62), ink);
                     c.line(l0.0, l0.1, l1.0, l1.1);
