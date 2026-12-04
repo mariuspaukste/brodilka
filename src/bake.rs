@@ -50,8 +50,8 @@ use Anim::*;
 const PLAYER_ANIMS: &[(Anim, usize)] = &[
     (Idle, 2),
     (Look, 3),
-    (Walk, 8),
-    (Run, 6),
+    (Walk, 12),
+    (Run, 8),
     (Stance, 2),
     (Ready, 3),
     (Advance, 4),
@@ -67,7 +67,7 @@ const NPC_ANIMS: &[(Anim, usize)] = &[
     (Idle, 2),
     (Look, 3),
     (Talk, 3),
-    (Walk, 8),
+    (Walk, 12),
     (Stance, 2),
     (Attack, 5),
     (Hit, 2),
@@ -76,8 +76,8 @@ const NPC_ANIMS: &[(Anim, usize)] = &[
 const MON_ANIMS: &[(Anim, usize)] = &[
     (Idle, 2),
     (Look, 3),
-    (Walk, 8),
-    (Run, 6),
+    (Walk, 12),
+    (Run, 8),
     (Stance, 2),
     (Advance, 4),
     (Attack, 5),
@@ -532,8 +532,10 @@ fn pose_for(a: Anim, f: usize, n: usize, look: &Look) -> Pose {
         Anim::Walk => {
             let ph = f as f32 / n as f32 * tau;
             let (s, c) = (ph.sin(), ph.cos());
-            q.hip = [0.48 * s, -0.48 * s];
-            q.knee = [0.12 + 0.8 * c.max(0.0), 0.12 + 0.8 * (-c).max(0.0)];
+            // a long stride, so the foot on the ground keeps pace with the
+            // ground going by instead of sliding over it
+            q.hip = [0.6 * s, -0.6 * s];
+            q.knee = [0.12 + 0.9 * c.max(0.0), 0.12 + 0.9 * (-c).max(0.0)];
             q.sh = [-0.38 * s, 0.38 * s];
             q.el = [0.35 + 0.2 * s.max(0.0), 0.35 + 0.2 * (-s).max(0.0)];
             q.sink = 0.025 * (2.0 * ph).cos().abs();

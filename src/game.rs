@@ -1607,7 +1607,7 @@ impl Game {
     fn move_ent(&mut self, i: usize, speed: f32, dt: f32) -> bool {
         // a horse's stride covers more ground than a man's
         let stride = if self.is_horse(i) || (i == 0 && self.pl.riding) {
-            0.6
+            0.42
         } else {
             1.0
         };
@@ -1745,7 +1745,9 @@ impl Game {
         if d > 0.01 {
             e.dir8 = dir8_of(dx, dy);
         }
-        e.anim.walk += dt * speed * 2.4 * stride;
+        // the legs swing at the rate the ground goes by, so a foot set down
+        // stays planted through the step rather than skating
+        e.anim.walk += dt * speed * 3.4 * stride;
         if d <= step {
             e.x = tx as f32;
             e.y = ty as f32;
