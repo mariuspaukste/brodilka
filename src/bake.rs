@@ -750,6 +750,10 @@ enum Mat {
     /// dressed stone: courses of blocks with mortar between, each block its
     /// own shade (flagstones on a top face)
     Stone,
+    /// a small detail a pixel artist would always set down, however small it
+    /// comes out (the eyes in a face): lit as matte, but wherever it shows at
+    /// all it takes the whole pixel instead of being averaged away
+    Detail,
 }
 
 /// a primitive in local model space (metres): a tapered chain of spheres
@@ -1326,7 +1330,7 @@ fn build(look: &Look, q: &Pose) -> Vec<Prim> {
                     add(hc, mul(fwd, 0.088)),
                     add(mul(la, es), [0.0, 0.0, 0.012]),
                 );
-                p(e, e, 0.017, 0.017, shade_col(look.skin, 0.35), Mat::Matte);
+                p(e, e, 0.017, 0.017, shade_col(look.skin, 0.3), Mat::Detail);
                 let brow = add(e, add(mul(fwd, 0.004), [0.0, 0.0, 0.022]));
                 p(
                     add(brow, mul(la, -0.015)),
@@ -5956,6 +5960,7 @@ fn mat_code(m: Mat) -> u8 {
         Mat::Wood => 8,
         Mat::Stone => 9,
         Mat::Foliage => 10,
+        Mat::Detail => 11,
     }
 }
 
@@ -6023,6 +6028,14 @@ fn surface(mat: u8, tex: [f32; 4], x: u32, y: u32) -> f32 {
 /// render, deep in the shadows and bright at the top.
 const RAMP: [f32; 7] = [0.22, 0.36, 0.54, 0.76, 1.0, 1.24, 1.46];
 
+fn rgb_of(c: u32) -> [f32; 3] {
+    [
+        ((c >> 24) & 255) as f32,
+        ((c >> 16) & 255) as f32,
+        ((c >> 8) & 255) as f32,
+    ]
+}
+
 fn lum(c: [f32; 3]) -> f32 {
     c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15
 }
@@ -6069,18 +6082,16 @@ fn pixel_finish(
             }
         }
     }
+    // first each pixel's step on the ramp, measured against its own
+    // surface colour
+    const NONE: u8 = u8::MAX;
+    let mut step = vec![NONE; fw * fh];
     for i in 0..fw * fh {
         // glowing things (fire, magic) keep their light as it is
         if !alpha[i] || fmat[i] == 2 {
             continue;
         }
-        let c = cid[i];
-        let base = [
-            ((c >> 24) & 255) as f32,
-            ((c >> 16) & 255) as f32,
-            ((c >> 8) & 255) as f32,
-        ];
-        let lb = lum(base).max(8.0);
+        let lb = lum(rgb_of(cid[i])).max(8.0);
         let l = lum(rgb[i]);
         if l <= 0.5 {
             continue;
@@ -6089,23 +6100,89 @@ fn pixel_finish(
         // a touch more contrast than the render gives, about the mid-tone,
         // then the nearest step, measured in ratios
         let lf = 0.8f32.ln() + (f / 0.8).ln() * 1.3;
-        let mut q = RAMP[0];
-        for &r in RAMP.iter() {
-            if (r.ln() - lf).abs() < (q.ln() - lf).abs() {
-                q = r;
+        let mut best = 0;
+        for (k, &r) in RAMP.iter().enumerate() {
+            if (r.ln() - lf).abs() < (RAMP[best].ln() - lf).abs() {
+                best = k;
             }
         }
-        let k = (q / f).min(2.4);
+        step[i] = best as u8;
+    }
+    // then the clusters cleaned up, as a pixel artist tidies a sprite: a lone
+    // pixel whose neighbours on the same surface all sit on one other step
+    // joins them, so the shading reads as a few clean shapes, not grain
+    let src = step.clone();
+    for y in 0..fh {
+        for x in 0..fw {
+            let i = y * fw + x;
+            if src[i] == NONE || fmat[i] == 11 {
+                continue;
+            }
+            let mut same = 0;
+            let mut other: Option<u8> = None;
+            let mut agree = true;
+            for (dx, dy) in [(1i32, 0i32), (-1, 0), (0, 1), (0, -1)] {
+                let (nx, ny) = (x as i32 + dx, y as i32 + dy);
+                if nx < 0 || ny < 0 || nx as usize >= fw || ny as usize >= fh {
+                    continue;
+                }
+                let j = ny as usize * fw + nx as usize;
+                if src[j] == NONE || cid[j] != cid[i] {
+                    continue;
+                }
+                same += 1;
+                match other {
+                    None => other = Some(src[j]),
+                    Some(o) if o != src[j] => agree = false,
+                    _ => {}
+                }
+            }
+            if let (true, Some(o)) = (agree && same >= 3, other) {
+                if o != src[i] {
+                    step[i] = o;
+                }
+            }
+        }
+    }
+    for i in 0..fw * fh {
+        if step[i] == NONE {
+            continue;
+        }
+        let base = rgb_of(cid[i]);
+        let q = RAMP[step[i] as usize];
         // hue shift by step: below the surface colour towards blue-violet,
         // above it towards a warm yellow
         let t = ((q - 1.0) * 1.6).clamp(-1.0, 1.0);
-        let tint = if t < 0.0 {
-            [1.0 + t * 0.06, 1.0 + t * 0.1, 1.0 - t * 0.16]
+        // skin is the exception: its shade goes a warm, ruddy brown, as
+        // painters and pixel artists shade flesh (cooled towards violet it
+        // looks bloodless, lavender arms on a living man)
+        let skin = base[0] > 150.0
+            && base[0] > base[1]
+            && base[1] > base[2]
+            && (40.0..140.0).contains(&(base[0] - base[2]));
+        let tint = if t < 0.0 && skin {
+            [1.0 - t * 0.04, 1.0 + t * 0.06, 1.0 + t * 0.1]
+        } else if t < 0.0 {
+            [1.0 + t * 0.1, 1.0 + t * 0.1, 1.0 - t * 0.2]
         } else {
-            [1.0 + t * 0.06, 1.0 + t * 0.03, 1.0 - t * 0.12]
+            [1.0 + t * 0.12, 1.0 + t * 0.04, 1.0 - t * 0.2]
+        };
+        // metal keeps its own glints and leaves their warm and cool light:
+        // they are scaled to the step; everything else is the step's own
+        // flat colour, so each cluster is one clean tone of its ramp
+        let keep = matches!(fmat[i], 1 | 6 | 10);
+        let lb = lum(base).max(8.0);
+        let k = if keep {
+            (q / (lum(rgb[i]) / lb)).min(2.4)
+        } else {
+            0.0
         };
         for ch in 0..3 {
-            rgb[i][ch] *= k * tint[ch];
+            rgb[i][ch] = if keep {
+                rgb[i][ch] * k * tint[ch]
+            } else {
+                base[ch] * q * tint[ch]
+            };
         }
     }
 }
@@ -6269,6 +6346,7 @@ fn render_frame(
             let mut acc = [0.0f32; 3];
             let mut cnt = 0;
             let mut dz = f32::NEG_INFINITY;
+            let mut detail: Option<([f32; 3], u32)> = None;
             let (r0, r1) = (
                 (y as f32 * ssv) as usize,
                 (((y + 1) as f32 * ssv) as usize).min(ah),
@@ -6326,6 +6404,9 @@ fn render_frame(
                             let f = surface(ras.mat[i], ras.tex[i], x as u32, ry as u32);
                             c = [c[0] * f, c[1] * f, c[2] * f];
                         }
+                        if ras.mat[i] == 11 {
+                            detail = Some((c, ras.col[i]));
+                        }
                         acc = [acc[0] + c[0], acc[1] + c[1], acc[2] + c[2]];
                         cnt += 1;
                         if ras.depth[i] > dz {
@@ -6346,6 +6427,11 @@ fn render_frame(
                     acc[1] / cnt as f32,
                     acc[2] / cnt as f32,
                 ];
+                if let Some((c, col)) = detail {
+                    rgb[i] = c;
+                    cid[i] = col;
+                    fmat[i] = 11;
+                }
             }
         }
     }
