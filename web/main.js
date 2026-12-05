@@ -1646,7 +1646,9 @@ function loop(now) {
 
 async function boot() {
   const imports = { env: { js_log: (p, l) => console.error(readStr(p, l)), js_now: () => performance.now() } };
-  const res = await fetch('brodilka.wasm');
+  // always ask whether the game has changed (a cheap check), so a new
+  // version is played as soon as it is deployed, not after the cache expires
+  const res = await fetch('brodilka.wasm', { cache: 'no-cache' });
   const bytes = await res.arrayBuffer();
   const { instance } = await WebAssembly.instantiate(bytes, imports);
   ex = instance.exports;
