@@ -106,6 +106,8 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   caravans lost in a month and the scorpion big as a house that took them,
   nesting far out in the dunes. Come near her nest and she digs up out of
   the sand; bring back her sting for 600 gold, sapphires, fame and karma.
+- **Walking trees** in the old woods of the North, as tall as an oak and
+  slow to speak: friendly to everyone but orcs (see The walking trees).
 - **Places**: a haunted graveyard (skeletons, zombies, a lich), an orc camp,
   troll hills and a dragon's lair. Karma, fame and a day/night cycle.
 - Autosaves to the browser's localStorage.
@@ -211,7 +213,8 @@ shows the hours of light you have left, oil in the lantern and flasks in
 the pack together. **Indoors at night** only the house you are in is lit: its
 rooms are cut partly out of the dark and its own hearths and candles light
 them the rest of the way, while the street outside stays as dark as the
-hour.
+hour. The other way about, a house's candles and hearths stay under its
+roof: from the street a lit house shows only at its windows.
 
 Fires **smoke**: a campfire sends up a column of wood smoke, a forge thick
 dark coal smoke, a fire bowl or a wall torch a thin wisp (a fire under a
@@ -446,6 +449,33 @@ flagstone and the rugs are cotton dhurries. Its people have their own names
 and talk: sipahi guards in red coats and saffron turbans with brass shields
 and talwars, men in turbans and white, women in saris with the end over the
 shoulder or the head, the Raja in gold, the priest in saffron.
+
+## The walking trees
+
+In the old woods of the North (the thickest stretches of trees, away from
+any building or guarded road) the **tree-folk** still go about, two or three
+to a wood: as tall as an oak, a bark-clad trunk striding slowly on two
+root-legs, long branch-arms with twig fingers, a face in the bark with a
+green glimmer under a heavy brow and a beard of moss, and a crown of leaves
+that greens in the spring, turns in the autumn and stands bare and snowy
+in the winter (`src/game/treefolk.rs`, `src/world/treefolk.rs`,
+`src/bake/treefolk.rs`). Each has its own name: Oldbark, Mossbeard,
+Deeproot, Greyleaf…
+
+They are **friendly to everyone, unless you are an orc**. One wood lies near
+the orc camp, and an orc that comes within sight of a walking tree is
+hunted down with a booming war-cry and beaten into the leaf-mould; the orcs
+turn and fight back. A warband marching past an old wood may not get
+through it, and the orcs a tree kills thin the camp like any others.
+
+Tap one at peace and it **talks**, unhurried, humming and booming between
+its words: its name the first time (as much of it as a two-legs can hold),
+then whatever is on its mind; a warning when orcs are about; drowsy
+mumbling in the winter. They mutter to themselves as you pass.
+
+Strike one and it fights you back, but trees forgive, slowly: walk well
+away and it lets the matter drop. Felling one costs karma and weakens no
+site of the wild, and it is a long while before another wakes in its wood.
 
 ## The beasts of the streets
 

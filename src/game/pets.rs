@@ -422,7 +422,7 @@ impl Game {
         }
     }
 
-    fn face_to(&mut self, i: usize, x: f32, y: f32) {
+    pub(super) fn face_to(&mut self, i: usize, x: f32, y: f32) {
         let e = &mut self.ents[i];
         let sdx = (x - y) - (e.x - e.y);
         if sdx.abs() > 0.05 {
@@ -463,13 +463,15 @@ impl Game {
         e.fl = fl;
     }
 
-    /// A creature whose target is a pet goes for it: chase and bite.
-    /// False when its target is no pet (the usual hunt goes on).
+    /// A creature whose target is a pet (or a walking tree) goes for it:
+    /// chase and bite. False when its target is neither (the usual hunt goes
+    /// on).
     pub(crate) fn mon_fights_pet(&mut self, i: usize, mi: usize) -> bool {
         let Some(t) = self.find(self.ents[i].combat.target) else {
             return false;
         };
-        if t == 0 || self.ents[t].pet == 0 || self.ents[t].dead {
+        // (or a walking tree, if this is an orc it struck: `treefolk.rs`)
+        if t == 0 || (self.ents[t].pet == 0 && !self.is_tree(t)) || self.ents[t].dead {
             return false;
         }
         let d = &MONS[mi];

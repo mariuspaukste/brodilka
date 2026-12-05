@@ -1978,6 +1978,26 @@ static MONS_DEF: &[MonDef] = &[
         karma: 60,
         ..MB
     },
+    // the walking trees of the old woods (`game/treefolk.rs`): friendly to
+    // all but orcs, slow to anger, and a great shame to fell
+    MonDef {
+        id: "walkingtree",
+        name: "a walking tree",
+        hp: 220,
+        dmg: (12, 24),
+        skill: 80,
+        speed: 3.6,
+        mv: 1.7,
+        passive: true,
+        fame: 120,
+        karma: 150,
+        size: 1.7,
+        color: 0x4a3524ff,
+        ar: 30,
+        regen: 2,
+        drops: &["logs", "logs"],
+        ..MB
+    },
     // the things of the Ethereal Void (`world/void.rs`)
     MonDef {
         id: "starbat",
@@ -2138,7 +2158,13 @@ pub fn of_the_deep(id: &str) -> bool {
 pub fn gentle_wild(id: &str) -> bool {
     matches!(
         id,
-        "panda" | "dacoit" | "dacoitchief" | "dunequeen" | "seamwyrm" | "seaserpent"
+        "panda"
+            | "dacoit"
+            | "dacoitchief"
+            | "dunequeen"
+            | "seamwyrm"
+            | "seaserpent"
+            | "walkingtree"
     )
 }
 

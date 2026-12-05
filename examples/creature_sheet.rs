@@ -15,12 +15,24 @@ fn main() {
         "Crab" => Body::Crab,
         "Rat" => Body::Rat,
         "Tiger" => Body::Tiger,
+        "Tree" => Body::Tree,
         _ => Body::Dragon,
     };
     let color =
         u32::from_str_radix(a.get(2).map(|s| s.as_str()).unwrap_or("a03018ff"), 16).unwrap();
     let scale: u16 = a.get(3).map(|s| s.parse().unwrap()).unwrap_or(100);
-    let at = bake(&Look::creature(body, color, scale));
+    let mut look = Look::creature(body, color, scale);
+    // a walking tree's leaves, moss and shape (`bake/treefolk.rs`): LEAVES
+    // (hex, 0 for bare) and SHAPE after the scale
+    if body == Body::Tree {
+        look.hair = a
+            .get(4)
+            .map(|s| u32::from_str_radix(s, 16).unwrap())
+            .unwrap_or(0x2e4520ff);
+        look.beard = 0x4e6a28ff;
+        look.bulk = a.get(5).map(|s| s.parse().unwrap()).unwrap_or(0);
+    }
+    let at = bake(&look);
     std::fs::write(&out, &at.rgba).unwrap();
     println!("{} {} {} {}", at.w, at.h, at.fw, at.fh);
 }

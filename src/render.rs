@@ -2033,6 +2033,10 @@ impl Game {
                         return street_look(d.id, e.look)
                     }
                     "panda" => return Some(panda_look()),
+                    "walkingtree" => {
+                        let season = self.season_at(e.home.0, e.home.1);
+                        return Some(walking_tree_look(e.look, season));
+                    }
                     "cthulhu" => return Some(Look::creature(bake::Body::Cthulhu, d.color, 220)),
                     "crab" => return Some(Look::creature(bake::Body::Crab, d.color, 140)),
                     "deeppriest" => {
@@ -2690,6 +2694,7 @@ impl Game {
                         c.mute_ink = true;
                     }
                     c.outline(INK, self.pix.max(z));
+                    let lit = lights.len();
                     self.object(
                         c,
                         o,
@@ -2703,6 +2708,11 @@ impl Game {
                         t,
                         &mut lights,
                     );
+                    // a candle or hearth under a closed roof lights only
+                    // its room: none of it shows outside but at the windows
+                    if self.shut_in(x, y) {
+                        lights.truncate(lit);
+                    }
                     c.outline(0, 0.0);
                     // the storeys above a doorway are wall
                     if o == O_DOOR {
@@ -8776,6 +8786,21 @@ fn dwarf_look(l: &mut Look, v: usize, r: &dyn Fn(u32) -> u32, mine: bool) {
 }
 
 /// A giant panda: white, its legs, shoulders, ears and eye patches black.
+/// A walking tree (`bake/treefolk.rs`): one of a few shapes by its `look`,
+/// its crown in the season's leaves (bare in the winter).
+pub fn walking_tree_look(look: u32, season: Option<u8>) -> Look {
+    let mut l = Look::creature(bake::Body::Tree, 0x4a3524ff, 185);
+    l.hair = match season {
+        Some(0) => 0x426826ff,
+        Some(2) => 0xa85a1aff,
+        Some(3) => 0,
+        _ => 0x2e4520ff,
+    };
+    l.beard = 0x4e6a28ff;
+    l.bulk = (look % bake::treefolk::SHAPES as u32) as u8;
+    l
+}
+
 pub fn panda_look() -> Look {
     let mut l = Look::creature(bake::Body::Panda, 0xe8e4dcff, 100);
     l.body = 0x1e1c1cff;

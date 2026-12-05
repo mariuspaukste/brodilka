@@ -450,6 +450,8 @@ pub struct Map {
     pub crypt: ((i32, i32), (i32, i32)),
     /// the middles of the bamboo groves in the tropic hills (`world/bamboo.rs`)
     pub groves: Vec<(i32, i32)>,
+    /// the old woods where the walking trees go about (`world/treefolk.rs`)
+    pub old_woods: Vec<(i32, i32)>,
     /// round towers with conical roofs, drawn whole rather than tile by
     /// tile: each one's corner and size (Gloamhold's, `world/castle.rs`)
     pub turrets: Vec<(i32, i32, i32)>,
@@ -2089,6 +2091,7 @@ pub mod house;
 pub mod monastery;
 mod realms;
 mod south;
+mod treefolk;
 pub mod under;
 mod void;
 pub use castle::{GLOAM, HATCH};
@@ -2155,6 +2158,7 @@ pub fn generate(seed: u32) -> Map {
         avoid: vec![],
         crypt: ((0, 0), (0, 0)),
         groves: vec![],
+        old_woods: vec![],
         turrets: vec![],
         pf_g: vec![0.0; N],
         pf_par: vec![-1; N],
@@ -2739,6 +2743,8 @@ pub fn generate(seed: u32) -> Map {
     // the North, the tropics and the desert are worlds apart: nothing joins
     // them but the moongates (`world/realms.rs`)
     m.split_realms();
+    // the old woods of the North, and the walking trees in them
+    m.old_woods();
     // and last, below it all, the Ethereal Void
     m.make_void(seed);
     m.realm_gates();

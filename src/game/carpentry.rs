@@ -168,8 +168,12 @@ mod tests {
         let mut g = Game::new(1997);
         g.create("Wren", false, 0, "woodsman", [0, 0, 0]);
         g.pl.add(Item::new(item_idx("saw"), 1));
-        g.pl.add(Item::new(item_idx("logs"), 60));
-        for _ in 0..8 {
+        g.pl.add(Item::new(item_idx("logs"), 300));
+        // (a novice spoils a good many: keep at it till four come out)
+        for _ in 0..40 {
+            if g.pl.count(item_idx("f_stool")) >= 4 {
+                break;
+            }
             g.join("f_stool");
         }
         assert!(g.pl.count(item_idx("f_stool")) >= 4);

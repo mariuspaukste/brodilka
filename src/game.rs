@@ -37,6 +37,7 @@ pub mod sfx;
 pub mod tailoring;
 pub mod tracking;
 pub mod treasure;
+pub mod treefolk;
 pub mod under;
 
 /// how far a bow carries, in tiles
@@ -1222,6 +1223,11 @@ impl Game {
             if d.id == "monkey" && e.look % 4 >= 2 {
                 e.name = "a langur".to_string();
             }
+            // each walking tree has its own name, and its own shape
+            if d.id == treefolk::TREE {
+                e.look = self.rng.next_u32();
+                e.name = treefolk::tree_name(e.look).to_string();
+            }
             if d.id == "saltfolk" {
                 e.name = self
                     .rng
@@ -1619,6 +1625,10 @@ impl Game {
             if self.spawners[si].t <= 0.0 {
                 let site = self.spawners[si].site;
                 self.spawners[si].t = (25.0 + self.rng.f() * 20.0) * self.sim.pace(site);
+                // a felled walking tree is long in being replaced
+                if MONS[self.spawners[si].mon].id == treefolk::TREE {
+                    self.spawners[si].t *= 12.0;
+                }
                 let alive = self.ents.iter().filter(|e| e.spawner == si as i32).count();
                 if alive < self.spawn_cap(si) {
                     self.spawn(si);
@@ -2972,6 +2982,11 @@ impl Game {
         let d = &MONS[mi];
         if d.domestic {
             self.critter_tick(i, mi, dt);
+            return;
+        }
+        // the walking trees keep their own counsel (`game/treefolk.rs`)
+        if d.id == treefolk::TREE {
+            self.tree_tick(i, mi, dt);
             return;
         }
         if d.id == "cthulhu" {
@@ -4605,6 +4620,10 @@ impl Game {
                         self.ents[i].talk(line, 0xffffffff);
                     }
                 }
+                // a walking tree, at peace, talks (`game/treefolk.rs`)
+                EK::Mon(m) if MONS[m].id == treefolk::TREE && !self.pl.war && !self.pl.ghost => {
+                    self.tree_hail(i);
+                }
                 // Saltgrave's folk only mutter and turn away, until it turns
                 EK::Mon(m)
                     if saltgrave::salt_folk(MONS[m].id)
@@ -4801,6 +4820,8 @@ pub fn blood_color(e: &Ent) -> u32 {
         Some("spider") => 0x5a7a2aff,
         Some("skeleton") | Some("lich") => 0x9a9480ff,
         Some("zombie") => 0x3a3a1aff,
+        // sap
+        Some("walkingtree") => 0x7a5a1aff,
         _ => 0x6a0a08ff,
     }
 }

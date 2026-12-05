@@ -28,7 +28,15 @@ fn leaf(p: &mut Vec<Prim>, c: V3, size: f32, color: u32, clump: (V3, f32)) {
 
 /// A clump of `n` leaves round `c`, radius `r`, mostly on its surface so its
 /// edge is ragged with single leaves, its underside flatter than its top.
-fn clump(p: &mut Vec<Prim>, c: V3, r: f32, n: usize, size: f32, cols: &[u32], seed: usize) {
+pub(super) fn clump(
+    p: &mut Vec<Prim>,
+    c: V3,
+    r: f32,
+    n: usize,
+    size: f32,
+    cols: &[u32],
+    seed: usize,
+) {
     for i in 0..n {
         let k = seed * 977 + i;
         let a = hsh(k, 1) * TAU;
@@ -100,7 +108,16 @@ fn snow_on(p: &mut Vec<Prim>, a: V3, b: V3, r: f32) {
 /// clump the leaves would hang on (`c`, radius `r`), each twig forking into
 /// two sprigs. `w` scales their thickness (a great tree's are stouter).
 #[allow(clippy::too_many_arguments)]
-fn twigs(p: &mut Vec<Prim>, from: V3, c: V3, r: f32, bark: u32, seed: usize, w: f32, snow: bool) {
+pub(super) fn twigs(
+    p: &mut Vec<Prim>,
+    from: V3,
+    c: V3,
+    r: f32,
+    bark: u32,
+    seed: usize,
+    w: f32,
+    snow: bool,
+) {
     for i in 0..5 {
         let a = hsh(i, seed) * TAU;
         let e = 0.15 + hsh(i, seed + 1) * 0.75;

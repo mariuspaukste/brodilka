@@ -99,6 +99,24 @@ impl Game {
         self.map.building_at(px, py).is_some()
     }
 
+    /// Is tile (x, y) inside a room whose roof is closed over it (a house
+    /// the player is not in)? Then the candles and hearths there light only
+    /// the room, hidden under the roof: from the street a lit house shows
+    /// only at its windows.
+    pub(super) fn shut_in(&self, x: i32, y: i32) -> bool {
+        let Some(b) = self.map.building_at(x, y) else {
+            return false;
+        };
+        if !self.map.buildings[b].room(x, y) {
+            return false;
+        }
+        let (px, py) = self.ents[0].tile();
+        match self.map.building_at(px, py) {
+            Some(at) => self.map.house_of(at) != self.map.house_of(b),
+            None => true,
+        }
+    }
+
     /// Cast the shadows of everything standing in view onto the ground, and
     /// say where the lights are. Drawn straight after the ground.
     #[allow(clippy::too_many_arguments)]
@@ -148,6 +166,7 @@ impl Game {
                 }
                 let (sx, sy) = self.scr_h(x as f32, y as f32, self.map.surface(x, y));
                 scratch.clear();
+                let lit = lights.len();
                 self.object(
                     &mut scratch,
                     o,
@@ -161,6 +180,9 @@ impl Game {
                     t,
                     &mut lights,
                 );
+                if self.shut_in(x, y) {
+                    lights.truncate(lit);
+                }
                 for sp in sprites_in(&scratch.cmd) {
                     casters.push((sp, roofed.is_some(), false));
                 }
@@ -398,6 +420,32 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_roofed_room_keeps_its_candles_to_itself() {
+        let mut g = Game::new(1997);
+        g.create("Wick", false, 0, "warrior", [0, 0, 0]);
+        let b = g
+            .map
+            .buildings
+            .iter()
+            .position(|b| b.thin() && b.w >= 4 && b.h >= 4 && b.part_of.is_none())
+            .unwrap();
+        let (x, y) = (g.map.buildings[b].x + 1, g.map.buildings[b].y + 1);
+        // out in the street: what burns in there is shut in under the roof
+        g.ents[0].x = (g.map.buildings[b].x - 3) as f32;
+        g.ents[0].y = (g.map.buildings[b].y - 3) as f32;
+        assert!(g.shut_in(x, y));
+        // in the room: it lights the room
+        g.ents[0].x = x as f32;
+        g.ents[0].y = y as f32;
+        assert!(!g.shut_in(x, y));
+        // and nothing out of doors is ever shut in
+        assert!(
+            !g.shut_in(g.map.start.0, g.map.start.1)
+                || g.map.building_at(g.map.start.0, g.map.start.1).is_some()
+        );
+    }
+
     #[test]
     fn finds_sprites_among_other_commands() {
         let mut c = Canvas::default();

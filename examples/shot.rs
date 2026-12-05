@@ -146,6 +146,24 @@ fn main() {
         e.dir8 = n.get(2).copied().unwrap_or(3) as u8;
         g.ents.push(e);
     }
+    // SHOT_TREE=x,y[,dir]: a walking tree standing at x, y
+    if let Ok(v) = std::env::var("SHOT_TREE") {
+        let n: Vec<i32> = v.split(',').map(|x| x.parse().unwrap()).collect();
+        let mi = brodilka::data::mon_idx("walkingtree");
+        let id = g.nid();
+        let mut e = brodilka::game::Ent::new(
+            id,
+            brodilka::game::EK::Mon(mi),
+            "Oldbark".into(),
+            n[0],
+            n[1],
+            220,
+        );
+        e.home = (n[0], n[1]);
+        e.dir8 = n.get(2).copied().unwrap_or(3) as u8;
+        e.look = n.get(3).copied().unwrap_or(0) as u32;
+        g.ents.push(e);
+    }
     // SHOT_WEATHER=clear|fog|rain|storm|snow
     if let Ok(v) = std::env::var("SHOT_WEATHER") {
         use brodilka::game::sky::Weather;

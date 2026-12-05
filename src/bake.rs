@@ -13,6 +13,7 @@ mod furniture;
 pub mod icons;
 mod monkey;
 mod panda;
+pub mod treefolk;
 mod trees;
 mod tropic;
 use std::collections::hash_map::DefaultHasher;
@@ -126,6 +127,9 @@ const CTHULHU_ANIMS: &[(Anim, usize)] = &[
     (Die, 5),
 ];
 
+/// a walking tree: it never runs, and stands rather than takes a stance
+const TREE_ANIMS: &[(Anim, usize)] = &[(Idle, 2), (Walk, 8), (Attack, 5), (Hit, 2), (Die, 5)];
+
 /// a horse: grazing stands in for looking about, and it gallops
 const HORSE_ANIMS: &[(Anim, usize)] = &[
     (Idle, 2),
@@ -160,6 +164,7 @@ pub fn anims(look: &Look) -> &'static [(Anim, usize)] {
         | Body::Panda => return STREET_ANIMS,
         Body::Bird => return BIRD_ANIMS,
         Body::Cthulhu | Body::Serpent => return CTHULHU_ANIMS,
+        Body::Tree => return TREE_ANIMS,
         _ => {}
     }
     if look.body_type != Body::Human {
@@ -267,6 +272,8 @@ pub enum Body {
     Serpent,
     /// a tiger of the southern jungles: a great striped cat
     Tiger,
+    /// a walking tree of the old woods (`bake/treefolk.rs`)
+    Tree,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -436,6 +443,8 @@ impl Look {
             Body::Cat => (0.8, 0.7),
             Body::Monkey => (0.95, 0.85),
             Body::Panda => (1.5, 1.45),
+            // as tall as an oak, its arms and crown reaching wide
+            Body::Tree => (1.3, 1.15),
             _ if self.equine() => (1.8, 1.4),
             _ if self.wings != 0 => (2.0, 1.2),
             _ => (1.0, 1.0),
@@ -1682,6 +1691,7 @@ fn figure_for(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
                 Body::Cthulhu => deep::cthulhu(a, f, n),
                 Body::Crab => deep::crab(look, a, f, n),
                 Body::Serpent => deep::serpent(look, a, f, n),
+                Body::Tree => treefolk::walking_tree(look, a, f, n),
                 _ => quad(look, a, f, n),
             }
         }
