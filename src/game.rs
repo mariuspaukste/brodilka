@@ -1037,6 +1037,14 @@ impl Game {
                 } else {
                     format!("{n} {}", crate::pack::t(title))
                 }
+            } else if let Some((names, title, _)) = empire_folk(&g.map, v, x, y) {
+                // the empires' people: Romans, and the people of China
+                let n = g.rng.pick(names);
+                if title.is_empty() {
+                    n.to_string()
+                } else {
+                    format!("{n} {}", crate::pack::t(title))
+                }
             } else if g.map.in_raj(x, y) && !south_folk(v).0.is_empty() {
                 // the southern cities' own people
                 let (names, title, _) = south_folk(v);
@@ -2863,6 +2871,8 @@ impl Game {
                     crate::pack::t(self.rng.pick(desert))
                 } else if self.map.in_astra(hx, hy) && !star_folk(v).2.is_empty() {
                     crate::pack::t(self.rng.pick(star_folk(v).2))
+                } else if let Some((_, _, says)) = empire_folk(&self.map, v, hx, hy) {
+                    crate::pack::t(self.rng.pick(says))
                 } else if self.map.in_raj(hx, hy) && !south.is_empty() {
                     crate::pack::t(self.rng.pick(south))
                 } else {
@@ -4831,6 +4841,28 @@ fn rot(dx: i32, dy: i32, r: i32) -> (i32, i32) {
     DIRS[((k + r).rem_euclid(8)) as usize]
 }
 
+/// The people of the empires, for a post at (x, y): Romans in the Roman
+/// Empire, the Chinese in China; None elsewhere, or for a trade they have
+/// none of.
+#[allow(clippy::type_complexity)]
+pub fn empire_folk(
+    m: &crate::world::Map,
+    v: usize,
+    x: i32,
+    y: i32,
+) -> Option<(
+    &'static [&'static str],
+    &'static str,
+    &'static [&'static str],
+)> {
+    let f = match m.realm(x, y) {
+        R_ROME => roman_folk(v),
+        R_CHINA => chinese_folk(v),
+        _ => return None,
+    };
+    (!f.0.is_empty()).then_some(f)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -6024,7 +6056,9 @@ region = "dark"
             );
             assert!(g.map.guarded(cx, cy));
             // two rivers, bridged where the lanes cross them
-            assert_eq!(g.map.rivers.len(), 2);
+            // (the North's: the empires have theirs too)
+            let north = g.map.rivers.iter().filter(|r| r[0].1 < LAND_H).count();
+            assert_eq!(north, 2);
             assert!(
                 (y0..y1).any(|y| (x0..x1).any(|x| g.map.tile(x, y) == T_BRIDGE)),
                 "seed {seed}: a bridge in the village"

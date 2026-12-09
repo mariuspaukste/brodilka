@@ -10,6 +10,7 @@ use std::collections::{HashMap, VecDeque};
 mod castle;
 mod desert;
 mod dolgrim;
+mod empire;
 mod farms;
 mod gothic;
 mod light;
@@ -29,7 +30,12 @@ fn wall_tex(style: u8) -> u32 {
         | WALL_GOTHIC | WALL_ABBEY => TEX_ASHLAR,
         WALL_FORT | WALL_BASTION | WALL_PALACE | WALL_TEMPLE => TEX_SANDSTONE,
         WALL_HAVELI => TEX_LIMEWASH,
-        WALL_TOWERHOUSE | WALL_MUDWALL | WALL_MUDTOWER => TEX_YSTONE,
+        WALL_TOWERHOUSE | WALL_MUDWALL | WALL_MUDTOWER | WALL_PAGODA => TEX_YSTONE,
+        WALL_ROMAN | WALL_CHPALACE => TEX_PLASTER,
+        WALL_MARBLE | WALL_ARENA | WALL_AQUEDUCT => TEX_MARBLE,
+        WALL_ROMWALL | WALL_ROMTOWER => TEX_ROMBRICK,
+        WALL_CHINA => TEX_LIMEWASH,
+        WALL_GREATWALL | WALL_GREATTOWER => TEX_GREYBRICK,
         _ => TEX_BRICK,
     }
 }
@@ -455,6 +461,15 @@ impl Game {
             (T_DIRT, Some(3)) => return TEX_SNOWDIRT,
             _ => {}
         }
+        // the empires: Rome's dry grass and pale paving, China's green
+        if y >= crate::world::empires::EMP_Y0 - 2 {
+            let rome = self.map.roman(x, y);
+            match t {
+                T_GRASS => return if rome { TEX_GRASS_DRY } else { TEX_GRASS_LUSH },
+                T_COBBLE if rome => return TEX_RFLAG,
+                _ => {}
+            }
+        }
         if self.map.in_desert(x, y) {
             match t {
                 T_SAND => return TEX_DUNE,
@@ -478,7 +493,11 @@ impl Game {
     /// which ground spills over which at borders: jungle over plain grass
     fn prio_at(&self, x: i32, y: i32) -> i32 {
         let t = self.map.tile(x, y);
-        if t == T_GRASS && (self.map.tropic(x, y) || self.map.in_desert(x, y)) {
+        if t == T_GRASS
+            && (self.map.tropic(x, y)
+                || self.map.in_desert(x, y)
+                || y >= crate::world::empires::EMP_Y0 - 2)
+        {
             5
         } else {
             prio(t)
@@ -1689,7 +1708,8 @@ impl Game {
                 // the southern cities' people: brown-skinned and black-haired,
                 // the men in turbans, kurtas and white dhotis, the women in
                 // saris with the end over the shoulder
-                if !desert && (self.map.in_raj(e.home.0, e.home.1) || v == V_RAJA) {
+                let empire = matches!(self.map.realm(e.home.0, e.home.1), R_ROME | R_CHINA);
+                if !desert && !empire && (self.map.in_raj(e.home.0, e.home.1) || v == V_RAJA) {
                     const SKIN: [u32; 5] =
                         [0x8a5a3aff, 0x9a6a44ff, 0x7a4a2eff, 0xa87a52ff, 0x6a4028ff];
                     const BRIGHT: [u32; 8] = [
@@ -1881,6 +1901,12 @@ impl Game {
                 if self.map.in_hold(e.home.0, e.home.1) || v == V_THANE {
                     dwarf_look(&mut l, v, &r, e.home.0 >= HOLD.0 + HOLD.2);
                 }
+                // the Romans, and the people of China
+                match self.map.realm(e.home.0, e.home.1) {
+                    R_ROME if v != V_MINSTREL => roman_look(&mut l, v, &r),
+                    R_CHINA if v != V_MINSTREL => chinese_look(&mut l, v, &r),
+                    _ => {}
+                }
                 Some(l)
             }
             EK::Mon(m) => {
@@ -1902,6 +1928,57 @@ impl Game {
                             l.eyes = 0x60a0ffff;
                             l.scale = 108;
                         }
+                    }
+                    "barbarian" => {
+                        // a tribesman from over the Alps: furs, a long red
+                        // or yellow mane and beard, an axe and a round shield
+                        l.skin = 0xe8c0a0ff;
+                        l.body = 0x5a4a30ff;
+                        l.legs = 0x4a3a2aff;
+                        l.furs = 0x6a5a3aff;
+                        l.hair = [0xb08a3aff, 0x8a4a1aff, 0xc8a85aff][(e.look % 3) as usize];
+                        l.beard = l.hair;
+                        l.long_hair = true;
+                        l.boots = 0x3a2a1aff;
+                        l.weapon = Weapon::Axe;
+                        l.shield = 0x5a3a20ff;
+                        l.bulk = 14;
+                        l.scale = 104;
+                    }
+                    "brigand" => {
+                        // a hooded cutthroat of the roads, a short blade
+                        l.skin = 0xd0a07aff;
+                        l.body = 0x4a3a2eff;
+                        l.legs = 0x3a2e24ff;
+                        l.hood = 0x3a2e24ff;
+                        l.beard = 0x2a1a10ff;
+                        l.hair = 0x2a1a10ff;
+                        l.boots = 0x2a1a10ff;
+                        l.weapon = Weapon::Sword;
+                    }
+                    "nomad" => {
+                        // a rider of the steppe on foot: a felt coat, a fur
+                        // hood, a bow
+                        l.skin = 0xc8a078ff;
+                        l.body = 0x7a5a3aff;
+                        l.legs = 0x4a3a2aff;
+                        l.furs = 0x8a7a5aff;
+                        l.hood = 0x5a3a24ff;
+                        l.hair = 0x141018ff;
+                        l.boots = 0x3a2418ff;
+                        l.weapon = Weapon::Bow;
+                    }
+                    "bandit" => {
+                        // a hill bandit: dark cotton, a red headcloth, a broad
+                        // sabre
+                        l.skin = 0xd8b088ff;
+                        l.body = 0x3a3a44ff;
+                        l.legs = 0x2a2a30ff;
+                        l.turban = 0x8a1a1aff;
+                        l.sash = 0x8a1a1aff;
+                        l.hair = 0x141018ff;
+                        l.boots = 0x1e1a18ff;
+                        l.weapon = Weapon::Sword;
                     }
                     "dacoit" | "dacoitchief" => {
                         // a hillman in a dusty turban and shawl, a blade bared
@@ -3579,7 +3656,9 @@ impl Game {
         let ink = self.pix.max(z);
         let mud = matches!(style, WALL_MUDWALL | WALL_MUDTOWER);
         let fort = matches!(style, WALL_FORT | WALL_BASTION) || mud;
-        let stone = if mud {
+        let stone = if let Some(s) = empire::empire_merlon(style) {
+            s
+        } else if mud {
             0x9a7650ff
         } else if fort {
             0xa85a40ff
@@ -3964,6 +4043,51 @@ impl Game {
                     };
                     Some((k, flip_v))
                 }
+                // Rome's cypresses, olives and umbrella pines
+                O_TREE if self.map.roman(x, y) => {
+                    let s = style & 0x7f;
+                    let k = if s == 1 {
+                        bake::P_DEAD + (sh as usize % 2)
+                    } else if self.map.res[idx(x, y)] == 0 {
+                        bake::P_STUMP
+                    } else if s == crate::world::empires::CYPRESS {
+                        bake::P_CYPRESS + (sh as usize / 5 % 2)
+                    } else if s == crate::world::empires::OLIVE {
+                        bake::P_OLIVE + (sh as usize % 2)
+                    } else {
+                        match sh % 5 {
+                            0 | 1 => bake::P_CYPRESS + (sh as usize / 5 % 2),
+                            2 => bake::P_STONEPINE,
+                            _ => bake::P_OLIVE + (sh as usize / 5 % 2),
+                        }
+                    };
+                    Some((k, flip_v))
+                }
+                // China's pines, plum and cherry, oaks, and bamboo
+                O_TREE if self.map.chinese(x, y) => {
+                    let k = if style & 0x7f == 1 {
+                        bake::P_DEAD + (sh as usize % 2)
+                    } else if self.map.res[idx(x, y)] == 0 {
+                        bake::P_STUMP
+                    } else {
+                        match sh % 6 {
+                            0 | 1 => bake::P_PINE + (sh as usize / 6 % 2),
+                            2 => {
+                                let (_, month, _) = self.sim.date(crate::sim::Sim::day(self.time));
+                                bake::P_CHERRY
+                                    + match month {
+                                        1..=4 => sh as usize % 2,
+                                        5..=8 => 2,
+                                        9..=11 => 3,
+                                        _ => 4,
+                                    }
+                            }
+                            3 => bake::P_BAMBOO,
+                            _ => bake::P_OAK + (sh as usize % 3),
+                        }
+                    };
+                    Some((k, flip_v))
+                }
                 O_TREE if self.map.tropic(x, y) => {
                     // palms, mostly; a banyan or a stand of bamboo in the jungle
                     let k = if style & 0x7f == 1 {
@@ -4006,6 +4130,7 @@ impl Game {
                 O_SKULLS => Some((bake::P_SKULLS, flip_v)),
                 // Dolgrim's kings stand worn on their plinths
                 O_STATUE if style & 0x7f == 1 => Some((bake::P_DWARFKING, flip_v)),
+                O_STATUE if style & 0x7f == 2 => Some((bake::P_LION, flip_v)),
                 O_STATUE => Some((bake::P_STATUE, false)),
                 O_VEIN => Some((bake::P_VEIN + (style as usize & 3), flip_v)),
                 // Greyveil's vines: heavy with grapes in late summer and
@@ -4019,6 +4144,7 @@ impl Game {
                     };
                     Some((bake::P_VINE + k, false))
                 }
+                O_PILLAR if style & 0x7f == 2 => Some((bake::P_COLUMN, false)),
                 O_PILLAR if style & 1 == 1 => Some((bake::P_PILLAR_BROKEN, flip_v)),
                 O_PILLAR => Some((bake::P_PILLAR, false)),
                 O_DEEPDOOR if self.map.in_deep(x, y) => Some((bake::P_STAIR_UP, false)),
@@ -4057,6 +4183,15 @@ impl Game {
                 O_TENT => Some((bake::P_TENT, flip_v)),
                 O_FIRE => Some((bake::P_FIRE + anim4, false)),
                 O_ANKH => Some((bake::P_ANKH, false)),
+                // China's red lanterns
+                O_LAMP if self.map.chinese(x, y) => Some((
+                    if lamps {
+                        bake::P_LANTERN
+                    } else {
+                        bake::P_LANTERN_OUT
+                    },
+                    false,
+                )),
                 O_LAMP if lamps => Some((bake::P_LAMP + anim4, false)),
                 O_LAMP => Some((bake::P_LAMP_OUT, false)),
                 O_BONES => Some((bake::P_BONES, flip_v)),
@@ -4102,6 +4237,10 @@ impl Game {
                         glow(c, 8.0, 26.0, 0xff8030ff, 0.5);
                         lights.push((sx, sy - 6.0 * z, 140.0, 0xff9040ff));
                         self.smoke_from(x, y, sx, sy - 14.0 * z, 1.0, SMOKE_FIRE);
+                    }
+                    O_LAMP if lamps && self.map.chinese(x, y) => {
+                        glow(c, 28.0, 18.0, 0xff4020ff, 0.55);
+                        lights.push((sx, sy - 28.0 * z, 140.0, 0xff7040ff));
                     }
                     O_LAMP if lamps => {
                         glow(c, 31.0, 22.0, 0xff8030ff, 0.5);
@@ -4332,6 +4471,10 @@ impl Game {
                         | WALL_BASTION
                         | WALL_MUDWALL
                         | WALL_MUDTOWER
+                        | WALL_ROMWALL
+                        | WALL_ROMTOWER
+                        | WALL_GREATWALL
+                        | WALL_GREATTOWER
                 ) || (style == WALL_DWARF
                     && self.map.tile(x, y) != T_FLOOR
                     // under the ground a wall is the face of the rock: no
@@ -4367,6 +4510,12 @@ impl Game {
                 self.face_pat(c, tex, true);
                 c.poly(&right);
                 c.outline(0, 0.0);
+                let tint = empire::style_tint(style);
+                if tint != 0 {
+                    c.fill(tint);
+                    c.poly(&left);
+                    c.poly(&right);
+                }
                 if style == WALL_ELVEN {
                     // pale, nearly white stone
                     c.fill(0xe8ecf070);
@@ -4426,6 +4575,8 @@ impl Game {
                         self.gloam_wall(c, x, y, sx, sy, hgt, z);
                     }
                     self.battlements(c, x, y, sx, sy, style, hgt, z);
+                } else if matches!(style, WALL_ARENA | WALL_AQUEDUCT) {
+                    self.arches(c, x, y, sx, sy, hgt, style, z);
                 } else if style != 4 {
                     if style == 3 {
                         self.timbers(c, x, y, sx, sy, storeys, z);
@@ -4886,6 +5037,9 @@ impl Game {
         if self.gloam_keep_roof(c, b, z, if behind || side { 0.3 } else { 1.0 }) {
             return;
         }
+        if self.china_roof(c, b, z, if behind || side { 0.3 } else { 1.0 }) {
+            return;
+        }
         let (x0, y0, x1, y1) = (
             b.x as f32 - 0.8,
             b.y as f32 - 0.8,
@@ -4914,6 +5068,10 @@ impl Game {
             WALL_DWARF => 0x2a2e34ff,
             // old brown slate, mossed
             WALL_ABBEY => 0x4a3e36ff,
+            // Rome's tiles of red clay
+            WALL_ROMAN | WALL_MARBLE => {
+                [0x9a4a2aff, 0xa8562eff, 0x8a4228ff][(b.x * 7 + b.y * 3).rem_euclid(3) as usize]
+            }
             _ => 0x3a3a40ff,
         };
         let faces: [(Vec<(f32, f32)>, f32); 4] = [
@@ -6462,6 +6620,15 @@ fn wall_h(style: u8) -> f32 {
         WALL_DROWNED_LOW => 0.35,
         WALL_MUDWALL => 1.6,
         WALL_MUDTOWER => 2.1,
+        WALL_ROMWALL => 1.5,
+        WALL_ROMTOWER => 1.95,
+        WALL_ARENA => 2.7,
+        WALL_AQUEDUCT => 2.3,
+        WALL_MARBLE => 1.25,
+        WALL_CHPALACE => 1.15,
+        WALL_PAGODA => 0.95,
+        WALL_GREATWALL => 1.5,
+        WALL_GREATTOWER => 2.0,
         _ => 1.0,
     }
 }
@@ -7975,6 +8142,13 @@ impl Game {
             R_VOID => [
                 0x9a4affff, 0x3a1a8ad0, 0x7a4ae8c0, 0xd8b8ffff, 0xf4ecffd0, 0xa070ffff, 0xb090ffa0,
             ],
+            // crimson and gold to Rome, jade to China
+            R_ROME => [
+                0xe0303aff, 0x7a0a1ad0, 0xd83a3ac0, 0xffd8a0ff, 0xfff4e0d0, 0xf05a4aff, 0xffb070a0,
+            ],
+            R_CHINA => [
+                0x2ad0a0ff, 0x0a6a5ad0, 0x2ac0a0c0, 0xb0fff0ff, 0xf0fff8d0, 0x5ae8c0ff, 0x80f0d0a0,
+            ],
             _ => [
                 0x4a6affff, 0x1a2aa0d0, 0x3a6affc0, 0xa8c8ffff, 0xe8f0ffd0, 0x6a8affff, 0x80a0ffa0,
             ],
@@ -7982,7 +8156,7 @@ impl Game {
         // the stones, the back half before the gate and the front half after
         // a ring of standing stones round every gate on the land; the Void's
         // hangs in the starlight alone
-        let in_void = y >= LAND_H;
+        let in_void = self.map.in_void(x, y);
         let stones = |c: &mut Canvas, front: bool| {
             if in_void {
                 return;
@@ -8677,6 +8851,241 @@ impl Game {
 
 /// Dress a dwarf of Karak Dhum: `r` draws from their look seed, and `mine`
 /// says they work down in the mines.
+/// The Romans: olive-skinned and dark-haired, in tunics of undyed wool or
+/// red, the citizens of standing in white togas, the women in a long stola
+/// with a palla about the shoulders; the legionaries in red under segmented
+/// iron, a crested bronze helm, the red scutum and the gladius; the Emperor
+/// in purple and gold.
+fn roman_look(l: &mut Look, v: usize, r: &dyn Fn(u32) -> u32) {
+    const SKIN: [u32; 4] = [0xd8a880ff, 0xc89870ff, 0xe0b890ff, 0xb88a60ff];
+    const HAIR: [u32; 4] = [0x2a1a10ff, 0x3a2414ff, 0x1a1210ff, 0x5a3a1aff];
+    const TUNIC: [u32; 6] = [
+        0xd8cdb0ff, 0xa83a2aff, 0x6a7a3aff, 0x3a5a8aff, 0xc8a060ff, 0x8a5a3aff,
+    ];
+    const STOLA: [u32; 5] = [0xb8506aff, 0x5a7aa0ff, 0xd8c080ff, 0x7a4a7aff, 0xe8dcc8ff];
+    const TOGA: u32 = 0xece4d0ff;
+    let pick = |k: u32, a: &[u32]| a[(r(k) % a.len() as u32) as usize];
+    l.skin = pick(1, &SKIN);
+    l.hair = pick(3, &HAIR);
+    l.long_hair = l.female;
+    l.turban = 0;
+    l.sash = 0;
+    l.hat = 0;
+    l.hood = 0;
+    l.helm = 0;
+    l.furs = 0;
+    l.beard = 0;
+    l.metal_body = false;
+    l.skirt = false;
+    l.robe = false;
+    l.basket = false;
+    l.boots = 0x6a4a2aff;
+    l.weapon = Weapon::None;
+    l.shield = 0;
+    if l.female {
+        l.robe = true;
+        l.body = pick(8, &STOLA);
+        l.legs = l.body;
+        l.sash = pick(9, &STOLA);
+        if r(10) % 3 == 0 {
+            // the palla drawn over the head
+            l.hood = l.sash;
+            l.long_hair = false;
+        }
+    } else if r(10) % 3 == 0 {
+        // a citizen in his toga
+        l.robe = true;
+        l.body = TOGA;
+        l.legs = TOGA;
+        l.sash = TOGA;
+    } else {
+        l.body = pick(8, &TUNIC);
+        l.legs = l.skin;
+    }
+    match v {
+        V_GUARD => {
+            l.female = false;
+            l.long_hair = false;
+            l.robe = false;
+            l.hood = 0;
+            l.body = 0x8a8e94ff;
+            l.metal_body = true;
+            l.skirt = true;
+            l.legs = l.skin;
+            l.helm = if r(4) % 2 == 0 {
+                0xb8964aff
+            } else {
+                0x9a9ea4ff
+            };
+            l.crest = 0xb8201aff;
+            l.shield = 0xa81e14ff;
+            l.sash = 0xa82a1aff;
+            l.weapon = Weapon::Sword;
+            l.boots = 0x5a3a20ff;
+            l.bulk = 10;
+        }
+        V_RAJA => {
+            l.female = false;
+            l.long_hair = false;
+            l.robe = true;
+            l.hood = 0;
+            l.body = 0x5a1a5aff;
+            l.legs = l.body;
+            l.sash = 0xd8b040ff;
+            l.hair = 0x3a2414ff;
+            l.weapon = Weapon::Sword;
+            l.scale = 104;
+        }
+        V_SMITH => {
+            l.female = false;
+            l.robe = false;
+            l.hood = 0;
+            l.body = 0x6a5040ff;
+            l.legs = l.skin;
+            l.bulk = 18;
+        }
+        V_MAGE | V_HEALER => {
+            // the augur and the priest: white, the head veiled
+            l.robe = true;
+            l.body = TOGA;
+            l.legs = TOGA;
+            l.hood = TOGA;
+            l.sash = if v == V_HEALER {
+                0x8a1a2aff
+            } else {
+                0x5a3a6aff
+            };
+            l.long_hair = false;
+            if v == V_MAGE {
+                l.weapon = Weapon::Staff;
+            }
+        }
+        V_BANKER => {
+            l.robe = true;
+            l.body = TOGA;
+            l.legs = TOGA;
+            l.sash = 0x6a2a5aff;
+        }
+        V_BARKEEP => {
+            l.bulk = 17;
+        }
+        _ => {}
+    }
+}
+
+/// The people of China: black-haired, the men's hair up in a knot, in long
+/// robes crossed at the breast and sashed, the field hands in blue cotton
+/// under straw hats; the Imperial Guard in red lamellar with halberds; the
+/// monks shaven in brown and saffron; the Son of Heaven in yellow.
+fn chinese_look(l: &mut Look, v: usize, r: &dyn Fn(u32) -> u32) {
+    const SKIN: [u32; 4] = [0xe8c8a0ff, 0xd8b088ff, 0xf0d0b0ff, 0xc8a078ff];
+    const ROBE: [u32; 6] = [
+        0x3a5a8aff, 0x8a2a2aff, 0x4a7a5aff, 0xd8c8a0ff, 0x5a3a6aff, 0xe8e0d0ff,
+    ];
+    const SASH: [u32; 4] = [0x2a2a3aff, 0xc8a040ff, 0x8a1a1aff, 0x3a6a5aff];
+    let pick = |k: u32, a: &[u32]| a[(r(k) % a.len() as u32) as usize];
+    l.skin = pick(1, &SKIN);
+    l.hair = 0x141018ff;
+    l.long_hair = l.female;
+    l.topknot = true;
+    l.turban = 0;
+    l.hat = 0;
+    l.hood = 0;
+    l.helm = 0;
+    l.furs = 0;
+    l.beard = 0;
+    l.metal_body = false;
+    l.skirt = false;
+    l.basket = false;
+    l.boots = 0x1e1a18ff;
+    l.weapon = Weapon::None;
+    l.shield = 0;
+    l.robe = true;
+    l.body = pick(8, &ROBE);
+    l.legs = l.body;
+    l.sash = pick(9, &SASH);
+    if !l.female && r(10) % 3 == 0 {
+        // a field hand or a porter: blue cotton, a straw hat
+        l.robe = false;
+        l.body = 0x4a5a72ff;
+        l.legs = 0x2e3440ff;
+        l.sash = 0;
+        l.douli = 0xc8a868ff;
+    }
+    match v {
+        V_GUARD => {
+            l.female = false;
+            l.long_hair = false;
+            l.robe = false;
+            l.douli = 0;
+            l.body = 0x8a2a1aff;
+            l.metal_body = true;
+            l.skirt = true;
+            l.legs = 0x2a2a30ff;
+            l.helm = 0x6a6058ff;
+            l.crest = 0xc8201aff;
+            l.sash = 0x2a2a30ff;
+            l.weapon = Weapon::Halberd;
+            l.boots = 0x1e1a18ff;
+            l.bulk = 8;
+        }
+        V_RAJA => {
+            l.female = false;
+            l.long_hair = false;
+            l.robe = true;
+            l.douli = 0;
+            l.body = 0xd8b02aff;
+            l.legs = l.body;
+            l.sash = 0x9a1a1aff;
+            l.scale = 104;
+        }
+        V_SMITH => {
+            l.female = false;
+            l.robe = false;
+            l.douli = 0;
+            l.body = 0x4a4a52ff;
+            l.legs = 0x2a2a30ff;
+            l.sash = 0;
+            l.bulk = 18;
+        }
+        V_MAGE => {
+            // the Taoist: black robe, white collar, a staff
+            l.robe = true;
+            l.douli = 0;
+            l.body = 0x22222eff;
+            l.legs = l.body;
+            l.sash = 0xe8e0d0ff;
+            l.weapon = Weapon::Staff;
+            l.beard = 0xd8d4ccff;
+            l.hair = 0xd8d4ccff;
+        }
+        V_HEALER => {
+            // a monk: shaven, brown under a saffron robe over one shoulder
+            l.female = false;
+            l.robe = true;
+            l.douli = 0;
+            l.body = 0x7a5a32ff;
+            l.legs = l.body;
+            l.sash = 0xc8681aff;
+            l.hair = 0;
+            l.topknot = false;
+            l.long_hair = false;
+        }
+        V_BANKER => {
+            l.robe = true;
+            l.douli = 0;
+            l.body = 0x2a4a3aff;
+            l.legs = l.body;
+            l.sash = 0xc8a040ff;
+        }
+        V_BARKEEP => {
+            l.douli = 0;
+            l.bulk = 17;
+        }
+        _ => {}
+    }
+}
+
 fn dwarf_look(l: &mut Look, v: usize, r: &dyn Fn(u32) -> u32, mine: bool) {
     const SKIN: [u32; 4] = [0xd8a080ff, 0xc89070ff, 0xe0b090ff, 0xb87a58ff];
     const BEARD: [u32; 7] = [

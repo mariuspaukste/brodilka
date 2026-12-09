@@ -285,6 +285,7 @@ const Sound = (() => {
     dorian: [0, 2, 3, 5, 7, 9, 10], aeolian: [0, 2, 3, 5, 7, 8, 10], phrygian: [0, 1, 3, 5, 7, 8, 10],
     lydian: [0, 2, 4, 6, 7, 9, 11], bhairav: [0, 1, 4, 5, 7, 8, 11], kafi: [0, 2, 3, 5, 7, 9, 10],
     hijaz: [0, 1, 4, 5, 7, 8, 10], minor: [0, 2, 3, 5, 7, 8, 11],
+    mixolydian: [0, 2, 4, 5, 7, 9, 10], penta: [0, 2, 4, 7, 9],
   };
   const THEMES = {
     town:    { sc: 'dorian',   root: 50, bpm: 88, lead: 'pluck', pad: true,  drone: false, dens: 0.62, chords: [0, 3, 4, 0, 5, 3, 4, 4] },
@@ -296,6 +297,12 @@ const Sound = (() => {
     desert:  { sc: 'hijaz',    root: 50, bpm: 80, lead: 'oud',   pad: false, drone: true,  dens: 0.5,  chords: [0, 6, 0, 1], perc: 'frame' },
     void:    { sc: 'lydian',   root: 48, bpm: 44, lead: 'bell',  pad: true,  drone: false, dens: 0.22, chords: [0, 1, 0, 4] },
     astra:   { sc: 'lydian',   root: 53, bpm: 58, lead: 'harp',  pad: true,  drone: false, dens: 0.55, chords: [0, 4, 1, 0] },
+    // Rome: a lyre over a frame drum in the city, a shepherd's pipe out in
+    // the hills; China: a plucked zither and a woodblock, a bamboo flute
+    rome:    { sc: 'mixolydian', root: 50, bpm: 84, lead: 'harp',  pad: true,  drone: false, dens: 0.55, chords: [0, 3, 4, 0, 6, 4], perc: 'frame' },
+    romewild: { sc: 'dorian',  root: 45, bpm: 62, lead: 'flute', pad: false, drone: true,  dens: 0.36, chords: [0, 3, 0, 4] },
+    china:   { sc: 'penta',    root: 50, bpm: 72, lead: 'zither', pad: false, drone: false, dens: 0.5, chords: [0, 2, 0, 3], perc: 'woodblock' },
+    chinawild: { sc: 'penta',  root: 45, bpm: 54, lead: 'flute', pad: false, drone: true,  dens: 0.32, chords: [0, 3, 0, 2] },
     under:   { sc: 'phrygian', root: 33, bpm: 40, lead: 'bell',  pad: true,  drone: true,  dens: 0.16, chords: [0, 1, 0, 5] },
     // Dolgrim: a low horn over the drone, and far off, drums in the deep
     deep:    { sc: 'minor',    root: 31, bpm: 44, lead: 'horn',  pad: true,  drone: true,  dens: 0.14, chords: [0, 5, 0, 6], perc: 'deep' },
@@ -309,6 +316,7 @@ const Sound = (() => {
     toms:  [1, 0, 2, 0, 1, 1, 2, 0],
     deep:  [1, 0, 0, 0, 1, 0, 0, 0],
     deepwar: [1, 0, 1, 0, 1, 0, 1, 1],
+    woodblock: [1, 0, 2, 0, 0, 2, 1, 0],
   };
   const OSTINATO = [0, 0, 1, 0, 0, 0, 3, 1];
   const Music = (() => {
@@ -358,6 +366,16 @@ const Sound = (() => {
           const d = kind === 'harp' ? 2.2 : kind === 'ostinato' ? 0.35 : 1.3;
           tone(flt, t, d, 'triangle', f, f, 0.003, vol);
           tone(flt, t, d * 0.6, 'sawtooth', f, f, 0.003, vol * (kind === 'harp' ? 0.15 : 0.4));
+          break;
+        }
+        case 'zither': {
+          // a guzheng: a bright pluck that bends up into its note
+          const flt = ctx.createBiquadFilter(); flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(4200, t); flt.frequency.exponentialRampToValueAtTime(900, t + 0.5);
+          flt.connect(o);
+          const osc = tone(flt, t, 1.8, 'triangle', f * 0.97, f, 0.003, vol * 1.1);
+          osc.frequency.setValueAtTime(f * 0.97, t); osc.frequency.exponentialRampToValueAtTime(f, t + 0.12);
+          tone(flt, t, 1.0, 'sawtooth', f * 2, f * 2, 0.003, vol * 0.12);
           break;
         }
         case 'sitar': {
@@ -421,6 +439,10 @@ const Sound = (() => {
         // a great drum far off down a hall: low, dull, long in the dying
         tone(o, t, 1.1, 'sine', 62, 38, 0.004, 0.55);
         noise(o, t, 0.25, 'lowpass', 260, 90, 1, 0.003, 0.18);
+      } else if (kind === 'woodblock') {
+        // a hollow knock, high and dry
+        tone(o, t, 0.09, 'sine', hit === 1 ? 820 : 1180, hit === 1 ? 760 : 1100, 0.001, 0.28);
+        noise(o, t, 0.03, 'bandpass', 2400, 2400, 6, 0.001, 0.08);
       } else if (kind === 'toms') {
         tone(o, t, 0.28, 'sine', hit === 1 ? 105 : 150, hit === 1 ? 55 : 80, 0.002, hit === 1 ? 0.7 : 0.45);
         noise(o, t, 0.05, 'lowpass', 900, 300, 1, 0.001, 0.2);

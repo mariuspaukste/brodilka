@@ -47,6 +47,15 @@ pub const TEX_GRASS_SPRING: u32 = 27;
 pub const TEX_GRASS_AUTUMN: u32 = 28;
 pub const TEX_SNOW: u32 = 29;
 pub const TEX_SNOWDIRT: u32 = 30;
+/// the empires (`world/empires.rs`): Rome's sun-dried grass, tawny with
+/// poppies in it, and China's deep green, plum petals blown over it; Rome's
+/// pale paving; Rome's red brick and China's grey; white marble
+pub const TEX_GRASS_DRY: u32 = 31;
+pub const TEX_GRASS_LUSH: u32 = 32;
+pub const TEX_RFLAG: u32 = 33;
+pub const TEX_ROMBRICK: u32 = 34;
+pub const TEX_GREYBRICK: u32 = 35;
+pub const TEX_MARBLE: u32 = 36;
 
 pub struct Texture {
     pub w: usize,
@@ -1096,6 +1105,12 @@ pub fn textures() -> Vec<Texture> {
         grass_autumn(),
         snow(),
         snowdirt(),
+        grass_of(0x4c4a22, 0x8a7a3a, &[0xe8d890, 0xb8301a, 0xd8c8a0], 10).done(),
+        grass_of(0x2a461e, 0x46642a, &[0xe8a8c0, 0xf0ece0, 0xc86a8a], 16).done(),
+        flag_of(0xa89a80, 31),
+        brick(0x8a4a34, 63),
+        brick(0x5e6064, 64),
+        ashlar_of(0xd8d0c0),
     ];
     // all but the water and the skies are shaded in steps, as on a pixel
     // artist's ramp, not in smooth gradients
@@ -1328,7 +1343,7 @@ mod tests {
     #[test]
     fn textures_are_periodic_sized() {
         let t = textures();
-        assert_eq!(t.len(), TEX_SNOWDIRT as usize + 1);
+        assert_eq!(t.len(), TEX_MARBLE as usize + 1);
         for x in t.iter() {
             assert_eq!(x.rgba.len(), x.w * x.h * 4);
             assert_eq!(x.w % 64, 0);

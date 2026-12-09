@@ -37,15 +37,21 @@ pub const R_VOID: u8 = 3;
 pub const R_UNDER: u8 = 4;
 /// forgotten Dolgrim, deep under the mountains (`world/dolgrim.rs`)
 pub const R_DEEP: u8 = 5;
+/// the Roman Empire, in the west of the band beyond Dolgrim, and the
+/// Chinese Empire in its east (`world/empires.rs`)
+pub const R_ROME: u8 = 6;
+pub const R_CHINA: u8 = 7;
 
 /// what each realm is called in the journal and on the map
-pub const REALM_NAMES: [&str; 6] = [
+pub const REALM_NAMES: [&str; 8] = [
     "the North",
     "the Tropics",
     "the Desert",
     "the Ethereal Void",
     "the Undercroft",
     "Dolgrim",
+    "the Roman Empire",
+    "the Chinese Empire",
 ];
 
 /// A moongate's name, after the realm it leads to.
@@ -54,6 +60,8 @@ pub fn gate_name(to: u8) -> &'static str {
         R_NORTH => "Moongate to the North",
         R_TROPICS => "Moongate to the Tropics",
         R_DESERT => "Moongate to the Desert",
+        R_ROME => "Moongate to Rome",
+        R_CHINA => "Moongate to China",
         _ => "Moongate to the Void",
     }
 }
@@ -80,7 +88,13 @@ const HUB_GATES: [(u8, (i32, i32), (i32, i32)); 2] = [
 impl Map {
     /// The realm (x, y) lies in.
     pub fn realm(&self, x: i32, y: i32) -> u8 {
-        if y >= dolgrim::DEEP_Y0 - 2 {
+        if y >= empires::EMP_Y0 - 2 {
+            if x < empires::EMP_SPLIT {
+                R_ROME
+            } else {
+                R_CHINA
+            }
+        } else if y >= dolgrim::DEEP_Y0 - 2 {
             R_DEEP
         } else if (under::UNDER_Y0 - 1..=under::UNDER_Y1).contains(&y) {
             R_UNDER
@@ -105,8 +119,19 @@ impl Map {
             R_TROPICS => (lo(&self.tropic_line, LAND_H), hi(&self.desert_line, LAND_H)),
             R_DESERT => (lo(&self.desert_line, LAND_H), LAND_H),
             R_UNDER => (under::UNDER_Y0 - 1, under::UNDER_Y1 + 1),
-            R_DEEP => (dolgrim::DEEP_Y0 - 2, H),
+            R_DEEP => (dolgrim::DEEP_Y0 - 2, DEEP_END),
+            R_ROME | R_CHINA => (empires::EMP_Y0 - 2, H),
             _ => (VOID_Y0, VOID_Y1),
+        }
+    }
+
+    /// The columns a realm spans, first and one past the last (for the
+    /// map): all of them but in the empires, which share their rows.
+    pub fn realm_cols(&self, r: u8) -> (i32, i32) {
+        match r {
+            R_ROME => (0, empires::EMP_SPLIT),
+            R_CHINA => (empires::EMP_SPLIT, W),
+            _ => (0, W),
         }
     }
 
@@ -210,7 +235,7 @@ impl Map {
         }
     }
 
-    fn clear_ring(&mut self, (x, y): (i32, i32)) {
+    pub(super) fn clear_ring(&mut self, (x, y): (i32, i32)) {
         for yy in y - 1..=y + 1 {
             for xx in x - 1..=x + 1 {
                 self.o[idx(xx, yy)] = O_NONE;
@@ -226,7 +251,7 @@ impl Map {
         let (cx, cy) = near;
         let ok = |x: i32, y: i32| {
             if !inb(x, y)
-                || y >= LAND_H
+                || (y >= LAND_H && y < empires::EMP_Y0)
                 || self.realm(x, y) != r
                 || !self.reach[idx(x, y)]
                 || self.guarded(x, y)
@@ -272,7 +297,8 @@ mod tests {
     fn the_realms_are_parted_and_joined_only_by_the_gates() {
         for seed in [1, 42, 1997, 7, 640] {
             let mut m = generate(seed);
-            assert_eq!(m.gates.len(), 14, "seed {seed}");
+            // (and after them the empires', `world/empires.rs`)
+            assert_eq!(m.gates.len(), 22, "seed {seed}");
             // each gate stands in open ground in its own realm, and each
             // pair joins two realms
             let want = [

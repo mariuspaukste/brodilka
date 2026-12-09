@@ -35,7 +35,7 @@ const CHASM: (i32, i32, i32, i32) = (177, 541, 194, 582);
 impl Map {
     /// In Dolgrim.
     pub fn in_deep(&self, x: i32, y: i32) -> bool {
-        inb(x, y) && y >= DEEP_Y0 - 2
+        inb(x, y) && y >= DEEP_Y0 - 2 && y < DEEP_END
     }
 
     /// Under the ground: in the Undercroft or in Dolgrim, where no sun or

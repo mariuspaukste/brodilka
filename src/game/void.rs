@@ -30,7 +30,8 @@ impl Game {
     /// tropics and the desert) open only at night; every other gate, the
     /// Void's own and those between the realms of the land, never closes.
     pub fn gate_open(&self, k: usize) -> bool {
-        let into_void = self.map.gates[k].1 < LAND_H && self.map.gate_leads_to(k) == R_VOID;
+        let (gx, gy) = self.map.gates[k];
+        let into_void = !self.map.in_void(gx, gy) && self.map.gate_leads_to(k) == R_VOID;
         !into_void || self.daylight().0 > 0.3
     }
 

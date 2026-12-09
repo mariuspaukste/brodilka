@@ -194,6 +194,11 @@ impl Game {
         let f = face(bottom, hgt);
         c.poly(&f);
         c.outline(0, 0.0);
+        let tint = empire::style_tint(style);
+        if tint != 0 {
+            c.fill(tint);
+            c.poly(&f);
+        }
         // shading: the south faces darker than the east, the inside of a
         // house darker still, and soot toward the ground
         let shade_a = match (style, along_x, inner) {

@@ -252,6 +252,18 @@ pub extern "C" fn realm_y1() -> i32 {
     let g = g();
     g.map.realm_rows(g.view_realm()).1
 }
+/// the columns of the realm the player is in, first and one past the last:
+/// Rome and China share their rows, each with half of them
+#[no_mangle]
+pub extern "C" fn realm_x0() -> i32 {
+    let g = g();
+    g.map.realm_cols(g.view_realm()).0
+}
+#[no_mangle]
+pub extern "C" fn realm_x1() -> i32 {
+    let g = g();
+    g.map.realm_cols(g.view_realm()).1
+}
 #[no_mangle]
 pub extern "C" fn px() -> f32 {
     g().ents[0].x
@@ -331,7 +343,10 @@ pub extern "C" fn ambience() -> usize {
 #[no_mangle]
 pub extern "C" fn map_marks() -> usize {
     let g = g();
-    const MAJOR: [&str; 16] = [
+    const MAJOR: [&str; 19] = [
+        "Roma",
+        "Chang'an",
+        "The Great Wall",
         "Suryagarh",
         "Kanakpur",
         "Karak Dhum",

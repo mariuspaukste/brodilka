@@ -59,7 +59,9 @@ pub fn voice_of(id: &str) -> Option<u8> {
         "skeleton" => S_RATTLE,
         "zombie" | "lich" | "voidwraith" => S_MOAN,
         "orc" | "orclord" | "orcarcher" | "troll" | "ettin" | "dacoit" | "dacoitchief"
-        | "deepone" | "deeppriest" | "saltfolk" => S_SHOUT,
+        | "barbarian" | "brigand" | "nomad" | "bandit" | "deepone" | "deeppriest" | "saltfolk" => {
+            S_SHOUT
+        }
         "spider" | "scorpion" | "crab" | "slime" | "stalker" => S_HISS,
         "dunequeen" => S_ROAR,
         "seaserpent" => S_HISS,
@@ -201,6 +203,10 @@ impl Game {
                 R_DESERT => "desert",
                 R_TROPICS if self.map.guarded(px, py) || self.map.in_raj(px, py) => "raj",
                 R_TROPICS => "tropics",
+                R_ROME if self.map.guarded(px, py) => "rome",
+                R_ROME => "romewild",
+                R_CHINA if self.map.guarded(px, py) => "china",
+                R_CHINA => "chinawild",
                 _ if self.map.guarded(px, py) || self.map.in_farm(px, py) => "town",
                 _ => "wild",
             }

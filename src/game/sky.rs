@@ -106,7 +106,12 @@ impl Game {
                 Weather::Clear
             };
         }
-        self.weather_at(slot, self.map.tropic(x, y))
+        let w = self.weather_at(slot, self.map.tropic(x, y));
+        // the empires have no seasons on the ground: their winters are wet
+        if w == Weather::Snow && matches!(self.map.realm(x, y), R_ROME | R_CHINA) {
+            return Weather::Rain;
+        }
+        w
     }
 
     /// The weather in one spell, north or in the tropics. The tropics never

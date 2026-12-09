@@ -180,8 +180,12 @@ impl Game {
         let guards: &[&str] = match (level, self.map.realm(x, y)) {
             (1, _) => &["skeleton", "skeleton"],
             (2, R_TROPICS) => &["dacoit", "dacoit", "dacoitchief"],
+            (2, R_ROME) => &["brigand", "brigand", "barbarian"],
+            (2, R_CHINA) => &["bandit", "bandit", "nomad"],
             (2, _) => &["skeleton", "zombie", "orc"],
             (_, R_TROPICS) => &["tiger", "dacoitchief", "dacoit", "dacoit"],
+            (_, R_ROME) => &["barbarian", "barbarian", "brigand", "wolf"],
+            (_, R_CHINA) => &["tiger", "bandit", "bandit", "nomad"],
             _ => &["lich", "skeleton", "skeleton", "orclord"],
         };
         let me = self.ents[0].id;

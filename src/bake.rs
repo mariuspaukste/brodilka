@@ -8,6 +8,7 @@
 mod abbey;
 mod deep;
 mod dolgrim;
+mod empire;
 pub mod faces;
 mod furniture;
 pub mod icons;
@@ -359,6 +360,12 @@ pub struct Look {
     /// a demon's wings, membrane of this colour, with horns (in `horns`) and
     /// a mane of fire: the Bane of Dolgrim (0 = none)
     pub wings: u32,
+    /// a crest of horsehair across the helm, a Roman soldier's (0 = none)
+    pub crest: u32,
+    /// a broad cone of woven straw over the head, China's sun hat (0 = none)
+    pub douli: u32,
+    /// the hair gathered up in a knot on the crown, a pin through it
+    pub topknot: bool,
 }
 
 impl Look {
@@ -405,6 +412,9 @@ impl Look {
             horns: 0,
             shorn: false,
             wings: 0,
+            crest: 0,
+            douli: 0,
+            topknot: false,
         }
     }
     pub fn creature(body: Body, color: u32, scale: u16) -> Look {
@@ -1472,6 +1482,45 @@ fn build(look: &Look, q: &Pose) -> Vec<Prim> {
                 0.018,
                 look.helm,
                 Mat::Metal,
+            );
+        }
+        if look.crest != 0 {
+            // a ridge of horsehair along the helm, front to back
+            for k in 0..5 {
+                let s = k as f32 / 4.0 - 0.5;
+                let c = add(add(hc, mul(fwd, s * 0.16)), [0.0, 0.0, 0.15 - s * s * 0.1]);
+                p(c, c, 0.035, 0.035, look.crest, Mat::Hair);
+            }
+        }
+        if look.topknot && look.hair != 0 {
+            // the knot on the crown and the pin through it
+            let c = add(hc, add(mul(fwd, -0.02), [0.0, 0.0, 0.125]));
+            p(c, c, 0.045, 0.045, look.hair, Mat::Hair);
+            p(
+                add(c, mul(la, -0.07)),
+                add(c, mul(la, 0.07)),
+                0.008,
+                0.008,
+                0xc8a040ff,
+                Mat::Metal,
+            );
+        }
+        if look.douli != 0 {
+            // the straw cone: wide and shallow, a little peak at the top
+            let top = add(hc, [0.0, 0.0, 0.2]);
+            for k in 0..10 {
+                let a = k as f32 / 10.0 * std::f32::consts::TAU;
+                let e = add(hc, [a.cos() * 0.2, a.sin() * 0.2, 0.06]);
+                p(top, e, 0.03, 0.02, look.douli, Mat::Matte);
+                p(e, e, 0.03, 0.03, shade_col(look.douli, 0.85), Mat::Matte);
+            }
+            p(
+                top,
+                top,
+                0.035,
+                0.035,
+                shade_col(look.douli, 1.1),
+                Mat::Matte,
             );
         }
         if look.hood != 0 {
@@ -3985,7 +4034,15 @@ pub const P_BIRCH_BARE: usize = 155; // 2
 pub const P_CHERRY: usize = 157; // blossom, blossom, leaf, autumn, bare
 pub const P_BUSH_AUTUMN: usize = 162; // 2
 pub const P_BUSH_SNOW: usize = 164; // 2
-pub const N_PROPS: usize = 166;
+                                    // the empires (`bake/empire.rs`)
+pub const P_CYPRESS: usize = 166; // 2
+pub const P_OLIVE: usize = 168; // 2
+pub const P_STONEPINE: usize = 170;
+pub const P_COLUMN: usize = 171;
+pub const P_LION: usize = 172;
+pub const P_LANTERN: usize = 173;
+pub const P_LANTERN_OUT: usize = 174;
+pub const N_PROPS: usize = 175;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4046,6 +4103,7 @@ fn prop(kind: usize) -> Figure {
         || deep::build(kind, &mut p, &mut b)
         || dolgrim::build(kind, &mut p, &mut b)
         || abbey::build(kind, &mut p, &mut b)
+        || empire::build(kind, &mut p, &mut b)
     {
         return Figure {
             prims: p,

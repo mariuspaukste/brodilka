@@ -56,6 +56,47 @@ const DESERT: &[(&str, u32, i64, &str)] = &[
     ("jackal", 8, 200, "Jackals worry the camels at night."),
 ];
 
+const ROME: &[(&str, u32, i64, &str)] = &[
+    (
+        "barbarian",
+        5,
+        340,
+        "Barbarians are camped under the Alps. The legate wants them gone.",
+    ),
+    (
+        "brigand",
+        5,
+        260,
+        "Brigands on the Via Appia. Make the road safe for honest folk.",
+    ),
+    (
+        "wolf",
+        5,
+        160,
+        "Wolves among the shepherds' flocks. Thin them out.",
+    ),
+];
+const CHINA: &[(&str, u32, i64, &str)] = &[
+    (
+        "nomad",
+        5,
+        360,
+        "Riders from the steppe shoot at the Wall's sentries. Drive them off.",
+    ),
+    (
+        "bandit",
+        5,
+        260,
+        "Bandits rob the silk carts in the hills. Bring them to justice.",
+    ),
+    (
+        "tiger",
+        2,
+        380,
+        "A tiger has been taking oxen in the southern woods.",
+    ),
+];
+
 /// A bounty set: (creature id, wanted, slain so far, gold).
 pub type Bounty = (String, u32, u32, i64);
 
@@ -65,6 +106,8 @@ impl Game {
         match self.map.realm(px, py) {
             R_TROPICS => TROPICS,
             R_DESERT => DESERT,
+            R_ROME => ROME,
+            R_CHINA => CHINA,
             _ => NORTH,
         }
     }

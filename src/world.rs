@@ -22,8 +22,12 @@ pub const VOID_Y0: i32 = 440;
 pub const VOID_Y1: i32 = 520;
 /// the tiles of the land and the Void, row by row: Dolgrim's come after
 pub const VOID_N: usize = (W * VOID_Y1) as usize;
-/// the whole map: the land, the Void, and Dolgrim under the mountains
-pub const H: i32 = 600;
+/// where Dolgrim's rows end: below them, beyond one more gulf, lie the two
+/// empires, Rome in the west and China in the east (`world/empires.rs`)
+pub const DEEP_END: i32 = 600;
+/// the whole map: the land, the Void, Dolgrim under the mountains, and the
+/// empires
+pub const H: i32 = 760;
 /// where the Void began before the desert pushed it south (old saves)
 pub const OLD_VOID_Y0: i32 = 360;
 pub const N: usize = (W * H) as usize;
@@ -196,6 +200,26 @@ pub const WALL_MUDTOWER: u8 = 19;
 pub const WALL_GOTHIC: u8 = 20;
 /// Greyveil Abbey's halls: weathered grey ashlar under old brown slate
 pub const WALL_ABBEY: u8 = 21;
+/// Rome's houses and shops: ochre stucco under red clay tiles
+pub const WALL_ROMAN: u8 = 22;
+/// Rome's temples and the Emperor's palace: white marble under red tiles
+pub const WALL_MARBLE: u8 = 23;
+/// Rome's city wall of red brick, battlemented, and its square towers
+pub const WALL_ROMWALL: u8 = 24;
+pub const WALL_ROMTOWER: u8 = 25;
+/// the amphitheatre's ring and the aqueduct: pale travertine, arch on arch
+pub const WALL_ARENA: u8 = 26;
+pub const WALL_AQUEDUCT: u8 = 27;
+/// China's courtyard houses and shops: white walls and dark timber under
+/// grey tiles, the eaves swept up at the corners
+pub const WALL_CHINA: u8 = 28;
+/// the Emperor's palace and the temples: red walls under glazed tiles
+pub const WALL_CHPALACE: u8 = 29;
+/// a pagoda: storey on storey, a skirt of eaves round every one
+pub const WALL_PAGODA: u8 = 30;
+/// grey brick: Chang'an's walls and the Great Wall, and their towers
+pub const WALL_GREATWALL: u8 = 31;
+pub const WALL_GREATTOWER: u8 = 32;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)
@@ -300,6 +324,12 @@ pub fn thin_style(style: u8) -> bool {
             | WALL_BASTION
             | WALL_MUDWALL
             | WALL_MUDTOWER
+            | WALL_ROMWALL
+            | WALL_ROMTOWER
+            | WALL_ARENA
+            | WALL_AQUEDUCT
+            | WALL_GREATWALL
+            | WALL_GREATTOWER
     )
 }
 
@@ -442,6 +472,9 @@ pub struct Map {
     pub dolgrim: (i32, i32, i32, i32),
     /// Greyveil Abbey and its vineyards (`world/monastery.rs`)
     pub abbey: (i32, i32, i32, i32),
+    /// the empires' guarded ground: Roma, the legion's camp, Chang'an and
+    /// the Great Wall's gate (x0, y0, x1, y1 each; `world/empires.rs`)
+    pub empire_towns: Vec<(i32, i32, i32, i32)>,
     /// tiles a path being planned must keep off (creatures in the way);
     /// set only for the moment of planning
     pub avoid: Vec<(i32, i32)>,
@@ -1056,6 +1089,7 @@ impl Map {
             || self.in_hold(x, y)
             || self.in_abbey(x, y)
             || self.in_shabwa(x, y)
+            || self.in_empire_town(x, y)
             || (x >= sx0 && y >= sy0 && x < sx1 && y < sy1)
             || self
                 .posts
@@ -1276,16 +1310,20 @@ impl Map {
         let items: Vec<((i32, i32, bool), u8)> = match vendor {
             // a temple's hall: the image in its shrine at the back between
             // lamps, flowers and offerings, bells and incense
-            _ if style == WALL_TEMPLE => vec![
-                (back(bx + 3), O_STATUE),
-                (back(bx + 2), O_CANDLES),
-                (back(bx + 5), O_CANDLES),
-                (back(bx + 1), O_PLANT),
-                (back(bx + 6), O_PLANT),
-                (side(by + 3), O_JARS),
-                ((bx + 6, by + 3, false), O_FLOWERS),
-                ((bx + 6, by + 4, false), O_CANDLES),
-            ],
+            _ if style == WALL_TEMPLE
+                || (vendor == V_HEALER && matches!(style, WALL_MARBLE | WALL_CHPALACE)) =>
+            {
+                vec![
+                    (back(bx + 3), O_STATUE),
+                    (back(bx + 2), O_CANDLES),
+                    (back(bx + 5), O_CANDLES),
+                    (back(bx + 1), O_PLANT),
+                    (back(bx + 6), O_PLANT),
+                    (side(by + 3), O_JARS),
+                    ((bx + 6, by + 3, false), O_FLOWERS),
+                    ((bx + 6, by + 4, false), O_CANDLES),
+                ]
+            }
             V_BANKER => vec![
                 (back(bx + 1), O_CHEST),
                 (back(bx + 5), O_CHEST),
@@ -1793,54 +1831,7 @@ impl Map {
     /// can be reached from the town.
     fn assign_levels(&mut self, elev: &[f32]) {
         let land = |t: u8| t != T_WATER && t != T_MOUNT;
-        for i in 0..LAND_N {
-            let t = self.t[i];
-            self.lv[i] = if land(t) && t != T_SAND && t != T_BRIDGE {
-                (((elev[i] - 0.36) / 0.095).floor().clamp(0.0, 3.0)) as u8
-            } else {
-                0
-            };
-        }
-        // smooth the terraces: each land tile takes the median level around it,
-        // which removes one-tile spurs and notches from the ledges
-        for _ in 0..2 {
-            let prev = self.lv.clone();
-            for y in 1..LAND_H - 1 {
-                for x in 1..W - 1 {
-                    let i = idx(x, y);
-                    if !land(self.t[i]) || self.t[i] == T_SAND || self.t[i] == T_BRIDGE {
-                        continue;
-                    }
-                    let mut v: Vec<u8> = Vec::with_capacity(9);
-                    for dy in -1..=1 {
-                        for dx in -1..=1 {
-                            let j = idx(x + dx, y + dy);
-                            if land(self.t[j]) {
-                                v.push(prev[j]);
-                            }
-                        }
-                    }
-                    v.sort_unstable();
-                    self.lv[i] = v[v.len() / 2];
-                }
-            }
-        }
-        // every tile of a hex cell takes the level of the cell's own tile,
-        // so the ledges follow the cells' edges
-        let prev = self.lv.clone();
-        for y in 0..LAND_H {
-            for x in 0..W {
-                let i = idx(x, y);
-                if !land(self.t[i]) || self.t[i] == T_SAND || self.t[i] == T_BRIDGE {
-                    continue;
-                }
-                let (q, r) = hex_of(x as f32, y as f32);
-                let (hx, hy) = hex_tile(q, r);
-                if inb(hx, hy) {
-                    self.lv[i] = prev[idx(hx, hy)];
-                }
-            }
-        }
+        self.terrace(elev, 0, LAND_H);
         // the town, the city, their buildings and the shrines sit on one flat level
         let (vx0, vy0, vx1, vy1) = self.village;
         for y in vy0..vy1 {
@@ -1868,8 +1859,74 @@ impl Map {
                 }
             }
         }
+        self.terrace_finish(0, LAND_H);
+        // join any walkable area the town cannot reach with one more slope
+        let start = self.start;
+        self.join_reach(&[start]);
+    }
+
+    /// The terraces of rows `y0..y1` from their elevation: each tile's
+    /// level, smoothed, and set by the hex cells.
+    pub(super) fn terrace(&mut self, elev: &[f32], y0: i32, y1: i32) {
+        let land = |t: u8| t != T_WATER && t != T_MOUNT;
+        for i in idx(0, y0)..idx(0, y1) {
+            let t = self.t[i];
+            self.lv[i] = if land(t) && t != T_SAND && t != T_BRIDGE {
+                (((elev[i] - 0.36) / 0.095).floor().clamp(0.0, 3.0)) as u8
+            } else {
+                0
+            };
+        }
+        // smooth the terraces: each land tile takes the median level around it,
+        // which removes one-tile spurs and notches from the ledges
+        for _ in 0..2 {
+            let prev = self.lv.clone();
+            for y in y0 + 1..y1 - 1 {
+                for x in 1..W - 1 {
+                    let i = idx(x, y);
+                    if !land(self.t[i]) || self.t[i] == T_SAND || self.t[i] == T_BRIDGE {
+                        continue;
+                    }
+                    let mut v: Vec<u8> = Vec::with_capacity(9);
+                    for dy in -1..=1 {
+                        for dx in -1..=1 {
+                            let j = idx(x + dx, y + dy);
+                            if land(self.t[j]) {
+                                v.push(prev[j]);
+                            }
+                        }
+                    }
+                    v.sort_unstable();
+                    self.lv[i] = v[v.len() / 2];
+                }
+            }
+        }
+        // every tile of a hex cell takes the level of the cell's own tile,
+        // so the ledges follow the cells' edges
+        let prev = self.lv.clone();
+        for y in y0..y1 {
+            for x in 0..W {
+                let i = idx(x, y);
+                if !land(self.t[i]) || self.t[i] == T_SAND || self.t[i] == T_BRIDGE {
+                    continue;
+                }
+                let (q, r) = hex_of(x as f32, y as f32);
+                let (hx, hy) = hex_tile(q, r);
+                if inb(hx, hy) {
+                    self.lv[i] = prev[idx(hx, hy)];
+                }
+            }
+        }
+    }
+
+    /// Finish the terraces of rows `y0..y1` once the flat places are set:
+    /// bridges at water level, no ledge over one level high, mountains on
+    /// the ground beside them, and slopes along the roads and at some
+    /// ledge feet.
+    pub(super) fn terrace_finish(&mut self, y0: i32, y1: i32) {
+        let land = |t: u8| t != T_WATER && t != T_MOUNT;
         // bridges and their banks sit at water level
-        for i in 0..LAND_N {
+        for i in idx(0, y0)..idx(0, y1) {
             if self.t[i] == T_BRIDGE {
                 self.lv[i] = 0;
             }
@@ -1877,7 +1934,7 @@ impl Map {
         // no ledge taller than one level between walkable neighbours
         for _ in 0..12 {
             let mut changed = false;
-            for y in 0..LAND_H {
+            for y in y0..y1 {
                 for x in 0..W {
                     let i = idx(x, y);
                     if !land(self.t[i]) {
@@ -1901,7 +1958,7 @@ impl Map {
             }
         }
         // mountains stand on the highest ground beside them
-        for y in 0..LAND_H {
+        for y in y0..y1 {
             for x in 0..W {
                 let i = idx(x, y);
                 if self.t[i] == T_MOUNT {
@@ -1916,7 +1973,7 @@ impl Map {
             }
         }
         // slopes: along roads, and at a quarter of the ledge feet
-        for y in 0..LAND_H {
+        for y in y0..y1 {
             for x in 0..W {
                 let i = idx(x, y);
                 if !land(self.t[i]) {
@@ -1936,15 +1993,18 @@ impl Map {
                 }
             }
         }
-        // join any walkable area the town cannot reach with one more slope
-        let start = self.start;
-        self.join_reach(&[start]);
     }
 
     /// Mark what can be walked to from `seeds` on the land (`reach`),
     /// joining any walkable area they cannot reach with one more slope where
     /// a single ledge stands in the way. The Void's band is left as it is.
     pub(super) fn join_reach(&mut self, seeds: &[(i32, i32)]) {
+        self.join_reach_rows(seeds, 0, LAND_H);
+    }
+
+    /// As `join_reach`, over rows `y0..y1` only (the empires' band).
+    pub(super) fn join_reach_rows(&mut self, seeds: &[(i32, i32)], y0: i32, y1: i32) {
+        let rows = y0..y1;
         // One flood fill from the seeds; then, while some walkable tile it
         // reached stands a level from one it did not, put a slope on the
         // lower of the first such pair and carry the fill on from there (a
@@ -1953,7 +2013,7 @@ impl Map {
         let mut seen = vec![false; N];
         let mut q = std::collections::VecDeque::new();
         for &(sx, sy) in seeds {
-            if inb(sx, sy) && sy < LAND_H && !seen[idx(sx, sy)] {
+            if inb(sx, sy) && rows.contains(&sy) && !seen[idx(sx, sy)] {
                 seen[idx(sx, sy)] = true;
                 q.push_back((sx, sy));
             }
@@ -1963,7 +2023,7 @@ impl Map {
                 for &(dx, dy) in DIRS.iter() {
                     let (nx, ny) = (x + dx, y + dy);
                     if inb(nx, ny)
-                        && ny < LAND_H
+                        && rows.contains(&ny)
                         && !seen[idx(nx, ny)]
                         && self.can_step(x, y, dx, dy)
                     {
@@ -1973,7 +2033,7 @@ impl Map {
                 }
             }
             let mut fixed = None;
-            'outer: for y in 0..LAND_H {
+            'outer: for y in y0..y1 {
                 for x in 0..W {
                     if !seen[idx(x, y)] || !self.passable(x, y) {
                         continue;
@@ -1981,7 +2041,7 @@ impl Map {
                     for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
                         let (nx, ny) = (x + dx, y + dy);
                         if !inb(nx, ny)
-                            || ny >= LAND_H
+                            || !rows.contains(&ny)
                             || seen[idx(nx, ny)]
                             || !self.passable(nx, ny)
                         {
@@ -2005,13 +2065,14 @@ impl Map {
             for ddy in -1..=1 {
                 for ddx in -1..=1 {
                     let (x, y) = (lx + ddx, ly + ddy);
-                    if inb(x, y) && y < LAND_H && seen[idx(x, y)] {
+                    if inb(x, y) && rows.contains(&y) && seen[idx(x, y)] {
                         q.push_back((x, y));
                     }
                 }
             }
         }
-        self.reach[..LAND_N].copy_from_slice(&seen[..LAND_N]);
+        let (a, b) = (idx(0, y0), idx(0, y1));
+        self.reach[a..b].copy_from_slice(&seen[a..b]);
     }
 }
 
@@ -2085,6 +2146,7 @@ mod desert;
 pub mod dolgrim;
 mod drowned;
 mod dwarves;
+pub mod empires;
 mod farms;
 mod forts;
 pub mod house;
@@ -2155,6 +2217,7 @@ pub fn generate(seed: u32) -> Map {
         deep_chests: vec![],
         dolgrim: (0, 0, 0, 0),
         abbey: (0, 0, 0, 0),
+        empire_towns: vec![],
         avoid: vec![],
         crypt: ((0, 0), (0, 0)),
         groves: vec![],
@@ -2754,6 +2817,9 @@ pub fn generate(seed: u32) -> Map {
     m.undercroft(seed);
     // and deep under the mountains, forgotten Dolgrim (`world/dolgrim.rs`)
     m.dolgrim(seed);
+    // and beyond it all, the two empires: Rome in the west, China in the
+    // east (`world/empires.rs`)
+    m.empires(seed);
     m.rock_depths();
     m
 }
@@ -3535,7 +3601,7 @@ impl Map {
     /// A mountain range along `pts`: a jagged core of rock `width` wide,
     /// with high foothills stepping down on either side.
     fn range(&mut self, elev: &mut [f32], pts: &[(i32, i32)], width: f32, seed: u32) {
-        let (mut x0, mut y0, mut x1, mut y1) = (W, LAND_H, 0, 0);
+        let (mut x0, mut y0, mut x1, mut y1) = (W, H, 0, 0);
         for &(x, y) in pts {
             x0 = x0.min(x);
             y0 = y0.min(y);
@@ -3543,7 +3609,8 @@ impl Map {
             y1 = y1.max(y);
         }
         let pad = width as i32 * 2;
-        for y in (y0 - pad).max(0)..(y1 + pad).min(LAND_H) {
+        let last = if y0 >= LAND_H { H } else { LAND_H };
+        for y in (y0 - pad).max(0)..(y1 + pad).min(last) {
             for x in (x0 - pad).max(0)..(x1 + pad).min(W) {
                 if self.in_town(x, y) || self.in_village(x, y) {
                     continue;

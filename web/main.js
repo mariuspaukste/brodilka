@@ -741,6 +741,8 @@ let miniVer = -1;
 // rows. An older build without map_h was square.
 function mapH() { return ex.map_h ? ex.map_h() : ex.map_w(); }
 function realmRows() { return ex.realm_y0 ? [ex.realm_y0(), ex.realm_y1()] : [0, mapH()]; }
+// and its columns: all of them but in Rome and China, which share their rows
+function realmCols() { return ex.realm_x0 ? [ex.realm_x0(), ex.realm_x1()] : [0, ex.map_w()]; }
 function buildMinimap() {
   const W = ex.map_w(), H = mapH();
   mapCanvas.width = W; mapCanvas.height = H;
@@ -790,15 +792,15 @@ function bmSize() {
 function bmFit() {
   // the realm drawn as a diamond is (W + its rows) wide and half that tall,
   // in tiles
-  const [y0, y1] = realmRows();
-  const S = ex.map_w() + (y1 - y0);
+  const [y0, y1] = realmRows(), [x0, x1] = realmCols();
+  const S = (x1 - x0) + (y1 - y0);
   return Math.min(bmc.width / S, (2 * bmc.height) / S) * 0.94;
 }
 function bmClamp() {
   const fit = bmFit();
   bmS = Math.max(fit * 0.9, Math.min(fit * 14, bmS));
-  const W = ex.map_w(), [y0, y1] = realmRows();
-  bmCx = Math.max(0, Math.min(W, bmCx));
+  const [y0, y1] = realmRows(), [x0, x1] = realmCols();
+  bmCx = Math.max(x0, Math.min(x1, bmCx));
   bmCy = Math.max(y0, Math.min(y1, bmCy));
 }
 // tile -> screen, and back
@@ -956,8 +958,8 @@ function bmUp(ev) {
   if (bmPtrs.size < 2) bmPinch = null;
   if (ev.type === 'pointerup' && bmTap && !bmTap.moved && performance.now() - bmTap.t < 500) {
     const [x, y] = bmToTile(bmTap.xy[0], bmTap.xy[1]);
-    const W = ex.map_w(), [y0, y1] = realmRows();
-    if (x >= 0 && y >= y0 && x < W && y < y1) {
+    const [y0, y1] = realmRows(), [x0, x1] = realmCols();
+    if (x >= x0 && y >= y0 && x < x1 && y < y1) {
       cmd(`goto:${Math.round(x)}:${Math.round(y)}`);
       closeBigMap();
     }

@@ -2142,6 +2142,75 @@ static MONS_DEF: &[MonDef] = &[
         drops: &["gems", "healpotion"],
         ..MB
     },
+    // the empires' outlaws and raiders (`world/empires.rs`): barbarians
+    // camped under the Alps and brigands on the Via Appia; the nomads of
+    // the steppe beyond the Great Wall and bandits in China's hills
+    MonDef {
+        id: "barbarian",
+        name: "a barbarian",
+        hp: 60,
+        dmg: (5, 12),
+        skill: 55,
+        speed: 2.3,
+        mv: 3.3,
+        gold: (20, 60),
+        fame: 70,
+        karma: -60,
+        size: 1.06,
+        color: 0x6a5a3aff,
+        ar: 8,
+        drops: &["bandage", "healpotion"],
+        ..MB
+    },
+    MonDef {
+        id: "brigand",
+        name: "a brigand",
+        hp: 44,
+        dmg: (4, 9),
+        skill: 48,
+        speed: 2.2,
+        mv: 3.4,
+        gold: (25, 60),
+        fame: 45,
+        karma: -60,
+        color: 0x4a3a2eff,
+        ar: 5,
+        drops: &["bandage", "healpotion"],
+        ..MB
+    },
+    MonDef {
+        id: "nomad",
+        name: "a steppe nomad",
+        hp: 50,
+        dmg: (4, 10),
+        skill: 55,
+        speed: 2.6,
+        mv: 3.6,
+        gold: (20, 50),
+        fame: 60,
+        karma: -50,
+        color: 0x7a5a3aff,
+        ar: 6,
+        archer: true,
+        drops: &["arrow", "bandage"],
+        ..MB
+    },
+    MonDef {
+        id: "bandit",
+        name: "a bandit",
+        hp: 46,
+        dmg: (4, 10),
+        skill: 52,
+        speed: 2.2,
+        mv: 3.5,
+        gold: (25, 60),
+        fame: 50,
+        karma: -60,
+        color: 0x3a3a44ff,
+        ar: 5,
+        drops: &["bandage", "healpotion"],
+        ..MB
+    },
 ];
 
 /// The things of the deep: Cthulhu and what serves him. They belong to no
@@ -2966,6 +3035,209 @@ pub fn desert_folk(
                 "Be welcome in Shabwa. Its towers have stood since before the sand came.",
                 "My tower is the tallest in the city, as my grandfather's was before me.",
                 "The incense road runs through my gates. Whoever keeps it safe I will reward.",
+            ],
+        ),
+        _ => (&[], "", &[]),
+    }
+}
+
+/// The folk of the Roman Empire (`world/empires.rs`): their names, their
+/// trade's title and what they say; empty where none of that trade is.
+pub fn roman_folk(
+    v: usize,
+) -> (
+    &'static [&'static str],
+    &'static str,
+    &'static [&'static str],
+) {
+    match v {
+        V_SMITH => (
+            &["Vulcanius", "Tertius", "Brocchus"],
+            "the faber",
+            &[
+                "A gladius from my forge has gone to every frontier of the Empire.",
+                "Spanish iron, quenched in the Tiber. Feel the edge.",
+                "The legion's armourers buy from me. So should thou.",
+            ],
+        ),
+        V_MAGE => (
+            &["Aulus the Augur", "Sibylla", "Nigidius"],
+            "the augur",
+            &[
+                "The birds flew west at dawn. An omen. Of what, buy a scroll and see.",
+                "The gods speak in thunder and in entrails. I translate, for a fee.",
+                "The Sibyl's books are locked in the temple. Mine are for sale.",
+            ],
+        ),
+        V_PROV => (
+            &["Mercurius", "Felicula", "Vibius"],
+            "the mercator",
+            &[
+                "Oil, wine, garum, bread. Everything the road eats.",
+                "The ships from Egypt bring the grain. Rome would starve without them.",
+                "Fixed prices, citizen. This is not a barbarian bazaar.",
+            ],
+        ),
+        V_HEALER => (
+            &["Flamen Lucius", "Vestalia", "Galenus"],
+            "the priest of Jupiter",
+            &[
+                "Jupiter Best and Greatest watches over Rome. And over thee, it seems.",
+                "Leave an offering at the altar. The god remembers.",
+                "Asclepius heals the body; Jupiter keeps the city. I serve them both.",
+            ],
+        ),
+        V_BANKER => (
+            &["Crassus", "Lucilla", "Atticus"],
+            "the argentarius",
+            &[
+                "Thy coin is safe in the Basilica. Safer than in the Treasury, some say.",
+                "Denarii, aurei, sestertii. I change them all, and keep the difference.",
+                "Usury? No. A small consideration for my trouble.",
+            ],
+        ),
+        V_GUARD => (
+            &["Marcus", "Titus", "Decimus", "Gnaeus", "Lucius", "Quintus"],
+            "of the legion",
+            &[
+                "Keep moving, citizen. The road is for the legions first.",
+                "Barbarians under the Alps again. We'll see them off.",
+                "Twenty-five years under the eagle, and then a plot of land. That's the bargain.",
+                "The games are on soon. Lions, they say, and a sea battle.",
+            ],
+        ),
+        V_FOLK => (
+            &[
+                "Gaius", "Lucius", "Marcus", "Julia", "Livia", "Cornelia", "Quintus", "Tullia",
+                "Publius", "Claudia", "Sextus", "Aemilia",
+            ],
+            "",
+            &[
+                "Bread and circuses, friend. Today it's the circus.",
+                "My insula's four storeys high. I live at the top, with the pigeons.",
+                "The water's fresh from the hills, all the way on the aqueduct's arches.",
+                "Hast thou been to the baths? Hot, warm, cold, and all the gossip of Rome.",
+                "All roads lead here. That's what we tell the provinces, anyway.",
+                "The Emperor feasts tonight. We get the smell of it.",
+            ],
+        ),
+        V_BARKEEP => (
+            &["Caupo Fabius", "Rufina"],
+            "the caupo",
+            &[
+                "Wine, watered or not. Bread, olives, a bed upstairs. Sit.",
+                "The best Falernian in the city, or the worst. Depends on the price.",
+                "Dice in the back room. Don't tell the aediles.",
+            ],
+        ),
+        V_RAJA => (
+            &["Aurelius Severus", "Valerius Maximus", "Flavius Constans"],
+            "Imperator of Rome",
+            &[
+                "Rome has stood a thousand years. It will stand a thousand more.",
+                "The barbarians press on the frontier. Rome rewards those who hold it.",
+                "Kneel or don't. Thou art a guest, and Rome is generous to guests.",
+            ],
+        ),
+        _ => (&[], "", &[]),
+    }
+}
+
+/// The folk of the Chinese Empire (`world/empires.rs`).
+pub fn chinese_folk(
+    v: usize,
+) -> (
+    &'static [&'static str],
+    &'static str,
+    &'static [&'static str],
+) {
+    match v {
+        V_SMITH => (
+            &["Ou Ye", "Gan Jiang", "Mo Ye"],
+            "the swordsmith",
+            &[
+                "A jian is folded a hundred times. Then once more, for luck.",
+                "The Wall's garrison buys my blades by the cartload.",
+                "Iron from the hills, fire from the bellows, patience from the gods.",
+            ],
+        ),
+        V_MAGE => (
+            &["Master Zhang", "Lan the Diviner", "Hermit Ge"],
+            "the Taoist sage",
+            &[
+                "The Way that can be spoken is not the eternal Way. The scrolls can be bought, though.",
+                "I read the yarrow stalks. They say thou art travelling. Wise stalks.",
+                "Heaven and earth are not kind. A good spell helps.",
+            ],
+        ),
+        V_PROV => (
+            &["Merchant Wang", "Madam Liu", "Old Sun"],
+            "the silk merchant",
+            &[
+                "Silk, tea, rice, lamp oil. The caravans carry it west to the ends of the earth.",
+                "Feel this silk. Like water. Like moonlight.",
+                "The price is the price. The tea is free.",
+            ],
+        ),
+        V_HEALER => (
+            &["Abbot Xuan", "Brother Hui", "Sister Jing"],
+            "of the temple",
+            &[
+                "Peace, traveller. The Buddha turns no one from the door.",
+                "Burn a stick of incense. It costs nothing but a moment.",
+                "The pagoda keeps the sutras the pilgrims brought from the west.",
+            ],
+        ),
+        V_BANKER => (
+            &["Treasurer Qian", "Madam Bao"],
+            "the money-changer",
+            &[
+                "Strings of cash, silver by weight, gold for the great. I hold it all.",
+                "Thy box is kept behind three locks and an honest man. Two of those are true.",
+                "Paper money? Perhaps one day. Today, coin.",
+            ],
+        ),
+        V_GUARD => (
+            &["Zhao", "Wei", "Li", "Chen", "Huang", "Zhou"],
+            "of the Imperial Guard",
+            &[
+                "The Wall holds. The nomads ride up, look at it, and ride away.",
+                "The curfew drum sounds at dusk. Be indoors, or be quick.",
+                "Ten thousand li of Wall, and I stand on this bit of it.",
+                "Bandits in the southern hills. Mind thy purse on the road.",
+            ],
+        ),
+        V_FOLK => (
+            &[
+                "Wei Lin", "Zhang Hua", "Li Mei", "Chen Bo", "Wang Fang", "Liu Ying", "Sun Li",
+                "Zhou Ming", "Xu Lan", "Ma Jun", "Lin Xue", "Gao Peng",
+            ],
+            "",
+            &[
+                "The plum blossom is out. Spring is coming, whatever the wind says.",
+                "My grandmother says the Wall was built by giants. My grandfather says by us.",
+                "Hast thou climbed the pagoda? Seven storeys, and the whole city below.",
+                "The lanterns are lit for the festival. Thou shouldst stay and see.",
+                "Tea first. Business after.",
+                "The Son of Heaven sits in the north of the city, as the Pole Star sits in the north of the sky.",
+            ],
+        ),
+        V_BARKEEP => (
+            &["Teamaster Hu", "Auntie Feng"],
+            "of the tea house",
+            &[
+                "Green tea, red tea, rice wine. A storyteller every evening.",
+                "Sit. The kettle is always on.",
+                "Mahjong in the back. Bring thy own luck.",
+            ],
+        ),
+        V_RAJA => (
+            &["Zhaowen", "Jingde", "Xuanming"],
+            "the Son of Heaven",
+            &[
+                "Heaven's mandate is upon this house. Kneel, traveller, or thou mayst stand.",
+                "The Wall is long, and the steppe is wide. Those who keep it are remembered.",
+                "Thou comest from the far west, they say. Tell me of it.",
             ],
         ),
         _ => (&[], "", &[]),

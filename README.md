@@ -106,6 +106,10 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   caravans lost in a month and the scorpion big as a house that took them,
   nesting far out in the dunes. Come near her nest and she digs up out of
   the sand; bring back her sting for 600 gold, sapphires, fame and karma.
+- **Rome and China**: two empires beyond the moongates, Rome in the west
+  and China in the east. Roma with its Forum, Colosseum, aqueduct and
+  legions; Chang'an with its Imperial City, pagoda and red lanterns, and
+  the Great Wall across the north (see Rome and China).
 - **Walking trees** in the old woods of the North, as tall as an oak and
   slow to speak: friendly to everyone but orcs (see The walking trees).
 - **Places**: a haunted graveyard (skeletons, zombies, a lich), an orc camp,
@@ -303,8 +307,9 @@ where they are walking and their corpse. Its buttons open the list of places
 ## The realms and the moongates
 
 **The Waning North** is the world, and the only one to choose on the title
-screen. The tropics, the desert and the Ethereal Void are realms of their
-own within it (`src/world/realms.rs`), and nothing joins them but the
+screen. The tropics, the desert, the Ethereal Void and the two empires,
+Rome and China, are realms of their own within it (`src/world/realms.rs`),
+and nothing joins them but the
 **moongates**: where the tropics and the desert begin, the land falls away
 into a seam of nothing that no one walks, swims or climbs over and no eye
 sees across. The game draws only the realm you stand in, and the radar, the
@@ -325,10 +330,16 @@ says where you are:
 - **the tropics and the desert**, on the incense road between Suryagarh's
   sea gate and Shabwa;
 - **the Void and the tropics**, between Suryagarh and Kanakpur, and **the
-  Void and the desert**, out on the open sands east of the oasis.
+  Void and the desert**, out on the open sands east of the oasis;
+- **the North and Rome**, crimson and gold, on the western shore far west
+  of the village, and **the North and China**, jade green, beyond the
+  eastern range by the eastern sea;
+- **the Void and Rome** and **the Void and China**, west and east on the
+  Isle of the Gate, their pairs out in the southern hills of each empire.
 
 The Void is the crossroads of the realms: on the Isle of the Gate, beside
-the gate home to the North, stand gates to the tropics and the desert, so
+the gate home to the North, stand gates to the tropics, the desert, Rome
+and China, so
 from any realm you can go into the Void and out again to any other. The
 gates on the land that lead into the Void open only at night; all the
 others stand open at every hour.
@@ -676,6 +687,79 @@ caravans and frankincense. The desert is a realm of its own: moongates lead
 to it from the North and from the incense road out of Suryagarh's sea gate,
 and a road with a guard post runs from the city's north gate towards them;
 another runs out of the east gate to the oasis.
+
+## Rome and China
+
+Beyond Dolgrim's rows lies one more band of the map, parted down the middle
+by a seam of the Void: two empires, side by side and each a realm of its
+own (`src/world/empires.rs`), Rome in the west and China in the east. Their
+seasons do not turn the ground, and their winters bring rain, not snow.
+
+**The Roman Empire** is a warm, dry land: tawny grass with poppies in it,
+cypresses dark along the roads, olives and umbrella pines, the sea to the
+west and south, the Alps along the north and the Apennines down the east.
+The Tiber comes out of the hills, round the north of the city and away to
+the western sea.
+
+- **Roma**: a wall of red brick with square towers and three gates. The
+  cardo and the decumanus cross in the **Forum**, paved in pale stone,
+  colonnades of white marble columns down its sides, statues at its
+  corners and a fountain. At its head stand the **Temple of Jupiter**,
+  where the priest heals, and the **Basilica**, where the argentarius keeps
+  the bank. The **Emperor's palace** of white marble stands in the north
+  east among cypresses, by the **baths**; the faber, the augur, the
+  mercator and a taberna keep shop under red tiles, and the insulae rise
+  three and four storeys. In the south east stands the **Colosseum**, a
+  ring of travertine three tiers of arches high round a floor of sand.
+- **The aqueduct** strides on its arches from the springs in the hills to
+  the city's north-east corner (`render/empire.rs` draws the arches).
+- **The legion's camp** east of the city: a palisade square, tents in rows,
+  the standards, the fire, legionaries.
+- **The Via Appia** south to a **villa** among its vineyards and olive
+  groves, sheep and pigs about it.
+- **Barbarians** camp in the woods under the Alps; **brigands** haunt the
+  southern hills; wolves.
+
+Its people are olive-skinned and dark-haired, in tunics of undyed wool or
+red, citizens of standing in white togas, the women in a long stola with a
+palla over the shoulders or the head; the legionaries go in red under
+segmented iron, a crested helm, the red scutum and the gladius; the
+Emperor in purple and gold. The music is a lyre over a frame drum in the
+city, a shepherd's pipe in the hills.
+
+**The Chinese Empire** is green and wet: deep grass strewn with plum
+petals, pines, plum and cherry in blossom, oaks, bamboo; the sea to the
+east and south, mountains in the west, the Wei river across the plain to
+the sea, and the **karst peaks** standing up out of the south like teeth.
+
+- **Chang'an**: a square wall of grey brick, gates in three sides, two great
+  avenues crossing, red lanterns along them. The **Imperial City** at its
+  north is walled in red round the Emperor's hall under yellow glazed
+  tiles, stone lions at its gate and the Imperial Guard on it. The
+  **pagoda** stands seven storeys high in the south east, a skirt of green
+  eaves round every storey and a spire on top, an image of the Buddha on
+  each floor, the temple beside it. Courtyard houses of white walls and
+  dark timber stand under grey tile roofs, hipped and hollowed, the eaves
+  swept up at the corners and beasts curling up at the ridge's ends; the
+  tea house, the silk merchant, the swordsmith, the Taoist sage, the
+  herbalist and the money-changer; the markets; a garden pond.
+- **The Great Wall** runs across the north from the mountains to the sea,
+  grey brick and battlements following the lie of the land, a watchtower
+  every so often, and one gate, **the Jade Gate**, its garrison guarding
+  it. Beyond it lies the steppe, and the **nomads'** camp of round tents.
+- **Pandas** in a bamboo grove in the western hills, **tigers** in the
+  southern woods, **bandits** in the hills, wolves on the steppe.
+
+Its people go in long robes crossed at the breast and sashed, the men's
+hair up in a knot with a pin through it, the field hands in blue cotton
+under conical straw hats; the Imperial Guard in red lamellar, crested,
+with halberds; the monks shaven, in brown and saffron; the Son of Heaven
+in yellow. The music is a plucked zither and a woodblock in the city, a
+bamboo flute in the hills.
+
+The guards of each empire set their own **bounties** (barbarians, brigands
+and wolves in Rome; nomads, bandits and tigers in China), and a treasure dug
+up there is guarded by the empire's own outlaws.
 
 ## The Ethereal Void
 
@@ -1460,7 +1544,7 @@ floor, days; `SHOT_WEATHER=clear` and more in the example's source) and
 `python3 tools/view.py /tmp/shot town peak` replays them through `web/main.js`
 in headless Chrome with Playwright, writing `town.png` and `peak.png` there.
 `cargo run --release --example minimap -- /tmp/mini.rgba` writes the whole
-map's minimap colours (240 x 520 RGBA), for finding places to look at.
+map's minimap colours (240 x 760 RGBA), for finding places to look at.
 
 Pushes to `main` are built and deployed to GitHub Pages by
 `.github/workflows/pages.yml`.
