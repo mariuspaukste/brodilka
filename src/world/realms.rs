@@ -1,5 +1,6 @@
 //! The realms: the North, the tropics, the desert and the Ethereal Void are
-//! worlds of their own, and nothing joins them but the moongates.
+//! worlds of their own, and nothing joins them but the moongates (and,
+//! between Rome and China, the railway: `world/railway.rs`).
 //!
 //! The land is still one map, but along the lines where the tropics and the
 //! desert begin it falls away into nothing: a seam of the Void two tiles

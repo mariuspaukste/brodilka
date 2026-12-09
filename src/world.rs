@@ -220,6 +220,8 @@ pub const WALL_PAGODA: u8 = 30;
 /// grey brick: Chang'an's walls and the Great Wall, and their towers
 pub const WALL_GREATWALL: u8 = 31;
 pub const WALL_GREATTOWER: u8 = 32;
+/// a railway tunnel's portal of dressed stone, set in a mountain's face
+pub const WALL_TUNNEL: u8 = 33;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)
@@ -475,6 +477,15 @@ pub struct Map {
     /// the empires' guarded ground: Roma, the legion's camp, Chang'an and
     /// the Great Wall's gate (x0, y0, x1, y1 each; `world/empires.rs`)
     pub empire_towns: Vec<(i32, i32, i32, i32)>,
+    /// the railway between Rome and China (`world/railway.rs`): on each
+    /// tile, which of the eight ways its rails run (a bit each, as `DIRS8`);
+    /// the line's tiles from Roma's station to Chang'an's, the distance
+    /// along it to each (the tunnel between the empires counted in), and
+    /// where China's part begins
+    pub rail: Vec<u8>,
+    pub railway: Vec<(i32, i32)>,
+    pub rail_s: Vec<f32>,
+    pub rail_split: usize,
     /// tiles a path being planned must keep off (creatures in the way);
     /// set only for the moment of planning
     pub avoid: Vec<(i32, i32)>,
@@ -2151,6 +2162,7 @@ mod farms;
 mod forts;
 pub mod house;
 pub mod monastery;
+pub mod railway;
 mod realms;
 mod south;
 mod treefolk;
@@ -2218,6 +2230,10 @@ pub fn generate(seed: u32) -> Map {
         dolgrim: (0, 0, 0, 0),
         abbey: (0, 0, 0, 0),
         empire_towns: vec![],
+        rail: vec![0; N],
+        railway: vec![],
+        rail_s: vec![],
+        rail_split: 0,
         avoid: vec![],
         crypt: ((0, 0), (0, 0)),
         groves: vec![],

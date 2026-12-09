@@ -138,6 +138,14 @@ const Sound = (() => {
         else noise(o, at, 0.07, 'bandpass', 900, 600, 2, 0.001, 0.4);
       }
     },
+    // a steam whistle: a chord blown through a reed, then the chuffs of
+    // the engine getting under way
+    /* whistle */ (o, t) => {
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 1.5; f.connect(o);
+      for (const [fr, v] of [[440, 0.3], [554, 0.25], [659, 0.2]]) tone(f, t, 1.3, 'sawtooth', fr * 0.97, fr, 0.08, v);
+      noise(o, t, 1.3, 'bandpass', 2400, 2400, 3, 0.08, 0.12);
+      for (let n = 0; n < 6; n++) noise(o, t + 1.5 + n * (0.42 - n * 0.03), 0.16, 'lowpass', 900, 250, 1, 0.005, 0.5);
+    },
   ];
   function lp(dest, f) { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.connect(dest); return n; }
   // tremolo: a gain swayed by a fast oscillator

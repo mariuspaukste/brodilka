@@ -36,6 +36,7 @@ pub mod serpents;
 pub mod sfx;
 pub mod tailoring;
 pub mod tracking;
+pub mod train;
 pub mod treasure;
 pub mod treefolk;
 pub mod under;
@@ -605,6 +606,8 @@ pub struct Pl {
     pub rune: Option<(i32, i32)>,
     /// afloat in the boat (`game/boat.rs`)
     pub sailing: bool,
+    /// riding the train, in this car of it (`game/train.rs`); not saved
+    pub aboard: Option<usize>,
     /// strikes left of the poison on the player's blade (`game/poison.rs`)
     pub venom: u8,
     /// seconds till the open sea may next send up a serpent (`game/serpents.rs`)
@@ -680,6 +683,7 @@ impl Pl {
             nightsight: 0.0,
             rune: None,
             sailing: false,
+            aboard: None,
             venom: 0,
             serpent_t: 30.0,
             furniture: vec![],
@@ -898,6 +902,9 @@ pub struct Game {
     pub mini: Vec<u8>,
     /// the realm the minimap shows (`world/realms.rs`)
     pub mini_realm: u8,
+    /// the leg of its round the train was on last tick (`game/train.rs`;
+    /// `u8::MAX` before the first)
+    pub train_leg: u8,
     pub dest: Option<(i32, i32)>,
     pub seed: u32,
     pub tab: u8,
@@ -979,6 +986,7 @@ impl Game {
             cmds: Canvas::default(),
             mini: vec![0; N * 4],
             mini_realm: 0,
+            train_leg: u8::MAX,
             dest: None,
             seed,
             tab: 0,
@@ -1537,6 +1545,7 @@ impl Game {
         self.sail_bounds();
         self.player_tick(dt);
         self.step_tick();
+        self.train_tick();
         self.quest_tick(dt);
         let n = self.ents.len();
         // only the realm the player is in lives: the others, beyond the
@@ -4523,6 +4532,11 @@ impl Game {
         if !self.created {
             return;
         }
+        // on the train, a tap is for getting down from it
+        if self.pl.aboard.is_some() {
+            self.tap_train(0.0, 0.0);
+            return;
+        }
         // entity hit test
         let mut best: Option<(usize, f32)> = None;
         for (i, e) in self.ents.iter().enumerate() {
@@ -4682,6 +4696,10 @@ impl Game {
         }
         let (wx, wy) = self.tap_tile(sx, sy);
         let (tx, ty) = (wx.round() as i32, wy.round() as i32);
+        // the train, standing at its station: get on
+        if self.tap_train(wx, wy) {
+            return;
+        }
         // afloat, a tap on the land is a landing
         if self.tap_while_sailing(tx, ty) {
             return;

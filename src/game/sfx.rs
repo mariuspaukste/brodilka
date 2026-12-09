@@ -51,6 +51,8 @@ pub const S_BOW: u8 = 35;
 /// a tune on the lute, a beat on the drum (`game/music.rs`)
 pub const S_LUTE: u8 = 36;
 pub const S_DRUM: u8 = 37;
+/// a steam locomotive's whistle, and the chuffs of it pulling away
+pub const S_WHISTLE: u8 = 38;
 
 /// The cry of a creature by its kind, if it has one.
 pub fn voice_of(id: &str) -> Option<u8> {

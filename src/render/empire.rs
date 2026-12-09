@@ -47,22 +47,23 @@ impl Game {
         let (hw, hh) = (32.0 * z, 16.0 * z);
         let ink = self.pix.max(z);
         let arena = style == WALL_ARENA;
-        // the faces that look out: +y (left on screen) and +x (right)
+        let tunnel = style == WALL_TUNNEL;
+        // the faces that look out: +y (left on screen) and +x (right); a
+        // tunnel's only where the line runs into it
+        let out = |nx: i32, ny: i32| {
+            if tunnel {
+                self.map.rail_at(nx, ny)
+            } else {
+                self.map.obj(nx, ny) != O_WALL
+            }
+        };
         let faces = [
-            (
-                self.map.obj(x, y + 1) != O_WALL,
-                (sx - hw, sy),
-                (sx, sy + hh),
-                0.62f32,
-            ),
-            (
-                self.map.obj(x + 1, y) != O_WALL,
-                (sx, sy + hh),
-                (sx + hw, sy),
-                0.8,
-            ),
+            (out(x, y + 1), (sx - hw, sy), (sx, sy + hh), 0.62f32),
+            (out(x + 1, y), (sx, sy + hh), (sx + hw, sy), 0.8),
         ];
-        let tiers: &[(f32, f32, f32)] = if arena {
+        let tiers: &[(f32, f32, f32)] = if tunnel {
+            &[(0.0, 0.62, 0.74)]
+        } else if arena {
             // (bottom, top, width) as shares of the height and the face
             &[(0.02, 0.3, 0.56), (0.34, 0.6, 0.5), (0.64, 0.88, 0.44)]
         } else {
@@ -94,7 +95,11 @@ impl Game {
                 // the dark of the arcade within, or the air through the
                 // aqueduct, and a lit edge on the arch's far jamb
                 c.outline(INK, ink);
-                c.fill(if arena { 0x1a1410d0 } else { 0x2a2a24b0 });
+                c.fill(if arena || tunnel {
+                    0x0a0808f0
+                } else {
+                    0x2a2a24b0
+                });
                 c.poly(&pts);
                 c.outline(0, 0.0);
                 c.stroke(shade(0xf0e0c0ff, k), ink);
@@ -115,7 +120,7 @@ impl Game {
                 }
             }
         }
-        if !arena {
+        if !arena && !tunnel {
             // water running in the channel along the top
             c.outline(0, 0.0);
             c.fill(0x3a6a8ac0);

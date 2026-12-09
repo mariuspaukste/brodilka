@@ -18,6 +18,7 @@ use light::{SMOKE_FIRE, SMOKE_FORGE, SMOKE_TORCH};
 mod snow;
 mod south;
 mod terrace;
+mod train;
 mod walls;
 use south::southern;
 
@@ -27,7 +28,7 @@ fn wall_tex(style: u8) -> u32 {
         2 => TEX_WOODWALL,
         3 => TEX_PLASTER,
         WALL_CASTLE | WALL_TOWER | WALL_ELVEN | WALL_DWARF | WALL_DROWNED | WALL_DROWNED_LOW
-        | WALL_GOTHIC | WALL_ABBEY => TEX_ASHLAR,
+        | WALL_GOTHIC | WALL_ABBEY | WALL_TUNNEL => TEX_ASHLAR,
         WALL_FORT | WALL_BASTION | WALL_PALACE | WALL_TEMPLE => TEX_SANDSTONE,
         WALL_HAVELI => TEX_LIMEWASH,
         WALL_TOWERHOUSE | WALL_MUDWALL | WALL_MUDTOWER | WALL_PAGODA => TEX_YSTONE,
@@ -2713,6 +2714,12 @@ impl Game {
         // the building and storey the player is up in, if any: there the view
         // is cut away above their floor
         let upstairs = self.floor_view().filter(|&(_, f)| f > 0);
+        // the train, where it is in this realm
+        let cars: Vec<(usize, crate::game::train::Car)> = self
+            .train_cars()
+            .into_iter()
+            .filter(|(_, c)| self.seen(c.x.round() as i32, c.y.round() as i32))
+            .collect();
         // ---- pass 2: objects + entities in depth order
         for s in s0..=s1 {
             for d in d0..=d1 {
@@ -2750,6 +2757,9 @@ impl Game {
                     }
                 }
                 self.thin_walls_at(c, x, y, false, true, 0, z, t, &mut lights);
+                if self.map.rail[i] != 0 {
+                    self.rails(c, x, y, sx, sy, z);
+                }
                 let o = self.map.o[i];
                 if o == O_NONE {
                     self.clutter(c, x, y, sx, sy, tl, z);
@@ -2800,6 +2810,10 @@ impl Game {
                         c.mute_ink = false;
                     }
                 }
+            }
+            // the train's cars standing on this row
+            for (k, car) in cars.iter().filter(|(_, c)| (c.x + c.y).round() as i32 == s) {
+                self.train_car(c, *k, car, z, &mut lights);
             }
             for cp in self
                 .corpses
@@ -4575,7 +4589,7 @@ impl Game {
                         self.gloam_wall(c, x, y, sx, sy, hgt, z);
                     }
                     self.battlements(c, x, y, sx, sy, style, hgt, z);
-                } else if matches!(style, WALL_ARENA | WALL_AQUEDUCT) {
+                } else if matches!(style, WALL_ARENA | WALL_AQUEDUCT | WALL_TUNNEL) {
                     self.arches(c, x, y, sx, sy, hgt, style, z);
                 } else if style != 4 {
                     if style == 3 {
@@ -6629,6 +6643,7 @@ fn wall_h(style: u8) -> f32 {
         WALL_PAGODA => 0.95,
         WALL_GREATWALL => 1.5,
         WALL_GREATTOWER => 2.0,
+        WALL_TUNNEL => 1.8,
         _ => 1.0,
     }
 }

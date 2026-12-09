@@ -155,7 +155,8 @@ impl Game {
     /// building the player is upstairs in.
     pub fn ent_visible(&self, e: &Ent) -> bool {
         if e.k == EK::Player {
-            return true;
+            // (in the carriage, out of sight)
+            return self.pl.aboard.is_none();
         }
         let (x, y) = e.tile();
         // nothing in another realm is seen

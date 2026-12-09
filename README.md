@@ -109,7 +109,8 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
 - **Rome and China**: two empires beyond the moongates, Rome in the west
   and China in the east. Roma with its Forum, Colosseum, aqueduct and
   legions; Chang'an with its Imperial City, pagoda and red lanterns, and
-  the Great Wall across the north (see Rome and China).
+  the Great Wall across the north; and a steam train between them, under
+  the mountains (see Rome and China).
 - **Walking trees** in the old woods of the North, as tall as an oak and
   slow to speak: friendly to everyone but orcs (see The walking trees).
 - **Places**: a haunted graveyard (skeletons, zombies, a lich), an orc camp,
@@ -309,7 +310,8 @@ where they are walking and their corpse. Its buttons open the list of places
 **The Waning North** is the world, and the only one to choose on the title
 screen. The tropics, the desert, the Ethereal Void and the two empires,
 Rome and China, are realms of their own within it (`src/world/realms.rs`),
-and nothing joins them but the
+and nothing joins them but the railway between Rome and China (see Rome
+and China) and the
 **moongates**: where the tropics and the desert begin, the land falls away
 into a seam of nothing that no one walks, swims or climbs over and no eye
 sees across. The game draws only the realm you stand in, and the radar, the
@@ -756,6 +758,28 @@ under conical straw hats; the Imperial Guard in red lamellar, crested,
 with halberds; the monks shaven, in brown and saffron; the Son of Heaven
 in yellow. The music is a plucked zither and a woodblock in the city, a
 bamboo flute in the hills.
+
+### The railway
+
+A line of steel runs between the two empires (`src/world/railway.rs`):
+from **Roma station**, on a platform east of the city, it runs east, then
+north up the valley under one of the aqueduct's arches and over the Tiber
+on a bridge, into the Alps through a portal of dressed stone. Far under the
+mountains it crosses between the realms, the one way across that is not a
+moongate, and comes out of China's western mountains to run east to
+**Chang'an station**, outside the city's south-west corner. The land is cut
+level along it and the trees cleared back.
+
+The **train** (`src/game/train.rs`) is a dark green steam locomotive at
+either end, red driving wheels and brass bands, the one at the head
+smoking, and two maroon carriages lined in gold between, their windows lit
+at night (`src/render/train.rs`). It keeps a timetable by the clock: it
+stands at a station for a while, whistles and pulls out, runs the line in
+under twenty seconds, gathering speed and slowing again, stands at the far
+end, and comes back. Tap it while it stands to board (the fare is 10
+gold); you ride in a carriage, out of sight, through the dark under the
+mountains, and are set down on the far platform. Tap again while it still
+stands to get off. No horse boards it, and the dead are not let on.
 
 The guards of each empire set their own **bounties** (barbarians, brigands
 and wolves in Rome; nomads, bandits and tigers in China), and a treasure dug

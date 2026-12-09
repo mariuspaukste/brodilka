@@ -124,6 +124,8 @@ impl Map {
         self.empire_ground(&mut elev, seed, false);
         self.rome(&mut elev, &mut rng, seed);
         self.china(&mut elev, &mut rng, seed);
+        // and the railway between them (`world/railway.rs`)
+        let line = self.railway(&mut elev);
         // the terraces, the cities and camps flat
         self.terrace(&elev, EMP_Y0 - 2, H);
         let flats = self.empire_towns.clone();
@@ -151,6 +153,14 @@ impl Map {
                     }
                 }
             }
+        }
+        // the line and its platforms lie level, at the foot of the land
+        for &(x, y) in &line {
+            self.lv[idx(x, y)] = 0;
+        }
+        // the stations are kept as the towns are
+        for (x0, y0, x1, y1) in [(89, 668, 99, 674), (144, 680, 154, 686)] {
+            self.empire_towns.push((x0, y0, x1, y1));
         }
         self.terrace_finish(EMP_Y0 - 2, H);
         self.thin_walls_from(first);
