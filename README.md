@@ -1232,6 +1232,17 @@ Dastardly or worse may **pray** once a day and is **blessed** until the
 next dawn: wounds close twice as fast and the dead come half as often in
 the night (the HUD says *blessed*). To the Dastardly the stone is cold.
 
+## The bone-peddler
+
+Out on a road of the wild at night, now and then a lantern comes bobbing
+along it: a hooded figure bent under a pack that clicks like bones
+(`src/game/peddler.rs`). One a night at most, and gone at dawn or when you
+leave the road far behind. **Grave dust**, scattered on yourself, hides you
+from the dead till dawn (the night sends none of them, and the graves you
+rob seldom wake); a **bane-lure**, burnt, calls your Nemesis to you wherever
+you are; bloodmoss, nightshade and cure potions. The peddler buys gems,
+and the skull of your bane.
+
 ## Grave-robbing
 
 A pickaxe used beside a grave breaks it open (`src/game/graves.rs`): in

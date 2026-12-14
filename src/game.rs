@@ -33,6 +33,7 @@ pub mod music;
 pub mod nemesis;
 pub mod night;
 pub mod panda;
+pub mod peddler;
 pub mod pets;
 pub mod poison;
 pub mod quests;
@@ -597,6 +598,8 @@ pub struct Pl {
     /// the day a shrine blessed them, and the day and count of their
     /// atonements (`shrine.rs`)
     pub blessed_day: Option<i64>,
+    /// the night they scattered grave dust on themselves (`peddler.rs`)
+    pub dust_day: Option<i64>,
     pub atoned: (i64, u8),
     pub mana_t: f32,
     pub med_t: f32,
@@ -689,6 +692,7 @@ impl Pl {
             rot: 0.0,
             rot_t: 0.0,
             blessed_day: None,
+            dust_day: None,
             atoned: (i64::MIN, 0),
             mana_t: 0.0,
             med_t: 0.0,
@@ -911,6 +915,8 @@ pub struct Game {
     pub curse_t: f32,
     /// graves broken open lately: x, y and the day (`graves.rs`)
     pub robbed: Vec<(i32, i32, i64)>,
+    /// the last night the bone-peddler was looked for (`peddler.rs`)
+    pub peddler_night: i64,
     /// asleep: where, and how long (`game/night.rs`)
     pub sleep: Option<night::Sleep>,
     /// the dark of sleep lifting from the screen on waking, 1..0
@@ -1009,6 +1015,7 @@ impl Game {
             last_foe: (0, -99.0),
             curse_t: 25.0,
             robbed: vec![],
+            peddler_night: i64::MIN,
             sleep: None,
             wake_shade: 0.0,
             clock: 0.0,
@@ -1631,6 +1638,7 @@ impl Game {
         self.nemesis_tick(dt);
         self.curse_tick(dt);
         self.rot_tick(dt);
+        self.peddler_tick();
         self.sail_bounds();
         self.player_tick(dt);
         self.step_tick();
@@ -4332,6 +4340,8 @@ impl Game {
                 "manapotion" => self.drink_mana(),
                 "nightsight" => self.drink_nightsight(),
                 "curepotion" => self.drink_cure(),
+                "gravedust" => self.use_grave_dust(),
+                "banelure" => self.burn_lure(),
                 "poisonpotion" => self.coat_blade(),
                 "oil" => self.pour_oil(),
                 // by a fire, raw fish is cooked; away from one, eaten raw

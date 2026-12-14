@@ -92,6 +92,9 @@ impl Game {
         if pl.rot > 0.0 {
             kv("rot", format!("{:.3}", pl.rot));
         }
+        if let Some(d) = pl.dust_day {
+            kv("dust", d.to_string());
+        }
         if let Some(d) = pl.blessed_day {
             kv("blessed", d.to_string());
         }
@@ -238,6 +241,7 @@ impl Game {
                 "nemesis" => nemesis = crate::game::nemesis::Nemesis::load_line(v),
                 "robbed" => robbed = Game::load_robbed(v),
                 "blessed" => pl.blessed_day = v.parse().ok(),
+                "dust" => pl.dust_day = v.parse().ok(),
                 "atoned" => {
                     let f: Vec<i64> = v.split(',').filter_map(|x| x.parse().ok()).collect();
                     if f.len() == 2 {

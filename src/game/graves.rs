@@ -55,7 +55,9 @@ impl Game {
             (Find::Arms, if red { 1.6 } else { 0.9 }),
             (
                 Find::Risen,
-                if red { 2.8 } else { 1.6 } * self.dead_kinship(),
+                if red { 2.8 } else { 1.6 }
+                    * self.dead_kinship()
+                    * if self.dusted() { 0.2 } else { 1.0 },
             ),
         ];
         let total: f32 = w.iter().map(|e| e.1).sum();

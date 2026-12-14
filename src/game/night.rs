@@ -527,7 +527,13 @@ impl Game {
         // let the virtuous be
         for (p, f) in w.iter_mut() {
             match p {
-                Peril::Dead => *f *= self.dead_kinship() * if self.blessed() { 0.5 } else { 1.0 },
+                Peril::Dead => {
+                    *f *= self.dead_kinship() * if self.blessed() { 0.5 } else { 1.0 };
+                    // under grave dust they don't know you from their own
+                    if self.dusted() {
+                        *f = 0.0;
+                    }
+                }
                 Peril::Wisp if self.pl.karma >= karma::VIRTUOUS => *f = 0.0,
                 _ => {}
             }

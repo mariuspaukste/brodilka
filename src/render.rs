@@ -1666,6 +1666,21 @@ impl Game {
                         l.sash = 0x5a3a22ff;
                         l.hair = [0x6a3a1eff, 0x3a2418ff, 0xa87a3aff][(r(9) % 3) as usize];
                     }
+                    // the bone-peddler: a hooded robe gone the colour of
+                    // the road, bent double under the pack, a lantern
+                    V_PEDDLER => {
+                        l.robe = true;
+                        l.body = vd.robe;
+                        l.legs = l.body;
+                        l.hood = 0x1e1a16ff;
+                        l.skin = shade(l.skin, 0.35);
+                        l.hair = 0;
+                        l.long_hair = false;
+                        l.sash = 0x5a4a30ff;
+                        l.hunch = 14;
+                        l.bulk = 26;
+                        l.lantern = true;
+                    }
                     V_CELLARER => {
                         l.female = e.name.starts_with("Sister");
                         l.long_hair = false;

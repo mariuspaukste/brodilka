@@ -326,6 +326,23 @@ impl Game {
         }
     }
 
+    /// Call the Nemesis to the player now, from a little way off (a
+    /// bane-lure: `peddler.rs`).
+    pub(crate) fn nemesis_summon(&mut self, x: i32, y: i32) -> bool {
+        for _ in 0..40 {
+            let a = self.rng.f() * std::f32::consts::TAU;
+            let d = self.rng.range(6, 9) as f32;
+            let (sx, sy) = (
+                x + (a.cos() * d).round() as i32,
+                y + (a.sin() * d).round() as i32,
+            );
+            if inb(sx, sy) && self.map.passable(sx, sy) && !self.map.homely(sx, sy) {
+                return self.nemesis_rise(sx, sy, true);
+            }
+        }
+        self.nemesis_rise(x, y, true)
+    }
+
     /// The Nemesis is slain: what its corpse holds, and the fame of it.
     pub(super) fn nemesis_slain(&mut self, by_player: bool, gold: &mut i64) -> Vec<Item> {
         let Some(n) = self.nemesis.take() else {

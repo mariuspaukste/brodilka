@@ -73,6 +73,8 @@ fn main() {
         "town {:?} city {:?} start {:?}",
         g.map.town, g.map.city, g.map.start
     );
+    // SHOT_PEDDLER: the bone-peddler two steps east of the start
+    let peddler = std::env::var("SHOT_PEDDLER").is_ok();
     // SHOT_BLOOD: tonight the moon rises red
     g.dev.blood = std::env::var("SHOT_BLOOD").is_ok();
     let class = std::env::var("SHOT_CLASS").unwrap_or("warrior".into());
@@ -227,6 +229,20 @@ fn main() {
             p.path.clear();
         }
         g.snap_camera();
+        if peddler && g.peddler().is_none() {
+            let (x, y) = g.ents[0].tile();
+            let id = g.nid();
+            let mut e = brodilka::game::Ent::new(
+                id,
+                brodilka::game::EK::Npc(brodilka::data::V_PEDDLER),
+                "Mother Hesk the bone-peddler".into(),
+                x + 1,
+                y + 1,
+                500,
+            );
+            e.look = 7;
+            g.ents.push(e);
+        }
         if let Some(kind) = fx {
             let (px, py) = (g.ents[0].x, g.ents[0].y);
             g.fx.push(brodilka::game::Fx {

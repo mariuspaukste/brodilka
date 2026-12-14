@@ -759,6 +759,27 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "gravedust",
+        name: "pinch of grave dust",
+        k: K::Consumable,
+        price: 90,
+        stack: true,
+        icon: "⚫",
+        color: 0x6a6258ff,
+        plural: "pinches of grave dust",
+        ..B
+    },
+    ItemDef {
+        id: "banelure",
+        name: "bane-lure",
+        k: K::Consumable,
+        price: 180,
+        stack: true,
+        icon: "☠️",
+        color: 0x8a2a2aff,
+        ..B
+    },
+    ItemDef {
         id: "banetrophy",
         name: "skull of thy bane",
         k: K::Resource,
@@ -2301,6 +2322,8 @@ pub const V_CELLARER: usize = 22;
 /// the players of the pubs and inns, who give verses by the hearth
 /// (`game/minstrel.rs`)
 pub const V_MINSTREL: usize = 23;
+/// the hooded peddler of bones, met on the roads by night (`game/peddler.rs`)
+pub const V_PEDDLER: usize = 24;
 
 /// What each kind of market stall sells, by its style.
 pub const STALL_WARES: [&[&str]; 6] = [
@@ -2943,6 +2966,22 @@ static VENDORS_DEF: &[VendorDef] = &[
             "Every tale in this land ends in a grave. I only rhyme them.",
             "Sit. The fire is warm and the dead are not invited.",
             "I learnt my trade on the ghat road, where they pay in dust and good advice.",
+        ],
+    },
+    VendorDef {
+        title: "the bone-peddler",
+        names: &["Mother Hesk", "Old Sallow", "Crooked Ennis", "Widow Marrow"],
+        sells: &["gravedust", "banelure", "bm", "ns", "curepotion"],
+        buys: &[K::Gem],
+        buys_ids: &["banetrophy"],
+        robe: 0x2a2420ff,
+        chatter: &[
+            "Dust from a hanged man's grave, dearie. The dead won't smell thee through it.",
+            "I walk the roads at night because no one asks me why.",
+            "That thing that killed thee? Burn this, and it will come to thee. Whether thou wantest it to is thy affair.",
+            "Bring me the skull of thy bane. I have a use for it. Several.",
+            "Gems, I buy. Where thou got them is no affair of mine.",
+            "Off the road before dawn, me. The light is bad for business.",
         ],
     },
 ];
@@ -3679,7 +3718,7 @@ pub const HAIR: [u32; 6] = [
 
 // ---------------------------------------------------------------- world packs
 /// Vendor ids as a world pack names them in `[vendor.<id>]`, by V_* index.
-pub const VENDOR_IDS: [&str; 24] = [
+pub const VENDOR_IDS: [&str; 25] = [
     "smith",
     "mage",
     "provisioner",
@@ -3704,6 +3743,7 @@ pub const VENDOR_IDS: [&str; 24] = [
     "drunkmonk",
     "cellarer",
     "minstrel",
+    "peddler",
 ];
 
 /// A game table built once from the engine's data and the active world pack
