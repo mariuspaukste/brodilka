@@ -171,6 +171,8 @@ pub struct Blow {
     pub from: u32,
     pub to: u32,
     pub dmg: Option<i32>,
+    /// a critical: it lands the harder, and is felt
+    pub crit: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -940,6 +942,11 @@ pub struct Game {
     /// blows swung but not yet landed: a blow lands when the blade does,
     /// part way through the swing, not as it starts (see `IMPACT`)
     pub blows: Vec<Blow>,
+    /// seconds of hit-stop left: the world all but stands still a moment on
+    /// a heavy blow (a critical, a knock-down, a kill), so it is felt
+    pub hitstop: f32,
+    /// the screen's shake after a heavy blow on the player (1 -> 0)
+    pub shake: f32,
     /// seconds till a worn curse drinks again (`curse.rs`)
     pub curse_t: f32,
     /// graves broken open lately: x, y and the day (`graves.rs`)
@@ -1051,6 +1058,8 @@ impl Game {
             nemesis: None,
             last_foe: (0, -99.0),
             blows: vec![],
+            hitstop: 0.0,
+            shake: 0.0,
             curse_t: 25.0,
             robbed: vec![],
             peddler_night: i64::MIN,
@@ -1231,6 +1240,8 @@ impl Game {
             || p.anim.hurt > 0.0
             || !self.blows.is_empty()
             || !self.fx.is_empty()
+            || self.shake > 0.0
+            || self.hitstop > 0.0
             || (self.pl.war && p.combat.target != 0)
             || self.pl.sailing
             || self.pl.aboard.is_some()
@@ -1676,6 +1687,14 @@ impl Game {
 
     // ------------------------------------------------------------ update
     pub fn update(&mut self, dt: f32) {
+        // a hit-stop: the world turns at a tenth of its pace for a moment
+        let dt = if self.hitstop > 0.0 {
+            self.hitstop -= dt;
+            dt * 0.1
+        } else {
+            dt
+        };
+        self.shake = (self.shake - dt * 4.0).max(0.0);
         self.clock += dt;
         if !self.created {
             return;
@@ -2528,6 +2547,7 @@ impl Game {
                     from,
                     to,
                     dmg: None,
+                    crit: false,
                 });
             }
             return;
@@ -2560,6 +2580,7 @@ impl Game {
                 from,
                 to,
                 dmg: Some(dmg),
+                crit: roll.crit(),
             });
         }
     }
@@ -2590,6 +2611,12 @@ impl Game {
             if fi == 0 {
                 match dmg {
                     Some(dmg) => {
+                        if b.crit {
+                            // a critical is felt, and seen
+                            self.hitstop = self.hitstop.max(0.06);
+                            let (x, y) = (self.ents[ti].x, self.ents[ti].y);
+                            self.float(x, y - 0.4, "critical!", 0xff9030ff);
+                        }
                         self.damage(ti, dmg, true);
                         // a vampire drinks of its own blows (`vampire.rs`)
                         self.vampire_feeds(dmg);
@@ -2598,6 +2625,9 @@ impl Game {
                     None => self.float(tx, ty, "miss", 0xc0c0c0ff),
                 }
             } else if ti == 0 {
+                if b.crit && dmg.is_some() {
+                    self.hitstop = self.hitstop.max(0.05);
+                }
                 self.mon_blow_lands(fi, dmg);
             }
         }
@@ -2837,6 +2867,10 @@ impl Game {
             }
         }
         if self.ents[i].hp <= 0 {
+            // a killing blow is felt
+            if by_player {
+                self.hitstop = self.hitstop.max(0.08);
+            }
             self.kill_mon(i, by_player);
         } else if by_player
             && self.ents[i].down_t <= 0.0
@@ -2845,6 +2879,7 @@ impl Game {
             && self.rng.chance(0.4)
         {
             self.knock_down(i, 1.5);
+            self.hitstop = self.hitstop.max(0.07);
             let nm = self.ents[i].name.clone();
             self.msg(&format!("{} is knocked down!", cap(&nm)), C_GOOD);
         }
@@ -2885,6 +2920,10 @@ impl Game {
         if dmg > 0 {
             self.bleed(0, dmg);
             self.sfx_me(sfx::S_HURT);
+        }
+        // a heavy blow shakes the screen (an eighth of their health or more)
+        if dmg * 8 >= self.ents[0].mhp {
+            self.shake = 1.0;
         }
         let p = self.pm();
         p.hp -= dmg;
@@ -3633,6 +3672,7 @@ impl Game {
                 from,
                 to: pid,
                 dmg,
+                crit: roll.crit(),
             });
         }
     }
@@ -6809,6 +6849,7 @@ region = "dark"
             from: g.ents[0].id,
             to: id,
             dmg: Some(30),
+            crit: false,
         });
         g.ents[wi].x += 4.0;
         let hp = g.ents[wi].hp;

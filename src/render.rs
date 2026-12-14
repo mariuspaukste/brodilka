@@ -776,6 +776,16 @@ impl Game {
         // than shivering by one as the two roundings fall differently)
         self.camx = ((self.camx * a).round() - hw.round() + hw) / a;
         self.camy = ((self.camy * a).round() - hh.round() + hh) / a;
+        // a heavy blow on the player shakes the view, by whole art pixels
+        if self.shake > 0.0 {
+            let amp = (self.shake * 2.5).round();
+            let (sx, sy) = (
+                ((self.clock * 83.0).sin() * amp).round(),
+                ((self.clock * 61.0).cos() * amp * 0.6).round(),
+            );
+            self.camx += sx / a;
+            self.camy += sy / a;
+        }
         let chunks = self.ground_chunks(&mut c);
         self.draw(&mut c, chunks.as_deref());
         // asleep, the dark closes over the screen (`game/night.rs`)
