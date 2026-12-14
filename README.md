@@ -1200,6 +1200,18 @@ than anything else. Its virtue still works. A **healer** can lift it
 what is left burns cleaner: a step stronger than it was. Death strips it off
 with the rest, still cursed, and named so.
 
+## The Grave Rot
+
+A sickness of the dead (`src/game/rot.rs`), caught now and then from a
+zombie's blow and from breaking open graves (twice as readily under the red
+moon). It starts as a fever, then the rot spreads, then it is deep, a few
+minutes a stage; while you have it your wounds will not close by
+themselves, and once it spreads it eats at you (never below a tenth of your
+health), the deeper the faster. The HUD names it. A healer cures it outright
+(*Cure the Rot*, 60 gold); a cure potion or the Cure spell burns out the
+fever but only beats deeper rot back a stage; a night under a roof sweats
+out the fever.
+
 ## Karma, fair and foul
 
 Karma's titles go down as well as up (`src/game/karma.rs`): below nought

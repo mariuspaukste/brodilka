@@ -100,7 +100,10 @@ impl Game {
         );
         self.msg("You have lost some karma.", C_WARN);
         match self.grave_find() {
-            Find::Bones => self.msg("Only bones, and the smell.", C_SYS),
+            Find::Bones => {
+                self.msg("Only bones, and the smell.", C_SYS);
+                self.catch_rot(0.08);
+            }
             Find::Coins => {
                 let g = self.rng.range(15, 90) as i64 * if self.blood_moon() { 2 } else { 1 };
                 self.pl.gold += g;
@@ -140,6 +143,7 @@ impl Game {
                         "A hand closes on thy wrist from the box. The dead do not care to be robbed!",
                         C_WARN,
                     );
+                    self.catch_rot(0.25);
                 } else {
                     self.msg("Only bones, and the smell.", C_SYS);
                 }

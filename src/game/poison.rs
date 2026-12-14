@@ -132,6 +132,9 @@ impl Game {
             dmg: 0,
             by_player: true,
         });
+        if ti == 0 {
+            self.cure_rot();
+        }
         if self.ents[ti].combat.poison > 0 {
             self.ents[ti].combat.poison = 0;
             self.float(x, y, "cured", 0x70ff90ff);
@@ -149,10 +152,11 @@ impl Game {
             return;
         }
         self.sfx_me(sfx::S_GULP);
+        let rot = self.cure_rot();
         if self.poisoned() {
             self.ents[0].combat.poison = 0;
             self.msg("The poison is drawn out of thee.", C_GOOD);
-        } else {
+        } else if !rot {
             self.msg("Thou feelest no different.", C_SYS);
         }
         self.touch_ui();

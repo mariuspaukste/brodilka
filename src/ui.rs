@@ -827,6 +827,15 @@ impl Game {
                 if v == V_STABLE && pl.horse.is_some() && !pl.riding {
                     w.foot("Fetch my horse", "fetchhorse");
                 }
+                if v == V_HEALER && self.pl.rot > 0.0 {
+                    w.head.push(
+                        "\"Thou hast the Rot on thee. I can smell it. Let me cut it out before it goes deeper.\"".into(),
+                    );
+                    w.foot(
+                        &format!("Cure the Rot · {} gp", crate::game::rot::CURE_PRICE),
+                        "curerot",
+                    );
+                }
                 if v == V_HEALER {
                     if let Some(p) = self.lift_price() {
                         w.head.push(
@@ -1204,6 +1213,9 @@ impl Game {
         if self.blood_moon() {
             s = format!("{s} · {}", crate::pack::t("Blood Moon"));
         }
+        if let Some(r) = self.rot_word() {
+            s = format!("{s} · {}", crate::pack::t(r));
+        }
         if self.in_shadow {
             s = format!("{s} · {}", crate::pack::t("in the Shadow"));
         }
@@ -1371,6 +1383,11 @@ impl Game {
             "track" => self.start_tracking(),
             "trackto" => self.follow_track(num(1) as u32),
             "smelt" => self.smelt(),
+            "curerot" => {
+                if self.near_npc(V_HEALER) {
+                    self.healer_cure_rot();
+                }
+            }
             "liftcurse" => {
                 if self.near_npc(V_HEALER) {
                     self.lift_curse();

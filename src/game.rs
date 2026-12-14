@@ -36,6 +36,7 @@ pub mod panda;
 pub mod pets;
 pub mod poison;
 pub mod quests;
+pub mod rot;
 pub mod runes;
 pub mod scribe;
 pub mod serpents;
@@ -587,6 +588,9 @@ pub struct Pl {
     pub targeting: i32,
     pub last_spell: i32,
     pub hp_t: f32,
+    /// the Grave Rot: 0 healthy, up to 3 deep (`rot.rs`); and its bite timer
+    pub rot: f32,
+    pub rot_t: f32,
     pub mana_t: f32,
     pub med_t: f32,
     pub potion_cd: f32,
@@ -675,6 +679,8 @@ impl Pl {
             targeting: -1,
             last_spell: -1,
             hp_t: 0.0,
+            rot: 0.0,
+            rot_t: 0.0,
             mana_t: 0.0,
             med_t: 0.0,
             potion_cd: 0.0,
@@ -1615,6 +1621,7 @@ impl Game {
         self.night_tick(dt);
         self.nemesis_tick(dt);
         self.curse_tick(dt);
+        self.rot_tick(dt);
         self.sail_bounds();
         self.player_tick(dt);
         self.step_tick();
@@ -2108,8 +2115,10 @@ impl Game {
             self.pl.hp_t += dt * weary;
             if self.pl.hp_t > 5.0 {
                 self.pl.hp_t = 0.0;
+                // (the Grave Rot keeps wounds open: `rot.rs`)
+                let rot = self.pl.rot > 0.0;
                 let p = self.pm();
-                if p.hp < p.mhp {
+                if p.hp < p.mhp && !rot {
                     p.hp += 1;
                 }
                 self.hud_ver += 1;
@@ -3363,6 +3372,10 @@ impl Game {
                 let dmg = self.nemesis_dmg(i, dmg);
                 self.last_foe = (self.ents[i].id, self.clock);
                 self.damage(0, dmg, false);
+                // a zombie's blow may leave the Grave Rot (`rot.rs`)
+                if dmg > 0 && d.id == "zombie" {
+                    self.catch_rot(0.12);
+                }
                 if dmg > 0 {
                     self.venom_bite(i);
                 }

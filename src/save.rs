@@ -89,6 +89,9 @@ impl Game {
         if !self.robbed.is_empty() {
             kv("robbed", self.robbed_line());
         }
+        if pl.rot > 0.0 {
+            kv("rot", format!("{:.3}", pl.rot));
+        }
         if let Some((x, y)) = self.pl.house {
             kv("house", format!("{x},{y}"));
             if !pl.furniture.is_empty() {
@@ -228,6 +231,12 @@ impl Game {
                 "furn" => pl.furniture = crate::game::carpentry::load_furniture(v),
                 "nemesis" => nemesis = crate::game::nemesis::Nemesis::load_line(v),
                 "robbed" => robbed = Game::load_robbed(v),
+                "rot" => {
+                    pl.rot = v
+                        .parse::<f32>()
+                        .unwrap_or(0.0)
+                        .clamp(0.0, crate::game::rot::DEEP)
+                }
                 "house" => {
                     let n: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
                     if n.len() == 2 {

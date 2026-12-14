@@ -391,6 +391,8 @@ impl Game {
         }
         if bed == Bed::Rough {
             self.gain(CAMPING, true);
+        } else {
+            self.rest_rot();
         }
         // what came out in the dark goes back into it, unless it is upon
         // the player
