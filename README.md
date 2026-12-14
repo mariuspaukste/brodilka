@@ -1223,6 +1223,15 @@ less when you rob their graves, and the Wicked they leave almost wholly
 alone. From Honorable up, the will-o'-the-wisps do not lead you astray, and
 the Noble pay half for a room.
 
+### The shrines, for the living
+
+Tap an ankh shrine while alive (`src/game/shrine.rs`). The fallen (karma
+below nought) may **atone**: 100 gold to the alms-box wins back 250 karma,
+up to five times a day, and never above nought by gold alone. Anyone not
+Dastardly or worse may **pray** once a day and is **blessed** until the
+next dawn: wounds close twice as fast and the dead come half as often in
+the night (the HUD says *blessed*). To the Dastardly the stone is cold.
+
 ## Grave-robbing
 
 A pickaxe used beside a grave breaks it open (`src/game/graves.rs`): in

@@ -92,6 +92,12 @@ impl Game {
         if pl.rot > 0.0 {
             kv("rot", format!("{:.3}", pl.rot));
         }
+        if let Some(d) = pl.blessed_day {
+            kv("blessed", d.to_string());
+        }
+        if pl.atoned.1 > 0 {
+            kv("atoned", format!("{},{}", pl.atoned.0, pl.atoned.1));
+        }
         if let Some((x, y)) = self.pl.house {
             kv("house", format!("{x},{y}"));
             if !pl.furniture.is_empty() {
@@ -231,6 +237,13 @@ impl Game {
                 "furn" => pl.furniture = crate::game::carpentry::load_furniture(v),
                 "nemesis" => nemesis = crate::game::nemesis::Nemesis::load_line(v),
                 "robbed" => robbed = Game::load_robbed(v),
+                "blessed" => pl.blessed_day = v.parse().ok(),
+                "atoned" => {
+                    let f: Vec<i64> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+                    if f.len() == 2 {
+                        pl.atoned = (f[0], f[1].clamp(0, 255) as u8);
+                    }
+                }
                 "rot" => {
                     pl.rot = v
                         .parse::<f32>()

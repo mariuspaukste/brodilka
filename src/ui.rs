@@ -1189,6 +1189,15 @@ impl Game {
                 w.foot("Leave the table", "close");
                 w
             }
+            Win::Shrine => {
+                let mut w = WinJ::new("shrine", "The Shrine");
+                let (head, foot) = self.shrine_lines();
+                w.head = head;
+                for (l, c) in foot {
+                    w.foot(&l, &c);
+                }
+                w
+            }
             Win::Res => {
                 let mut w = WinJ::new("res", "Resurrection");
                 w.head.push(
@@ -1212,6 +1221,9 @@ impl Game {
         }
         if self.blood_moon() {
             s = format!("{s} · {}", crate::pack::t("Blood Moon"));
+        }
+        if self.blessed() {
+            s = format!("{s} · {}", crate::pack::t("blessed"));
         }
         if let Some(r) = self.rot_word() {
             s = format!("{s} · {}", crate::pack::t(r));
@@ -1383,6 +1395,7 @@ impl Game {
             "track" => self.start_tracking(),
             "trackto" => self.follow_track(num(1) as u32),
             "smelt" => self.smelt(),
+            "shrine" => self.shrine_cmd(arg(1)),
             "curerot" => {
                 if self.near_npc(V_HEALER) {
                     self.healer_cure_rot();

@@ -52,6 +52,7 @@ pub mod under;
 pub const BOW_REACH: f32 = 8.0;
 pub mod saltgrave;
 pub mod shadow;
+pub mod shrine;
 pub mod sky;
 pub mod storeys;
 pub mod travel;
@@ -484,6 +485,8 @@ pub enum Win {
     Joinery,
     Track,
     Res,
+    /// an ankh shrine, for the living (`shrine.rs`)
+    Shrine,
     Ctx(u32),
     /// at a pub's Lines table: the host shows the game itself
     Lines,
@@ -591,6 +594,10 @@ pub struct Pl {
     /// the Grave Rot: 0 healthy, up to 3 deep (`rot.rs`); and its bite timer
     pub rot: f32,
     pub rot_t: f32,
+    /// the day a shrine blessed them, and the day and count of their
+    /// atonements (`shrine.rs`)
+    pub blessed_day: Option<i64>,
+    pub atoned: (i64, u8),
     pub mana_t: f32,
     pub med_t: f32,
     pub potion_cd: f32,
@@ -681,6 +688,8 @@ impl Pl {
             hp_t: 0.0,
             rot: 0.0,
             rot_t: 0.0,
+            blessed_day: None,
+            atoned: (i64::MIN, 0),
             mana_t: 0.0,
             med_t: 0.0,
             potion_cd: 0.0,
@@ -2112,7 +2121,9 @@ impl Game {
         if !ghost {
             // the deep Shadow wearies: wounds and mana come back slowly
             let weary = if self.in_shadow { 0.6 } else { 1.0 };
-            self.pl.hp_t += dt * weary;
+            // a shrine's blessing closes wounds twice as fast
+            let blessed = if self.blessed() { 2.0 } else { 1.0 };
+            self.pl.hp_t += dt * weary * blessed;
             if self.pl.hp_t > 5.0 {
                 self.pl.hp_t = 0.0;
                 // (the Grave Rot keeps wounds open: `rot.rs`)
@@ -3937,7 +3948,8 @@ impl Game {
                     self.win = Win::Res;
                     self.touch_ui();
                 } else {
-                    self.msg("Thou feelest at peace near the shrine.", C_SYS);
+                    self.win = Win::Shrine;
+                    self.touch_ui();
                 }
             }
             Pending::None => {}
