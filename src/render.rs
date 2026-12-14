@@ -622,6 +622,14 @@ impl Game {
         self.camy = ((self.camy * a - hh).round() + hh) / a;
         let chunks = self.ground_chunks(&mut c);
         self.draw(&mut c, chunks.as_deref());
+        // asleep, the dark closes over the screen (`game/night.rs`)
+        let shade = self.sleep_shade();
+        if shade > 0.0 {
+            c.alpha(shade);
+            c.fill(0x05040aff);
+            c.rect(0.0, 0.0, self.w, self.h);
+            c.alpha(1.0);
+        }
         self.camx = camx;
         self.camy = camy;
         self.cmds = c;

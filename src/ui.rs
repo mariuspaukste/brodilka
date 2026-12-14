@@ -299,7 +299,7 @@ impl Game {
             ""
         };
         format!(
-            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"hide\":{},\"track\":{},\"j\":{}}}",
+            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"hide\":{},\"track\":{},\"sleep\":{},\"j\":{}}}",
             self.created,
             esc(&self.pl.name),
             p.hp.max(0),
@@ -346,6 +346,7 @@ impl Game {
             self.lamp_lit(),
             !self.pl.war && !self.pl.ghost && !self.pl.hidden && self.pl.skills[HIDING] > 0,
             !self.pl.war && !self.pl.ghost && self.pl.skills[TRACKING] > 0,
+            self.bed_here().is_some(),
             j
         )
     }
@@ -635,6 +636,7 @@ impl Game {
                     ("🗝️", "Strongboxes in the Undercroft and buried chests are locked: lockpicks from the provisioner, and Lockpicking, open them."),
                     ("🪕", "A lute or a drum from the barkeep: play it to soothe the creatures about thee, or for coins at the pub."),
                     ("🔥", "Out of doors, Kindle logs from thy pack for a campfire: light by night, and a fire to cook over."),
+                    ("🌙", "The night does not lift on its own: it lasts until thou sleepest. Take a room from an innkeeper or a barkeep from dusk, sleep in thine own house, or lie down by a campfire in the open (Z) where it is not too cold, and risk what comes to the fire. Out of the towns by night come wolves, brigands on the roads, the walking dead, cutpurses, the cold and worse: a lantern, a fire and hiding each help."),
                     ("🧪", "Spiders and scorpions may poison thee: a cure potion, or the Cure spell, draws it out. A poison potion coats thy blade."),
                     ("✨", "The fiercer foes, and buried and locked chests, may hold magic arms: a longsword of might, platemail of fortification…"),
                     ("🔨", "Smelt ore at the forge, craft arms at the anvil (needs a smith's hammer)."),
@@ -820,6 +822,12 @@ impl Game {
                 }
                 if v == V_BANKER {
                     w.foot("Bank box", "open:bank");
+                }
+                if self.lets_rooms(i, v) && self.evening() {
+                    w.foot(
+                        &format!("A room · {} gp", crate::game::night::ROOM),
+                        &format!("room:{id}"),
+                    );
                 }
                 if v == V_STABLE && pl.horse.is_some() && !pl.riding {
                     w.foot("Fetch my horse", "fetchhorse");
@@ -1287,6 +1295,8 @@ impl Game {
             "canceltarget" => self.pl.targeting = -1,
             "use" => self.use_item(num(1) as usize),
             "lamp" => self.lamp_button(),
+            "sleep" => self.sleep_cmd(),
+            "room" => self.take_room(num(1) as u32),
             "dig" => self.dig_treasure(),
             "tame" => self.start_tame(num(1) as u32),
             "pet" if arg(2) == "name" => self.name_pet(num(1) as u32, arg(3)),

@@ -261,7 +261,7 @@ trade, tap yourself for the paperdoll. Trees, mountains and water are
 gathered by tapping them with the right tool. Walk straight at a ledge or
 the rock of a range to climb it.
 Tap your horse to mount, yourself to dismount.
-Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, E mount/dismount, X hide, T track, B bandage, H heal potion,
+Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, E mount/dismount, X hide, T track, Z sleep, B bandage, H heal potion,
 O lantern, P pack, K skills, J journal, C chronicle, M big map, L map window, R last spell, N sound, U music,
 1–9 cast, ` console, Esc close.
 
@@ -1149,6 +1149,35 @@ bare ground beside you (`src/game/camping.rs`). It burns about five minutes,
 throws its light round about by night (and a halo into the mist), and fish
 can be cooked over it. Camping decides whether the kindling takes, and a log
 is spent on each fire that does; two may burn at once.
+
+## The night, and sleeping
+
+The day turns until the deep of the night, and there it stops: the night
+does not lift on its own (`src/game/night.rs`). It lasts until you sleep,
+and you wake at first light. As the light goes the journal warns you to
+find an inn; when night falls it tells you it will not lift.
+
+- **An inn.** From dusk, every barkeep and every inn's provisioner lets a
+  room (20 gold, *A room* when you talk to them). Safe, and you wake whole.
+- **Your own house.** Free and safe: the Sleep button, or Z.
+- **Sleeping rough.** Out of the towns, beside a burning campfire, and
+  not where it is too cold: never in the North's winter, nor up among the
+  mountains. Free, but you wake with three-quarters of your health, and the
+  dark may come to the fire first (less often with Camping, more on a road):
+  a wolf pack or brigands at the edge of the firelight, the dead, a
+  cutpurse gone with your gold, or the fire dead and the cold in your bones,
+  with the night still to get through.
+
+Awake out of doors at night, off guarded ground, something befalls you
+every minute or so: a wolf pack (a tiger in the tropics, jackals in the
+desert), brigands (mostly on the roads), the dead rising, bats, a stumble
+in the dark (a horse may throw you), a cutpurse, the cold, a
+will-o'-the-wisp that leads you astray and drains your mana, or only
+something walking beside you. A lantern stops the stumbles and draws
+brigands; a fire keeps off the cold and the stumbles and makes the beasts
+warier; hiding makes you harder to find; the cold counts most in winter
+and in the mountains. What the night sent goes back into it at dawn,
+unless it is still upon you. The train runs on through the long night.
 
 ## Tracking
 

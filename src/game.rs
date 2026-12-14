@@ -26,6 +26,7 @@ pub mod magic;
 pub mod market;
 pub mod minstrel;
 pub mod music;
+pub mod night;
 pub mod panda;
 pub mod pets;
 pub mod poison;
@@ -875,6 +876,17 @@ pub struct Game {
     pub journal: VecDeque<(u32, String, u32)>,
     pub jid: u32,
     pub time: f32,
+    /// seconds the night has stood still, waiting for the player to sleep
+    /// (`game/night.rs`); the train keeps running through them
+    pub night_wait: f32,
+    /// seconds until the next peril of the night, out of doors
+    pub night_t: f32,
+    /// the creatures the night has sent, to go back into it at dawn
+    pub night_folk: Vec<u32>,
+    /// asleep: where, and how long (`game/night.rs`)
+    pub sleep: Option<night::Sleep>,
+    /// the dark of sleep lifting from the screen on waking, 1..0
+    pub wake_shade: f32,
     pub clock: f32,
     pub created: bool,
     pub win: Win,
@@ -962,6 +974,11 @@ impl Game {
             journal: VecDeque::new(),
             jid: 0,
             time: 60.0,
+            night_wait: 0.0,
+            night_t: 20.0,
+            night_folk: vec![],
+            sleep: None,
+            wake_shade: 0.0,
             clock: 0.0,
             created: false,
             win: Win::None,
@@ -1538,10 +1555,16 @@ impl Game {
         // (the console's timescale runs the clock and the world's slow
         // turning faster; the creatures about keep their own pace)
         let wdt = dt * self.dev.timescale;
+        let before = self.time;
         self.time += wdt;
+        self.hold_night(before);
         self.map.tick(dt);
         self.world_tick(wdt);
-        self.player_input(dt);
+        self.sleep_tick(dt);
+        if self.sleep.is_none() {
+            self.player_input(dt);
+        }
+        self.night_tick(dt);
         self.sail_bounds();
         self.player_tick(dt);
         self.step_tick();
@@ -2500,6 +2523,7 @@ impl Game {
         if self.pl.ghost || self.dev.god {
             return;
         }
+        self.startle();
         self.reveal("The blow drives you out of hiding!");
         if self.pl.shield.is_some() {
             let parry = self.pl.sk(PARRY);

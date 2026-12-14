@@ -1009,7 +1009,8 @@ function renderHud(h) {
   bw.classList.toggle('on', h.war);
   bw.querySelector('small').textContent = h.war ? 'War' : 'Peace';
   $('combat').classList.toggle('hidden', !h.war || h.ghost);
-  $('peace').classList.toggle('hidden', !h.hide && !h.track);
+  $('peace').classList.toggle('hidden', !h.hide && !h.track && !h.sleep);
+  $('bsleep').classList.toggle('hidden', !h.sleep);
   $('bhide').classList.toggle('hidden', !h.hide);
   $('btrack').classList.toggle('hidden', !h.track);
   $('bblock').classList.toggle('on', h.blocking);
@@ -1465,6 +1466,7 @@ bblock.addEventListener('pointerdown', (e) => { e.preventDefault(); bblock.setPo
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => bblock.addEventListener(ev, () => setBlock(false)));
 $('bkick').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('kick'); });
 $('bhide').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('hide'); });
+$('bsleep').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('sleep'); });
 $('btrack').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('track'); });
 
 let keyBits = 0;
@@ -1496,6 +1498,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'KeyE') cmd('ride');
   else if (k === 'KeyX') cmd('hide');
   else if (k === 'KeyT') cmd('track');
+  else if (k === 'KeyZ') cmd('sleep');
   else if (/^Digit[1-9]$/.test(k)) cmd(`cast:${+k.slice(5) - 1}`);
 });
 window.addEventListener('keyup', (e) => {
