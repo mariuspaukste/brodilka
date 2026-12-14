@@ -410,7 +410,16 @@ pub extern "C" fn map_marks() -> usize {
     // (and the player's house, among them)
     let home = g
         .house_gate()
-        .map(|(x, y)| (pack::t("Thy house").to_string(), x, y));
+        .map(|(x, y)| (pack::t("Thy house").to_string(), x, y))
+        .into_iter()
+        // and the haunt of the player's bane
+        .chain(g.nemesis.as_ref().map(|n| {
+            (
+                format!("{} ({})", n.name, pack::t("thy bane")),
+                n.haunt.0,
+                n.haunt.1,
+            )
+        }));
     let tales: Vec<String> = g
         .tale_marks()
         .into_iter()

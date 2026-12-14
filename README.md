@@ -1237,6 +1237,26 @@ again. Sleeping rough under it is a poor gamble. But what you slay under the
 red moon gives up twice its gold, and often bloodmoss still wet. The HUD
 names it; the console's `bloodmoon` makes tonight one.
 
+## The Nemesis
+
+What kills you remembers you (`src/game/nemesis.rs`). When a creature of
+the wild brings you down (not a fall, the cold, or a tale's own monster) it
+takes a name and an epithet (*Skragoth Red-Maw*, *Heskul the Patient*),
+tears half the gold from your corpse and carries it off, and keeps the
+place of the killing as its **haunt**. It is your bane until it is slain:
+- it is always about its haunt when you come near (and it may be standing
+  over your corpse when you run back for your things);
+- each time it kills you again it grows (up to five times): hardier, its
+  blows heavier, and it takes half of your gold again;
+- out in the night, far from its haunt, it may pick up your trail and come
+  for you, sooner under the red moon;
+- the folk talk of it and say which way it prowls, and the big map marks
+  its haunt.
+
+Slay it and all the gold it took is on its corpse, with its skull for a
+trophy (a merchant gives 250 for it), and great fame and karma. Its name,
+strength, gold and haunt are in the save.
+
 ## Tracking
 
 Press **T** (or Track on the Tracking skill) to read the ground

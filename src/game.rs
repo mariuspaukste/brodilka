@@ -27,6 +27,7 @@ pub mod magic;
 pub mod market;
 pub mod minstrel;
 pub mod music;
+pub mod nemesis;
 pub mod night;
 pub mod panda;
 pub mod pets;
@@ -884,6 +885,10 @@ pub struct Game {
     pub night_t: f32,
     /// the creatures the night has sent, to go back into it at dawn
     pub night_folk: Vec<u32>,
+    /// the creature that slew the player and was named for it (`nemesis.rs`)
+    pub nemesis: Option<nemesis::Nemesis>,
+    /// the last creature to strike the player, and when (by `clock`)
+    pub last_foe: (u32, f32),
     /// asleep: where, and how long (`game/night.rs`)
     pub sleep: Option<night::Sleep>,
     /// the dark of sleep lifting from the screen on waking, 1..0
@@ -978,6 +983,8 @@ impl Game {
             night_wait: 0.0,
             night_t: 20.0,
             night_folk: vec![],
+            nemesis: None,
+            last_foe: (0, -99.0),
             sleep: None,
             wake_shade: 0.0,
             clock: 0.0,
@@ -1568,6 +1575,7 @@ impl Game {
             self.player_input(dt);
         }
         self.night_tick(dt);
+        self.nemesis_tick(dt);
         self.sail_bounds();
         self.player_tick(dt);
         self.step_tick();
@@ -2648,6 +2656,9 @@ impl Game {
         if by_player && !d.domestic && self.blood_moon() {
             self.blood_spoils(&mut gold, &mut items);
         }
+        if self.ents[i].spawner == nemesis::NEMESIS {
+            items.extend(self.nemesis_slain(by_player, &mut gold));
+        }
         items.extend(self.quest_slain(i));
         if self.ents[i].spawner > quests::HOLLOW_DEAD {
             items.extend(self.treasure_drop(mi));
@@ -2759,7 +2770,8 @@ impl Game {
                 }
             }
         }
-        let gold = self.pl.gold;
+        // what slew them may take half of it, and remember them
+        let gold = self.nemesis_on_death(self.pl.gold);
         self.pl.gold = 0;
         let cid = self.nid();
         let name = format!("the corpse of {}", self.pl.name);
@@ -2894,6 +2906,11 @@ impl Game {
                 // the day before a red moon, everyone has heard
                 _ if self.blood_moon_day() && !self.evening() && self.rng.chance(0.35) => {
                     Some(crate::pack::t(self.rng.pick(&bloodmoon::BLOOD_SAYS)).to_string())
+                }
+                // the player's bane is talked of everywhere
+                _ if self.nemesis.is_some() && self.rng.chance(0.15) => {
+                    let at = self.ents[i].tile();
+                    self.nemesis_rumour(at)
                 }
                 V_GUARD | V_FOLK | V_BARKEEP | V_LORD | V_RAJA | V_THANE | V_RAO
                     if self.rng.chance(0.4) =>
@@ -3296,6 +3313,10 @@ impl Game {
                         });
                     }
                 }
+                // (the player's bane hits the harder for each time it has
+                // killed them; and whoever strikes last is remembered)
+                let dmg = self.nemesis_dmg(i, dmg);
+                self.last_foe = (self.ents[i].id, self.clock);
                 self.damage(0, dmg, false);
                 if dmg > 0 {
                     self.venom_bite(i);

@@ -82,6 +82,9 @@ impl Game {
                     .join(","),
             );
         }
+        if let Some(n) = &self.nemesis {
+            kv("nemesis", n.save_line());
+        }
         if let Some((x, y)) = self.pl.house {
             kv("house", format!("{x},{y}"));
             if !pl.furniture.is_empty() {
@@ -164,6 +167,7 @@ impl Game {
         let mut quests = None;
         let mut pets = String::new();
         let mut uchest: Vec<usize> = vec![];
+        let mut nemesis = None;
         for line in s.lines() {
             let Some((k, v)) = line.split_once('=') else {
                 continue;
@@ -217,6 +221,7 @@ impl Game {
                     }
                 }
                 "furn" => pl.furniture = crate::game::carpentry::load_furniture(v),
+                "nemesis" => nemesis = crate::game::nemesis::Nemesis::load_line(v),
                 "house" => {
                     let n: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
                     if n.len() == 2 {
@@ -338,6 +343,7 @@ impl Game {
             pl.riding = false;
         }
         self.pl = pl;
+        self.nemesis = nemesis;
         self.quests = quests.unwrap_or_default();
         self.empty_under_chests(&uchest);
         self.idol_fallen();

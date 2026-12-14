@@ -759,6 +759,15 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "banetrophy",
+        name: "skull of thy bane",
+        k: K::Resource,
+        price: 250,
+        icon: "☠️",
+        color: 0xd8d0b8ff,
+        ..B
+    },
+    ItemDef {
         id: "signet",
         name: "tarnished signet ring",
         k: K::Resource,
