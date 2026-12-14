@@ -2570,6 +2570,7 @@ impl Game {
             self.damage_player(dmg);
             return;
         }
+        let dmg = self.nemesis_hide(i, dmg);
         let (x, y) = (self.ents[i].x, self.ents[i].y);
         self.float(x, y, &dmg.to_string(), 0xffe060ff);
         self.bleed(i, dmg);
@@ -3395,6 +3396,7 @@ impl Game {
                 let dmg = self.nemesis_dmg(i, dmg);
                 self.last_foe = (self.ents[i].id, self.clock);
                 self.damage(0, dmg, false);
+                self.nemesis_struck(i, dmg);
                 // a zombie's blow may leave the Grave Rot (`rot.rs`)
                 if dmg > 0 && d.id == "zombie" {
                     self.catch_rot(0.12);

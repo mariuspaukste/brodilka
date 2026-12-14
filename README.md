@@ -1324,6 +1324,10 @@ place of the killing as its **haunt**. It is your bane until it is slain:
   for you, sooner under the red moon;
 - the folk talk of it and say which way it prowls, and the big map marks
   its haunt.
+- and each time it kills you again it **learns** something of it: to
+  poison its blows (*venomous*), to heal on your blood (*ravenous*), to
+  shrug off blows (*thick-hided*), or to hunt you the more often
+  (*relentless*); the folk say what it has become.
 
 Slay it and all the gold it took is on its corpse, with its skull for a
 trophy (a merchant gives 250 for it), and great fame and karma. Its name,

@@ -180,6 +180,7 @@ mod tests {
             level: 1,
             gold: 0,
             haunt: (5, 5),
+            traits: 0,
             hunt_t: 240.0,
             warned: false,
         });

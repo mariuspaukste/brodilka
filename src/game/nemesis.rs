@@ -6,7 +6,10 @@
 //!   the killing as its haunt. Only one at a time: until it is slain, it is
 //!   the player's bane.
 //! - **It grows**: each time it kills the player again it grows stronger
-//!   (up to five times): hardier, and its blows land heavier.
+//!   (up to five times): hardier, and its blows land heavier; and it learns
+//!   something of the killing: to poison its blows (*venomous*), to heal on
+//!   your blood (*ravenous*), to shrug off blows (*thick-hided*), or to hunt
+//!   you the more often (*relentless*).
 //! - **It waits, and it hunts**: it is always found about its haunt when you
 //!   come near; and out in the night, far from it, it may pick up your trail
 //!   and come for you wherever you are (sooner under the red moon).
@@ -27,6 +30,34 @@ const HAUNT_R: f32 = 30.0;
 /// It goes back to its haunt when the player is this far off.
 const LOSE_R: f32 = 45.0;
 
+/// What it may learn, as bits of `Nemesis::traits`.
+pub const VENOMOUS: u8 = 1;
+pub const RAVENOUS: u8 = 2;
+pub const THICK: u8 = 4;
+pub const RELENTLESS: u8 = 8;
+const TRAITS: [(u8, &str, &str); 4] = [
+    (
+        VENOMOUS,
+        "venomous",
+        "Its blows have begun to fester. It has learned poison.",
+    ),
+    (
+        RAVENOUS,
+        "ravenous",
+        "It licked thy blood from the ground. Now it heals on it.",
+    ),
+    (
+        THICK,
+        "thick-hided",
+        "Its hide has grown thick with the scars thou gavest it.",
+    ),
+    (
+        RELENTLESS,
+        "relentless",
+        "It has learned thy scent. It will hunt thee the more often.",
+    ),
+];
+
 /// The player's bane.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Nemesis {
@@ -39,6 +70,8 @@ pub struct Nemesis {
     pub gold: i64,
     /// where it killed the player last
     pub haunt: (i32, i32),
+    /// what it has learned (`VENOMOUS`...)
+    pub traits: u8,
     /// seconds of open night till it may find the player's trail
     pub hunt_t: f32,
     /// the player has been told they are near its haunt
@@ -68,21 +101,33 @@ const EPITHET: [&str; 12] = [
 ];
 
 impl Nemesis {
-    /// One line of the save: mon|name|level|gold|x|y
+    /// One line of the save: mon|name|level|gold|x|y|traits
     pub fn save_line(&self) -> String {
         format!(
-            "{}|{}|{}|{}|{}|{}",
+            "{}|{}|{}|{}|{}|{}|{}",
             MONS[self.mon].id,
             self.name.replace('|', " "),
             self.level,
             self.gold,
             self.haunt.0,
-            self.haunt.1
+            self.haunt.1,
+            self.traits
         )
+    }
+    pub fn has(&self, t: u8) -> bool {
+        self.traits & t != 0
+    }
+    /// The words for what it has learned, for the folk and the map.
+    pub fn trait_words(&self) -> Vec<&'static str> {
+        TRAITS
+            .iter()
+            .filter(|t| self.has(t.0))
+            .map(|t| t.1)
+            .collect()
     }
     pub fn load_line(v: &str) -> Option<Nemesis> {
         let f: Vec<&str> = v.split('|').collect();
-        if f.len() != 6 {
+        if f.len() != 6 && f.len() != 7 {
             return None;
         }
         let mon = MONS.iter().position(|m| m.id == f[0])?;
@@ -92,6 +137,7 @@ impl Nemesis {
             level: f[2].parse().ok()?,
             gold: f[3].parse().ok()?,
             haunt: (f[4].parse().ok()?, f[5].parse().ok()?),
+            traits: f.get(6).and_then(|t| t.parse().ok()).unwrap_or(0),
             hunt_t: 240.0,
             warned: false,
         })
@@ -112,6 +158,31 @@ impl Game {
             Some(n) if self.ents[i].spawner == NEMESIS => {
                 (dmg as f32 * (1.0 + 0.2 * n.level as f32)).round() as i32
             }
+            _ => dmg,
+        }
+    }
+
+    /// The Nemesis has struck the player for `dmg`: what it has learned
+    /// comes into it.
+    pub(super) fn nemesis_struck(&mut self, i: usize, dmg: i32) {
+        if dmg <= 0 || self.ents[i].spawner != NEMESIS {
+            return;
+        }
+        let Some(n) = &self.nemesis else { return };
+        let (venom, raven) = (n.has(VENOMOUS), n.has(RAVENOUS));
+        if venom && self.rng.chance(0.35) {
+            self.poison(0, 2);
+        }
+        if raven {
+            let e = &mut self.ents[i];
+            e.hp = (e.hp + (dmg / 3).max(1)).min(e.mhp);
+        }
+    }
+
+    /// Blows on the Nemesis, softened if it has grown thick-hided.
+    pub fn nemesis_hide(&self, i: usize, dmg: i32) -> i32 {
+        match &self.nemesis {
+            Some(n) if n.has(THICK) && self.ents[i].spawner == NEMESIS => dmg * 3 / 4,
             _ => dmg,
         }
     }
@@ -168,6 +239,14 @@ impl Game {
                 ),
                 C_WARN,
             );
+            // and it learns something it hasn't yet
+            let traits = self.nemesis.as_ref().unwrap().traits;
+            let new: Vec<_> = TRAITS.iter().filter(|t| traits & t.0 == 0).collect();
+            if !new.is_empty() {
+                let &&(bit, _, line) = self.rng.pick(&new);
+                self.nemesis.as_mut().unwrap().traits |= bit;
+                self.msg(line, C_WARN);
+            }
         } else if self.nemesis.is_none() {
             let mon = match self.ents[i].k {
                 EK::Mon(m) => m,
@@ -185,6 +264,7 @@ impl Game {
                 level: 1,
                 gold: take,
                 haunt: (x, y),
+                traits: 0,
                 hunt_t: 240.0,
                 warned: true,
             });
@@ -304,9 +384,11 @@ impl Game {
                 if n.hunt_t > 0.0 {
                     return;
                 }
-                n.hunt_t = 300.0;
+                let keen = n.has(RELENTLESS);
+                n.hunt_t = if keen { 160.0 } else { 300.0 };
                 let name = n.name.clone();
-                if !self.rng.chance(if red { 0.7 } else { 0.4 }) {
+                let chance = if red { 0.7 } else { 0.4 } + if keen { 0.25 } else { 0.0 };
+                if !self.rng.chance(chance) {
                     return;
                 }
                 let a = self.rng.f() * std::f32::consts::TAU;
@@ -375,8 +457,17 @@ impl Game {
         let n = self.nemesis.as_ref()?;
         let (hx, hy) = n.haunt;
         let dir = compass(hx - from.0, hy - from.1);
+        let what = n.trait_words();
         let lines = [
-            format!("They say {} prowls the land to the {dir}, fat on a dead man's gold.", n.name),
+            if what.is_empty() {
+                format!("They say {} prowls the land to the {dir}, fat on a dead man's gold.", n.name)
+            } else {
+                format!(
+                    "They say {} prowls the land to the {dir}, and that it is {} now.",
+                    n.name,
+                    what.join(" and ")
+                )
+            },
             format!("Hast heard of {}? It killed some fool to the {dir} of here, and they say it waits for him to come back.", n.name),
             format!("A hunter came back from the {dir} white as milk. He would only say one name: {}.", n.name),
         ];
@@ -467,6 +558,7 @@ mod tests {
         g.damage_player_for_test(10_000);
         let n = g.nemesis.clone().unwrap();
         assert_eq!((n.level, n.gold), (2, 250));
+        assert_eq!(n.traits.count_ones(), 1, "it learned something");
         assert_eq!(g.ents[w].mhp, 70);
         assert!(g.nemesis_dmg(w, 10) > 10);
         // saved and loaded
@@ -492,6 +584,7 @@ mod tests {
             level: 1,
             gold: 50,
             haunt: (x + 5, y),
+            traits: 0,
             hunt_t: 240.0,
             warned: false,
         });
@@ -505,5 +598,7 @@ mod tests {
         assert!(g.nemesis.is_some(), "but not forgotten");
         let save = g.save();
         assert!(save.contains("nemesis=wolf|Skragoth Red-Maw|1|50|"));
+        // an older save's line, without traits, still loads
+        assert_eq!(Nemesis::load_line("wolf|A B|1|5|3|4").unwrap().traits, 0);
     }
 }
