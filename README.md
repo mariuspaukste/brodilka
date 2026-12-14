@@ -312,6 +312,17 @@ are capped (`fpscap`), the screen isn't kept for reading back, and atlases
 go from wasm memory to their canvas without copies.
 `cargo run --release --example perf` reports a frame's cost.
 
+How it feels to move and fight: a walker keeps an even pace through the
+tiles (the time left on reaching one goes on to the next); the camera keeps
+the player in the middle exactly and is snapped so they hold one pixel of
+the screen, and figures stand on whole art pixels, so nothing shivers; a
+tap-walk across open ground goes straight rather than zigzagging along the
+grid; blows land when the blade does, about half way through the swing;
+criticals, knock-downs and kills are felt (a moment's hit-stop), and a
+heavy blow on you shakes the view. On a phone the frame cap is *auto*: 60
+while you move or fight, 30 at rest, and any touch draws the next frame at
+once. `cargo run --release --example feel` measures the walking.
+
 ## The map
 
 Tap the radar (or press M) for a map of the realm you are in (see The
