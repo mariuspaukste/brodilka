@@ -288,6 +288,8 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `time [day\|noon\|dusk\|night\|dawn\|0-1\|+days]` · `weather [clear\|rain\|storm\|fog\|snow\|auto]` | the hour and the sky |
 | `season [spring\|summer\|autumn\|winter\|blossom]` | the season, or on to the first day of the next one named |
 | `zoom <×>` · `near [radius]` · `seed` · `fps` · `clear` | the rest |
+| `house` · `house build` · `house go` (or `tp house`) | where your house stands; raise one where you stand, as a deed would, without the deed; go to its gate |
+| `bloodmoon` | tonight the moon rises red (toggle) |
 | `fpscap <n>` | draw at most n frames a second (30 on phones, 60 elsewhere; 0 for no cap): lower runs cooler |
 
 The console's switches (god, speed, timescale) are not saved; `fpscap` is. Commands run
@@ -944,7 +946,8 @@ ground before the gate (digging it into a rise or building it up on a
 retaining wall where the land falls away, so a slope of a step either way
 will do). If there is no room where you stand, you are told where the
 nearest ground for a house lies. One house to a player; it is saved, and
-put up again when you come back.
+put up again when you come back. The big map marks it (*Thy house*), and
+the console's `house` says where it stands.
 
 - **The hall**, through the double front door: a great stone fireplace on
   the back wall with a fire burning (it lights the room, and you can cook
@@ -1221,6 +1224,18 @@ brigands; a fire keeps off the cold and the stumbles and makes the beasts
 warier; hiding makes you harder to find; the cold counts most in winter
 and in the mountains. What the night sent goes back into it at dawn,
 unless it is still upon you. The train runs on through the long night.
+
+### The Blood Moon
+
+Every seventh night the moon rises red (`src/game/bloodmoon.rs`). Through
+the day before it the folk talk of little else; at dusk the sun goes down
+in blood and the journal warns you to get under a roof. Then the dark
+itself is red, and the night is worse in every way: its perils come twice
+as often and seldom pass you by, each brings one more of its kind, the dead
+are the likeliest of them, and all it sends is **blood-mad**, half as hardy
+again. Sleeping rough under it is a poor gamble. But what you slay under the
+red moon gives up twice its gold, and often bloodmoss still wet. The HUD
+names it; the console's `bloodmoon` makes tonight one.
 
 ## Tracking
 

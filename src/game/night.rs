@@ -100,10 +100,14 @@ impl Game {
         let dusk = start + DUSK * DAY;
         let hold = start + HOLD * DAY;
         if before < dusk && self.time >= dusk && self.time < hold {
-            self.msg(
-                "The light is going. Find an inn before dark: the night is no time to be abroad.",
-                C_WARN,
-            );
+            if self.blood_moon_day() {
+                self.blood_dusk();
+            } else {
+                self.msg(
+                    "The light is going. Find an inn before dark: the night is no time to be abroad.",
+                    C_WARN,
+                );
+            }
         }
         if before <= hold && self.time > hold {
             if before < hold {
@@ -356,6 +360,9 @@ impl Game {
         if self.pl.hidden {
             r -= 0.1;
         }
+        if self.blood_moon() {
+            return (r + 0.2).clamp(0.3, 0.8);
+        }
         r.clamp(0.1, 0.6)
     }
 
@@ -462,6 +469,10 @@ impl Game {
             return;
         }
         self.night_t = self.rng.range(35, 65) as f32 + if self.near_fire() { 25.0 } else { 0.0 };
+        // under the red moon the night comes twice as often
+        if self.blood_moon() {
+            self.night_t *= 0.5;
+        }
         let p = self.pick_peril();
         self.peril(p, 6, 10);
     }
@@ -509,6 +520,17 @@ impl Game {
             (Peril::Wisp, if road { 0.5 } else { 1.0 }),
             (Peril::Nothing, 1.0),
         ];
+        if self.blood_moon() {
+            // the red moon seldom passes anyone by, and the dead walk
+            for (p, f) in w.iter_mut() {
+                match p {
+                    Peril::Nothing => *f *= 0.05,
+                    Peril::Dead => *f *= 3.0,
+                    Peril::Pack | Peril::Wisp => *f *= 1.5,
+                    _ => {}
+                }
+            }
+        }
         if hid {
             // the hidden are passed by more often than found
             for (p, f) in w.iter_mut() {
@@ -682,6 +704,9 @@ impl Game {
     /// `near` and `far` tiles off; how many came.
     fn night_spawn(&mut self, id: &str, n: i32, near: i32, far: i32) -> i32 {
         let mi = mon_idx(id);
+        // one more of them under the red moon, and all of them blood-mad
+        let red = self.blood_moon();
+        let n = if red { n + 1 } else { n };
         let (px, py) = self.ents[0].tile();
         let pid = self.ents[0].id;
         let mut made = 0;
@@ -712,6 +737,9 @@ impl Game {
             if d.caster.len() > 0 {
                 e.mana = 200;
                 e.mmana = 200;
+            }
+            if red {
+                Game::blood_mad(&mut e);
             }
             self.ents.push(e);
             self.night_folk.push(eid);

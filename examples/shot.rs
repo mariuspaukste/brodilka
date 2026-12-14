@@ -73,6 +73,8 @@ fn main() {
         "town {:?} city {:?} start {:?}",
         g.map.town, g.map.city, g.map.start
     );
+    // SHOT_BLOOD: tonight the moon rises red
+    g.dev.blood = std::env::var("SHOT_BLOOD").is_ok();
     let class = std::env::var("SHOT_CLASS").unwrap_or("warrior".into());
     g.create("Marius", false, 0, &class, [0, 0, 0]);
     for _ in 0..10 {

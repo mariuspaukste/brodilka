@@ -8806,13 +8806,22 @@ impl Game {
         c.fill(0xffffffff);
         full(c);
         c.erase(false);
+        // under the red moon the dark itself is red, and a little thinner
+        let red = self.blood_moon_day() && !self.below() && !self.in_void();
         if tint != 0 {
-            c.fill(with_a(tint, dark * 0.35));
+            c.fill(with_a(
+                tint,
+                if red {
+                    (dark * 1.5).min(0.72)
+                } else {
+                    dark * 0.35
+                },
+            ));
             full(c);
         }
         // the hour's darkness (up to `NIGHT`), deepened: the open night is
         // nearly black away from the lights
-        let mut deep = (dark * 1.62).min(0.85);
+        let mut deep = (dark * 1.62).min(if red { 0.6 } else { 0.85 });
         // a nightsight potion thins it (fading as it wears off)
         let ns = (self.pl.nightsight / 20.0).min(1.0);
         deep *= 1.0 - 0.55 * ns;

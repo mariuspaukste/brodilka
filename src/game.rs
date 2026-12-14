@@ -6,6 +6,7 @@ use crate::world::*;
 use std::collections::VecDeque;
 
 pub mod alchemy;
+pub mod bloodmoon;
 pub mod boat;
 pub mod bounty;
 pub mod bowcraft;
@@ -2607,7 +2608,7 @@ impl Game {
         }
         let (x, y) = self.ents[i].tile();
         let mut items = vec![];
-        let gold = if d.gold.1 > 0 {
+        let mut gold = if d.gold.1 > 0 {
             self.rng.range(d.gold.0, d.gold.1) as i64
         } else {
             0
@@ -2643,6 +2644,10 @@ impl Game {
             items.push(it);
         }
         items.extend(self.magic_drop(d.fame));
+        // the red moon's spoils, for what the player brings down under it
+        if by_player && !d.domestic && self.blood_moon() {
+            self.blood_spoils(&mut gold, &mut items);
+        }
         items.extend(self.quest_slain(i));
         if self.ents[i].spawner > quests::HOLLOW_DEAD {
             items.extend(self.treasure_drop(mi));
@@ -2886,6 +2891,10 @@ impl Game {
             let day = crate::sim::Sim::day(self.time);
             let pick = self.rng.next_u32();
             let rumour = match v {
+                // the day before a red moon, everyone has heard
+                _ if self.blood_moon_day() && !self.evening() && self.rng.chance(0.35) => {
+                    Some(crate::pack::t(self.rng.pick(&bloodmoon::BLOOD_SAYS)).to_string())
+                }
                 V_GUARD | V_FOLK | V_BARKEEP | V_LORD | V_RAJA | V_THANE | V_RAO
                     if self.rng.chance(0.4) =>
                 {

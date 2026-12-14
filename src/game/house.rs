@@ -15,6 +15,12 @@ impl Game {
         self.pl.house
     }
 
+    /// The garden gate before the player's house, where one comes home:
+    /// the tile the deed's user stood on.
+    pub fn house_gate(&self) -> Option<(i32, i32)> {
+        self.pl.house.map(|(bx, by)| (bx + 4, by + PLOT_H + 1))
+    }
+
     /// Standing in the player's own house?
     pub fn in_own_house(&self) -> bool {
         let Some((bx, by)) = self.pl.house else {
@@ -107,6 +113,36 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_console_raises_a_house_and_goes_home() {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "warrior", [0, 0, 0]);
+        assert!(g.console("house").starts_with('!'));
+        // not in the town
+        assert!(g.console("house build").starts_with('!'));
+        assert_eq!(g.pl.count(item_idx("deed")), 0, "no deed left over");
+        let spot = (0..crate::world::N)
+            .map(|i| {
+                (
+                    (i % crate::world::W as usize) as i32,
+                    (i / crate::world::W as usize) as i32,
+                )
+            })
+            .filter(|&(_, y)| y < 200)
+            .find(|&(x, y)| g.map.house_fits(x - 4, y - PLOT_H - 1))
+            .expect("somewhere to build");
+        g.ents[0].x = spot.0 as f32;
+        g.ents[0].y = spot.1 as f32;
+        let r = g.console("house build");
+        assert!(!r.starts_with('!'), "{r}");
+        assert_eq!(g.house_gate(), Some(spot));
+        assert!(g.console("house").contains("gate"));
+        g.console("tp town");
+        assert_ne!(g.ents[0].tile(), spot);
+        g.console("house go");
+        assert_eq!(g.ents[0].tile(), spot);
+    }
 
     #[test]
     fn a_deed_raises_a_house_that_is_saved_and_holds_the_bank() {

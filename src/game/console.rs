@@ -16,6 +16,8 @@ pub struct Dev {
     pub speed: f32,
     /// the game's clock runs this many times as fast
     pub timescale: f32,
+    /// tonight's moon rises red, whatever the day (`bloodmoon.rs`)
+    pub blood: bool,
 }
 
 impl Default for Dev {
@@ -24,6 +26,7 @@ impl Default for Dev {
             god: false,
             speed: 1.0,
             timescale: 1.0,
+            blood: false,
         }
     }
 }
@@ -37,6 +40,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("tp", "<x> <y> | <place> | gate <n>", "go somewhere at once"),
     ("places", "[filter]", "list the named places tp knows"),
     ("gates", "", "list the moongates"),
+    (
+        "house",
+        "[build|go]",
+        "where your house stands; raise one here (no deed needed); go to its gate",
+    ),
     ("god", "", "toggle: blows do no harm, and nothing kills you"),
     (
         "speed",
@@ -76,6 +84,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "[clear|rain|storm|fog|snow|auto]",
         "show or force the weather",
     ),
+    ("bloodmoon", "", "toggle: tonight the moon rises red"),
     (
         "season",
         "[spring|summer|autumn|winter|blossom]",
@@ -145,7 +154,45 @@ impl Game {
                     if self.pl.sailing { " · afloat" } else { "" }
                 )
             }
+            "house" => match a.first().copied() {
+                None => match self.pl.house {
+                    Some(_) => {
+                        let (gx, gy) = self.house_gate().unwrap();
+                        let d = (gx - p0.0).abs().max((gy - p0.1).abs());
+                        format!(
+                            "thy house's gate is at {gx} {gy}, {d} paces to the {} (house go: there at once)",
+                            self.compass_to((gx, gy))
+                        )
+                    }
+                    None => "! no house yet (house build: raise one where you stand)".into(),
+                },
+                Some("build") | Some("place") => {
+                    if self.pl.house.is_some() {
+                        return "! thou hast a house already".into();
+                    }
+                    // as if a deed were used here: the same ground it wants
+                    self.pl.add(Item::new(item_idx("deed"), 1));
+                    self.use_deed();
+                    if self.pl.house.is_none() {
+                        self.pl.take(item_idx("deed"), 1);
+                        return "! no room for a house here (see the journal for the nearest ground)".into();
+                    }
+                    let (gx, gy) = self.house_gate().unwrap();
+                    format!("a house raised; its gate at {gx} {gy}")
+                }
+                Some("go") | Some("tp") => match self.house_gate() {
+                    Some((gx, gy)) => self.dev_tp(gx, gy),
+                    None => "! no house yet (house build)".into(),
+                },
+                Some(o) => format!("! house [build|go], not '{o}'"),
+            },
             "tp" | "goto" | "teleport" => {
+                if a.first() == Some(&"house") {
+                    return match self.house_gate() {
+                        Some((gx, gy)) => self.dev_tp(gx, gy),
+                        None => "! no house yet (house build)".into(),
+                    };
+                }
                 if a.first() == Some(&"gate") {
                     let Some(k) = num::<usize>(a.get(1)) else {
                         return "! tp gate <n> (see: gates)".into();
@@ -458,6 +505,15 @@ impl Game {
                 let day = crate::sim::Sim::day(self.time);
                 format!("{}: {}", self.sim.season(day), self.time_line())
             }
+            "bloodmoon" => {
+                self.dev.blood = !self.dev.blood;
+                self.touch_ui();
+                if self.dev.blood {
+                    "the moon will rise red tonight".into()
+                } else {
+                    "the red moon is left to its own nights".into()
+                }
+            }
             "weather" => {
                 use sky::Weather;
                 let w = match a.first().copied() {
@@ -645,6 +701,7 @@ impl Game {
             ("weather", 1) => ["clear", "rain", "storm", "fog", "snow", "auto"]
                 .map(String::from)
                 .to_vec(),
+            ("house", 1) => ["build", "go"].map(String::from).to_vec(),
             ("help", 1) => COMMANDS.iter().map(|c| c.0.to_string()).collect(),
             ("tp" | "goto" | "teleport" | "places", _) => {
                 // place names have spaces: match the whole rest of the line
@@ -656,6 +713,9 @@ impl Game {
                 }
                 if rest.is_empty() || "gate".starts_with(&rest) {
                     out.push(format!("{} gate ", a[0]));
+                }
+                if self.pl.house.is_some() && (rest.is_empty() || "house".starts_with(&rest)) {
+                    out.push(format!("{} house", a[0]));
                 }
                 return out;
             }

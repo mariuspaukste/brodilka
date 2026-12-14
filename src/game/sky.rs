@@ -62,6 +62,13 @@ impl Game {
         let f = (self.time / DAY).fract();
         let ease = |a: f32| 0.5 - 0.5 * (a.clamp(0.0, 1.0) * std::f32::consts::PI).cos();
         const NIGHT: f32 = 0.52;
+        // under the red moon the dark is the colour of old blood
+        let red = self.blood_moon_day();
+        let night = if red {
+            bloodmoon::BLOOD_NIGHT
+        } else {
+            0x0a1230ff
+        };
         match f {
             // morning, midday, afternoon
             f if f < 0.5 => (0.0, 0),
@@ -70,17 +77,31 @@ impl Game {
                 let a = (f - 0.5) * 6.0;
                 (
                     NIGHT * ease(a),
-                    if a < 0.5 { 0xa04018ff } else { 0x101830ff },
+                    if a < 0.5 {
+                        0xa04018ff
+                    } else if red {
+                        0x3a0a14ff
+                    } else {
+                        0x101830ff
+                    },
                 )
             }
             // night
-            f if f < 5.0 / 6.0 => (NIGHT, 0x0a1230ff),
+            f if f < 5.0 / 6.0 => (NIGHT, night),
             // dawn: rosy, then day
             f => {
                 let a = (f - 5.0 / 6.0) * 6.0;
                 (
                     NIGHT * (1.0 - ease(a)),
-                    if a < 0.5 { 0x182040ff } else { 0xc06048ff },
+                    if a < 0.5 {
+                        if red {
+                            0x2a0c18ff
+                        } else {
+                            0x182040ff
+                        }
+                    } else {
+                        0xc06048ff
+                    },
                 )
             }
         }

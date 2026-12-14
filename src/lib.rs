@@ -407,9 +407,14 @@ pub extern "C" fn map_marks() -> usize {
         })
         .collect();
     // where the tales under way lead (`game/quests.rs`)
+    // (and the player's house, among them)
+    let home = g
+        .house_gate()
+        .map(|(x, y)| (pack::t("Thy house").to_string(), x, y));
     let tales: Vec<String> = g
         .tale_marks()
         .into_iter()
+        .chain(home)
         .filter(|&(_, x, y)| here(x, y))
         .map(|(n, x, y)| format!("[{},{},{}]", ui::esc(&n), x, y))
         .collect();
