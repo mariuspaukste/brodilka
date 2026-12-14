@@ -5,7 +5,6 @@
 //! up again. The skill decides whether the wood is shaped or spoilt, and it
 //! rises with the work. Placed furniture is saved with the house.
 use super::*;
-use crate::world::house::{HOUSE_H, HOUSE_W};
 
 /// (item, what it stands as, logs, the skill ×10 where it starts)
 pub const JOINERY: &[(&str, u8, u32, i32)] = &[
@@ -63,7 +62,7 @@ impl Game {
         let Some(&(_, o, _, _)) = JOINERY.iter().find(|j| j.0 == id) else {
             return;
         };
-        let Some((bx, by)) = self.pl.house else {
+        let Some(home) = self.pl.house else {
             self.msg("Thou hast no house to furnish.", C_WARN);
             return;
         };
@@ -76,13 +75,12 @@ impl Game {
         let face = DIRS[self.ents[0].dir8 as usize % 8];
         let mut spots: Vec<(i32, i32)> = vec![(px + face.0, py + face.1)];
         spots.extend(DIRS.iter().map(|d| (px + d.0, py + d.1)));
-        let door_row = by + HOUSE_H - 2;
+        // (never in a doorway's way)
         let spot = spots.into_iter().find(|&(x, y)| {
-            x > bx
-                && y > by
-                && x < bx + HOUSE_W - 1
-                && y < by + HOUSE_H - 1
-                && !(y == door_row && (x == bx + 3 || x == bx + 4))
+            self.map.in_house(home, x, y)
+                && !DIRS
+                    .iter()
+                    .any(|d| self.map.obj(x + d.0, y + d.1) == O_DOOR)
                 && self.map.obj(x, y) == O_NONE
                 && !self.occupied(x, y, 0)
         });
@@ -183,14 +181,15 @@ mod tests {
         let spot = (0..crate::world::N)
             .map(|i| ((i % W as usize) as i32, (i / W as usize) as i32))
             .filter(|&(_, y)| y < 200)
-            .find(|&(x, y)| g.map.house_fits(x - 3, y - HOUSE_H - 1))
+            .find(|&(x, y)| g.map.house_fits(x - 4, y - crate::world::house::PLOT_H - 1))
             .expect("somewhere to build");
         g.ents[0].x = spot.0 as f32;
         g.ents[0].y = spot.1 as f32;
         g.use_deed();
         let (bx, by) = g.pl.house.unwrap();
-        g.ents[0].x = (bx + 3) as f32;
-        g.ents[0].y = (by + 2) as f32;
+        // in the hall, by the supper table
+        g.ents[0].x = (bx + 6) as f32;
+        g.ents[0].y = (by + 8) as f32;
         let n = g.pl.count(item_idx("f_stool"));
         g.set_down("f_stool");
         assert_eq!(g.pl.count(item_idx("f_stool")), n - 1);

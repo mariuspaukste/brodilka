@@ -11,6 +11,7 @@ mod dolgrim;
 mod empire;
 pub mod faces;
 mod furniture;
+mod home;
 pub mod icons;
 mod monkey;
 mod panda;
@@ -4042,7 +4043,26 @@ pub const P_COLUMN: usize = 171;
 pub const P_LION: usize = 172;
 pub const P_LANTERN: usize = 173;
 pub const P_LANTERN_OUT: usize = 174;
-pub const N_PROPS: usize = 175;
+// the player's own house (`bake/home.rs`)
+pub const P_BEARRUG: usize = 175;
+pub const P_PELT: usize = 176;
+pub const P_PAINT_SHIP: usize = 177; // ship, mountains, ancestor, still life
+pub const P_TIGERHEAD: usize = 181;
+pub const P_ANTLERS: usize = 182;
+pub const P_FIREPLACE: usize = 183;
+pub const P_ARMCHAIR: usize = 184;
+pub const P_STOVE: usize = 185;
+pub const P_CUPBOARD: usize = 186;
+pub const P_WORKTABLE: usize = 187;
+pub const P_BIGBED: usize = 188;
+pub const P_WASHSTAND: usize = 189;
+pub const P_ROSES: usize = 190;
+pub const P_CABBAGES: usize = 191;
+pub const P_PUMPKINS: usize = 192;
+pub const P_BEEHIVE: usize = 193;
+pub const P_BENCH: usize = 194;
+pub const P_WOODPILE: usize = 195;
+pub const N_PROPS: usize = 196;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4098,6 +4118,7 @@ fn prop(kind: usize) -> Figure {
     let wood = 0x6a4628ff;
     let dark = 0x3e2816ff;
     if furniture::build(kind, &mut p, &mut b)
+        || home::build(kind, &mut p, &mut b)
         || tropic::build(kind, &mut p, &mut b)
         || trees::build(kind, &mut p, &mut b)
         || deep::build(kind, &mut p, &mut b)

@@ -157,6 +157,37 @@ pub const O_FISSURE: u8 = 64;
 pub const O_SHAFT: u8 = 65;
 /// a vine on its stakes in a vineyard of Greyveil Abbey (`world/monastery.rs`)
 pub const O_VINE: u8 = 66;
+// the comforts of the player's own house (`world/house.rs`,
+// `bake/home.rs`): rugs and pelts on the floor, pictures and trophies on the
+// walls, the fireside, the kitchen, the bedroom and the garden
+pub const O_BEARRUG: u8 = 67;
+pub const O_PELT: u8 = 68;
+pub const O_PAINT_SHIP: u8 = 69;
+pub const O_PAINT_LAND: u8 = 70;
+pub const O_PAINT_FACE: u8 = 71;
+pub const O_PAINT_STILL: u8 = 72;
+pub const O_TIGERHEAD: u8 = 73;
+pub const O_ANTLERS: u8 = 74;
+pub const O_FIREPLACE: u8 = 75;
+pub const O_ARMCHAIR: u8 = 76;
+pub const O_STOVE: u8 = 77;
+pub const O_CUPBOARD: u8 = 78;
+pub const O_WORKTABLE: u8 = 79;
+pub const O_BIGBED: u8 = 80;
+pub const O_WASHSTAND: u8 = 81;
+pub const O_ROSES: u8 = 82;
+pub const O_CABBAGES: u8 = 83;
+pub const O_PUMPKINS: u8 = 84;
+pub const O_BEEHIVE: u8 = 85;
+pub const O_BENCH: u8 = 86;
+pub const O_WOODPILE: u8 = 87;
+/// hung on a wall rather than standing on the floor: walked under
+pub fn on_wall(o: u8) -> bool {
+    matches!(
+        o,
+        O_PAINT_SHIP | O_PAINT_LAND | O_PAINT_FACE | O_PAINT_STILL | O_TIGERHEAD | O_ANTLERS
+    )
+}
 /// O_RUIN styles: R'lyeh's monolith, door and jumble (0–2), the idol in
 /// drowned Saltgrave, a wrecked boat
 pub const RUIN_IDOL: u8 = 3;
@@ -266,6 +297,20 @@ pub fn size(o: u8) -> (i32, f32) {
         O_PLANT => (1, 0.9),
         O_CAULDRON => (1, 0.8),
         O_JARS => (1, 0.8),
+        O_BEARRUG | O_PELT => (1, 0.15),
+        o if on_wall(o) => (1, 2.1),
+        O_FIREPLACE => (1, 2.3),
+        O_ARMCHAIR => (1, 1.15),
+        O_STOVE => (1, 1.7),
+        O_CUPBOARD => (1, 2.0),
+        O_WORKTABLE => (1, 0.95),
+        O_BIGBED => (1, 1.7),
+        O_WASHSTAND => (1, 1.0),
+        O_ROSES => (1, 1.1),
+        O_CABBAGES | O_PUMPKINS => (1, 0.7),
+        O_BEEHIVE => (1, 0.8),
+        O_BENCH => (1, 0.9),
+        O_WOODPILE => (1, 1.1),
         _ => (1, 0.6),
     }
 }
@@ -676,7 +721,9 @@ pub fn blocks(o: u8) -> bool {
             | O_HATCH
             | O_DEEPDOOR
             | O_SHAFT
-    )
+            | O_BEARRUG
+            | O_PELT
+    ) && !on_wall(o)
 }
 
 /// how much slower anyone pushes through the trees of a wood than walks

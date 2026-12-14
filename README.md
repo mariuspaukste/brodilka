@@ -922,14 +922,40 @@ time; claim it and ask for another.
 
 As in Ultima Online, you can own a house (`src/game/house.rs`,
 `src/world/house.rs`). A provisioner sells the **deed** (2500 gold); use it
-on open, level ground away from towns, roads and farms, and carpenters put
-up a small timber house there with its double door before you, felling the
-trees and rolling off the rocks where it stands. It is furnished with a
-bed, a hearth, a table and stool, a shelf, a plant and a **strongbox**, and
-the strongbox opens on your bank box, so what you keep at home is kept at
-the bank too. If there is no room where you stand, you are told where the
+on open ground away from towns, roads and farms, and carpenters put up a
+comfortable timber house with a garden before it, the gate a step in front
+of you. They fell the trees, roll off the rocks and level the plot to the
+ground before the gate (digging it into a rise or building it up on a
+retaining wall where the land falls away, so a slope of a step either way
+will do). If there is no room where you stand, you are told where the
 nearest ground for a house lies. One house to a player; it is saved, and
 put up again when you come back.
+
+- **The hall**, through the double front door: a great stone fireplace on
+  the back wall with a fire burning (it lights the room, and you can cook
+  over it), its mantel set with candlesticks, pewter and a little clock,
+  crossed swords above. Beside it a **tiger's head** snarls from its oak
+  shield, and before it lies a **bear-skin rug**, head and claws and all,
+  between two oxblood wing chairs. On the walls hang **paintings**: a
+  ship in a gale under the moon, the mountains at dusk, a stern ancestor in
+  his ruff; a stag's head, a suit of armour, a bookcase, a tall candlestand,
+  and a table laid for supper.
+- **The kitchen**, behind on the left: an iron range on a brick hearth
+  with a pot on the boil and a copper kettle (cook here too), a dresser of
+  blue-and-white plates and jugs, herbs drying, a scrubbed worktable with a
+  loaf, onions and a cabbage, a still life over it, barrels and jars.
+- **The bedroom**, behind on the right: a great four-poster under a blue
+  canopy with a fur thrown over its foot, a washstand under a
+  looking-glass, a wardrobe, a writing desk, a grey wolf's pelt by the
+  bed, a portrait, and the **strongbox**, which opens on your bank box. Sleep
+  here for nothing (see *The night, and sleeping*).
+- **The garden**, fenced, down the path to the gate: roses against the
+  wall, flowers, a straw beehive, a woodpile with its chopping block,
+  raised beds of cabbages and of pumpkins and leeks, a bench and a well.
+
+All of it is new pixel art, modelled and baked like the rest of the
+furniture (`src/bake/home.rs`); each picture is painted cell by cell.
+Furniture you make with Carpentry can be set down in any of the rooms.
 
 ## Cooking
 

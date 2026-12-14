@@ -4,7 +4,7 @@
 //! on the bank box, so what is kept at home is kept at the bank too. Its
 //! place is saved, and the house is put up again when the world is loaded.
 use super::*;
-use crate::world::house::{HOUSE_H, HOUSE_W};
+use crate::world::house::{HOUSE_W, PLOT_H};
 
 /// a house's price, as the deed
 pub const DEED_PRICE: i32 = 2500;
@@ -21,7 +21,7 @@ impl Game {
             return false;
         };
         let (x, y) = self.ents[0].tile();
-        x >= bx && y >= by && x < bx + HOUSE_W && y < by + HOUSE_H - 1
+        self.map.in_house((bx, by), x, y)
     }
 
     /// The deed used: find the ground and raise the house.
@@ -34,11 +34,11 @@ impl Game {
             return;
         }
         let (px, py) = self.ents[0].tile();
-        // the door a step or two in front of the player, the house beyond
-        // it; else anywhere close about
-        let mut tries = vec![(px - 3, py - HOUSE_H - 1)];
-        for dy in -10..=4 {
-            for dx in -8..=1 {
+        // the garden gate a step in front of the player, the garden and the
+        // house beyond it; else anywhere close about
+        let mut tries = vec![(px - 4, py - PLOT_H - 1)];
+        for dy in -PLOT_H - 6..=4 {
+            for dx in -HOUSE_W..=1 {
                 tries.push((px + dx, py + dy));
             }
         }
@@ -58,7 +58,7 @@ impl Game {
                     .find(|&(x, y)| {
                         inb(x, y)
                             && self.map.realm(x, y) == realm
-                            && self.map.house_fits(x - 3, y - HOUSE_H - 1)
+                            && self.map.house_fits(x - 4, y - PLOT_H - 1)
                     })
                     .map(|p| (r, p))
             });
@@ -77,7 +77,7 @@ impl Game {
         self.pl.house = Some((bx, by));
         self.sfx_me(sfx::S_BELL);
         self.msg(
-            "Carpenters come at a run. Before long a snug house stands there, and it is thine. Its strongbox opens on thy bank box.",
+            "Carpenters come at a run. Before long a snug house stands there, with a garden before it, and it is thine: a hall with a great fireplace, a kitchen and a bedroom. The strongbox by thy bed opens on thy bank box.",
             C_GOOD,
         );
         self.touch_ui();
@@ -86,6 +86,12 @@ impl Game {
     /// Put the house up on the map (on placing, and on loading a save).
     pub(crate) fn raise_house(&mut self, bx: i32, by: i32) {
         self.map.raise_house(bx, by);
+        // the ground there drawn afresh
+        for y in by - 2..by + PLOT_H + 3 {
+            for x in bx - 2..bx + HOUSE_W + 2 {
+                self.ground.stale_tiles(&[(x, y)]);
+            }
+        }
         self.build_minimap();
         self.mini_ver += 1;
     }
@@ -119,7 +125,7 @@ mod tests {
                 )
             })
             .filter(|&(x, y)| y < 200)
-            .find(|&(x, y)| g.map.house_fits(x - 3, y - HOUSE_H - 1))
+            .find(|&(x, y)| g.map.house_fits(x - 4, y - PLOT_H - 1))
             .expect("somewhere to build");
         g.ents[0].x = spot.0 as f32;
         g.ents[0].y = spot.1 as f32;
@@ -127,6 +133,7 @@ mod tests {
         let (bx, by) = g.pl.house.expect("a house");
         assert_eq!(g.pl.count(item_idx("deed")), 0);
         assert!(g.map.building_at(bx + 3, by + 2).is_some());
+        use crate::world::house::HOUSE_H;
         let chest = |g: &Game| {
             (by..by + HOUSE_H).any(|y| (bx..bx + HOUSE_W).any(|x| g.map.obj(x, y) == O_CHEST))
         };
@@ -135,13 +142,38 @@ mod tests {
         g.pl.add(Item::new(item_idx("deed"), 1));
         g.use_deed();
         assert_eq!(g.pl.count(item_idx("deed")), 1);
-        // the door can be walked through from outside to the strongbox
+        // through the garden gate and the front door: the fireside, the
+        // kitchen's range, the bed and the strongbox beside it are all to
+        // be reached
         let w = g.walker(0);
-        assert!(g
-            .map
-            .find_path_as(spot.0, spot.1, bx + 2, by + 2, 1, w)
-            .is_some());
-        g.ents[0].x = (bx + 2) as f32;
+        for (gx, gy, what) in [
+            (bx + 4, by + 7, "the bear rug"),
+            (bx + 3, by + 2, "the kitchen, by the range"),
+            (bx + 7, by + 1, "the bedside"),
+            (bx + 8, by + 2, "the strongbox"),
+            (bx + 6, by + 14, "the garden bench"),
+        ] {
+            assert!(
+                g.map.find_path_as(spot.0, spot.1, gx, gy, 0, w).is_some()
+                    || g.map.find_path_as(spot.0, spot.1, gx, gy, 1, w).is_some(),
+                "{what} out of reach"
+            );
+        }
+        for o in [
+            O_FIREPLACE,
+            O_TIGERHEAD,
+            O_BEARRUG,
+            O_STOVE,
+            O_BIGBED,
+            O_ROSES,
+            O_PAINT_SHIP,
+        ] {
+            assert!(
+                (by..by + PLOT_H).any(|y| (bx..bx + HOUSE_W).any(|x| g.map.obj(x, y) == o)),
+                "{o} in the house"
+            );
+        }
+        g.ents[0].x = (bx + 3) as f32;
         g.ents[0].y = (by + 2) as f32;
         assert!(g.in_own_house());
         g.open_strongbox();

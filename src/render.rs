@@ -1000,8 +1000,10 @@ impl Game {
         if ix1 - ix0 < 2 || iy1 - iy0 < 2 || b.style == 4 {
             return;
         }
-        // no rug across a wall that splits the room
-        if (iy0..=iy1).any(|y| (ix0..=ix1).any(|x| self.map.obj(x, y) == O_WALL)) {
+        // no rug across a wall that splits the room, nor under a bear skin
+        if (iy0..=iy1)
+            .any(|y| (ix0..=ix1).any(|x| matches!(self.map.obj(x, y), O_WALL | O_BEARRUG)))
+        {
             return;
         }
         let hv = h2(b.x, b.y, 81);
@@ -4188,6 +4190,28 @@ impl Game {
                 O_ORRERY => Some((bake::P_ORRERY, false)),
                 O_STOOL => Some((bake::P_STOOL, flip_v)),
                 O_HERBS => Some((bake::P_HERBS, style & FACE_S != 0)),
+                // the player's own house (`bake/home.rs`)
+                O_BEARRUG => Some((bake::P_BEARRUG, style & FACE_S != 0)),
+                O_PELT => Some((bake::P_PELT, style & FACE_S != 0)),
+                O_PAINT_SHIP => Some((bake::P_PAINT_SHIP, style & FACE_S != 0)),
+                O_PAINT_LAND => Some((bake::P_PAINT_SHIP + 1, style & FACE_S != 0)),
+                O_PAINT_FACE => Some((bake::P_PAINT_SHIP + 2, style & FACE_S != 0)),
+                O_PAINT_STILL => Some((bake::P_PAINT_SHIP + 3, style & FACE_S != 0)),
+                O_TIGERHEAD => Some((bake::P_TIGERHEAD, style & FACE_S != 0)),
+                O_ANTLERS => Some((bake::P_ANTLERS, style & FACE_S != 0)),
+                O_FIREPLACE => Some((bake::P_FIREPLACE, style & FACE_S != 0)),
+                O_ARMCHAIR => Some((bake::P_ARMCHAIR, style & FACE_S != 0)),
+                O_STOVE => Some((bake::P_STOVE, style & FACE_S != 0)),
+                O_CUPBOARD => Some((bake::P_CUPBOARD, style & FACE_S != 0)),
+                O_WORKTABLE => Some((bake::P_WORKTABLE, style & FACE_S != 0)),
+                O_BIGBED => Some((bake::P_BIGBED, style & FACE_S != 0)),
+                O_WASHSTAND => Some((bake::P_WASHSTAND, style & FACE_S != 0)),
+                O_ROSES => Some((bake::P_ROSES, style & FACE_S != 0)),
+                O_CABBAGES => Some((bake::P_CABBAGES, flip_v)),
+                O_PUMPKINS => Some((bake::P_PUMPKINS, flip_v)),
+                O_BEEHIVE => Some((bake::P_BEEHIVE, flip_v)),
+                O_BENCH => Some((bake::P_BENCH, style & FACE_S != 0)),
+                O_WOODPILE => Some((bake::P_WOODPILE, style & FACE_S != 0)),
                 O_RUIN => Some((bake::P_RUIN + (style as usize % 5), flip_v)),
                 O_DOOR if self.map.door_shut(x, y) && !self.odd_door(x, y) => Some((
                     bake::P_DOOR + (self.map.obj(x - 1, y) != O_WALL) as usize,
@@ -4255,6 +4279,11 @@ impl Game {
                 };
                 match o {
                     O_HEARTH => lights.push((sx, sy - 10.0 * z, 130.0, 0xff9040ff)),
+                    O_FIREPLACE => {
+                        glow(c, 8.0, 22.0, 0xff8030ff, 0.4);
+                        lights.push((sx, sy - 10.0 * z, 170.0, 0xff9040ff));
+                    }
+                    O_STOVE => lights.push((sx, sy - 8.0 * z, 70.0, 0xff8a40ff)),
                     O_FIRE => {
                         glow(c, 8.0, 26.0, 0xff8030ff, 0.5);
                         lights.push((sx, sy - 6.0 * z, 140.0, 0xff9040ff));

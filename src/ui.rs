@@ -628,7 +628,7 @@ impl Game {
                     ("🧗", "Walk straight at a ledge or a mountain's lower slopes to climb it, on foot. A slip puts thee back down, hurt; Climbing rises with use."),
                     ("🛶", "A provisioner sells a small boat: use it by open water to launch it, and tap the shore to land."),
                     ("🔮", "The mage sells Recall and Mark scrolls and recall runes: Mark a rune where thou standest, and Recall takes thee back there from anywhere."),
-                    ("🏠", "A provisioner sells a deed to a house: use it on open, level ground away from towns and roads. Its strongbox opens on thy bank box."),
+                    ("🏠", "A provisioner sells a deed to a house: use it on open ground away from towns and roads, and a house of three rooms rises there with a garden before it: a hall with a great fireplace, a kitchen and a bedroom. Its strongbox opens on thy bank box, and its bed is free."),
                     ("🍳", "Use a raw fish by a forge, campfire or hearth to cook it: cooked fish mends far more than raw."),
                     ("👤", "At peace, with nothing close on thy heels, press X (or Hide in the skills) to hide: creatures lose thee. Walk softly; running, fighting, casting or a blow brings thee out."),
                     ("🐾", "Press T (or Track in the skills) to read the ground for the creatures about thee: Follow one to mark the way to it."),

@@ -3717,7 +3717,12 @@ impl Game {
     pub fn near_fire(&self) -> bool {
         let (x, y) = self.ents[0].tile();
         (y - 2..=y + 2).any(|yy| {
-            (x - 2..=x + 2).any(|xx| matches!(self.map.obj(xx, yy), O_FORGE | O_FIRE | O_HEARTH))
+            (x - 2..=x + 2).any(|xx| {
+                matches!(
+                    self.map.obj(xx, yy),
+                    O_FORGE | O_FIRE | O_HEARTH | O_FIREPLACE | O_STOVE
+                )
+            })
         })
     }
 
@@ -4774,13 +4779,8 @@ impl Game {
                 return;
             }
             // (a strongbox only in the player's own house)
-            let own_box = o == O_CHEST
-                && self.pl.house.is_some_and(|(bx, by)| {
-                    tx >= bx
-                        && ty >= by
-                        && tx < bx + crate::world::house::HOUSE_W
-                        && ty < by + crate::world::house::HOUSE_H
-                });
+            let own_box =
+                o == O_CHEST && self.pl.house.is_some_and(|h| self.map.in_house(h, tx, ty));
             // (the Sleeper's idol only when sent to break it)
             let idol =
                 o == O_RUIN && self.map.style[idx(x, y)] == RUIN_IDOL && self.quests.idol == 1;
