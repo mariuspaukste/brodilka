@@ -49,6 +49,9 @@ impl Game {
     fn castle_colours(&self, x: i32, y: i32) -> (u32, u32) {
         if self.map.in_gloam(x, y) {
             (CONE, PENNANT)
+        } else if self.map.in_morv(x, y) {
+            // Morvaine: black slate, and the Count's blood-red
+            (0x1a181eff, 0x8a0a1aff)
         } else {
             (DUSK_CONE, DUSK_PENNANT)
         }
@@ -425,7 +428,7 @@ impl Game {
     /// hipped roof set back behind a battlemented wall-walk, with a
     /// pepper-pot turret at each corner. True when drawn (this is a keep).
     pub(super) fn gloam_keep_roof(&self, c: &mut Canvas, b: &Building, z: f32, a: f32) -> bool {
-        let keep = self.map.in_gloam(b.x, b.y) || b.vendor == V_LORD;
+        let keep = self.map.in_gloam(b.x, b.y) || self.map.in_morv(b.x, b.y) || b.vendor == V_LORD;
         if !matches!(b.style, WALL_CASTLE | WALL_TOWER) || !keep {
             return false;
         }

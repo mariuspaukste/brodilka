@@ -134,6 +134,7 @@ impl Game {
         });
         if ti == 0 {
             self.cure_rot();
+            self.cure_kiss();
         }
         if self.ents[ti].combat.poison > 0 {
             self.ents[ti].combat.poison = 0;
@@ -153,6 +154,7 @@ impl Game {
         }
         self.sfx_me(sfx::S_GULP);
         let rot = self.cure_rot();
+        let rot = self.cure_kiss() || rot;
         if self.poisoned() {
             self.ents[0].combat.poison = 0;
             self.msg("The poison is drawn out of thee.", C_GOOD);

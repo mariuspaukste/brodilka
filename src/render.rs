@@ -2273,6 +2273,39 @@ impl Game {
                         l.scale = 230;
                         l.weapon = Weapon::Sword;
                     }
+                    // the vampire: pale as candle-wax, black from collar to
+                    // boot, a red sash, red eyes; the Count taller, crowned
+                    "vampire" | "vampirelord" => {
+                        let lord = d.id == "vampirelord";
+                        l.skin = 0xd8ccd0ff;
+                        l.robe = true;
+                        l.body = if lord { 0x120c10ff } else { 0x1a1418ff };
+                        l.legs = 0x100c0eff;
+                        l.sash = if lord { 0x8a0a1aff } else { 0x5a0a14ff };
+                        l.hair = 0x0c0a0cff;
+                        l.long_hair = e.look % 3 == 0 && !lord;
+                        l.female = !lord && e.look % 2 == 0;
+                        l.boots = 0x0c0a0cff;
+                        l.eyes = 0xff2030ff;
+                        l.weapon = if lord { Weapon::Sword } else { Weapon::None };
+                        if lord {
+                            l.hat = 0x8a6a2aff;
+                            l.scale = 114;
+                        } else {
+                            l.scale = 102;
+                        }
+                    }
+                    // the castle's thralls: grey-faced servants in rags,
+                    // bent, empty-eyed
+                    "thrall" => {
+                        l.skin = 0xa8a098ff;
+                        l.body = 0x4a4440ff;
+                        l.legs = 0x3a3430ff;
+                        l.hair = 0x5a5450ff;
+                        l.boots = 0x2a2420ff;
+                        l.hunch = 10;
+                        l.eyes = 0xd0d0c0ff;
+                    }
                     "lich" => {
                         l.skin = 0xe8e2cfff;
                         l.skeleton = true;
@@ -8838,7 +8871,12 @@ impl Game {
         // nearly black away from the lights
         let mut deep = (dark * 1.62).min(if red { 0.6 } else { 0.85 });
         // a nightsight potion thins it (fading as it wears off)
-        let ns = (self.pl.nightsight / 20.0).min(1.0);
+        // (a vampire sees in the dark as if by nightsight)
+        let ns = if self.pl.vampire {
+            1.0
+        } else {
+            (self.pl.nightsight / 20.0).min(1.0)
+        };
         deep *= 1.0 - 0.55 * ns;
         c.fill(with_a(0x03040bff, deep));
         full(c);

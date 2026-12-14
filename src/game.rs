@@ -57,6 +57,7 @@ pub mod shrine;
 pub mod sky;
 pub mod storeys;
 pub mod travel;
+pub mod vampire;
 pub mod void;
 
 pub const C_SYS: u32 = 0xe8e0c8ff;
@@ -598,6 +599,10 @@ pub struct Pl {
     /// the day a shrine blessed them, and the day and count of their
     /// atonements (`shrine.rs`)
     pub blessed_day: Option<i64>,
+    /// seconds till the Vampire's Kiss turns them (0: none), and turned
+    /// (`vampire.rs`)
+    pub kiss: f32,
+    pub vampire: bool,
     /// the night they scattered grave dust on themselves (`peddler.rs`)
     pub dust_day: Option<i64>,
     pub atoned: (i64, u8),
@@ -692,6 +697,8 @@ impl Pl {
             rot: 0.0,
             rot_t: 0.0,
             blessed_day: None,
+            kiss: 0.0,
+            vampire: false,
             dust_day: None,
             atoned: (i64::MIN, 0),
             mana_t: 0.0,
@@ -919,6 +926,12 @@ pub struct Game {
     pub peddler_night: i64,
     /// the last day the Dread were looked for by bounty hunters (`karma.rs`)
     pub hunters_day: i64,
+    /// seconds till the sun next burns vampires; the Count slain for good
+    /// (`vampire.rs`)
+    pub sun_t: f32,
+    pub count_slain: bool,
+    /// the vampires were last seen awake (for the dusk's warning)
+    pub vamps_awake: bool,
     /// asleep: where, and how long (`game/night.rs`)
     pub sleep: Option<night::Sleep>,
     /// the dark of sleep lifting from the screen on waking, 1..0
@@ -1019,6 +1032,9 @@ impl Game {
             robbed: vec![],
             peddler_night: i64::MIN,
             hunters_day: i64::MIN,
+            sun_t: 4.0,
+            count_slain: false,
+            vamps_awake: false,
             sleep: None,
             wake_shade: 0.0,
             clock: 0.0,
@@ -1643,6 +1659,7 @@ impl Game {
         self.rot_tick(dt);
         self.peddler_tick();
         self.hunters_tick();
+        self.vampire_tick(dt);
         self.sail_bounds();
         self.player_tick(dt);
         self.step_tick();
@@ -2362,6 +2379,8 @@ impl Game {
             self.loose(ti, dmg);
         } else {
             self.damage(ti, dmg, true);
+            // a vampire drinks of its own blows (`vampire.rs`)
+            self.vampire_feeds(dmg);
             self.blade_strike(ti);
         }
     }
@@ -2571,6 +2590,10 @@ impl Game {
             return;
         }
         let dmg = self.nemesis_hide(i, dmg);
+        // a sleeping vampire, struck, wakes (`vampire.rs`)
+        if by_player {
+            self.vampire_wakes(i);
+        }
         let (x, y) = (self.ents[i].x, self.ents[i].y);
         self.float(x, y, &dmg.to_string(), 0xffe060ff);
         self.bleed(i, dmg);
@@ -2736,6 +2759,9 @@ impl Game {
         }
         if self.ents[i].spawner == nemesis::NEMESIS {
             items.extend(self.nemesis_slain(by_player, &mut gold));
+        }
+        if self.ents[i].spawner == vampire::COUNT {
+            self.count_slain_now(by_player);
         }
         items.extend(self.quest_slain(i));
         if self.ents[i].spawner > quests::HOLLOW_DEAD {
@@ -2984,6 +3010,10 @@ impl Game {
                 // the day before a red moon, everyone has heard
                 _ if self.blood_moon_day() && !self.evening() && self.rng.chance(0.35) => {
                     Some(crate::pack::t(self.rng.pick(&bloodmoon::BLOOD_SAYS)).to_string())
+                }
+                // the vampire's castle, while its master lives
+                _ if !self.count_slain && self.rng.chance(0.08) => {
+                    Some(crate::pack::t(self.rng.pick(&vampire::VAMP_SAYS)).to_string())
                 }
                 // the player's bane is talked of everywhere
                 _ if self.nemesis.is_some() && self.rng.chance(0.15) => {
@@ -3397,6 +3427,7 @@ impl Game {
                 self.last_foe = (self.ents[i].id, self.clock);
                 self.damage(0, dmg, false);
                 self.nemesis_struck(i, dmg);
+                self.vampire_struck(i, dmg);
                 // a zombie's blow may leave the Grave Rot (`rot.rs`)
                 if dmg > 0 && d.id == "zombie" {
                     self.catch_rot(0.12);

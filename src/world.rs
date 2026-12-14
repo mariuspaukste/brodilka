@@ -2209,6 +2209,7 @@ mod farms;
 mod forts;
 pub mod house;
 pub mod monastery;
+mod morvaine;
 pub mod railway;
 mod realms;
 mod south;
@@ -2221,6 +2222,7 @@ pub use desert::{OASIS, PALM, SHABWA};
 pub use drowned::SALT;
 pub use dwarves::HOLD;
 pub use farms::*;
+pub use morvaine::{MORV, THRONE};
 pub use realms::*;
 pub use south::{KANAK, SURYA};
 pub use void::{isle_ids, Isle, ISLE_KEYS, ISLE_LV};
@@ -2784,6 +2786,10 @@ pub fn generate(seed: u32) -> Map {
     // golden trees, and its strange folk
     m.gloamhold(&mut elev, seed);
 
+    // --- Castle Morvaine: the vampire's castle on a dead heath south of
+    // the town
+    m.morvaine(&mut elev, seed);
+
     // --- the farms that feed the towns
     m.farms(&mut elev, seed);
 
@@ -2825,6 +2831,22 @@ pub fn generate(seed: u32) -> Map {
         ("horse", 46, 94, 10, 4),
         ("skeleton", grave.0, grave.1, 8, 5),
         ("zombie", grave.0, grave.1, 8, 4),
+        // the vampire's castle: his get in the courtyard, his thralls, bats
+        (
+            "vampire",
+            morvaine::MORV.0 + 12,
+            morvaine::MORV.1 + 12,
+            6,
+            3,
+        ),
+        ("thrall", morvaine::MORV.0 + 10, morvaine::MORV.1 + 13, 7, 4),
+        (
+            "mongbat",
+            morvaine::MORV.0 + 12,
+            morvaine::MORV.1 + 10,
+            12,
+            3,
+        ),
         ("lich", grave.0, grave.1, 3, 1),
         ("orc", orcs.0, orcs.1, 8, 6),
         ("orclord", orcs.0, orcs.1, 3, 1),

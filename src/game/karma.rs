@@ -98,6 +98,13 @@ impl Game {
 
     /// How much less the dead come for the player (1 is not at all less).
     pub fn dead_kinship(&self) -> f32 {
+        // the dead take a vampire for one of their own (`vampire.rs`)
+        if self.pl.vampire {
+            return 0.3_f32.min(match self.pl.karma {
+                k if k <= KIN_OF_THE_DEAD => 0.1,
+                _ => 0.3,
+            });
+        }
         match self.pl.karma {
             k if k <= KIN_OF_THE_DEAD => 0.1,
             k if k <= FALLEN => 0.45,

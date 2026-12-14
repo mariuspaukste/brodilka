@@ -1233,6 +1233,36 @@ Dastardly or worse may **pray** once a day and is **blessed** until the
 next dawn: wounds close twice as fast and the dead come half as often in
 the night (the HUD says *blessed*). To the Dastardly the stone is cold.
 
+## Vampires, and Castle Morvaine
+
+South of the town, between the farms and the dragon's hills, **Castle
+Morvaine** stands on a dead heath (`src/world/morvaine.rs`): black walls,
+round towers under black slate flying blood-red pennants, bare trees and
+bones in the grass about it. Inside, a courtyard gone to ruin (a little
+graveyard of the Count's get, candles burning for no one, two gargoyles
+over the path, a well that is not for water) and the keep, where **Count
+Vharos** keeps his throne. Nobody keeps the peace here.
+
+The vampires (`src/game/vampire.rs`) **drink as they strike**: half of
+every blow comes back to them. Their grey **thralls** keep the castle with
+them, and bats. **They sleep by day**: from first light till evening the
+vampires and their master lie in the castle as still as the dead (only the
+thralls keep watch), and a sleeper wakes only when struck, so a bold hand
+may go in by daylight. **They hunt by night**: at dusk the stone lids grate
+open, and at night they come for anyone within reach of the castle, and
+walk the land about it, stepping out of the dark at travellers (more often
+under the red moon). Caught out of doors by day away from their castle,
+**the sun burns them** to ash.
+
+A vampire's bite may give you **the Vampire's Kiss**. A healer can cleanse
+it (*Cleanse the bite*, 80 gold), and a cure potion, the Cure spell or a
+prayer at a shrine draws it out; left a few minutes, it **turns you**. A
+vampire burns in the sun out of doors by day (never below a tenth of your
+health: get under a roof), drinks a quarter of every blow it strikes, sees
+in the dark, and the dead take it for one of their own. No healer can mend
+it: only **the Count's death** frees his get, and he stays dead (and much
+karma for it). The folk talk of Morvaine while he lives.
+
 ## The bone-peddler
 
 Out on a road of the wild at night, now and then a lantern comes bobbing

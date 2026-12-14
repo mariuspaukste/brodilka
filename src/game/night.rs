@@ -64,6 +64,8 @@ pub enum Peril {
     Cutpurse,
     Cold,
     Wisp,
+    /// a vampire steps out of the dark, near Castle Morvaine (`vampire.rs`)
+    Vampire,
     Nothing,
 }
 
@@ -524,6 +526,18 @@ impl Game {
                 },
             ),
             (Peril::Wisp, if road { 0.5 } else { 1.0 }),
+            (
+                Peril::Vampire,
+                if self.pl.vampire || self.count_slain && !self.map.near_morv(x, y, 15) {
+                    0.0
+                } else if self.map.near_morv(x, y, 25) {
+                    2.0
+                } else if self.map.near_morv(x, y, 60) {
+                    0.8
+                } else {
+                    0.0
+                },
+            ),
             (Peril::Nothing, 1.0),
         ];
         // the fallen are half kin to the dead (`karma.rs`), and the wisps
@@ -554,6 +568,7 @@ impl Game {
             for (p, f) in w.iter_mut() {
                 match p {
                     Peril::Nothing => *f *= 0.05,
+                    Peril::Vampire => *f *= 2.0,
                     Peril::Dead => *f *= 3.0,
                     Peril::Pack | Peril::Wisp => *f *= 1.5,
                     _ => {}
@@ -675,6 +690,14 @@ impl Game {
                 let p = &mut self.ents[0];
                 p.mana -= p.mana / 2;
                 self.astray(6);
+            }
+            Peril::Vampire => {
+                if self.night_spawn("vampire", 1, near.min(5), far.min(8)) > 0 {
+                    self.msg(
+                        "A tall figure in black steps out of the dark, smiling with too many teeth.",
+                        C_WARN,
+                    );
+                }
             }
             Peril::Nothing => {
                 let s = *self.rng.pick(&[

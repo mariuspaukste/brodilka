@@ -76,6 +76,8 @@ impl Game {
                     return;
                 }
                 self.pl.blessed_day = Some(Sim::day(self.time));
+                // a prayer burns away the Vampire's Kiss before it turns
+                self.cure_kiss();
                 self.sfx_me(sfx::S_BELL);
                 self.msg(
                     "Thou kneelest and say the old words. A warmth passes through thee: thou art blessed until the dawn.",

@@ -827,6 +827,20 @@ impl Game {
                 if v == V_STABLE && pl.horse.is_some() && !pl.riding {
                     w.foot("Fetch my horse", "fetchhorse");
                 }
+                if v == V_HEALER && self.pl.kiss > 0.0 {
+                    w.head.push(
+                        "\"That mark on thy throat. Quickly, before the bells: silver and holy water.\"".into(),
+                    );
+                    w.foot(
+                        &format!("Cleanse the bite · {} gp", crate::game::vampire::CLEANSE),
+                        "cleanse",
+                    );
+                }
+                if v == V_HEALER && self.pl.vampire {
+                    w.head.push(
+                        "\"I know what thou art. No herb of mine can mend that: only his death. Go to Morvaine, or go away.\"".into(),
+                    );
+                }
                 if v == V_HEALER && self.pl.rot > 0.0 {
                     w.head.push(
                         "\"Thou hast the Rot on thee. I can smell it. Let me cut it out before it goes deeper.\"".into(),
@@ -1225,6 +1239,9 @@ impl Game {
         if self.blessed() {
             s = format!("{s} · {}", crate::pack::t("blessed"));
         }
+        if let Some(v) = self.vampire_word() {
+            s = format!("{s} · {}", crate::pack::t(v));
+        }
         if let Some(r) = self.rot_word() {
             s = format!("{s} · {}", crate::pack::t(r));
         }
@@ -1396,6 +1413,11 @@ impl Game {
             "trackto" => self.follow_track(num(1) as u32),
             "smelt" => self.smelt(),
             "shrine" => self.shrine_cmd(arg(1)),
+            "cleanse" => {
+                if self.near_npc(V_HEALER) {
+                    self.healer_cleanse();
+                }
+            }
             "curerot" => {
                 if self.near_npc(V_HEALER) {
                     self.healer_cure_rot();

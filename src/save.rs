@@ -92,6 +92,15 @@ impl Game {
         if pl.rot > 0.0 {
             kv("rot", format!("{:.3}", pl.rot));
         }
+        if pl.kiss > 0.0 {
+            kv("kiss", format!("{:.1}", pl.kiss));
+        }
+        if pl.vampire {
+            kv("vampire", "1".into());
+        }
+        if self.count_slain {
+            kv("count", "slain".into());
+        }
         if let Some(d) = pl.dust_day {
             kv("dust", d.to_string());
         }
@@ -185,6 +194,7 @@ impl Game {
         let mut uchest: Vec<usize> = vec![];
         let mut nemesis = None;
         let mut robbed = vec![];
+        let mut count_slain = false;
         for line in s.lines() {
             let Some((k, v)) = line.split_once('=') else {
                 continue;
@@ -242,6 +252,14 @@ impl Game {
                 "robbed" => robbed = Game::load_robbed(v),
                 "blessed" => pl.blessed_day = v.parse().ok(),
                 "dust" => pl.dust_day = v.parse().ok(),
+                "kiss" => {
+                    pl.kiss = v
+                        .parse::<f32>()
+                        .unwrap_or(0.0)
+                        .clamp(0.0, crate::game::vampire::TURN_T)
+                }
+                "vampire" => pl.vampire = v == "1",
+                "count" => count_slain = v == "slain",
                 "atoned" => {
                     let f: Vec<i64> = v.split(',').filter_map(|x| x.parse().ok()).collect();
                     if f.len() == 2 {
@@ -377,6 +395,7 @@ impl Game {
         self.pl = pl;
         self.nemesis = nemesis;
         self.robbed = robbed;
+        self.count_slain = count_slain;
         self.quests = quests.unwrap_or_default();
         self.empty_under_chests(&uchest);
         self.idol_fallen();
