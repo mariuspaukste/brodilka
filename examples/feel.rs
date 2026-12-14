@@ -9,6 +9,7 @@ use brodilka::game::Game;
 use brodilka::world::*;
 
 fn main() {
+    pack_chase();
     tap_walk();
     for fps in [30.0f32, 60.0] {
         let mut g = Game::new(1997);
@@ -144,4 +145,62 @@ pub fn tap_walk() {
         last = Some(ang);
     }
     println!("tap-walk 10,4 tiles off: {turns} turns on screen, {t:.2} s");
+}
+
+/// Wolves closing on a player standing in the open: the share of frames a
+/// hunter stands idle while still out of reach (stop-start chasing).
+pub fn pack_chase() {
+    let mut g = Game::new(1997);
+    g.w = 390.0;
+    g.h = 650.0;
+    g.pix = 4.0 / 3.0;
+    g.apply_zoom();
+    g.create("Feel", false, 0, "warrior", [0, 0, 0]);
+    g.dev.god = true;
+    let (sx, sy) = (0..N)
+        .map(|i| ((i % W as usize) as i32, (i / W as usize) as i32))
+        .filter(|&(_, y)| y < 200 && y > 50)
+        .find(|&(x, y)| {
+            (-6..7).all(|dy| {
+                (-7..8).all(|dx| {
+                    let (tx, ty) = (x + dx, y + dy);
+                    inb(tx, ty)
+                        && g.map.passable(tx, ty)
+                        && !g.map.in_wood(tx, ty)
+                        && g.map.level(tx, ty) == g.map.level(x, y)
+                        && g.map.building_at(tx, ty).is_none()
+                        && !matches!(g.map.obj(tx, ty), O_WALL | O_FENCE | O_TREE)
+                })
+            })
+        })
+        .expect("an open field");
+    g.ents.truncate(1);
+    g.ents[0].x = sx as f32;
+    g.ents[0].y = sy as f32;
+    let pid = g.ents[0].id;
+    let mi = brodilka::data::mon_idx("wolf");
+    for (dx, dy) in [(6, 0), (5, 3), (6, -2), (4, 5), (-6, 1)] {
+        let id = g.nid();
+        let mut e = brodilka::game::Ent::new(id, brodilka::game::EK::Mon(mi), "a wolf".into(), sx + dx, sy + dy, 500);
+        e.combat.target = pid;
+        e.combat.provoked = true;
+        e.spawner = -1;
+        g.ents.push(e);
+    }
+    let (mut idle, mut out) = (0, 0);
+    let mut prev: Vec<(f32, f32)> = g.ents.iter().map(|e| (e.x, e.y)).collect();
+    for _ in 0..240 {
+        g.update(1.0 / 60.0);
+        for (k, e) in g.ents.iter().enumerate().take(6).skip(1) {
+            let d = e.dist(g.ents[0].x, g.ents[0].y);
+            if d > 1.6 {
+                out += 1;
+                if (e.x - prev[k].0).abs() + (e.y - prev[k].1).abs() < 1e-4 {
+                    idle += 1;
+                }
+            }
+            prev[k] = (e.x, e.y);
+        }
+    }
+    println!("pack chase: idle {:.0}% of frames out of reach", 100.0 * idle as f32 / out.max(1) as f32);
 }

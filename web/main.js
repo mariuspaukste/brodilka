@@ -1661,6 +1661,13 @@ const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 let fpsCap = (() => { const v = parseInt(lsGet(FPS_KEY), 10); return Number.isFinite(v) ? v : coarse ? -1 : 60; })();
 // the cap this frame: auto follows the game (Rust's `lively`)
 const capNow = () => fpsCap >= 0 ? fpsCap : ex && ex.lively && ex.lively() ? 60 : 30;
+// any touch, click or key draws the very next frame, capped or not, so
+// the game answers at once
+let kicked = false;
+const kick = () => { kicked = true; };
+window.addEventListener('pointerdown', kick, true);
+window.addEventListener('pointerup', kick, true);
+window.addEventListener('keydown', kick, true);
 let last = performance.now(), frameNo = 0;
 // after a character is made or continued: the figures in view are baked
 // behind the loading screen before play starts (see bakeAhead)
@@ -1669,7 +1676,8 @@ function loop(now) {
   // a frame is skipped while the last was less than one cap-interval ago
   // (2 ms of slack, as the screen's own ticks wobble)
   const cap = capNow();
-  if (cap > 0 && now - last < 1000 / cap - 2) { requestAnimationFrame(loop); return; }
+  if (!kicked && cap > 0 && now - last < 1000 / cap - 2) { requestAnimationFrame(loop); return; }
+  kicked = false;
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (created && !wasCreated) warm = { max: 1, shown: 0, overlay: false };
