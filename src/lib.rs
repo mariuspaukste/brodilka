@@ -571,6 +571,13 @@ pub extern "C" fn font_adv_ptr() -> *const u8 {
 }
 
 // ---------------------------------------------------------------- baked sprites
+/// 1 while the player is on the move or fighting: the host draws more
+/// frames a second then (see `fpscap` in web/main.js).
+#[no_mangle]
+pub extern "C" fn lively() -> u32 {
+    g().lively() as u32
+}
+
 /// Bake ahead for up to `ms` milliseconds (the loading screen): returns the
 /// work left, 0 when everything in view is baked. See `Game::preload`.
 #[no_mangle]

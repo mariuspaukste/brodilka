@@ -158,6 +158,21 @@ pub enum EK {
 
 /// How a figure is drawn: facing as shown and the animation timers. The
 /// simulation sets these; apart from facing, it seldom reads them back.
+/// Seconds from the start of a swing to the blade landing: the strike of
+/// the baked attack (`bake.rs`, `Anim::Attack`) comes about half way through
+/// its third of a second.
+pub const IMPACT: f32 = 0.17;
+
+/// A blow on its way: who swung it, at whom, and what it will do when it
+/// lands (`None`: a miss).
+#[derive(Clone, Copy, Debug)]
+pub struct Blow {
+    pub t: f32,
+    pub from: u32,
+    pub to: u32,
+    pub dmg: Option<i32>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Anim {
     /// -1 or 1: which way the figure faces on screen
@@ -922,6 +937,9 @@ pub struct Game {
     pub nemesis: Option<nemesis::Nemesis>,
     /// the last creature to strike the player, and when (by `clock`)
     pub last_foe: (u32, f32),
+    /// blows swung but not yet landed: a blow lands when the blade does,
+    /// part way through the swing, not as it starts (see `IMPACT`)
+    pub blows: Vec<Blow>,
     /// seconds till a worn curse drinks again (`curse.rs`)
     pub curse_t: f32,
     /// graves broken open lately: x, y and the day (`graves.rs`)
@@ -1032,6 +1050,7 @@ impl Game {
             night_folk: vec![],
             nemesis: None,
             last_foe: (0, -99.0),
+            blows: vec![],
             curse_t: 25.0,
             robbed: vec![],
             peddler_night: i64::MIN,
@@ -1198,6 +1217,24 @@ impl Game {
         let p = &self.ents[0];
         let up = p.anim.vz * crate::render::LH + CAM_BODY;
         ((p.x - p.y) * 32.0, (p.x + p.y) * 16.0 - up)
+    }
+
+    /// Is the player on the move or in a fight (the host draws more frames
+    /// a second then, and fewer at rest)?
+    pub fn lively(&self) -> bool {
+        let p = &self.ents[0];
+        !p.path.is_empty()
+            || self.steering
+            || self.ptr_down
+            || self.keys != 0
+            || p.anim.atk > 0.0
+            || p.anim.hurt > 0.0
+            || !self.blows.is_empty()
+            || !self.fx.is_empty()
+            || (self.pl.war && p.combat.target != 0)
+            || self.pl.sailing
+            || self.pl.aboard.is_some()
+            || self.pl.climb.is_some()
     }
 
     /// Put the camera on the player at once (after a jump in position).
@@ -1719,6 +1756,7 @@ impl Game {
             }
         }
         self.fx_tick(dt);
+        self.blows_tick(dt);
         for f in self.floats.iter_mut() {
             f.t += dt;
         }
@@ -1774,14 +1812,46 @@ impl Game {
                 }
             }
         }
-        // camera follows player
+        // the camera keeps the player in the middle, as in Ultima: on them
+        // exactly while they walk (a camera trailing behind a walker leaves
+        // them shivering against the pixels of the ground), easing over only
+        // a longer way (a ledge climbed, a step through a door)
         let (tx, ty) = self.cam_target();
-        let k = (dt * 10.0).min(1.0);
-        self.camx += (tx - self.camx) * k;
-        self.camy += (ty - self.camy) * k;
+        let (ex, ey) = (tx - self.camx, ty - self.camy);
+        if ex.abs().max(ey.abs()) < 48.0 {
+            self.camx = tx;
+            self.camy = ty;
+        } else {
+            let k = (dt * 12.0).min(1.0);
+            self.camx += ex * k;
+            self.camy += ey * k;
+        }
     }
 
+    /// Move entity `i` along its path for `dt` seconds. Reaching a tile with
+    /// time to spare, it goes on to the next in the same frame, so a walk
+    /// keeps an even pace through the tiles rather than catching at each.
     fn move_ent(&mut self, i: usize, speed: f32, dt: f32) -> bool {
+        let mut left = dt;
+        let mut moved = false;
+        for _ in 0..3 {
+            match self.move_seg(i, speed, left) {
+                None => break,
+                Some(rest) => {
+                    moved = true;
+                    if rest <= 1e-5 || self.ents[i].path.is_empty() {
+                        break;
+                    }
+                    left = rest;
+                }
+            }
+        }
+        moved
+    }
+
+    /// One stretch of `move_ent`: None if it could not move; else the time
+    /// left over on reaching the next tile (0 short of it).
+    fn move_seg(&mut self, i: usize, speed: f32, dt: f32) -> Option<f32> {
         // a horse's stride covers more ground than a man's
         let stride = if self.is_horse(i) || (i == 0 && self.pl.riding) {
             0.42
@@ -1789,7 +1859,7 @@ impl Game {
             1.0
         };
         let Some(&(tx, ty)) = self.ents[i].path.first() else {
-            return false;
+            return None;
         };
         // the player does not walk into a creature: chasing, they have come
         // to it and strike from beside it; going somewhere, they wait for it
@@ -1809,7 +1879,7 @@ impl Game {
                 });
             if blocked && self.pl.chase {
                 self.ents[0].path.clear();
-                return false;
+                return None;
             }
             // going somewhere: wait a moment, then go round it; hemmed in
             // with no way round, shove past after a couple of seconds
@@ -1819,7 +1889,7 @@ impl Game {
                 if before < 0.5 && self.pl.wait_t >= 0.5 {
                     self.go_round(tx, ty);
                 }
-                return false;
+                return None;
             }
             if !blocked {
                 self.pl.wait_t = 0.0;
@@ -1847,7 +1917,7 @@ impl Game {
                 Some(_) if self.ents[i].path.len() == 1 => {
                     self.ents[i].path.clear();
                     self.ents[i].wait_t = 0.0;
-                    return false;
+                    return None;
                 }
                 Some(still) if self.ents[i].wait_t < 1.5 => {
                     if still && self.ents[i].wait_t == 0.0 {
@@ -1859,7 +1929,7 @@ impl Game {
                         }
                     }
                     self.ents[i].wait_t += dt;
-                    return false;
+                    return None;
                 }
                 Some(_) => {}
             }
@@ -1873,7 +1943,7 @@ impl Game {
             && (self.ents[0].tile() == (tx, ty) || self.ents[0].path.first() == Some(&(tx, ty)))
         {
             self.ents[i].path.clear();
-            return false;
+            return None;
         }
         // nor does a creature: a path planned a moment ago may now run into
         // the player, a townsperson or another beast; it stops and thinks again
@@ -1884,7 +1954,7 @@ impl Game {
             && self.occupied_now(tx, ty, i)
         {
             self.ents[i].path.clear();
-            return false;
+            return None;
         }
         // a shut door: people open it, beasts are stopped by it
         if self.ents[i].fl == 0 && self.map.door_shut(tx, ty) && self.ents[i].tile() != (tx, ty) {
@@ -1893,7 +1963,7 @@ impl Game {
                 self.sfx(sfx::S_DOOR, tx as f32, ty as f32);
             } else {
                 self.ents[i].path.clear();
-                return false;
+                return None;
             }
         }
         // pushing through the trees of a wood, into them or out of them
@@ -1929,15 +1999,17 @@ impl Game {
             e.x = tx as f32;
             e.y = ty as f32;
             e.path.remove(0);
+            let rest = if speed > 0.0 { (step - d) / speed } else { 0.0 };
             self.on_arrive(i, tx, ty);
             if i == 0 {
                 self.hidden_step();
             }
+            Some(rest)
         } else {
             e.x += dx / d * step;
             e.y += dy / d * step;
+            Some(0.0)
         }
-        true
     }
 
     /// A creature stands on (bx, by), the next tile of the player's way:
@@ -2358,10 +2430,19 @@ impl Game {
         // the d20 against its Armour Class (`game/dice.rs`)
         let roll = self.player_attack_roll(ti, wskill);
         if !roll.success() {
-            let (x, y) = (self.ents[ti].x, self.ents[ti].y);
-            self.float(x, y, "miss", 0xc0c0c0ff);
             if bow {
+                let (x, y) = (self.ents[ti].x, self.ents[ti].y);
+                self.float(x, y, "miss", 0xc0c0c0ff);
                 self.loose(ti, 0);
+            } else {
+                // (the miss is seen when the blade goes by)
+                let (from, to) = (self.ents[0].id, self.ents[ti].id);
+                self.blows.push(Blow {
+                    t: IMPACT,
+                    from,
+                    to,
+                    dmg: None,
+                });
             }
             return;
         }
@@ -2386,11 +2467,62 @@ impl Game {
         if bow {
             self.loose(ti, dmg);
         } else {
-            self.damage(ti, dmg, true);
-            // a vampire drinks of its own blows (`vampire.rs`)
-            self.vampire_feeds(dmg);
-            self.blade_strike(ti);
+            // it lands when the blade does
+            let (from, to) = (self.ents[0].id, self.ents[ti].id);
+            self.blows.push(Blow {
+                t: IMPACT,
+                from,
+                to,
+                dmg: Some(dmg),
+            });
         }
+    }
+
+    /// Each frame: the blows whose blades have come down land (on whoever
+    /// is still there to take them, and within reach of the swing).
+    fn blows_tick(&mut self, dt: f32) {
+        if self.blows.is_empty() {
+            return;
+        }
+        for b in self.blows.iter_mut() {
+            b.t -= dt;
+        }
+        let due: Vec<Blow> = self.blows.iter().copied().filter(|b| b.t <= 0.0).collect();
+        self.blows.retain(|b| b.t > 0.0);
+        for b in due {
+            let (Some(fi), Some(ti)) = (self.find(b.from), self.find(b.to)) else {
+                continue;
+            };
+            if self.ents[fi].dead || self.ents[ti].dead || self.ents[fi].down_t > 0.0 {
+                continue;
+            }
+            // stepped out of reach while the blade came down: a miss
+            let reach = if fi == 0 { 2.2 } else { 2.0 };
+            let (tx, ty) = (self.ents[ti].x, self.ents[ti].y);
+            let away = self.ents[fi].dist(tx, ty) > reach && !self.giant_reach(fi, ti);
+            let dmg = if away { None } else { b.dmg };
+            if fi == 0 {
+                match dmg {
+                    Some(dmg) => {
+                        self.damage(ti, dmg, true);
+                        // a vampire drinks of its own blows (`vampire.rs`)
+                        self.vampire_feeds(dmg);
+                        self.blade_strike(ti);
+                    }
+                    None => self.float(tx, ty, "miss", 0xc0c0c0ff),
+                }
+            } else if ti == 0 {
+                self.mon_blow_lands(fi, dmg);
+            }
+        }
+    }
+
+    /// Reach for a blow between these two that is not the usual arm's
+    /// length (the giant in the sea, struck from the shore).
+    fn giant_reach(&self, a: usize, b: usize) -> bool {
+        [a, b]
+            .iter()
+            .any(|&i| matches!(self.ents[i].k, EK::Mon(m) if MONS[m].id == "cthulhu"))
     }
 
     /// An arrow from the player's bow at `ti`, striking for `dmg` when it
@@ -3399,53 +3531,71 @@ impl Game {
             let def = self.pl.sk(self.pl.weapon_def().skill);
             let wsk = self.pl.weapon_def().skill;
             self.gain(wsk, def < d.skill as f32 + 30.0);
-            // the d20 against the player's Armour Class (`game/dice.rs`)
+            // the d20 against the player's Armour Class (`game/dice.rs`);
+            // the blow lands when the blade does
             let roll = self.mon_attack_roll(i);
-            if roll.success() {
+            let dmg = roll.success().then(|| {
                 let mut dmg = self.rng.range(d.dmg.0, d.dmg.1);
                 if roll.crit() {
                     dmg += self.rng.range(d.dmg.0, d.dmg.1);
                 }
-                if self.pl.blocking && self.ents[0].down_t <= 0.0 {
-                    let parry = self.pl.sk(PARRY);
-                    let shield = if self.pl.shield.is_some() { 0.15 } else { 0.0 };
-                    self.gain(PARRY, true);
-                    if self.rng.chance(0.5 + parry / 250.0 + shield) {
-                        dmg /= 5;
-                        self.msg("You block the blow.", C_SYS);
-                        self.sfx_me(sfx::S_CLANG);
-                        let (x, y) = (self.ents[0].x, self.ents[0].y);
-                        self.fx.push(Fx {
-                            kind: FX_SPARK,
-                            x0: x,
-                            y0: y,
-                            x1: x,
-                            y1: y,
-                            tgt: 0,
-                            t: 0.0,
-                            dur: 0.35,
-                            dmg: 0,
-                            by_player: false,
-                        });
-                    }
-                }
-                // (the player's bane hits the harder for each time it has
-                // killed them; and whoever strikes last is remembered)
-                let dmg = self.nemesis_dmg(i, dmg);
-                self.last_foe = (self.ents[i].id, self.clock);
-                self.damage(0, dmg, false);
-                self.nemesis_struck(i, dmg);
-                self.vampire_struck(i, dmg);
-                // a zombie's blow may leave the Grave Rot (`rot.rs`)
-                if dmg > 0 && d.id == "zombie" {
-                    self.catch_rot(0.12);
-                }
-                if dmg > 0 {
-                    self.venom_bite(i);
-                }
-            } else {
-                self.float(px, py, "miss", 0xc0c0c0ff);
+                dmg
+            });
+            let from = self.ents[i].id;
+            self.blows.push(Blow {
+                t: IMPACT,
+                from,
+                to: pid,
+                dmg,
+            });
+        }
+    }
+
+    /// A creature's blow comes down on the player: blocked or not, it lands
+    /// (or, `None`, goes by).
+    fn mon_blow_lands(&mut self, i: usize, dmg: Option<i32>) {
+        let Some(mut dmg) = dmg else {
+            let (px, py) = (self.ents[0].x, self.ents[0].y);
+            self.float(px, py, "miss", 0xc0c0c0ff);
+            return;
+        };
+        let zombie = matches!(self.ents[i].k, EK::Mon(m) if MONS[m].id == "zombie");
+        if self.pl.blocking && self.ents[0].down_t <= 0.0 {
+            let parry = self.pl.sk(PARRY);
+            let shield = if self.pl.shield.is_some() { 0.15 } else { 0.0 };
+            self.gain(PARRY, true);
+            if self.rng.chance(0.5 + parry / 250.0 + shield) {
+                dmg /= 5;
+                self.msg("You block the blow.", C_SYS);
+                self.sfx_me(sfx::S_CLANG);
+                let (x, y) = (self.ents[0].x, self.ents[0].y);
+                self.fx.push(Fx {
+                    kind: FX_SPARK,
+                    x0: x,
+                    y0: y,
+                    x1: x,
+                    y1: y,
+                    tgt: 0,
+                    t: 0.0,
+                    dur: 0.35,
+                    dmg: 0,
+                    by_player: false,
+                });
             }
+        }
+        // (the player's bane hits the harder for each time it has
+        // killed them; and whoever strikes last is remembered)
+        let dmg = self.nemesis_dmg(i, dmg);
+        self.last_foe = (self.ents[i].id, self.clock);
+        self.damage(0, dmg, false);
+        self.nemesis_struck(i, dmg);
+        self.vampire_struck(i, dmg);
+        // a zombie's blow may leave the Grave Rot (`rot.rs`)
+        if dmg > 0 && zombie {
+            self.catch_rot(0.12);
+        }
+        if dmg > 0 {
+            self.venom_bite(i);
         }
     }
 
@@ -6529,5 +6679,54 @@ region = "dark"
             matches!(g.pl.pending, Pending::Gather(LUMBER, ..))
                 || matches!(g.pl.action, Action::Gather { skill: LUMBER, .. })
         );
+    }
+
+    #[test]
+    fn a_blow_lands_when_the_blade_does() {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "warrior", [0, 0, 0]);
+        let (x, y) = g.ents[0].tile();
+        let id = g.nid();
+        let mi = mon_idx("wolf");
+        g.ents.push(Ent::new(
+            id,
+            EK::Mon(mi),
+            "a grey wolf".into(),
+            x + 1,
+            y,
+            500,
+        ));
+        let wi = g.ents.len() - 1;
+        g.ents[wi].mhp = 500;
+        // swing until a blow is on its way that will land
+        let mut landed = false;
+        for _ in 0..60 {
+            g.blows.clear();
+            g.player_swing(wi);
+            if let Some(b) = g.blows.first().copied() {
+                if b.dmg.is_some() {
+                    let hp = g.ents[wi].hp;
+                    g.blows_tick(IMPACT * 0.5);
+                    assert_eq!(g.ents[wi].hp, hp, "not before the blade comes down");
+                    g.blows_tick(IMPACT);
+                    assert!(g.ents[wi].hp < hp, "and then it lands");
+                    landed = true;
+                    break;
+                }
+            }
+        }
+        assert!(landed);
+        // a target that has stepped out of reach is missed
+        g.blows.clear();
+        g.blows.push(Blow {
+            t: IMPACT,
+            from: g.ents[0].id,
+            to: id,
+            dmg: Some(30),
+        });
+        g.ents[wi].x += 4.0;
+        let hp = g.ents[wi].hp;
+        g.blows_tick(1.0);
+        assert_eq!(g.ents[wi].hp, hp);
     }
 }

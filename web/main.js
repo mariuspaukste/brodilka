@@ -167,13 +167,22 @@ function replay(ctx, U, F, S, texts) {
         const sx = (fr % 16) * fw, sy = Math.floor(fr / 16) * fh;
         const ga = ctx.globalAlpha;
         if (fl & 2) ctx.globalAlpha = ga * 0.5;
+        // a figure stands on whole art pixels (its left and top edges): drawn
+        // wherever its x falls, a walker shivers a pixel against the ground
+        const ka = base.a, kd = base.d;
+        const top = Math.round((y - ay * sc) * kd) / kd;
         if (fl & 1) {
           // mirrored about x: the base transform, moved to x,y and flipped
+          const left = Math.round((x - (fw - ax) * sc) * ka) / ka;
+          const xm = left + (fw - ax) * sc;
           ctx.setTransform(-base.a, -base.b, base.c, base.d,
-            base.a * x + base.c * y + base.e, base.b * x + base.d * y + base.f);
+            base.a * xm + base.c * y + base.e, base.d * (top + ay * sc) + base.f);
           ctx.drawImage(cv, sx, sy, fw, fh, -ax * sc, -ay * sc, fw * sc, fh * sc);
           ctx.setTransform(base);
-        } else ctx.drawImage(cv, sx, sy, fw, fh, x - ax * sc, y - ay * sc, fw * sc, fh * sc);
+        } else {
+          const left = Math.round((x - ax * sc) * ka) / ka;
+          ctx.drawImage(cv, sx, sy, fw, fh, left, top, fw * sc, fh * sc);
+        }
         ctx.globalAlpha = ga;
         break;
       }
@@ -1560,10 +1569,11 @@ function conRun(line) {
   if (w === 'fpscap') {
     const v = line.split(/\s+/)[1];
     if (v !== undefined) {
-      const n = Math.max(0, Math.min(240, parseInt(v, 10) || 0));
+      const n = v === 'auto' ? -1 : Math.max(0, Math.min(240, parseInt(v, 10) || 0));
       fpsCap = n; lsSet(FPS_KEY, String(n));
     }
-    conPrint(`fpscap ${fpsCap || 'off'} (fpscap 30 | 60 | 0 for no cap; lower runs cooler)`);
+    const shown = fpsCap < 0 ? 'auto (60 moving, 30 at rest)' : fpsCap || 'off';
+    conPrint(`fpscap ${shown} (fpscap auto | 30 | 60 | 0 for no cap; lower runs cooler)`);
     return;
   }
   if (!ex) { conPrint('! the realm is not loaded'); return; }
@@ -1642,11 +1652,15 @@ window.addEventListener('pagehide', saveGame);
 
 // ------------------------------------------------------------------ main loop
 // Frames drawn per second at most. A phone's screen may refresh 90 or 120
-// times a second, and drawing the world that often only heats it; 30 is
-// plenty for walking the realm. `fpscap` in the console changes it.
+// times a second, and drawing the world that often only heats it. On a
+// phone the cap is "auto" by default: 60 while you walk or fight (anything
+// less makes walking judder), 30 standing still (where it can't be seen).
+// `fpscap` in the console changes it: auto (-1), a number, or 0 for none.
 const FPS_KEY = 'brodilka.fpscap';
 const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-let fpsCap = (() => { const v = parseInt(lsGet(FPS_KEY), 10); return Number.isFinite(v) ? v : coarse ? 30 : 60; })();
+let fpsCap = (() => { const v = parseInt(lsGet(FPS_KEY), 10); return Number.isFinite(v) ? v : coarse ? -1 : 60; })();
+// the cap this frame: auto follows the game (Rust's `lively`)
+const capNow = () => fpsCap >= 0 ? fpsCap : ex && ex.lively && ex.lively() ? 60 : 30;
 let last = performance.now(), frameNo = 0;
 // after a character is made or continued: the figures in view are baked
 // behind the loading screen before play starts (see bakeAhead)
@@ -1654,7 +1668,8 @@ let wasCreated = false, warm = null;
 function loop(now) {
   // a frame is skipped while the last was less than one cap-interval ago
   // (2 ms of slack, as the screen's own ticks wobble)
-  if (fpsCap > 0 && now - last < 1000 / fpsCap - 2) { requestAnimationFrame(loop); return; }
+  const cap = capNow();
+  if (cap > 0 && now - last < 1000 / cap - 2) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (created && !wasCreated) warm = { max: 1, shown: 0, overlay: false };

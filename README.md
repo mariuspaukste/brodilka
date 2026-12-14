@@ -292,7 +292,7 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `zoom <×>` · `near [radius]` · `seed` · `fps` · `clear` | the rest |
 | `house` · `house build` · `house go` (or `tp house`) | where your house stands; raise one where you stand, as a deed would, without the deed; go to its gate |
 | `bloodmoon` | tonight the moon rises red (toggle) |
-| `fpscap <n>` | draw at most n frames a second (30 on phones, 60 elsewhere; 0 for no cap): lower runs cooler |
+| `fpscap auto` · `fpscap <n>` | draw at most n frames a second; on phones *auto* (60 while you move or fight, 30 at rest), 60 elsewhere; 0 for no cap: lower runs cooler |
 
 The console's switches (god, speed, timescale) are not saved; `fpscap` is. Commands run
 in `src/game/console.rs`; the console itself is the host's, in

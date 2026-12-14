@@ -770,8 +770,12 @@ impl Game {
         let (camx, camy) = (self.camx, self.camy);
         let a = self.zoom / self.pix;
         let (hw, hh) = (self.w / (2.0 * self.pix), self.h / (2.0 * self.pix));
-        self.camx = ((self.camx * a - hw).round() + hw) / a;
-        self.camy = ((self.camy * a - hh).round() + hh) / a;
+        // (the camera's own art pixel is rounded, and the screen's middle
+        // apart: so whatever the camera rests on, the player when it
+        // follows them, keeps one pixel of the screen as it moves, rather
+        // than shivering by one as the two roundings fall differently)
+        self.camx = ((self.camx * a).round() - hw.round() + hw) / a;
+        self.camy = ((self.camy * a).round() - hh.round() + hh) / a;
         let chunks = self.ground_chunks(&mut c);
         self.draw(&mut c, chunks.as_deref());
         // asleep, the dark closes over the screen (`game/night.rs`)
