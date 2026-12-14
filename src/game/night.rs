@@ -710,7 +710,7 @@ impl Game {
 
     /// Creatures of the night come for the player, out of the dark between
     /// `near` and `far` tiles off; how many came.
-    fn night_spawn(&mut self, id: &str, n: i32, near: i32, far: i32) -> i32 {
+    pub(super) fn night_spawn(&mut self, id: &str, n: i32, near: i32, far: i32) -> i32 {
         let mi = mon_idx(id);
         // one more of them under the red moon, and all of them blood-mad
         let red = self.blood_moon();

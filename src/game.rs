@@ -19,6 +19,7 @@ pub mod curse;
 pub mod deep;
 pub mod dice;
 pub mod dolgrim;
+pub mod graves;
 pub mod hiding;
 pub mod house;
 pub mod lamp;
@@ -898,6 +899,8 @@ pub struct Game {
     pub last_foe: (u32, f32),
     /// seconds till a worn curse drinks again (`curse.rs`)
     pub curse_t: f32,
+    /// graves broken open lately: x, y and the day (`graves.rs`)
+    pub robbed: Vec<(i32, i32, i64)>,
     /// asleep: where, and how long (`game/night.rs`)
     pub sleep: Option<night::Sleep>,
     /// the dark of sleep lifting from the screen on waking, 1..0
@@ -995,6 +998,7 @@ impl Game {
             nemesis: None,
             last_foe: (0, -99.0),
             curse_t: 25.0,
+            robbed: vec![],
             sleep: None,
             wake_shade: 0.0,
             clock: 0.0,
@@ -4271,6 +4275,11 @@ impl Game {
         // a pickaxe used on the spot a map shows digs there
         if d.id == "pickaxe" && self.at_treasure() {
             self.dig_treasure();
+            return;
+        }
+        // and beside a grave, breaks it open (`graves.rs`)
+        if d.id == "pickaxe" && self.grave_near().is_some() {
+            self.rob_grave();
             return;
         }
         match d.k {

@@ -1200,6 +1200,17 @@ than anything else. Its virtue still works. A **healer** can lift it
 what is left burns cleaner: a step stronger than it was. Death strips it off
 with the rest, still cursed, and named so.
 
+## Grave-robbing
+
+A pickaxe used beside a grave breaks it open (`src/game/graves.rs`): in
+Hollowmere only after dark (by day the old mage is at his chapel door), in
+the old graveyard of the wild at any hour. As often as not there are only
+bones; else coins pressed into a dead hand, a gem where an eye was, or old
+arms with a virtue in them, which off the dead are as likely as not cursed.
+Every grave costs karma, and the dead do not always lie still while they
+are robbed. The red moon makes the graves give up more, and wake more. An
+opened grave is empty for a week.
+
 ## Camping
 
 Out of doors, use **logs** from the pack (Kindle) to light a campfire on the
