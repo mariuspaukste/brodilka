@@ -1852,6 +1852,9 @@ impl Game {
     /// One stretch of `move_ent`: None if it could not move; else the time
     /// left over on reaching the next tile (0 short of it).
     fn move_seg(&mut self, i: usize, speed: f32, dt: f32) -> Option<f32> {
+        if i == 0 {
+            self.cut_corners();
+        }
         // a horse's stride covers more ground than a man's
         let stride = if self.is_horse(i) || (i == 0 && self.pl.riding) {
             0.42
@@ -2009,6 +2012,83 @@ impl Game {
             e.x += dx / d * step;
             e.y += dy / d * step;
             Some(0.0)
+        }
+    }
+
+    /// The player's way across open ground goes straight, not tile by tile:
+    /// a path on the grid zigzags (a diagonal step, a straight one, a
+    /// diagonal) whenever the goal is not along one of the eight ways, and
+    /// the figure wobbles across the screen as it follows. While the next
+    /// few tiles are plain level ground with nothing in between, it heads
+    /// for the furthest of them directly. Never past stairs, a door, a
+    /// ramp or a change of level, nor while hidden (each tile is a chance
+    /// to be seen).
+    fn cut_corners(&mut self) {
+        let p = &self.ents[0];
+        // (steering lays the way a tile ahead at a time: nothing to cut)
+        if p.fl != 0
+            || p.path.len() < 2
+            || self.pl.hidden
+            || self.pl.climb.is_some()
+            || self.steering
+            || self.keys != 0
+        {
+            return;
+        }
+        let (px, py) = (p.x, p.y);
+        let (sx, sy) = p.tile();
+        let lv = self.map.level(sx, sy);
+        // where others stand close by (not to be walked through)
+        let taken: Vec<(i32, i32)> = self
+            .ents
+            .iter()
+            .skip(1)
+            .filter(|e| {
+                !e.dead
+                    && e.fl == 0
+                    && (e.x - px).abs().max((e.y - py).abs()) < 7.0
+                    && !matches!(e.k, EK::Mon(m) if MONS[m].domestic || MONS[m].flies)
+            })
+            .flat_map(|e| [e.tile(), e.path.first().copied().unwrap_or(e.tile())])
+            .collect();
+        let plain = |g: &Game, x: i32, y: i32| {
+            inb(x, y)
+                && g.map.passable(x, y)
+                && g.map.level(x, y) == lv
+                && !g.map.ramp[idx(x, y)]
+                && !matches!(g.map.obj(x, y), O_DOOR | O_STAIRS)
+                && !taken.contains(&(x, y))
+        };
+        // the straight line from here to (bx, by), with a little width
+        let clear = |g: &Game, bx: i32, by: i32| {
+            let (dx, dy) = (bx as f32 - px, by as f32 - py);
+            let len = (dx * dx + dy * dy).sqrt();
+            if len < 0.01 {
+                return true;
+            }
+            let (nx, ny) = (-dy / len * 0.3, dx / len * 0.3);
+            let n = (len / 0.2).ceil() as i32;
+            (0..=n).all(|k| {
+                let t = k as f32 / n as f32;
+                let (x, y) = (px + dx * t, py + dy * t);
+                [(0.0, 0.0), (nx, ny), (-nx, -ny)]
+                    .iter()
+                    .all(|&(ox, oy)| plain(g, (x + ox).round() as i32, (y + oy).round() as i32))
+            })
+        };
+        // how many of the next tiles may be passed by
+        let path = &self.ents[0].path;
+        let mut skip = 0;
+        for k in 1..path.len().min(5) {
+            let (ax, ay) = path[k - 1];
+            let (bx, by) = path[k];
+            if !plain(self, ax, ay) || !plain(self, bx, by) || !clear(self, bx, by) {
+                break;
+            }
+            skip = k;
+        }
+        if skip > 0 {
+            self.ents[0].path.drain(..skip);
         }
     }
 
@@ -2192,10 +2272,16 @@ impl Game {
             let (px, py) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
             ((self.ptr_x - px).powi(2) + (self.ptr_y - py).powi(2)).sqrt() > 140.0
         };
+        // (by the way left to go, not the tiles: a way cut straight across
+        // open ground has fewer of them)
+        let far_goal = self.ents[0]
+            .path
+            .last()
+            .is_some_and(|&(gx, gy)| self.ents[0].dist(gx as f32, gy as f32) > 5.0);
         let run = !self.pl.ghost
             && !self.pl.blocking
             && self.pl.climb.is_none()
-            && (far_steer || self.ents[0].path.len() > 5);
+            && (far_steer || far_goal);
         self.ents[0].running = run;
         let ride = if self.pl.riding {
             RIDE_SPEED

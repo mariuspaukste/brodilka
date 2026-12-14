@@ -9,6 +9,7 @@ use brodilka::game::Game;
 use brodilka::world::*;
 
 fn main() {
+    tap_walk();
     for fps in [30.0f32, 60.0] {
         let mut g = Game::new(1997);
         g.w = 390.0;
@@ -83,4 +84,64 @@ fn main() {
         );
         println!("  tiles: {:?}", tiles);
     }
+}
+
+/// A tap-walk to a spot off the eight ways: how often the figure's heading
+/// on screen turns (by more than 10°) on the way, and how long it takes.
+pub fn tap_walk() {
+    let mut g = Game::new(1997);
+    g.w = 390.0;
+    g.h = 650.0;
+    g.pix = 4.0 / 3.0;
+    g.apply_zoom();
+    g.create("Feel", false, 0, "warrior", [0, 0, 0]);
+    let (sx, sy) = (0..N)
+        .map(|i| ((i % W as usize) as i32, (i / W as usize) as i32))
+        .filter(|&(_, y)| y < 200 && y > 50)
+        .find(|&(x, y)| {
+            (-1..10).all(|dy| {
+                (-1..12).all(|dx| {
+                    let (tx, ty) = (x + dx, y + dy);
+                    inb(tx, ty)
+                        && g.map.passable(tx, ty)
+                        && !g.map.in_wood(tx, ty)
+                        && g.map.level(tx, ty) == g.map.level(x, y)
+                        && g.map.building_at(tx, ty).is_none()
+                        && g.map.obj(tx, ty) == O_NONE
+                })
+            })
+        })
+        .expect("an open field");
+    g.ents[0].x = sx as f32;
+    g.ents[0].y = sy as f32;
+    // nobody about
+    g.ents.truncate(1);
+    g.snap_camera();
+    g.walk_to(sx + 10, sy + 4, 0);
+    let mut last: Option<f32> = None;
+    let (mut turns, mut t) = (0, 0.0);
+    let mut prev = (g.ents[0].x, g.ents[0].y);
+    while !g.ents[0].path.is_empty() && t < 20.0 {
+        g.update(1.0 / 60.0);
+        t += 1.0 / 60.0;
+        let p = (g.ents[0].x, g.ents[0].y);
+        let (dx, dy) = (p.0 - prev.0, p.1 - prev.1);
+        prev = p;
+        if dx.abs() + dy.abs() < 1e-4 {
+            continue;
+        }
+        // on screen
+        let ang = ((dx + dy) * 16.0).atan2((dx - dy) * 32.0).to_degrees();
+        if let Some(l) = last {
+            let mut d = (ang - l).abs();
+            if d > 180.0 {
+                d = 360.0 - d;
+            }
+            if d > 10.0 {
+                turns += 1;
+            }
+        }
+        last = Some(ang);
+    }
+    println!("tap-walk 10,4 tiles off: {turns} turns on screen, {t:.2} s");
 }
