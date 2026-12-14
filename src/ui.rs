@@ -780,7 +780,12 @@ impl Game {
                 let vd = &VENDORS[v];
                 w.face = self.teller_face(i, v);
                 if pl.ghost {
-                    if v == V_HEALER {
+                    if v == V_HEALER && self.fallen() {
+                        // (`karma.rs`)
+                        w.head.push(
+                            "\"I know what thou wast. I'll not raise the likes of thee. Find a shrine, if any god will have thee.\"".into(),
+                        );
+                    } else if v == V_HEALER {
                         w.head
                             .push("\"Thou art but a spirit. Shall I restore thee?\"".into());
                         w.foot("Resurrect", "res_yes");
@@ -815,7 +820,7 @@ impl Game {
                 }
                 if self.lets_rooms(i, v) && self.evening() {
                     w.foot(
-                        &format!("A room · {} gp", crate::game::night::ROOM),
+                        &format!("A room · {} gp", self.room_price()),
                         &format!("room:{id}"),
                     );
                 }
@@ -1374,11 +1379,19 @@ impl Game {
                 }
             }
             "res_yes" => {
-                let ok = self.near_npc(V_HEALER) || self.near_obj(O_ANKH, 3);
+                let shrine = self.near_obj(O_ANKH, 3);
+                let ok = (self.near_npc(V_HEALER) && !self.fallen()) || shrine;
                 if ok {
                     self.resurrect();
                 } else {
-                    self.msg("Thou must be near a healer or an ankh shrine.", C_WARN);
+                    if self.near_npc(V_HEALER) && self.fallen() {
+                        self.msg(
+                            "The healer turns away from thee. Only a shrine will raise the fallen.",
+                            C_WARN,
+                        );
+                    } else {
+                        self.msg("Thou must be near a healer or an ankh shrine.", C_WARN);
+                    }
                 }
             }
             "zoom" => {

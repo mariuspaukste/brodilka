@@ -53,7 +53,10 @@ impl Game {
             (Find::Coins, 2.5),
             (Find::Gem, 1.0),
             (Find::Arms, if red { 1.6 } else { 0.9 }),
-            (Find::Risen, if red { 2.8 } else { 1.6 }),
+            (
+                Find::Risen,
+                if red { 2.8 } else { 1.6 } * self.dead_kinship(),
+            ),
         ];
         let total: f32 = w.iter().map(|e| e.1).sum();
         let mut r = self.rng.f() * total;

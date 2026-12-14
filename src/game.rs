@@ -22,6 +22,7 @@ pub mod dolgrim;
 pub mod graves;
 pub mod hiding;
 pub mod house;
+pub mod karma;
 pub mod lamp;
 pub mod lines;
 pub mod locks;
@@ -791,13 +792,7 @@ impl Pl {
             }
         }
         let rank = skill_rank(self.skills[best]);
-        let karma = match self.karma {
-            10000.. => "Glorious ",
-            5000.. => "Noble ",
-            2500.. => "Honorable ",
-            1000.. => "Good ",
-            _ => "",
-        };
+        let karma = karma::karma_word(self.karma);
         let lord = if self.fame >= 10000 {
             if self.female {
                 "Lady "

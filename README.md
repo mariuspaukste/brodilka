@@ -1200,6 +1200,17 @@ than anything else. Its virtue still works. A **healer** can lift it
 what is left burns cleaner: a step stronger than it was. Death strips it off
 with the rest, still cursed, and named so.
 
+## Karma, fair and foul
+
+Karma's titles go down as well as up (`src/game/karma.rs`): below nought
+you are *Dishonorable*, then *Dastardly*, *Wicked*, and at the bottom
+*Dread*. From Dastardly down, merchants ask a quarter more of the likes of
+you and healers will not raise you (an ankh shrine still will); but the
+dead begin to take you for kin, coming for you less in the night and waking
+less when you rob their graves, and the Wicked they leave almost wholly
+alone. From Honorable up, the will-o'-the-wisps do not lead you astray, and
+the Noble pay half for a room.
+
 ## Grave-robbing
 
 A pickaxe used beside a grave breaks it open (`src/game/graves.rs`): in

@@ -67,7 +67,8 @@ const MAX_MARCH: f32 = 240.0 / crate::game::PACE;
 impl Game {
     /// Prices at the shops follow trade on the roads.
     pub fn buy_price(&self, d: &ItemDef) -> i32 {
-        ((d.price as f32 * self.sim.price_factor()).round() as i32).max(1)
+        // (the fallen pay more: `karma.rs`)
+        self.karma_price(((d.price as f32 * self.sim.price_factor()).round() as i32).max(1))
     }
     pub fn sell_for(&self, it: &Item) -> i32 {
         ((it.sell_price() as f32 * self.sim.price_factor()).round() as i32).max(1)

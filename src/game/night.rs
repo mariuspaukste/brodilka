@@ -249,7 +249,7 @@ impl Game {
             );
             return;
         }
-        if self.pl.gold < ROOM {
+        if self.pl.gold < self.room_price() {
             self.talk_npc(
                 i,
                 "No coin, no bed. The stable is free, if thou'lt share it.",
@@ -260,8 +260,9 @@ impl Game {
             self.msg("Not with foes at thy heels.", C_WARN);
             return;
         }
-        self.pl.gold -= ROOM;
-        self.msg(&format!("You pay {ROOM} gold for a room."), C_GOLD);
+        self.pl.gold -= self.room_price();
+        let price = self.room_price();
+        self.msg(&format!("You pay {price} gold for a room."), C_GOLD);
         self.talk_npc(i, "Up the stair, second door. Mind the step.");
         self.lie_down(Bed::Inn);
     }
@@ -520,6 +521,15 @@ impl Game {
             (Peril::Wisp, if road { 0.5 } else { 1.0 }),
             (Peril::Nothing, 1.0),
         ];
+        // the fallen are half kin to the dead (`karma.rs`), and the wisps
+        // let the virtuous be
+        for (p, f) in w.iter_mut() {
+            match p {
+                Peril::Dead => *f *= self.dead_kinship(),
+                Peril::Wisp if self.pl.karma >= karma::VIRTUOUS => *f = 0.0,
+                _ => {}
+            }
+        }
         if self.curse_draws_dead() {
             // a worn curse calls to the dead
             for (p, f) in w.iter_mut() {
