@@ -7,8 +7,8 @@ fn items_str(v: &[Item]) -> String {
 }
 fn item_str(i: &Item) -> String {
     format!(
-        "{}*{}*{}*{}*{}",
-        ITEMS[i.id].id, i.qty, i.blessed as u8, i.exc as u8, i.magic
+        "{}*{}*{}*{}*{}*{}",
+        ITEMS[i.id].id, i.qty, i.blessed as u8, i.exc as u8, i.magic, i.cursed
     )
 }
 fn parse_item(s: &str) -> Option<Item> {
@@ -20,6 +20,7 @@ fn parse_item(s: &str) -> Option<Item> {
         blessed: p.get(2) == Some(&"1"),
         exc: p.get(3) == Some(&"1"),
         magic: p.get(4).and_then(|m| m.parse().ok()).unwrap_or(0).min(5),
+        cursed: p.get(5).and_then(|m| m.parse().ok()).unwrap_or(0).min(2),
     })
 }
 fn parse_items(s: &str) -> Vec<Item> {

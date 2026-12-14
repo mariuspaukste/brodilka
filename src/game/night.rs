@@ -520,6 +520,14 @@ impl Game {
             (Peril::Wisp, if road { 0.5 } else { 1.0 }),
             (Peril::Nothing, 1.0),
         ];
+        if self.curse_draws_dead() {
+            // a worn curse calls to the dead
+            for (p, f) in w.iter_mut() {
+                if *p == Peril::Dead {
+                    *f *= 2.5;
+                }
+            }
+        }
         if self.blood_moon() {
             // the red moon seldom passes anyone by, and the dead walk
             for (p, f) in w.iter_mut() {

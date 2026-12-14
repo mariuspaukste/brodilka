@@ -15,6 +15,7 @@ pub mod carpentry;
 pub mod climb;
 pub mod console;
 pub mod critters;
+pub mod curse;
 pub mod deep;
 pub mod dice;
 pub mod dolgrim;
@@ -70,6 +71,8 @@ pub struct Item {
     pub exc: bool,
     /// a magic weapon's or armour's virtue, 1 to 5 (0 none; `game/magic.rs`)
     pub magic: u8,
+    /// a curse on it: 0 none, hidden till worn, or known (`game/curse.rs`)
+    pub cursed: u8,
 }
 impl Item {
     pub fn new(id: usize, qty: u32) -> Item {
@@ -79,6 +82,7 @@ impl Item {
             blessed: false,
             exc: false,
             magic: 0,
+            cursed: 0,
         }
     }
     pub fn def(&self) -> &'static ItemDef {
@@ -87,6 +91,9 @@ impl Item {
     pub fn label(&self) -> String {
         let d = self.def();
         let mut s = String::new();
+        if self.cursed == curse::CURSE_KNOWN {
+            s.push_str("cursed ");
+        }
         if self.exc {
             s.push_str("exceptional ");
         }
@@ -889,6 +896,8 @@ pub struct Game {
     pub nemesis: Option<nemesis::Nemesis>,
     /// the last creature to strike the player, and when (by `clock`)
     pub last_foe: (u32, f32),
+    /// seconds till a worn curse drinks again (`curse.rs`)
+    pub curse_t: f32,
     /// asleep: where, and how long (`game/night.rs`)
     pub sleep: Option<night::Sleep>,
     /// the dark of sleep lifting from the screen on waking, 1..0
@@ -985,6 +994,7 @@ impl Game {
             night_folk: vec![],
             nemesis: None,
             last_foe: (0, -99.0),
+            curse_t: 25.0,
             sleep: None,
             wake_shade: 0.0,
             clock: 0.0,
@@ -1506,6 +1516,25 @@ impl Game {
         if k >= self.pl.pack.len() {
             return;
         }
+        // a curse on what is worn holds its place (`curse.rs`)
+        let d = self.pl.pack[k].def();
+        let two_held = self
+            .pl
+            .weapon
+            .as_ref()
+            .map(|w| w.def().two)
+            .unwrap_or(false);
+        let (slot, slots): (&str, &[&str]) = match d.k {
+            K::Weapon if d.two => ("weapon", &["weapon", "shield"]),
+            K::Weapon => ("weapon", &["weapon"]),
+            K::Shield if two_held => ("shield", &["shield", "weapon"]),
+            K::Shield => ("shield", &["shield"]),
+            K::Armor => ("armor", &["armor"]),
+            _ => ("", &[]),
+        };
+        if self.curse_holds(slots) {
+            return;
+        }
         let it = self.pl.pack.remove(k);
         match it.def().k {
             K::Weapon => {
@@ -1540,9 +1569,19 @@ impl Game {
             }
             _ => self.pl.pack.insert(k, it),
         }
+        if !slot.is_empty() {
+            self.curse_wakes(slot);
+        }
         self.touch_ui();
     }
     pub fn unequip(&mut self, slot: &str) {
+        let held = match slot {
+            "weapon" | "shield" => slot,
+            _ => "armor",
+        };
+        if self.curse_holds(&[held]) {
+            return;
+        }
         let it = match slot {
             "weapon" => self.pl.weapon.take(),
             "shield" => self.pl.shield.take(),
@@ -1576,6 +1615,7 @@ impl Game {
         }
         self.night_tick(dt);
         self.nemesis_tick(dt);
+        self.curse_tick(dt);
         self.sail_bounds();
         self.player_tick(dt);
         self.step_tick();
@@ -2651,7 +2691,13 @@ impl Game {
         if let Some(it) = self.ents[i].stolen.take() {
             items.push(it);
         }
-        items.extend(self.magic_drop(d.fame));
+        if let Some(mut it) = self.magic_drop(d.fame) {
+            // the arms of the dead are the likelier cursed
+            if Self::of_the_dead(mi) {
+                self.maybe_curse(&mut it, true);
+            }
+            items.push(it);
+        }
         // the red moon's spoils, for what the player brings down under it
         if by_player && !d.domestic && self.blood_moon() {
             self.blood_spoils(&mut gold, &mut items);

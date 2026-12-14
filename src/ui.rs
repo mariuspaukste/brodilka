@@ -822,6 +822,14 @@ impl Game {
                 if v == V_STABLE && pl.horse.is_some() && !pl.riding {
                     w.foot("Fetch my horse", "fetchhorse");
                 }
+                if v == V_HEALER {
+                    if let Some(p) = self.lift_price() {
+                        w.head.push(
+                            "\"There is a curse on thee. I can see it from here. It can be lifted, for a price.\"".into(),
+                        );
+                        w.foot(&format!("Lift the curse · {p} gp"), "liftcurse");
+                    }
+                }
                 w.foot("Bye", "close");
                 w
             }
@@ -1358,6 +1366,13 @@ impl Game {
             "track" => self.start_tracking(),
             "trackto" => self.follow_track(num(1) as u32),
             "smelt" => self.smelt(),
+            "liftcurse" => {
+                if self.near_npc(V_HEALER) {
+                    self.lift_curse();
+                } else {
+                    self.msg("Only a healer can lift a curse.", C_WARN);
+                }
+            }
             "res_yes" => {
                 let ok = self.near_npc(V_HEALER) || self.near_obj(O_ANKH, 3);
                 if ok {

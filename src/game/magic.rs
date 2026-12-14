@@ -77,6 +77,7 @@ impl Game {
             t += 1;
         }
         it.magic = t;
+        self.maybe_curse(&mut it, false);
         it
     }
 

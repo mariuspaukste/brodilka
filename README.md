@@ -1186,6 +1186,20 @@ defence*, *of guarding*, *of hardening*, *of fortification*, *of
 invulnerability*, three more each step. The pack shows the bonus, and a
 merchant pays far more for them.
 
+### Cursed arms
+
+Not every virtue was worked kindly (`src/game/curse.rs`). Any magic piece
+may be **cursed**, and those taken from the dead (skeletons, zombies,
+liches, the Void's wraiths, Saltgrave's folk) nearly half the time; nothing
+shows it until you put it on. Then the curse wakes: the hilt grows to your
+palm, the mail closes like a cold hand. It **will not come off**, nor let
+anything else take its place; every so often it drinks of you (never below
+a quarter of your health), and out in the night the dead come for you more
+than anything else. Its virtue still works. A **healer** can lift it
+(*Lift the curse*, 100 gold and 100 more for each step of its virtue), and
+what is left burns cleaner: a step stronger than it was. Death strips it off
+with the rest, still cursed, and named so.
+
 ## Camping
 
 Out of doors, use **logs** from the pack (Kindle) to light a campfire on the
