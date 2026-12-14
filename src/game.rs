@@ -591,6 +591,9 @@ pub struct Pl {
     pub action: Action,
     pub pending: Pending,
     pub targeting: i32,
+    /// a tool in hand waiting for its target, as in Ultima: the skill it
+    /// works (Lumberjacking, Mining, Fishing)
+    pub tool_target: Option<usize>,
     pub last_spell: i32,
     pub hp_t: f32,
     /// the Grave Rot: 0 healthy, up to 3 deep (`rot.rs`); and its bite timer
@@ -692,6 +695,7 @@ impl Pl {
             action: Action::None,
             pending: Pending::None,
             targeting: -1,
+            tool_target: None,
             last_spell: -1,
             hp_t: 0.0,
             rot: 0.0,
@@ -2006,7 +2010,11 @@ impl Game {
             self.ptr_t += dt;
             let moved =
                 ((self.ptr_x - self.ptr_x0).powi(2) + (self.ptr_y - self.ptr_y0).powi(2)).sqrt();
-            if !self.steering && (self.ptr_t > 0.28 || moved > 24.0) && self.pl.targeting < 0 {
+            if !self.steering
+                && (self.ptr_t > 0.28 || moved > 24.0)
+                && self.pl.targeting < 0
+                && self.pl.tool_target.is_none()
+            {
                 self.steering = true;
             }
         }
@@ -4020,6 +4028,58 @@ impl Game {
         }
     }
 
+    /// A tool taken up: its target cursor, as in Ultima.
+    pub fn aim_tool(&mut self, skill: usize) {
+        if self.pl.ghost {
+            return;
+        }
+        self.pl.targeting = -1;
+        self.pl.tool_target = Some(skill);
+        self.msg(
+            match skill {
+                LUMBER => "Which tree wilt thou chop?",
+                MINING => "Where wilt thou dig?",
+                _ => "Where wilt thou fish?",
+            },
+            C_SYS,
+        );
+        self.hud_ver += 1;
+    }
+
+    /// The tool's target tapped at (tx, ty): the tree, rock or water there
+    /// (or just behind it, for tall things), walked to and worked.
+    pub fn tool_on(&mut self, skill: usize, tx: i32, ty: i32) {
+        self.hud_ver += 1;
+        if self.pl.ghost {
+            return;
+        }
+        let fits = |g: &Game, x: i32, y: i32| match skill {
+            LUMBER => g.map.obj(x, y) == O_TREE,
+            MINING => g.map.tile(x, y) == T_MOUNT || g.map.obj(x, y) == O_VEIN,
+            _ => g.map.tile(x, y) == T_WATER,
+        };
+        let probe = [(tx, ty), (tx + 1, ty + 1), (tx + 1, ty), (tx, ty + 1)];
+        let Some(&(x, y)) = probe.iter().find(|&&(x, y)| fits(self, x, y)) else {
+            self.msg(
+                match skill {
+                    LUMBER => "That is not a tree.",
+                    MINING => "There is no rock there to mine.",
+                    _ => "That is not water.",
+                },
+                C_WARN,
+            );
+            return;
+        };
+        self.cancel_activity();
+        let (px, py) = self.ents[0].tile();
+        let reach = if skill == FISHING { 4 } else { 1 };
+        if (px - x).abs().max((py - y).abs()) <= reach && self.ents[0].path.is_empty() {
+            self.start_gather(skill, x, y);
+        } else if self.walk_to(x, y, if skill == FISHING { 3 } else { 1 }) {
+            self.pl.pending = Pending::Gather(skill, x, y);
+        }
+    }
+
     pub fn start_gather(&mut self, skill: usize, x: i32, y: i32) {
         if self.pl.ghost {
             return;
@@ -4283,6 +4343,17 @@ impl Game {
             self.toggle_lamp();
             return;
         }
+        // a hatchet or a fishing pole: a target cursor, as in Ultima (the
+        // pickaxe too, below, once it is not for digging up a map's chest
+        // or a grave)
+        if d.tool == LUMBER as i32 || d.tool == FISHING as i32 {
+            // (a hatchet is taken in hand first)
+            if d.k == K::Weapon {
+                self.equip(k);
+            }
+            self.aim_tool(d.tool as usize);
+            return;
+        }
         if d.id == "tmap" {
             self.read_map();
             return;
@@ -4345,6 +4416,10 @@ impl Game {
         // and beside a grave, breaks it open (`graves.rs`)
         if d.id == "pickaxe" && self.grave_near().is_some() {
             self.rob_grave();
+            return;
+        }
+        if d.tool == MINING as i32 {
+            self.aim_tool(MINING);
             return;
         }
         match d.k {
@@ -4431,7 +4506,7 @@ impl Game {
             },
             K::Tool => {
                 let s = match d.tool as usize {
-                    FISHING => "Tap the water nearby to fish.",
+                    FISHING => "Where wilt thou fish?",
                     SMITHING => "Tap an anvil to craft, or a forge to smelt ore.",
                     _ => "Tap something to use this on.",
                 };
@@ -4879,6 +4954,12 @@ impl Game {
         }
         let (wx, wy) = self.tap_tile(sx, sy);
         let (tx, ty) = (wx.round() as i32, wy.round() as i32);
+        // a tool waiting for its target
+        if let Some(sk) = self.pl.tool_target.take() {
+            self.tool_on(sk, tx, ty);
+            self.touch_ui();
+            return;
+        }
         // the train, standing at its station: get on
         if self.tap_train(wx, wy) {
             return;
@@ -4910,28 +4991,8 @@ impl Game {
         probe.extend_from_slice(&[(tx + 1, ty + 1), (tx + 1, ty), (tx, ty + 1)]);
         for (x, y) in probe {
             let o = self.map.obj(x, y);
-            let t = self.map.tile(x, y);
-            let gather = if o == O_TREE {
-                Some(LUMBER)
-            } else if t == T_MOUNT || o == O_VEIN {
-                Some(MINING)
-            } else {
-                None
-            };
-            if let Some(sk) = gather {
-                self.cancel_activity();
-                if self.pl.ghost {
-                    self.msg("Thou art a ghost.", C_WARN);
-                    return;
-                }
-                let (px, py) = self.ents[0].tile();
-                if (px - x).abs().max((py - y).abs()) <= 1 && self.ents[0].path.is_empty() {
-                    self.start_gather(sk, x, y);
-                } else if self.walk_to(x, y, 1) {
-                    self.pl.pending = Pending::Gather(sk, x, y);
-                }
-                return;
-            }
+            // (trees and rock are worked with the tool's target cursor:
+            // `aim_tool`; a tap on them only walks there)
             // (a strongbox only in the player's own house)
             let own_box =
                 o == O_CHEST && self.pl.house.is_some_and(|h| self.map.in_house(h, tx, ty));
@@ -4961,16 +5022,10 @@ impl Game {
             }
         }
         if self.map.tile(tx, ty) == T_WATER {
+            // (fishing is the pole's target cursor: a tap on the water only
+            // walks to its edge)
             self.cancel_activity();
-            if self.pl.ghost {
-                return;
-            }
-            let (px, py) = self.ents[0].tile();
-            if (px - tx).abs().max((py - ty).abs()) <= 4 {
-                self.start_gather(FISHING, tx, ty);
-            } else if self.walk_to(tx, ty, 3) {
-                self.pl.pending = Pending::Gather(FISHING, tx, ty);
-            }
+            self.walk_to(tx, ty, 1);
             return;
         }
         self.cancel_activity();
@@ -6443,5 +6498,36 @@ region = "dark"
         g.tap(200.0, 300.0);
         g.ui_cmd("open:pack");
         g.ui_cmd("buy:dagger:1");
+    }
+
+    #[test]
+    fn tools_take_a_target_cursor_as_in_ultima() {
+        let mut g = Game::new(1997);
+        g.create("Wren", false, 0, "warrior", [0, 0, 0]);
+        g.pl.add(Item::new(item_idx("hatchet"), 1));
+        let k = g.pl.pack.len() - 1;
+        g.use_item(k);
+        assert_eq!(g.pl.tool_target, Some(LUMBER));
+        assert_eq!(
+            g.pl.weapon.as_ref().unwrap().def().tool,
+            LUMBER as i32,
+            "in hand"
+        );
+        // a tree near the start
+        let (px, py) = g.ents[0].tile();
+        let tree = (py - 30..py + 30)
+            .flat_map(|y| (px - 30..px + 30).map(move |x| (x, y)))
+            .find(|&(x, y)| g.map.obj(x, y) == O_TREE && g.map.res[idx(x, y)] > 0)
+            .expect("a tree");
+        // not a tree: nothing
+        g.tool_on(LUMBER, px, py);
+        assert!(!matches!(g.pl.action, Action::Gather { .. }));
+        assert!(matches!(g.pl.pending, Pending::None));
+        // the tree: walked to, to chop
+        g.tool_on(LUMBER, tree.0, tree.1);
+        assert!(
+            matches!(g.pl.pending, Pending::Gather(LUMBER, ..))
+                || matches!(g.pl.action, Action::Gather { skill: LUMBER, .. })
+        );
     }
 }

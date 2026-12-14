@@ -296,7 +296,12 @@ impl Game {
         let targeting = if self.pl.targeting >= 0 {
             SPELLS[self.pl.targeting as usize].name
         } else {
-            ""
+            match self.pl.tool_target {
+                Some(LUMBER) => "Chop",
+                Some(MINING) => "Mine",
+                Some(_) => "Fish",
+                None => "",
+            }
         };
         format!(
             "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"hide\":{},\"track\":{},\"sleep\":{},\"j\":{}}}",
@@ -614,7 +619,7 @@ impl Game {
                     ("⚔️", "Go to war, then tap a creature to attack it; at peace a tap only names it. Skills rise with use."),
                     ("🧑", "Tap townsfolk to trade, bank or be healed. Tap thyself for thy paperdoll."),
                     ("🍺", "The pub sells ale and bread; the library sells spellbooks and scrolls, and buys the scrolls thou findest."),
-                    ("🌲", "With a hatchet tap trees; with a pickaxe tap mountains; with a pole tap water."),
+                    ("🌲", "Use a hatchet, a pickaxe or a fishing pole from thy pack, then tap the tree, the rock or the water to work it."),
                     ("🧗", "Walk straight at a ledge or a mountain's lower slopes to climb it, on foot. A slip puts thee back down, hurt; Climbing rises with use."),
                     ("🛶", "A provisioner sells a small boat: use it by open water to launch it, and tap the shore to land."),
                     ("🔮", "The mage sells Recall and Mark scrolls and recall runes: Mark a rune where thou standest, and Recall takes thee back there from anywhere."),
@@ -1322,8 +1327,9 @@ impl Game {
             // a game of Lines played out at the pub's table: lines:<score>
             "lines" => self.lines_score(num(1)),
             "escape" => {
-                if self.pl.targeting >= 0 {
+                if self.pl.targeting >= 0 || self.pl.tool_target.is_some() {
                     self.pl.targeting = -1;
+                    self.pl.tool_target = None;
                 } else {
                     self.win = Win::None;
                 }
@@ -1353,7 +1359,10 @@ impl Game {
                     self.win = Win::Spells;
                 }
             }
-            "canceltarget" => self.pl.targeting = -1,
+            "canceltarget" => {
+                self.pl.targeting = -1;
+                self.pl.tool_target = None;
+            }
             "use" => self.use_item(num(1) as usize),
             "lamp" => self.lamp_button(),
             "sleep" => self.sleep_cmd(),

@@ -257,8 +257,10 @@ animations.
 
 Tap the ground to walk, hold and drag to steer. Tap a creature to see its
 name; in war mode (the ⚔ button, or Tab) a tap attacks it. Tap people to
-trade, tap yourself for the paperdoll. Trees, mountains and water are
-gathered by tapping them with the right tool. Walk straight at a ledge or
+trade, tap yourself for the paperdoll. To gather, as in Ultima, use the
+tool from your pack (a hatchet, a pickaxe, a fishing pole) and a target
+cursor comes up: tap the tree, the rock or the water (a hatchet is taken in
+hand). Cancel, or Esc, puts the tool away. Walk straight at a ledge or
 the rock of a range to climb it.
 Tap your horse to mount, yourself to dismount.
 Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, E mount/dismount, X hide, T track, Z sleep, B bandage, H heal potion,
