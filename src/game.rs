@@ -917,6 +917,8 @@ pub struct Game {
     pub robbed: Vec<(i32, i32, i64)>,
     /// the last night the bone-peddler was looked for (`peddler.rs`)
     pub peddler_night: i64,
+    /// the last day the Dread were looked for by bounty hunters (`karma.rs`)
+    pub hunters_day: i64,
     /// asleep: where, and how long (`game/night.rs`)
     pub sleep: Option<night::Sleep>,
     /// the dark of sleep lifting from the screen on waking, 1..0
@@ -1016,6 +1018,7 @@ impl Game {
             curse_t: 25.0,
             robbed: vec![],
             peddler_night: i64::MIN,
+            hunters_day: i64::MIN,
             sleep: None,
             wake_shade: 0.0,
             clock: 0.0,
@@ -1639,6 +1642,7 @@ impl Game {
         self.curse_tick(dt);
         self.rot_tick(dt);
         self.peddler_tick();
+        self.hunters_tick();
         self.sail_bounds();
         self.player_tick(dt);
         self.step_tick();

@@ -9,6 +9,10 @@
 //! - **What it costs**: karma, every time; and the dead do not always lie
 //!   still while they are robbed (the likelier under the red moon).
 //! - A grave once opened is a hole for a week.
+//! - **The revenant**: rob three graves or more in a week and no bed is
+//!   safe. Asleep under a roof (an inn, your own house), you may wake in the
+//!   black of night to the smell of earth: one of the dead has come for what
+//!   was taken, and it is standing at the foot of the bed.
 use super::*;
 use crate::sim::Sim;
 
@@ -160,6 +164,69 @@ impl Game {
         self.touch_ui();
     }
 
+    /// Graves robbed in the last week.
+    pub fn graves_robbed(&self) -> usize {
+        let day = Sim::day(self.time);
+        self.robbed
+            .iter()
+            .filter(|&&(_, _, d)| day - d < EMPTY_DAYS)
+            .count()
+    }
+
+    /// Asleep under a roof: does a revenant come? (Three graves robbed in
+    /// the week, and then more likely the more.)
+    pub(super) fn revenant_comes(&mut self) -> bool {
+        let n = self.graves_robbed();
+        if n < 3 || self.dusted() {
+            return false;
+        }
+        let chance = (0.25 + 0.08 * (n - 3) as f32).min(0.6) * self.dead_kinship().max(0.3);
+        self.rng.chance(chance)
+    }
+
+    /// The dead come for what was taken: one stands at the foot of the bed.
+    pub(super) fn revenant(&mut self) {
+        let (x, y) = self.ents[0].tile();
+        let fl = self.ents[0].fl;
+        let spot = [
+            (1, 0),
+            (0, 1),
+            (-1, 0),
+            (0, -1),
+            (1, 1),
+            (-1, -1),
+            (1, -1),
+            (-1, 1),
+        ]
+        .iter()
+        .map(|&(dx, dy)| (x + dx, y + dy))
+        .find(|&(sx, sy)| {
+            self.map.passable(sx, sy) && !self.ents.iter().any(|e| !e.dead && e.tile() == (sx, sy))
+        })
+        .unwrap_or((x, y));
+        let mi = mon_idx(if self.rng.chance(0.5) {
+            "zombie"
+        } else {
+            "skeleton"
+        });
+        let d = &MONS[mi];
+        let id = self.nid();
+        let mut e = Ent::new(id, EK::Mon(mi), "a revenant".into(), spot.0, spot.1, d.hp);
+        e.mhp = d.hp * 3 / 2;
+        e.hp = e.mhp;
+        e.fl = fl;
+        e.home = spot;
+        e.spawner = -1;
+        e.combat.target = self.ents[0].id;
+        self.ents.push(e);
+        self.night_folk.push(id);
+        self.sfx_me(sfx::S_GROAN);
+        self.msg(
+            "Thou wakest in the black of night to a smell of turned earth. Something stands at the foot of thy bed. The dead want back what was taken.",
+            C_WARN,
+        );
+    }
+
     /// The robbed graves, for the save: x,y,day;...
     pub fn robbed_line(&self) -> String {
         self.robbed
@@ -225,6 +292,17 @@ mod tests {
         g.time += days(EMPTY_DAYS as f32);
         g.rob_grave();
         assert_eq!(g.pl.karma, karma - 2 * ROB_KARMA);
+        // three in the week, and the dead come to the bed
+        g.robbed = (0..4).map(|k| (k, 0, Sim::day(g.time))).collect();
+        assert_eq!(g.graves_robbed(), 4);
+        let n0 = g.ents.len();
+        g.revenant();
+        assert_eq!(g.ents.len(), n0 + 1);
+        assert_eq!(g.ents.last().unwrap().name, "a revenant");
+        let comes = (0..400).filter(|_| g.revenant_comes()).count();
+        assert!(comes > 60 && comes < 250, "{comes}");
+        g.robbed.truncate(2);
+        assert!(!(0..100).any(|_| g.revenant_comes()));
         // every kind of find turns up
         let mut seen = std::collections::HashSet::new();
         for _ in 0..400 {

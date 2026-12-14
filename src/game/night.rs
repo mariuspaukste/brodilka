@@ -337,6 +337,9 @@ impl Game {
         self.wake_shade = 1.0;
         if s.bed == Bed::Rough && self.rng.chance(self.rough_risk()) {
             self.woken();
+        } else if s.bed != Bed::Rough && self.revenant_comes() {
+            // a grave-robber sleeps nowhere safe (`graves.rs`)
+            self.revenant();
         } else {
             self.morning(s.bed);
         }

@@ -1221,7 +1221,8 @@ you and healers will not raise you (an ankh shrine still will); but the
 dead begin to take you for kin, coming for you less in the night and waking
 less when you rob their graves, and the Wicked they leave almost wholly
 alone. From Honorable up, the will-o'-the-wisps do not lead you astray, and
-the Noble pay half for a room.
+the Noble pay half for a room. The *Dread* have a price on their heads: out on
+the roads by day, **bounty hunters** may come for them.
 
 ### The shrines, for the living
 
@@ -1252,7 +1253,10 @@ bones; else coins pressed into a dead hand, a gem where an eye was, or old
 arms with a virtue in them, which off the dead are as likely as not cursed.
 Every grave costs karma, and the dead do not always lie still while they
 are robbed. The red moon makes the graves give up more, and wake more. An
-opened grave is empty for a week.
+opened grave is empty for a week. Rob three or more in a week and no bed is
+safe: asleep at an inn or in your own house, you may wake in the black of
+night to the smell of earth and **a revenant** at the foot of the bed,
+come for what was taken.
 
 ## Camping
 

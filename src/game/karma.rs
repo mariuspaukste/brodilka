@@ -10,6 +10,8 @@
 //!   The Wicked and the Dread are left alone by them almost wholly.
 //! - **The virtuous** (Honorable and better): the will-o'-the-wisps do not
 //!   lead you astray, and the Noble pay half for a room at an inn.
+//! - **The Dread** have a price on their heads: out on the roads by day,
+//!   bounty hunters may come for them (once a day at most).
 use super::*;
 
 /// From here down (Dastardly), the world turns against you.
@@ -20,6 +22,8 @@ pub const KIN_OF_THE_DEAD: i32 = -5000;
 pub const VIRTUOUS: i32 = 2500;
 /// From here up (Noble), a room costs half.
 pub const NOBLE: i32 = 5000;
+/// From here down (Dread), bounty hunters come.
+pub const DREAD: i32 = -10000;
 
 /// The word before the name for a karma, good or ill.
 pub fn karma_word(karma: i32) -> &'static str {
@@ -57,6 +61,39 @@ impl Game {
         } else {
             night::ROOM
         }
+    }
+
+    /// Each frame: the Dread, out on a road by day, may be hunted for the
+    /// price on their head.
+    pub(super) fn hunters_tick(&mut self) {
+        if self.pl.karma > DREAD || self.pl.ghost || self.evening() || self.sleep.is_some() {
+            return;
+        }
+        let day = crate::sim::Sim::day(self.time);
+        if self.hunters_day == day {
+            return;
+        }
+        let (x, y) = self.ents[0].tile();
+        if !self.map.road[idx(x, y)] || self.map.guarded(x, y) || !self.map.outdoors(x, y) {
+            return;
+        }
+        self.hunters_day = day;
+        if !self.rng.chance(0.5) {
+            return;
+        }
+        let n0 = self.ents.len();
+        let k = self.rng.range(2, 3);
+        let n = self.night_spawn("brigand", k, 6, 9);
+        if n == 0 {
+            return;
+        }
+        for e in self.ents[n0..].iter_mut() {
+            e.name = "a bounty hunter".into();
+        }
+        self.msg(
+            "Riders on the road, and a voice: \"That is the one. Dead pays the same as living, lads.\" There is a price on thy head!",
+            C_WARN,
+        );
     }
 
     /// How much less the dead come for the player (1 is not at all less).
@@ -99,5 +136,33 @@ mod tests {
         assert!((0..600).all(|_| g.pick_peril() != night::Peril::Wisp));
         g.pl.karma = -12000;
         assert!(g.pl.title().starts_with("The Dread Crow"));
+        // and are hunted on the roads by day
+        let road = (0..crate::world::N)
+            .map(|i| ((i % W as usize) as i32, (i / W as usize) as i32))
+            .filter(|&(_, y)| y < 200)
+            .find(|&(x, y)| {
+                g.map.road[idx(x, y)]
+                    && g.map.passable(x, y)
+                    && !g.map.guarded(x, y)
+                    && !g.map.homely(x, y)
+                    && g.map.outdoors(x, y)
+            })
+            .unwrap();
+        g.ents[0].x = road.0 as f32;
+        g.ents[0].y = road.1 as f32;
+        let mut hunted = false;
+        for d in 0..12 {
+            g.time = ((crate::sim::Sim::day(g.time) + 1) as f32 + 0.2) * crate::sim::DAY;
+            let _ = d;
+            g.hunters_tick();
+            if g.ents
+                .iter()
+                .any(|e| !e.dead && e.name == "a bounty hunter")
+            {
+                hunted = true;
+                break;
+            }
+        }
+        assert!(hunted);
     }
 }
