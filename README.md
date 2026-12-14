@@ -288,10 +288,25 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `time [day\|noon\|dusk\|night\|dawn\|0-1\|+days]` · `weather [clear\|rain\|storm\|fog\|snow\|auto]` | the hour and the sky |
 | `season [spring\|summer\|autumn\|winter\|blossom]` | the season, or on to the first day of the next one named |
 | `zoom <×>` · `near [radius]` · `seed` · `fps` · `clear` | the rest |
+| `fpscap <n>` | draw at most n frames a second (30 on phones, 60 elsewhere; 0 for no cap): lower runs cooler |
 
-The console's switches (god, speed, timescale) are not saved. Commands run
+The console's switches (god, speed, timescale) are not saved; `fpscap` is. Commands run
 in `src/game/console.rs`; the console itself is the host's, in
 `web/main.js`.
+
+### Keeping it smooth (and the phone cool)
+
+The world is drawn as vector shapes that Rust lists and the page's canvas
+replays every frame, so the work per frame is the length of that list.
+What doesn't move is drawn once into canvases the page keeps and only put
+down after: the ground in square chunks, and each roof whole (a town's roofs
+were nine tenths of the list, every shingle a polygon). A see-through roof,
+the one you stand behind, is still drawn live. Figures are baked into
+sprite atlases; the loading screen bakes the props, the great trees and
+everyone in view first (`preload`), so play starts without stalls. Frames
+are capped (`fpscap`), the screen isn't kept for reading back, and atlases
+go from wasm memory to their canvas without copies.
+`cargo run --release --example perf` reports a frame's cost.
 
 ## The map
 

@@ -86,6 +86,9 @@ pub struct SpriteCache {
     pub props: Option<u32>,
     /// the great trees' atlas, baked the first time one is in view
     pub great: Option<u32>,
+    /// figures handed over only when whole, not first in one direction
+    /// (behind the loading screen nobody sees them meanwhile)
+    pub whole: bool,
     /// what each figure was last drawn as, by entity id: shown while a new
     /// look of it (fresh armour, a lantern lit) is still being baked
     pub shown: std::cell::RefCell<HashMap<u32, Look>>,
@@ -103,6 +106,7 @@ impl Default for SpriteCache {
             jobs: vec![],
             props: None,
             great: None,
+            whole: false,
             shown: Default::default(),
         }
     }
@@ -115,6 +119,8 @@ impl Default for SpriteCache {
 /// as holes in the chunks and drawn live underneath, so it still flows.
 pub struct GroundCache {
     pub enabled: bool,
+    /// roofs drawn once and kept (see `RoofCache`)
+    pub roof_cache: bool,
     /// (zoom, pix, realm, season) the chunks were drawn at; any change
     /// redraws them all
     key: (u32, u32, u8, u8),
@@ -125,7 +131,39 @@ pub struct GroundCache {
     zoomed: u32,
     /// tiles whose ground changed: their chunks are drawn again
     stale: Vec<(i32, i32)>,
+    /// roofs drawn once into host canvases (see `roof_cached`)
+    roofs: std::cell::RefCell<RoofCache>,
 }
+/// A town's roofs are the heaviest thing on screen: every course of every
+/// face is drawn tile by tile, a few thousand polygons and lines a roof,
+/// most of a frame's draw buffer. They don't change while you look at them,
+/// so each is drawn once into a canvas the host keeps, like the ground's
+/// chunks, and only put down after; its chimney smoke is still drawn live.
+#[derive(Default)]
+struct RoofCache {
+    /// whether roofs come from the cache this frame (not mid-pinch)
+    on: bool,
+    /// roofs drawn into the cache so far this frame
+    built: usize,
+    frame: u32,
+    /// building (x, y, w, h, style, storeys, vendor) -> its canvas
+    map: HashMap<(i32, i32, i32, i32, u8, u8, usize), RoofImg>,
+}
+#[derive(Clone, Copy)]
+struct RoofImg {
+    /// host canvas id
+    id: u32,
+    /// its top-left corner, in art pixels of the world
+    gx: f32,
+    gy: f32,
+    /// frame it was last put down on
+    last: u32,
+}
+/// roofs a frame may draw into the cache; the rest are drawn live till a
+/// later frame
+const ROOF_BUILDS: usize = 2;
+/// frames a cached roof is kept after it was last on screen
+const ROOF_KEEP: u32 = 180;
 impl GroundCache {
     /// Mark the chunks over these tiles to be drawn again.
     pub fn stale_tiles(&mut self, tiles: &[(i32, i32)]) {
@@ -136,11 +174,13 @@ impl Default for GroundCache {
     fn default() -> Self {
         GroundCache {
             enabled: true,
+            roof_cache: true,
             key: (0, 0, 0, 0),
             chunks: HashMap::new(),
             frame: 0,
             zoomed: 0,
             stale: vec![],
+            roofs: Default::default(),
         }
     }
 }
@@ -185,10 +225,122 @@ pub struct Canvas {
     pub mute_ink: bool,
 }
 
+/// Words that follow op code `op` in the command buffer (`next` is the word
+/// after the op code: a polygon's point count).
+fn op_len(op: u32, next: u32) -> usize {
+    match op {
+        3 | 4 => 1 + next as usize * 2,
+        17 => 0,
+        1 | 9 | 19 | 20 => 1,
+        2 | 13 => 2,
+        16 | 18 => 3,
+        5 | 6 | 7 | 11 | 12 => 4,
+        23 => 5,
+        10 => 6,
+        8 | 14 => 7,
+        15 => 10,
+        22 => 11,
+        21 => 13,
+        _ => 0,
+    }
+}
+
 impl Canvas {
     pub fn clear(&mut self) {
         self.cmd.clear();
         self.strs.clear();
+    }
+    /// The box (x0, y0, x1, y1) its drawing covers, with room for its
+    /// strokes and ink; None when it draws nothing.
+    pub fn bounds(&self) -> Option<(f32, f32, f32, f32)> {
+        let u = &self.cmd;
+        let g = |k: usize| f32::from_bits(u[k]);
+        let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+        let mut add = |x: f32, y: f32, r: f32, s: f32| {
+            x0 = x0.min(x - r);
+            x1 = x1.max(x + r);
+            y0 = y0.min(y - s);
+            y1 = y1.max(y + s);
+        };
+        let mut pad: f32 = 0.0;
+        let mut i = 0;
+        while i < u.len() {
+            let op = u[i];
+            let a = i + 1;
+            let n = op_len(op, u.get(a).copied().unwrap_or(0));
+            match op {
+                2 => pad = pad.max(g(a + 1)),
+                13 => pad = pad.max(g(a + 1)),
+                3 | 4 => {
+                    for j in 0..u[a] as usize {
+                        add(g(a + 1 + j * 2), g(a + 2 + j * 2), 0.0, 0.0);
+                    }
+                }
+                5 | 11 | 23 => add(g(a), g(a + 1), g(a + 2), g(a + 3)),
+                6 => {
+                    add(g(a), g(a + 1), 0.0, 0.0);
+                    add(g(a) + g(a + 2), g(a + 1) + g(a + 3), 0.0, 0.0);
+                }
+                7 => {
+                    add(g(a), g(a + 1), 0.0, 0.0);
+                    add(g(a + 2), g(a + 3), 0.0, 0.0);
+                }
+                12 => add(g(a), g(a + 1), g(a + 2), g(a + 2)),
+                8 => add(g(a), g(a + 1), g(a + 2) * 8.0, g(a + 2)),
+                _ => {}
+            }
+            i = a + n;
+        }
+        (x0 <= x1).then_some((x0 - pad, y0 - pad, x1 + pad, y1 + pad))
+    }
+    /// Append `src`'s commands, moved by (dx, dy).
+    pub fn append_shifted(&mut self, src: &Canvas, dx: f32, dy: f32) {
+        let base = self.cmd.len();
+        let soff = self.strs.len() as u32;
+        self.cmd.extend_from_slice(&src.cmd);
+        self.strs.extend_from_slice(&src.strs);
+        let u = &mut self.cmd;
+        let mv = |u: &mut Vec<u32>, k: usize, d: f32| u[k] = (f32::from_bits(u[k]) + d).to_bits();
+        let mut i = base;
+        while i < u.len() {
+            let op = u[i];
+            let a = i + 1;
+            let n = op_len(op, u.get(a).copied().unwrap_or(0));
+            match op {
+                3 | 4 => {
+                    for j in 0..u[a] as usize {
+                        mv(u, a + 1 + j * 2, dx);
+                        mv(u, a + 2 + j * 2, dy);
+                    }
+                }
+                5 | 6 | 7 | 10 | 11 | 12 | 23 | 8 => {
+                    mv(u, a, dx);
+                    mv(u, a + 1, dy);
+                    if op == 7 {
+                        mv(u, a + 2, dx);
+                        mv(u, a + 3, dy);
+                    }
+                    if op == 8 {
+                        u[a + 4] += soff;
+                    }
+                }
+                // a pattern's own offset moves with what it fills
+                14 => {
+                    mv(u, a + 5, dx);
+                    mv(u, a + 6, dy);
+                }
+                15 | 21 | 22 => {
+                    mv(u, a + 6, dx);
+                    mv(u, a + 7, dy);
+                }
+                18 => {
+                    mv(u, a + 1, dx);
+                    mv(u, a + 2, dy);
+                }
+                _ => {}
+            }
+            i = a + n;
+        }
     }
     #[inline]
     fn f(&mut self, v: f32) {
@@ -650,8 +802,29 @@ impl Game {
             for (_, (id, _)) in self.ground.chunks.drain() {
                 c.chunk_free(id);
             }
+            for (_, r) in self.ground.roofs.get_mut().map.drain() {
+                c.chunk_free(r.id);
+            }
             self.ground.key = key;
             self.ground.zoomed = frame;
+        }
+        {
+            let settled = frame.wrapping_sub(self.ground.zoomed) >= CHUNK_SETTLE;
+            let r = self.ground.roofs.get_mut();
+            r.on = self.ground.enabled && self.ground.roof_cache && settled;
+            r.built = 0;
+            r.frame = frame;
+            let mut gone = vec![];
+            r.map.retain(|_, im| {
+                let keep = frame.wrapping_sub(im.last) < ROOF_KEEP;
+                if !keep {
+                    gone.push(im.id);
+                }
+                keep
+            });
+            for id in gone {
+                c.chunk_free(id);
+            }
         }
         let (pix, a) = (self.pix, self.zoom / self.pix);
         // chunks under changed ground (the Shadow moving) are drawn again;
@@ -2209,6 +2382,62 @@ impl Game {
         }
     }
 
+    /// Bake ahead, behind the loading screen, for up to `ms` milliseconds:
+    /// the shared atlases of props and great trees, then every figure in
+    /// view of the player. Returns the work still to do, in figure frames
+    /// (the shared atlases count for a few hundred each); 0 when all is baked.
+    pub fn preload(&mut self, ms: f64) -> u32 {
+        let t0 = crate::now_ms();
+        self.snap_camera();
+        // the shared atlases take a while each: one a call, so the host's
+        // progress bar moves between them
+        let shared = |s: &SpriteCache| 400 * (s.props.is_none() as u32 + s.great.is_none() as u32);
+        if self.sprites.props.is_none() {
+            let atlas = bake::bake_props();
+            let id = self.sprites.next;
+            self.sprites.next += 1;
+            self.sprites.props = Some(id);
+            self.sprites.pending.push_back((id, atlas));
+            return shared(&self.sprites) + 1;
+        }
+        if self.sprites.great.is_none() {
+            let atlas = bake::bake_great_trees();
+            let id = self.sprites.next;
+            self.sprites.next += 1;
+            self.sprites.great = Some(id);
+            self.sprites.pending.push_back((id, atlas));
+            return 1;
+        }
+        let (budget, bake_ms) = (self.sprites.budget, self.sprites.bake_ms);
+        self.sprites.budget = usize::MAX / 4;
+        self.sprites.whole = true;
+        let mut done = false;
+        loop {
+            let left = ms - (crate::now_ms() - t0);
+            if left <= 0.0 {
+                break;
+            }
+            self.sprites.bake_ms = left;
+            // queues what is in view (a few at a time) and bakes it; done
+            // when a call finds nothing more to queue or finish
+            let next = self.sprites.next;
+            self.prebake();
+            if self.sprites.jobs.is_empty() && self.sprites.next == next {
+                done = true;
+                break;
+            }
+        }
+        self.sprites.whole = false;
+        (self.sprites.budget, self.sprites.bake_ms) = (budget, bake_ms);
+        let left: u32 = self
+            .sprites
+            .jobs
+            .iter()
+            .map(|j| (bake::total_frames(&j.look) - j.done) as u32)
+            .sum();
+        left + !done as u32
+    }
+
     /// Bake atlases for figures on screen that have none yet (a few per frame).
     fn prebake(&mut self) {
         // the player's own figure: baked through all its directions before
@@ -2329,7 +2558,7 @@ impl Game {
             job.done += 1;
             left = left.saturating_sub(cost);
             let total = bake::total_frames(&job.look);
-            if job.done == fpd && job.done < total {
+            if job.done == fpd && job.done < total && !self.sprites.whole {
                 // its first direction is done: show it as it stands
                 let id = self.sprites.next;
                 self.sprites.next += 1;
@@ -5091,6 +5320,86 @@ impl Game {
         if self.china_roof(c, b, z, if behind || side { 0.3 } else { 1.0 }) {
             return;
         }
+        let a = if behind || side { 0.3 } else { 1.0 };
+        if a < 1.0 {
+            c.alpha(a);
+        }
+        // a see-through roof is drawn live: its look comes of its shingles
+        // piling up over its faces, which a roof put down whole hasn't got
+        if a >= 1.0 && self.roof_cached(c, b, z) {
+            self.roof_generic(c, b, z, false, true);
+        } else {
+            self.roof_generic(c, b, z, true, true);
+        }
+        if a < 1.0 {
+            c.alpha(1.0);
+        }
+    }
+
+    /// Put a common pitched roof down from the cache, drawing it into the
+    /// cache first if it isn't there yet. False when the cache is off or
+    /// this frame has drawn enough into it: then draw it live.
+    fn roof_cached(&self, c: &mut Canvas, b: &Building, z: f32) -> bool {
+        let mut rc = self.ground.roofs.borrow_mut();
+        if !rc.on {
+            return false;
+        }
+        let key = (b.x, b.y, b.w, b.h, b.style, b.storeys(), b.vendor);
+        let (pix, a) = (self.pix, self.zoom / self.pix);
+        // art-pixel position of the screen's top-left corner, a whole number
+        // (the camera moves in whole art pixels; see `render`)
+        let ox = (self.camx * a - self.w / (2.0 * pix)).round();
+        let oy = (self.camy * a - self.h / (2.0 * pix)).round();
+        let frame = rc.frame;
+        let im = match rc.map.get_mut(&key) {
+            Some(im) => {
+                im.last = frame;
+                *im
+            }
+            None => {
+                if rc.built >= ROOF_BUILDS {
+                    return false;
+                }
+                rc.built += 1;
+                let mut s = Canvas {
+                    ink: c.ink,
+                    mute_ink: c.mute_ink,
+                    ..Default::default()
+                };
+                self.roof_generic(&mut s, b, z, true, false);
+                let Some((x0, y0, x1, y1)) = s.bounds() else {
+                    return false;
+                };
+                // a whole art pixel of room all round
+                let gx = (x0 / pix).floor() - 1.0 + ox;
+                let gy = (y0 / pix).floor() - 1.0 + oy;
+                let w = ((x1 / pix).ceil() + 1.0 + ox - gx).max(1.0) as u32;
+                let h = ((y1 / pix).ceil() + 1.0 + oy - gy).max(1.0) as u32;
+                let id = chunk_id();
+                c.chunk_begin(id, w, h);
+                c.append_shifted(&s, -(gx - ox) * pix, -(gy - oy) * pix);
+                c.chunk_end();
+                let im = RoofImg {
+                    id,
+                    gx,
+                    gy,
+                    last: frame,
+                };
+                rc.map.insert(key, im);
+                im
+            }
+        };
+        c.chunk_draw(im.id, (im.gx - ox) * pix, (im.gy - oy) * pix);
+        // as the roof drawn live leaves it
+        c.outline(0, 0.0);
+        true
+    }
+
+    /// A common pitched roof of shingle courses: its `body` and the `smoke`
+    /// from its chimney, if it has one.
+    fn roof_generic(&self, c: &mut Canvas, b: &Building, z: f32, body: bool, smoke: bool) {
+        let bw = b.w - 1;
+        let bh = b.h - 1;
         let (x0, y0, x1, y1) = (
             b.x as f32 - 0.8,
             b.y as f32 - 0.8,
@@ -5153,159 +5462,159 @@ impl Game {
                 1.0,
             ),
         ];
-        let a = if behind || side { 0.3 } else { 1.0 };
-        if a < 1.0 {
-            c.alpha(a);
-        }
         let ink = self.pix.max(z);
         // the halls under the mountain have a mountain for a roof above them
         let snowy = self.snowy(b.x, b.y) && b.style != WALL_DWARF;
-        for (fi, (pts, k)) in faces.iter().enumerate() {
-            c.outline(INK, ink);
-            c.fill(shade(base, *k));
-            c.poly(pts);
-            c.outline(0, 0.0);
-            // courses of shingles running parallel to the eaves: course r runs
-            // from l0 to l1, r = 0 at the eave and n at the ridge
-            let n = 7;
-            let course = |r: i32| {
-                let f = r as f32 / n as f32;
-                let lerp =
-                    |p: (f32, f32), q: (f32, f32)| (p.0 + (q.0 - p.0) * f, p.1 + (q.1 - p.1) * f);
-                if pts.len() == 4 {
-                    // trapezoid: eave edge pts[0]-pts[1] (north) or pts[0]-pts[3] (south)
-                    if *k < 0.65 {
-                        (lerp(pts[0], pts[3]), lerp(pts[1], pts[2]))
-                    } else {
-                        (lerp(pts[0], pts[1]), lerp(pts[3], pts[2]))
-                    }
-                } else {
-                    let apex = if *k > 0.9 { pts[1] } else { pts[2] };
-                    let (e0, e1) = if *k > 0.9 {
-                        (pts[0], pts[2])
-                    } else {
-                        (pts[0], pts[1])
+        if body {
+            for (fi, (pts, k)) in faces.iter().enumerate() {
+                c.outline(INK, ink);
+                c.fill(shade(base, *k));
+                c.poly(pts);
+                c.outline(0, 0.0);
+                // courses of shingles running parallel to the eaves: course r runs
+                // from l0 to l1, r = 0 at the eave and n at the ridge
+                let n = 7;
+                let course = |r: i32| {
+                    let f = r as f32 / n as f32;
+                    let lerp = |p: (f32, f32), q: (f32, f32)| {
+                        (p.0 + (q.0 - p.0) * f, p.1 + (q.1 - p.1) * f)
                     };
-                    (lerp(e0, apex), lerp(e1, apex))
-                }
-            };
-            let tiled = b.style != WALL_ELVEN;
-            for r in 0..n {
-                let (l0, l1) = course(r);
-                let (m0, m1) = course(r + 1);
-                let at = |p: (f32, f32), q: (f32, f32), f: f32| {
-                    (p.0 + (q.0 - p.0) * f, p.1 + (q.1 - p.1) * f)
+                    if pts.len() == 4 {
+                        // trapezoid: eave edge pts[0]-pts[1] (north) or pts[0]-pts[3] (south)
+                        if *k < 0.65 {
+                            (lerp(pts[0], pts[3]), lerp(pts[1], pts[2]))
+                        } else {
+                            (lerp(pts[0], pts[1]), lerp(pts[3], pts[2]))
+                        }
+                    } else {
+                        let apex = if *k > 0.9 { pts[1] } else { pts[2] };
+                        let (e0, e1) = if *k > 0.9 {
+                            (pts[0], pts[2])
+                        } else {
+                            (pts[0], pts[1])
+                        };
+                        (lerp(e0, apex), lerp(e1, apex))
+                    }
                 };
-                // each tile laid in its own tone, as a pixel artist varies
-                // them, with the shade of the course above falling across
-                // its top
-                if tiled {
-                    let len = ((l1.0 - l0.0).powi(2) + (l1.1 - l0.1).powi(2)).sqrt();
-                    let m = (len / (9.0 * z)).floor() as i32;
-                    let off = if r % 2 == 0 { 0.5 } else { 1.0 };
-                    let mut cuts = vec![0.0f32];
-                    for j in 0..m {
-                        let f = (j as f32 + off) / (m as f32 + 0.5);
-                        if f < 1.0 {
-                            cuts.push(f);
+                let tiled = b.style != WALL_ELVEN;
+                for r in 0..n {
+                    let (l0, l1) = course(r);
+                    let (m0, m1) = course(r + 1);
+                    let at = |p: (f32, f32), q: (f32, f32), f: f32| {
+                        (p.0 + (q.0 - p.0) * f, p.1 + (q.1 - p.1) * f)
+                    };
+                    // each tile laid in its own tone, as a pixel artist varies
+                    // them, with the shade of the course above falling across
+                    // its top
+                    if tiled {
+                        let len = ((l1.0 - l0.0).powi(2) + (l1.1 - l0.1).powi(2)).sqrt();
+                        let m = (len / (9.0 * z)).floor() as i32;
+                        let off = if r % 2 == 0 { 0.5 } else { 1.0 };
+                        let mut cuts = vec![0.0f32];
+                        for j in 0..m {
+                            let f = (j as f32 + off) / (m as f32 + 0.5);
+                            if f < 1.0 {
+                                cuts.push(f);
+                            }
+                        }
+                        cuts.push(1.0);
+                        for (j, w) in cuts.windows(2).enumerate() {
+                            let hv =
+                                h2(b.x * 13 + r * 7, b.y * 11 + j as i32, (k * 10.0) as i32 + 3);
+                            let tone = [0.86, 0.95, 1.04, 1.13][(hv * 4.0) as usize % 4];
+                            let (a0, a1) = (at(l0, l1, w[0]), at(l0, l1, w[1]));
+                            let (b0, b1) = (at(m0, m1, w[0]), at(m0, m1, w[1]));
+                            c.fill(shade(base, k * tone));
+                            c.poly(&[a0, a1, b1, b0]);
+                            let (s0, s1) = (at(b0, a0, 0.16), at(b1, a1, 0.16));
+                            c.fill(shade(base, k * tone * 0.78));
+                            c.poly(&[s0, s1, b1, b0]);
                         }
                     }
-                    cuts.push(1.0);
-                    for (j, w) in cuts.windows(2).enumerate() {
-                        let hv = h2(b.x * 13 + r * 7, b.y * 11 + j as i32, (k * 10.0) as i32 + 3);
-                        let tone = [0.86, 0.95, 1.04, 1.13][(hv * 4.0) as usize % 4];
-                        let (a0, a1) = (at(l0, l1, w[0]), at(l0, l1, w[1]));
-                        let (b0, b1) = (at(m0, m1, w[0]), at(m0, m1, w[1]));
-                        c.fill(shade(base, k * tone));
-                        c.poly(&[a0, a1, b1, b0]);
-                        let (s0, s1) = (at(b0, a0, 0.16), at(b1, a1, 0.16));
-                        c.fill(shade(base, k * tone * 0.78));
-                        c.poly(&[s0, s1, b1, b0]);
+                    if r > 0 {
+                        c.stroke(shade(base, k * 0.62), ink);
+                        c.line(l0.0, l0.1, l1.0, l1.1);
                     }
-                }
-                if r > 0 {
-                    c.stroke(shade(base, k * 0.62), ink);
-                    c.line(l0.0, l0.1, l1.0, l1.1);
-                }
-                // a lit lip along the lower edge of each course
-                c.stroke(with_a(shade(base, k * 1.25), 0.5), ink);
-                let (o0, o1) = (
-                    (l0.0 + (m0.0 - l0.0) * 0.18, l0.1 + (m0.1 - l0.1) * 0.18),
-                    (l1.0 + (m1.0 - l1.0) * 0.18, l1.1 + (m1.1 - l1.1) * 0.18),
-                );
-                c.line(o0.0, o0.1, o1.0, o1.1);
-                if !tiled {
-                    continue;
-                }
-                // the joints between tiles, staggered course by course
-                let len = ((l1.0 - l0.0).powi(2) + (l1.1 - l0.1).powi(2)).sqrt();
-                let m = (len / (9.0 * z)).floor() as i32;
-                c.stroke(shade(base, k * 0.55), ink);
-                for j in 0..m {
-                    let f = (j as f32 + if r % 2 == 0 { 0.5 } else { 1.0 }) / (m as f32 + 0.5);
-                    if f >= 1.0 {
+                    // a lit lip along the lower edge of each course
+                    c.stroke(with_a(shade(base, k * 1.25), 0.5), ink);
+                    let (o0, o1) = (
+                        (l0.0 + (m0.0 - l0.0) * 0.18, l0.1 + (m0.1 - l0.1) * 0.18),
+                        (l1.0 + (m1.0 - l1.0) * 0.18, l1.1 + (m1.1 - l1.1) * 0.18),
+                    );
+                    c.line(o0.0, o0.1, o1.0, o1.1);
+                    if !tiled {
                         continue;
                     }
-                    let a = (l0.0 + (l1.0 - l0.0) * f, l0.1 + (l1.1 - l0.1) * f);
-                    let bq = (m0.0 + (m1.0 - m0.0) * f, m0.1 + (m1.1 - m0.1) * f);
-                    let e = (a.0 + (bq.0 - a.0) * 0.8, a.1 + (bq.1 - a.1) * 0.8);
-                    c.line(a.0, a.1, e.0, e.1);
-                    // the odd tile darker, or green with moss
-                    let hv = h2(b.x * 31 + r, b.y * 17 + j, (k * 10.0) as i32);
-                    if hv < 0.12 || (hv > 0.94 && b.style != 1) {
-                        let g = (j as f32 + 0.5 + if r % 2 == 0 { 0.5 } else { 1.0 })
-                            / (m as f32 + 0.5);
-                        if g < 1.0 {
-                            let q = (l0.0 + (l1.0 - l0.0) * g, l0.1 + (l1.1 - l0.1) * g);
-                            let q2 = (m0.0 + (m1.0 - m0.0) * g, m0.1 + (m1.1 - m0.1) * g);
-                            let (cx, cy) = (
-                                (a.0 + q.0 + bq.0 + q2.0) / 4.0,
-                                (a.1 + q.1 + bq.1 + q2.1) / 4.0,
-                            );
-                            c.fill(if hv < 0.12 { 0x00000038 } else { 0x4a6a2a70 });
-                            c.ell(cx, cy, 3.5 * z, 2.2 * z);
+                    // the joints between tiles, staggered course by course
+                    let len = ((l1.0 - l0.0).powi(2) + (l1.1 - l0.1).powi(2)).sqrt();
+                    let m = (len / (9.0 * z)).floor() as i32;
+                    c.stroke(shade(base, k * 0.55), ink);
+                    for j in 0..m {
+                        let f = (j as f32 + if r % 2 == 0 { 0.5 } else { 1.0 }) / (m as f32 + 0.5);
+                        if f >= 1.0 {
+                            continue;
+                        }
+                        let a = (l0.0 + (l1.0 - l0.0) * f, l0.1 + (l1.1 - l0.1) * f);
+                        let bq = (m0.0 + (m1.0 - m0.0) * f, m0.1 + (m1.1 - m0.1) * f);
+                        let e = (a.0 + (bq.0 - a.0) * 0.8, a.1 + (bq.1 - a.1) * 0.8);
+                        c.line(a.0, a.1, e.0, e.1);
+                        // the odd tile darker, or green with moss
+                        let hv = h2(b.x * 31 + r, b.y * 17 + j, (k * 10.0) as i32);
+                        if hv < 0.12 || (hv > 0.94 && b.style != 1) {
+                            let g = (j as f32 + 0.5 + if r % 2 == 0 { 0.5 } else { 1.0 })
+                                / (m as f32 + 0.5);
+                            if g < 1.0 {
+                                let q = (l0.0 + (l1.0 - l0.0) * g, l0.1 + (l1.1 - l0.1) * g);
+                                let q2 = (m0.0 + (m1.0 - m0.0) * g, m0.1 + (m1.1 - m0.1) * g);
+                                let (cx, cy) = (
+                                    (a.0 + q.0 + bq.0 + q2.0) / 4.0,
+                                    (a.1 + q.1 + bq.1 + q2.1) / 4.0,
+                                );
+                                c.fill(if hv < 0.12 { 0x00000038 } else { 0x4a6a2a70 });
+                                c.ell(cx, cy, 3.5 * z, 2.2 * z);
+                            }
                         }
                     }
                 }
+                // the eave board
+                let (e0, e1) = course(0);
+                c.stroke(shade(base, k * 0.4), 1.5 * ink);
+                c.line(e0.0, e0.1, e1.0, e1.1);
+                if snowy {
+                    // as eave left, eave right, ridge right, ridge left
+                    let q = match fi {
+                        0 => [pts[0], pts[1], pts[2], pts[3]],
+                        1 => [pts[0], pts[2], pts[1], pts[1]],
+                        2 => [pts[0], pts[1], pts[2], pts[2]],
+                        _ => [pts[0], pts[3], pts[2], pts[1]],
+                    };
+                    let seed = b.x * 13 + b.y * 7 + fi as i32 * 101;
+                    self.snow_slope(c, &q, *k, seed, z, fi >= 2, base);
+                }
             }
-            // the eave board
-            let (e0, e1) = course(0);
-            c.stroke(shade(base, k * 0.4), 1.5 * ink);
-            c.line(e0.0, e0.1, e1.0, e1.1);
+            // ridge cap
+            c.stroke(shade(base, 0.45), 2.0 * ink);
+            let (r0, r1) = (sp(rx0, ym, ridge), sp(rx1, ym, ridge));
+            c.line(r0.0, r0.1, r1.0, r1.1);
             if snowy {
-                // as eave left, eave right, ridge right, ridge left
-                let q = match fi {
-                    0 => [pts[0], pts[1], pts[2], pts[3]],
-                    1 => [pts[0], pts[2], pts[1], pts[1]],
-                    2 => [pts[0], pts[1], pts[2], pts[2]],
-                    _ => [pts[0], pts[3], pts[2], pts[1]],
-                };
-                let seed = b.x * 13 + b.y * 7 + fi as i32 * 101;
-                self.snow_slope(c, &q, *k, seed, z, fi >= 2, base);
+                self.snow_ridge(c, r0, r1, z);
             }
-        }
-        // ridge cap
-        c.stroke(shade(base, 0.45), 2.0 * ink);
-        let (r0, r1) = (sp(rx0, ym, ridge), sp(rx1, ym, ridge));
-        c.line(r0.0, r0.1, r1.0, r1.1);
-        if snowy {
-            self.snow_ridge(c, r0, r1, z);
-        }
-        if b.style == WALL_DWARF {
-            // a bronze ridge cap, catching what light reaches the hold
-            c.stroke(0xa8823aff, ink);
-            c.line(r0.0, r0.1 - 0.5 * z, r1.0, r1.1 - 0.5 * z);
-        }
-        if b.style == WALL_ELVEN {
-            // slender silver spires at the ridge's ends, each with a star
-            for (sx, sy) in [r0, r1] {
-                c.stroke(0xd8e0e8ff, 1.5 * ink);
-                c.line(sx, sy, sx, sy - 22.0 * z);
-                c.fill(0xf0f4ffff);
-                c.ell(sx, sy - 23.0 * z, 2.0 * z, 2.0 * z);
-                c.alpha(0.5);
-                c.glow(sx, sy - 23.0 * z, 9.0 * z, 0xc0d8ffff);
-                c.alpha(1.0);
+            if b.style == WALL_DWARF {
+                // a bronze ridge cap, catching what light reaches the hold
+                c.stroke(0xa8823aff, ink);
+                c.line(r0.0, r0.1 - 0.5 * z, r1.0, r1.1 - 0.5 * z);
+            }
+            if b.style == WALL_ELVEN {
+                // slender silver spires at the ridge's ends, each with a star
+                for (sx, sy) in [r0, r1] {
+                    c.stroke(0xd8e0e8ff, 1.5 * ink);
+                    c.line(sx, sy, sx, sy - 22.0 * z);
+                    c.fill(0xf0f4ffff);
+                    c.ell(sx, sy - 23.0 * z, 2.0 * z, 2.0 * z);
+                    c.alpha(0.5);
+                    c.glow(sx, sy - 23.0 * z, 9.0 * z, 0xc0d8ffff);
+                    c.alpha(1.0);
+                }
             }
         }
         // every hall under the mountain keeps a fire going
@@ -5317,32 +5626,33 @@ impl Game {
         {
             // a stone chimney with a wisp of smoke
             let (cx, cy) = sp(rx1 - 0.6, ym - 0.4, ridge - 6.0 * z);
-            c.outline(INK, ink);
-            c.fill(0x5a5650ff);
-            c.rect(cx - 5.0 * z, cy - 22.0 * z, 10.0 * z, 26.0 * z);
-            c.fill(0x2a2624ff);
-            c.rect(cx - 6.0 * z, cy - 24.0 * z, 12.0 * z, 4.0 * z);
-            c.outline(0, 0.0);
-            if snowy {
-                // snow on the cap, but for the flue the heat keeps clear
-                c.fill(shade(snow::ROOF_SNOW, 0.95));
-                c.rect(cx - 6.0 * z, cy - 26.0 * z, 4.0 * z, 2.5 * z);
-                c.rect(cx + 2.0 * z, cy - 26.0 * z, 4.0 * z, 2.5 * z);
+            if body {
+                c.outline(INK, ink);
+                c.fill(0x5a5650ff);
+                c.rect(cx - 5.0 * z, cy - 22.0 * z, 10.0 * z, 26.0 * z);
+                c.fill(0x2a2624ff);
+                c.rect(cx - 6.0 * z, cy - 24.0 * z, 12.0 * z, 4.0 * z);
+                c.outline(0, 0.0);
+                if snowy {
+                    // snow on the cap, but for the flue the heat keeps clear
+                    c.fill(shade(snow::ROOF_SNOW, 0.95));
+                    c.rect(cx - 6.0 * z, cy - 26.0 * z, 4.0 * z, 2.5 * z);
+                    c.rect(cx + 2.0 * z, cy - 26.0 * z, 4.0 * z, 2.5 * z);
+                }
             }
-            for k in 0..4 {
-                let kf = k as f32;
-                let t = (self.clock * 0.4 + kf * 0.25).fract();
-                c.fill(with_a(0x8a8680ff, 0.35 * (1.0 - t)));
-                c.ell(
-                    cx + (t * 9.0 + kf).sin() * 6.0 * z,
-                    cy - 28.0 * z - t * 40.0 * z,
-                    (4.0 + t * 8.0) * z,
-                    (3.0 + t * 6.0) * z,
-                );
+            if smoke {
+                for k in 0..4 {
+                    let kf = k as f32;
+                    let t = (self.clock * 0.4 + kf * 0.25).fract();
+                    c.fill(with_a(0x8a8680ff, 0.35 * (1.0 - t)));
+                    c.ell(
+                        cx + (t * 9.0 + kf).sin() * 6.0 * z,
+                        cy - 28.0 * z - t * 40.0 * z,
+                        (4.0 + t * 8.0) * z,
+                        (3.0 + t * 6.0) * z,
+                    );
+                }
             }
-        }
-        if a < 1.0 {
-            c.alpha(1.0);
         }
     }
 
@@ -9428,4 +9738,58 @@ fn deep_one(l: &mut Look) {
     l.hat = 0;
     l.hood = 0;
     l.female = false;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shifted_commands_keep_their_shape() {
+        let mut s = Canvas::default();
+        s.fill(0x112233ff);
+        s.poly(&[(10.0, 20.0), (30.0, 20.0), (20.0, 40.0)]);
+        s.stroke(0x445566ff, 2.0);
+        s.line(5.0, 6.0, 7.0, 8.0);
+        s.text(50.0, 60.0, 8.0, 0, "Hi", 0);
+        let (x0, y0, x1, y1) = s.bounds().unwrap();
+        assert!(x0 <= 3.0 && y0 <= 4.0 && x1 >= 30.0 && y1 >= 60.0);
+        let mut c = Canvas::default();
+        c.text(0.0, 0.0, 8.0, 0, "Yo", 0);
+        let n = c.cmd.len();
+        c.append_shifted(&s, -10.0, 100.0);
+        assert_eq!(c.cmd.len(), n + s.cmd.len());
+        let g = |k: usize| f32::from_bits(c.cmd[k]);
+        // the triangle's first point, moved
+        assert_eq!((g(n + 4), g(n + 5)), (0.0, 120.0));
+        // the text's string still found
+        let t = n + s.cmd.iter().position(|&w| w == 8).unwrap();
+        let (off, len) = (c.cmd[t + 5] as usize, c.cmd[t + 6] as usize);
+        assert_eq!(&c.strs[off..off + len], b"Hi");
+        assert!(Canvas::default().bounds().is_none());
+    }
+
+    #[test]
+    fn roofs_come_from_the_cache() {
+        let mut g = Game::new(1997);
+        g.w = 390.0;
+        g.h = 650.0;
+        g.pix = 4.0 / 3.0;
+        g.apply_zoom();
+        g.create("R", false, 0, "warrior", [0, 0, 0]);
+        g.snap_camera();
+        let mut live = 0;
+        for f in 0..30 {
+            g.render();
+            if f == 0 {
+                live = g.cmds.cmd.len();
+            }
+        }
+        let cached = g.cmds.cmd.len();
+        assert!(
+            !g.ground.roofs.borrow().map.is_empty(),
+            "no roof was cached"
+        );
+        assert!(cached * 3 < live, "draw buffer {live} -> {cached}");
+    }
 }

@@ -14,6 +14,8 @@ fn main() {
     g.pix = 4.0 / 3.0;
     // SHOT_CHUNKS: the ground cached in chunks, as the game draws it
     g.ground.enabled = std::env::var("SHOT_CHUNKS").is_ok();
+    // SHOT_NOROOFS: roofs drawn live, not from the roof cache
+    g.ground.roof_cache = std::env::var("SHOT_NOROOFS").is_err();
     g.apply_zoom();
     let texs = brodilka::tex::textures();
     let mut meta = String::from("[");
@@ -240,8 +242,19 @@ fn main() {
         }
         g.sprites.budget = 100000;
         g.sprites.bake_ms = f64::INFINITY;
-        for _ in 0..4 {
+        // with the ground cache on, chunks and roofs are drawn into the
+        // host's canvases a few frames on: the dump holds every frame's
+        // commands, one after another, so the last frame finds them
+        let mut all = brodilka::render::Canvas::default();
+        let frames = if g.ground.enabled { 16 } else { 4 };
+        for _ in 0..frames {
             g.render();
+            if g.ground.enabled {
+                all.append_shifted(&g.cmds, 0.0, 0.0);
+            }
+        }
+        if g.ground.enabled {
+            g.cmds = all;
         }
         while let Some((id, a)) = g.sprites.pending.pop_front() {
             fs::write(format!("{dir}/atlas{id}.rgba"), &a.rgba).unwrap();

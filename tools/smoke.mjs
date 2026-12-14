@@ -47,6 +47,13 @@ for (let i = 0; i < 5; i++) if (!(ex.ui_img_w(i) > 0 && ex.ui_img_h(i) > 0)) fai
 }
 ex.set_pix(4 / 3);
 ex.resize(390, 650);
+// the loading screen's baking ahead (Game::preload) comes to an end
+{
+  let calls = 0;
+  while (ex.preload(50) > 0) if (++calls > 2000) fail('preload never finishes');
+  if (ex.atlas_next() < 0) fail('preload baked nothing');
+  while (ex.atlas_next() >= 0);
+}
 ex.frame(0.016);
 if (JSON.parse(out(ex.ui_json())).screen !== 'create') fail('expected create screen');
 let baked = 0;

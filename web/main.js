@@ -14,7 +14,9 @@ const txt = $('txt');
 const tctx = txt.getContext('2d');
 // The screen is a WebGL canvas that palette-quantizes and upscales the
 // low-resolution world buffer; 2D canvas is the fallback.
-const gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: true, alpha: false });
+// Nothing reads the screen back, so its buffer isn't preserved (on phones
+// that costs a full-screen copy every frame), and the low-power GPU will do.
+const gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false, alpha: false, powerPreference: 'low-power' });
 const ctx = gl ? null : canvas.getContext('2d');
 const low = document.createElement('canvas');
 const lctx = low.getContext('2d');
@@ -226,10 +228,11 @@ function replay(ctx, U, F, S, texts) {
         i += 3;
         let cv = chunks.get(id);
         if (!cv) { cv = spareChunks.pop() || document.createElement('canvas'); chunks.set(id, cv); }
-        // Rust paints every pixel of a chunk, so a reused canvas needn't be cleared
-        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+        // a resized canvas comes clear; a reused one is cleared, as a roof
+        // (unlike the ground) leaves pixels see-through
         outer.push([ctx, baseAlpha, inkW, inkC]);
-        ctx = cv.getContext('2d');
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; ctx = cv.getContext('2d'); }
+        else { ctx = cv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, w, h); }
         ctx.setTransform(base);
         ctx.imageSmoothingEnabled = false;
         ctx.globalAlpha = 1;
@@ -336,7 +339,9 @@ function addAtlas(id, w, h, data) {
   silhouettes.delete(id);
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
-  cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data), w, h), 0, 0);
+  // a view of the bytes, not a copy: putImageData copies them itself
+  const px = data instanceof Uint8ClampedArray ? data : new Uint8ClampedArray(data.buffer, data.byteOffset, w * h * 4);
+  cv.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
   atlases.set(id, cv);
 }
 window.brodilkaAddAtlas = addAtlas;
@@ -345,7 +350,8 @@ function pollAtlases() {
     const id = ex.atlas_next();
     if (id < 0) break;
     const w = ex.atlas_w(), h = ex.atlas_h();
-    addAtlas(id, w, h, new Uint8Array(mem(), ex.atlas_ptr(), w * h * 4).slice());
+    // straight from the wasm memory: put down before anything can grow it
+    addAtlas(id, w, h, new Uint8ClampedArray(mem(), ex.atlas_ptr(), w * h * 4));
   }
   for (;;) { const id = ex.atlas_evicted(); if (id < 0) break; atlases.delete(id); silhouettes.delete(id); }
 }
@@ -374,7 +380,7 @@ function initArt(texs, pal) {
   if (gl) glSetup();
 }
 window.brodilkaInitArt = initArt;
-let glProg = null, glSrc = null, glLut = null, glBayer = null;
+let glProg = null, glSrc = null, glLut = null, glBayer = null, glU = null;
 function glShader(type, src) {
   const sh = gl.createShader(type);
   gl.shaderSource(sh, src);
@@ -447,6 +453,7 @@ function glSetup() {
   gl.uniform1i(gl.getUniformLocation(glProg, 'src'), 0);
   gl.uniform1i(gl.getUniformLocation(glProg, 'lut'), 1);
   gl.uniform1i(gl.getUniformLocation(glProg, 'bay'), 2);
+  glU = { size: gl.getUniformLocation(glProg, 'size'), k: gl.getUniformLocation(glProg, 'k'), top: gl.getUniformLocation(glProg, 'top') };
 }
 function glPresent(lw, lh) {
   gl.viewport(0, 0, canvas.width, canvas.height);
@@ -457,9 +464,9 @@ function glPresent(lw, lh) {
   gl.bindTexture(gl.TEXTURE_2D, glLut);
   gl.activeTexture(gl.TEXTURE2);
   gl.bindTexture(gl.TEXTURE_2D, glBayer);
-  gl.uniform2f(gl.getUniformLocation(glProg, 'size'), lw, lh);
-  gl.uniform2f(gl.getUniformLocation(glProg, 'k'), artK, artK * ASPECT);
-  gl.uniform1f(gl.getUniformLocation(glProg, 'top'), canvas.height);
+  gl.uniform2f(glU.size, lw, lh);
+  gl.uniform2f(glU.k, artK, artK * ASPECT);
+  gl.uniform1f(glU.top, canvas.height);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 // overhead text is drawn at art resolution with a small pixel-ish font
@@ -1550,6 +1557,15 @@ function conRun(line) {
   const w = line.split(/\s+/)[0].toLowerCase();
   if (w === 'clear' || w === 'cls') { conLog.textContent = ''; return; }
   if (w === 'fps') { fpsOn = !fpsOn; fpsEl.classList.toggle('hidden', !fpsOn); conPrint('fps ' + (fpsOn ? 'on' : 'off')); return; }
+  if (w === 'fpscap') {
+    const v = line.split(/\s+/)[1];
+    if (v !== undefined) {
+      const n = Math.max(0, Math.min(240, parseInt(v, 10) || 0));
+      fpsCap = n; lsSet(FPS_KEY, String(n));
+    }
+    conPrint(`fpscap ${fpsCap || 'off'} (fpscap 30 | 60 | 0 for no cap; lower runs cooler)`);
+    return;
+  }
   if (!ex) { conPrint('! the realm is not loaded'); return; }
   let out;
   try { out = outStr(ex.console(writeIn(line))); } catch (e) { out = '! ' + e; }
@@ -1625,11 +1641,36 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveG
 window.addEventListener('pagehide', saveGame);
 
 // ------------------------------------------------------------------ main loop
+// Frames drawn per second at most. A phone's screen may refresh 90 or 120
+// times a second, and drawing the world that often only heats it; 30 is
+// plenty for walking the realm. `fpscap` in the console changes it.
+const FPS_KEY = 'brodilka.fpscap';
+const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+let fpsCap = (() => { const v = parseInt(lsGet(FPS_KEY), 10); return Number.isFinite(v) ? v : coarse ? 30 : 60; })();
 let last = performance.now(), frameNo = 0;
+// after a character is made or continued: the figures in view are baked
+// behind the loading screen before play starts (see bakeAhead)
+let wasCreated = false, warm = null;
 function loop(now) {
+  // a frame is skipped while the last was less than one cap-interval ago
+  // (2 ms of slack, as the screen's own ticks wobble)
+  if (fpsCap > 0 && now - last < 1000 / fpsCap - 2) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  ex.frame(dt);
+  if (created && !wasCreated) warm = { max: 1, shown: 0, overlay: false };
+  wasCreated = created;
+  if (warm) {
+    const rem = ex.preload(25);
+    if (rem === 0) { warm = null; loadDone(); }
+    else {
+      if (!warm.overlay) { warm.overlay = true; loadShow('Preparing thy figure…', 0); }
+      warm.max = Math.max(warm.max, rem);
+      warm.shown = Math.max(warm.shown, 1 - rem / warm.max);
+      loadProgress(warm.shown);
+    }
+  }
+  // the world stands still while the warm-up hides it
+  ex.frame(warm ? 0 : dt);
   if (created && ex.sfx_drain && typeof Sound !== 'undefined') {
     const n = ex.sfx_drain();
     if (n) Sound.play(outStr(n));
@@ -1649,16 +1690,70 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+// ------------------------------------------------------------------ loading screen
+function loadShow(text, p) {
+  $('loading').classList.remove('hidden');
+  if (text) $('ldtext').textContent = text;
+  if (p !== undefined) loadProgress(p);
+}
+function loadProgress(p) { $('ldfill').style.width = `${(100 * Math.max(0, Math.min(1, p))).toFixed(1)}%`; }
+function loadDone() { $('loading').classList.add('hidden'); }
+// let the browser paint (the status line, the bar) before more heavy work
+const nextPaint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+// the game, with how far it has come in: a byte count when the server gives one
+async function fetchWasm(onp) {
+  const res = await fetch('brodilka.wasm', { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`brodilka.wasm: ${res.status}`);
+  const total = +res.headers.get('content-length') || 0;
+  if (!res.body || !total) return res.arrayBuffer();
+  const reader = res.body.getReader();
+  const parts = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    // a compressed download counts fewer bytes than arrive
+    onp(Math.min(1, got / total));
+  }
+  const out = new Uint8Array(got);
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out.buffer;
+}
+// Bake the shared atlases and every figure in view (Rust's `preload`),
+// a slice at a time so the bar moves, from `p0` to `p1` of the bar.
+async function bakeAhead(p0, p1) {
+  let max = 1, shown = 0;
+  for (;;) {
+    const rem = ex.preload(40);
+    pollAtlases();
+    if (rem === 0) break;
+    max = Math.max(max, rem);
+    shown = Math.max(shown, 1 - rem / max);
+    loadProgress(p0 + (p1 - p0) * shown);
+    await nextPaint();
+  }
+  loadProgress(p1);
+}
+
 async function boot() {
+  loadShow('Fetching the realm…', 0);
   const imports = { env: { js_log: (p, l) => console.error(readStr(p, l)), js_now: () => performance.now() } };
   // always ask whether the game has changed (a cheap check), so a new
   // version is played as soon as it is deployed, not after the cache expires
-  const res = await fetch('brodilka.wasm', { cache: 'no-cache' });
-  const bytes = await res.arrayBuffer();
+  const bytes = await fetchWasm((f) => loadProgress(0.3 * f));
+  loadShow('Waking the realm…', 0.3);
+  await nextPaint();
   const { instance } = await WebAssembly.instantiate(bytes, imports);
   ex = instance.exports;
   await usePack();
+  loadShow('Shaping the land…', 0.35);
+  await nextPaint();
   ex.init(WORLD_SEED);
+  loadShow('Painting the textures…', 0.5);
+  await nextPaint();
   const texs = [];
   for (let k = 0; k < ex.tex_count(); k++) {
     const w = ex.tex_w(k), h = ex.tex_h(k);
@@ -1668,8 +1763,15 @@ async function boot() {
   if (ex.ui_img_w) initUiArt();
   resize();
   buildMinimap();
-  $('loading').classList.add('hidden');
+  // the props, the great trees and the folk about the start, all baked now
+  // rather than in the first seconds of play, which stuttered
+  if (ex.preload) {
+    loadShow('Carving the folk and the trees…', 0.6);
+    await nextPaint();
+    await bakeAhead(0.6, 1);
+  }
+  loadDone();
   refreshUI(true);
   requestAnimationFrame((t) => { last = t; loop(t); });
 }
-boot().catch((e) => { $('loading').textContent = 'Failed to load the realm: ' + e; console.error(e); });
+boot().catch((e) => { $('ldtext').textContent = 'Failed to load the realm: ' + e; console.error(e); });

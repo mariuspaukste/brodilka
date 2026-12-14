@@ -557,6 +557,13 @@ pub extern "C" fn font_adv_ptr() -> *const u8 {
 }
 
 // ---------------------------------------------------------------- baked sprites
+/// Bake ahead for up to `ms` milliseconds (the loading screen): returns the
+/// work left, 0 when everything in view is baked. See `Game::preload`.
+#[no_mangle]
+pub extern "C" fn preload(ms: f64) -> u32 {
+    g().preload(ms)
+}
+// ---------------------------------------------------------------- baked sprites
 /// Hand the next freshly baked atlas to the host: returns its id or -1.
 #[no_mangle]
 pub extern "C" fn atlas_next() -> i32 {
