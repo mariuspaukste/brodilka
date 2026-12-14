@@ -1556,7 +1556,9 @@ impl Game {
         // turning faster; the creatures about keep their own pace)
         let wdt = dt * self.dev.timescale;
         let before = self.time;
-        self.time += wdt;
+        // by day the hour itself turns slower, so the day is long; raids,
+        // caravans and the like keep their pace (`night.rs`)
+        self.time += wdt * self.day_pace();
         self.hold_night(before);
         self.map.tick(dt);
         self.world_tick(wdt);

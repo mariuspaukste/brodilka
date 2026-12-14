@@ -31,6 +31,10 @@ pub const WAKE: f32 = 0.97;
 pub const EVENING: f32 = 0.5;
 /// The dusk warning, as the light goes.
 const DUSK: f32 = 0.55;
+/// How many times slower the clock turns by day (first light till
+/// evening) than the calendar's `DAY` would have it: the day is long, the
+/// evening and the night as they were.
+pub const DAY_SLOW: f32 = 3.0;
 /// A room at an inn, in gold.
 pub const ROOM: i64 = 20;
 /// Seconds asleep (the screen dark) before the morning, or the waking.
@@ -72,6 +76,15 @@ impl Game {
     /// Is the night held, waiting for the player to sleep?
     pub fn night_held(&self) -> bool {
         (self.hour() - HOLD).abs() < 1e-4
+    }
+
+    /// How fast the day's clock turns now: slower by day (`DAY_SLOW`).
+    pub fn day_pace(&self) -> f32 {
+        if self.evening() {
+            1.0
+        } else {
+            1.0 / DAY_SLOW
+        }
     }
 
     /// From dusk until first light.
@@ -746,6 +759,32 @@ mod tests {
     fn at_hour(g: &mut Game, h: f32) {
         let day = (g.time / DAY).floor();
         g.time = day * DAY + h * DAY;
+    }
+
+    #[test]
+    fn the_day_turns_slowly_and_the_evening_as_before() {
+        let mut g = Game::new(1997);
+        g.create("Lark", false, 0, "warrior", [0, 0, 0]);
+        g.time = 0.2 * DAY; // morning
+        let t0 = g.time;
+        for _ in 0..60 {
+            g.update(0.1);
+        }
+        assert!(
+            ((g.time - t0) - 6.0 / DAY_SLOW).abs() < 0.01,
+            "by day: {}",
+            g.time - t0
+        );
+        g.time = 0.6 * DAY; // evening
+        let t0 = g.time;
+        for _ in 0..60 {
+            g.update(0.1);
+        }
+        assert!(
+            ((g.time - t0) - 6.0).abs() < 0.01,
+            "by evening: {}",
+            g.time - t0
+        );
     }
 
     #[test]

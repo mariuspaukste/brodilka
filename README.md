@@ -1194,7 +1194,9 @@ is spent on each fire that does; two may burn at once.
 ## The night, and sleeping
 
 The day turns until the deep of the night, and there it stops: the night
-does not lift on its own (`src/game/night.rs`). It lasts until you sleep,
+does not lift on its own (`src/game/night.rs`). From first light till
+evening the clock turns three times slower (`DAY_SLOW`), so a day of play
+lasts about thirteen minutes before the evening comes on. It lasts until you sleep,
 and you wake at first light. As the light goes the journal warns you to
 find an inn; when night falls it tells you it will not lift.
 
