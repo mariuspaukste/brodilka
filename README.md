@@ -312,6 +312,12 @@ sprite atlases; the loading screen bakes the props, the great trees and
 everyone in view first (`preload`), so play starts without stalls. Frames
 are capped (`fpscap`), the screen isn't kept for reading back, and atlases
 go from wasm memory to their canvas without copies.
+An iPhone's Safari also caps the memory a page's canvases hold (224 to 384 MB),
+counting those no longer used until it collects them, and past the cap hands
+out no more. So a canvas done with is emptied at once (`freeCanvas`), nothing
+is drawn behind the loading screen, and that screen lasts 8 seconds at most
+(`WARM_MS`): whoever isn't baked by then is baked during play. An error in one
+frame no longer stops the game; if they keep coming, the loading screen says why.
 `cargo run --release --example perf` reports a frame's cost.
 
 Computers differ from phones in three ways. Their screens may refresh 75, 90,

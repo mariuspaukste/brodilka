@@ -2447,7 +2447,8 @@ impl Game {
     /// Bake ahead, behind the loading screen, for up to `ms` milliseconds:
     /// the shared atlases of props and great trees, then every figure in
     /// view of the player. Returns the work still to do, in figure frames
-    /// (the shared atlases count for a few hundred each); 0 when all is baked.
+    /// (the shared atlases count for a few hundred each), those not yet begun
+    /// among them, so a progress bar can trust it; 0 when all is baked.
     pub fn preload(&mut self, ms: f64) -> u32 {
         let t0 = crate::now_ms();
         self.snap_camera();
@@ -2460,7 +2461,7 @@ impl Game {
             self.sprites.next += 1;
             self.sprites.props = Some(id);
             self.sprites.pending.push_back((id, atlas));
-            return shared(&self.sprites) + 1;
+            return shared(&self.sprites) + self.unbaked() + 1;
         }
         if self.sprites.great.is_none() {
             let atlas = bake::bake_great_trees();
@@ -2468,7 +2469,7 @@ impl Game {
             self.sprites.next += 1;
             self.sprites.great = Some(id);
             self.sprites.pending.push_back((id, atlas));
-            return 1;
+            return self.unbaked() + 1;
         }
         let (budget, bake_ms) = (self.sprites.budget, self.sprites.bake_ms);
         self.sprites.budget = usize::MAX / 4;
@@ -2491,28 +2492,43 @@ impl Game {
         }
         self.sprites.whole = false;
         (self.sprites.budget, self.sprites.bake_ms) = (budget, bake_ms);
-        let left: u32 = self
-            .sprites
-            .jobs
-            .iter()
-            .map(|j| (bake::total_frames(&j.look) - j.done) as u32)
-            .sum();
-        left + !done as u32
+        if done {
+            0
+        } else {
+            self.unbaked() + 1
+        }
     }
 
-    /// Bake atlases for figures on screen that have none yet (a few per frame).
-    fn prebake(&mut self) {
-        // the player's own figure: baked through all its directions before
-        // anyone else's, or on a busy first load it stays stuck facing one way
-        let hero = self.look_for(0).map(|l| l.key());
+    /// Figure frames still to bake for everyone in view, begun or not.
+    fn unbaked(&self) -> u32 {
+        let mut seen: Vec<u64> = vec![];
+        let mut left = 0;
+        for j in &self.sprites.jobs {
+            seen.push(j.key);
+            left += bake::total_frames(&j.look) - j.done;
+        }
+        for (_, l, _) in self.figures_in_view() {
+            for f in [stand_in(&l), Some(l)].into_iter().flatten() {
+                let k = f.key();
+                if !self.sprites.ids.contains_key(&k) && !seen.contains(&k) {
+                    seen.push(k);
+                    left += bake::total_frames(&f);
+                }
+            }
+        }
+        left as u32
+    }
+
+    /// Everyone on screen or nearly, the dead too: how far from the player,
+    /// their look and the way they face.
+    fn figures_in_view(&self) -> Vec<(f32, Look, u8)> {
         let mut want: Vec<(f32, Look, u8)> = vec![];
-        let onscreen = |g: &Game, x: f32, y: f32| {
-            let (sx, sy) = g.to_screen(x, y);
-            sx > -200.0 && sx < g.w + 200.0 && sy > -200.0 && sy < g.h + 300.0
+        let onscreen = |x: f32, y: f32| {
+            let (sx, sy) = self.to_screen(x, y);
+            sx > -200.0 && sx < self.w + 200.0 && sy > -200.0 && sy < self.h + 300.0
         };
-        for i in 0..self.ents.len() {
-            let e = &self.ents[i];
-            if e.dead || !onscreen(self, e.x, e.y) {
+        for (i, e) in self.ents.iter().enumerate() {
+            if e.dead || !onscreen(e.x, e.y) {
                 continue;
             }
             if let Some(l) = self.look_for(i) {
@@ -2521,12 +2537,21 @@ impl Game {
         }
         for c in self.corpses.iter() {
             if let Some(l) = &c.look {
-                if onscreen(self, c.x as f32, c.y as f32) {
+                if onscreen(c.x as f32, c.y as f32) {
                     let (dx, dy) = (c.x as f32 - self.ents[0].x, c.y as f32 - self.ents[0].y);
                     want.push(((dx * dx + dy * dy).sqrt(), l.clone(), 3));
                 }
             }
         }
+        want
+    }
+
+    /// Bake atlases for figures on screen that have none yet (a few per frame).
+    fn prebake(&mut self) {
+        // the player's own figure: baked through all its directions before
+        // anyone else's, or on a busy first load it stays stuck facing one way
+        let hero = self.look_for(0).map(|l| l.key());
+        let mut want = self.figures_in_view();
         if self.sprites.props.is_none() {
             let atlas = bake::bake_props();
             let id = self.sprites.next;

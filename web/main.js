@@ -33,6 +33,26 @@ const inMemory = lsGet(CANVAS_KEY) ? lsGet(CANVAS_KEY) === 'memory' : !coarse;
 const IN_MEMORY = inMemory ? { willReadFrequently: true } : undefined;
 const ctx2d = (cv) => cv.getContext('2d', IN_MEMORY);
 const lctx = ctx2d(low);
+// Safari on an iPhone lets a page's canvases hold only so much memory (224 to
+// 384 MB), counts those no longer used until it gets round to collecting them,
+// and past that getContext gives null. So a canvas done with is emptied at
+// once, and a null context is never drawn on.
+function freeCanvas(cv) { if (cv) { cv.width = 0; cv.height = 0; } }
+// what can be drawn again when wanted is let go of, to make room
+function freeSpare() {
+  for (const cv of silhouettes.values()) freeCanvas(cv);
+  silhouettes.clear();
+  spareChunks.forEach(freeCanvas);
+  spareChunks.length = 0;
+}
+function ctxOrRoom(cv) {
+  let g = ctx2d(cv);
+  if (!g) { freeSpare(); g = ctx2d(cv); }
+  if (!g) console.warn(`no canvas memory left for ${cv.width}x${cv.height}`);
+  return g;
+}
+// drawn on, and never seen, when there is no room for a chunk
+const nowhere = ctx2d(document.createElement('canvas'));
 const dec = new TextDecoder();
 const enc = new TextEncoder();
 let ex = null;
@@ -253,8 +273,8 @@ function replay(ctx, U, F, S, texts) {
         // a resized canvas comes clear; a reused one is cleared, as a roof
         // (unlike the ground) leaves pixels see-through
         outer.push([ctx, baseAlpha, inkW, inkC]);
-        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; ctx = ctx2d(cv); }
-        else { ctx = ctx2d(cv); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, w, h); }
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; ctx = ctxOrRoom(cv) || nowhere; }
+        else { ctx = ctxOrRoom(cv) || nowhere; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, w, h); }
         ctx.setTransform(base);
         ctx.imageSmoothingEnabled = false;
         ctx.globalAlpha = 1;
@@ -278,7 +298,7 @@ function replay(ctx, U, F, S, texts) {
       }
       case 19: {
         const cv = chunks.get(U[i++]);
-        if (cv) { chunks.delete(U[i - 1]); if (spareChunks.length < 64) spareChunks.push(cv); }
+        if (cv) { chunks.delete(U[i - 1]); if (spareChunks.length < 64) spareChunks.push(cv); else freeCanvas(cv); }
         break;
       }
       case 21: {
@@ -350,6 +370,7 @@ function silhouette(id) {
   s = document.createElement('canvas');
   s.width = cv.width; s.height = cv.height;
   const g = ctx2d(s);
+  if (!g) { freeCanvas(s); return null; } // no room: no shadow
   g.drawImage(cv, 0, 0);
   g.globalCompositeOperation = 'source-in';
   g.fillStyle = '#0a0816';
@@ -357,13 +378,26 @@ function silhouette(id) {
   silhouettes.set(id, s);
   return s;
 }
+function dropAtlas(id) {
+  freeCanvas(atlases.get(id)); atlases.delete(id);
+  freeCanvas(silhouettes.get(id)); silhouettes.delete(id);
+}
+// another game is loaded: all that was drawn for the last one goes
+function dropDrawn() {
+  for (const id of [...atlases.keys()]) dropAtlas(id);
+  freeSpare();
+  for (const cv of chunks.values()) freeCanvas(cv);
+  chunks.clear();
+}
 function addAtlas(id, w, h, data) {
-  silhouettes.delete(id);
+  dropAtlas(id);
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
   // a view of the bytes, not a copy: putImageData copies them itself
   const px = data instanceof Uint8ClampedArray ? data : new Uint8ClampedArray(data.buffer, data.byteOffset, w * h * 4);
-  ctx2d(cv).putImageData(new ImageData(px, w, h), 0, 0);
+  const g = ctxOrRoom(cv);
+  if (!g) { freeCanvas(cv); return; }
+  g.putImageData(new ImageData(px, w, h), 0, 0);
   atlases.set(id, cv);
 }
 window.brodilkaAddAtlas = addAtlas;
@@ -375,7 +409,7 @@ function pollAtlases() {
     // straight from the wasm memory: put down before anything can grow it
     addAtlas(id, w, h, new Uint8ClampedArray(mem(), ex.atlas_ptr(), w * h * 4));
   }
-  for (;;) { const id = ex.atlas_evicted(); if (id < 0) break; atlases.delete(id); silhouettes.delete(id); }
+  for (;;) { const id = ex.atlas_evicted(); if (id < 0) break; dropAtlas(id); }
 }
 let lut = null;
 function initArt(texs, pal) {
@@ -1436,7 +1470,7 @@ function setupCreate(u) {
     $('contname').textContent = m ? m[1] : 'thy hero';
     $('bcontinue').onclick = () => {
       const ok = ex.load(writeIn(save));
-      atlases.clear();
+      dropDrawn();
       buildMinimap();
       resize();
       if (!ok) alert('Could not read the save.');
@@ -1752,30 +1786,58 @@ function skipFrame(now, cap) {
   if (coarse) return now - last < 1000 / cap - 2;
   return (Math.round((now - last) / tick) + 1) * tick <= 1000 / cap + 0.7;
 }
-// after a character is made or continued: the figures in view are baked
-// behind the loading screen before play starts (see bakeAhead)
+// After a character is made or continued, the figures in view are baked behind
+// the loading screen before play starts. Nothing is drawn meanwhile: nobody
+// sees it, and it took longer than the baking. In a crowded town on a slow
+// phone there may be a lot of them, so after WARM_MS play starts regardless
+// (the player's own figure and the nearest come first) and the rest are baked
+// as it goes on.
+const WARM_MS = 8000;
 let wasCreated = false, warm = null;
+// true once play may start
+function warmUp(now) {
+  if (!warm.t0) { warm.t0 = now; loadShow('Preparing thy figure…', 0); }
+  const rem = ex.preload(40);
+  pollAtlases();
+  if (rem === 0 || now - warm.t0 > WARM_MS) return true;
+  warm.max = Math.max(warm.max, rem);
+  warm.shown = Math.max(warm.shown, 1 - rem / warm.max);
+  loadProgress(warm.shown);
+  return false;
+}
 let frameT0 = 0; // when this frame's work began
+// frames that failed one after another: one bad frame is let go by, but when
+// they keep failing the player is told, and why
+let failed = 0;
+const FAILED_MAX = 30;
 function loop(now) {
-  if (skipFrame(now, capNow())) { requestAnimationFrame(loop); return; }
+  // asked for first, so that an error in a frame can't stop the game for good
+  requestAnimationFrame(loop);
+  if (!warm && skipFrame(now, capNow())) return;
+  try {
+    frame(now);
+    if (failed >= FAILED_MAX) loadDone();
+    failed = 0;
+  } catch (e) {
+    if (failed++ === 0) console.error(e);
+    if (warm) { warm = null; loadDone(); }
+    if (failed === FAILED_MAX) loadShow(`The realm has faltered: ${e && e.message || e}. Reload the page to go on.`);
+  }
+}
+function frame(now) {
   frameT0 = performance.now();
   kicked = false;
-  const dt = Math.min(0.1, (now - last) / 1000);
+  let dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (created && !wasCreated) warm = { max: 1, shown: 0, overlay: false };
+  if (created && !wasCreated) warm = { max: 1, shown: 0, t0: 0 };
   wasCreated = created;
+  const warmed = !!warm;
   if (warm) {
-    const rem = ex.preload(25);
-    if (rem === 0) { warm = null; loadDone(); }
-    else {
-      if (!warm.overlay) { warm.overlay = true; loadShow('Preparing thy figure…', 0); }
-      warm.max = Math.max(warm.max, rem);
-      warm.shown = Math.max(warm.shown, 1 - rem / warm.max);
-      loadProgress(warm.shown);
-    }
+    if (!warmUp(now)) return;
+    warm = null;
+    dt = 0; // the world stood still meanwhile
   }
-  // the world stands still while the warm-up hides it
-  ex.frame(warm ? 0 : dt);
+  ex.frame(dt);
   if (created && ex.sfx_drain && typeof Sound !== 'undefined') {
     const n = ex.sfx_drain();
     if (n) Sound.play(outStr(n));
@@ -1787,12 +1849,13 @@ function loop(now) {
   const F = new Float32Array(mem(), ex.cmd_ptr(), ex.cmd_len());
   const S = new Uint8Array(mem(), ex.str_ptr(), ex.str_len());
   present(U, F, S);
+  // the first frame is drawn: now it may be seen
+  if (warmed) loadDone();
   if (ex.mini_ver && ex.mini_ver() !== miniVer) { miniVer = ex.mini_ver(); buildMinimap(); }
   if (created && (frameNo++ % 3 === 0)) drawRadar();
   if (bmOpen && frameNo % 10 === 0) drawBigMap();
   fpsTick(now);
   refreshUI();
-  requestAnimationFrame(loop);
 }
 
 // ------------------------------------------------------------------ loading screen
