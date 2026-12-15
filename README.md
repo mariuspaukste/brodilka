@@ -292,9 +292,11 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `zoom <×>` · `near [radius]` · `seed` · `fps` · `clear` | the rest |
 | `house` · `house build` · `house go` (or `tp house`) | where your house stands; raise one where you stand, as a deed would, without the deed; go to its gate |
 | `bloodmoon` | tonight the moon rises red (toggle) |
-| `fpscap auto` · `fpscap <n>` | draw at most n frames a second; on phones *auto* (60 while you move or fight, 30 at rest), 60 elsewhere; 0 for no cap: lower runs cooler |
+| `fpscap auto` · `fpscap <n>` | draw about n frames a second: on a phone never more, on a computer never fewer, as its screen's refresh divides; on phones *auto* (60 while you move or fight, 30 at rest), 60 elsewhere; 0 for no cap: lower runs cooler |
+| `canvas gpu` · `canvas memory` | where the world is painted (after a reload): on the graphics card, as on phones, or in plain memory, as on computers |
 
-The console's switches (god, speed, timescale) are not saved; `fpscap` is. Commands run
+The console's switches (god, speed, timescale) are not saved; `fpscap` and `canvas` are. `fps` shows frames a second, the milliseconds of
+script each takes and the screen's refresh rate, and names the GPU. Commands run
 in `src/game/console.rs`; the console itself is the host's, in
 `web/main.js`.
 
@@ -311,6 +313,15 @@ everyone in view first (`preload`), so play starts without stalls. Frames
 are capped (`fpscap`), the screen isn't kept for reading back, and atlases
 go from wasm memory to their canvas without copies.
 `cargo run --release --example perf` reports a frame's cost.
+
+Computers differ from phones in three ways. Their screens may refresh 75, 90,
+144 or 165 times a second, which 60 doesn't divide, so frames keep to whole
+refreshes at or above the cap (`skipFrame`; 144 Hz draws 72, where it used to
+draw 48). They have millions of pixels to fill, so the palette shader runs
+once per art pixel into a small texture and only the blowing up runs per
+screen pixel. And the art buffer, small as it is, is painted in plain memory
+rather than on the GPU (`IN_MEMORY`), as hundreds of small shapes cost more to
+set up there than to paint.
 
 How it feels to move and fight: a walker keeps an even pace through the
 tiles (the time left on reaching one goes on to the next); the camera keeps

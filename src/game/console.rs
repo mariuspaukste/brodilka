@@ -36,6 +36,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("help", "[command]", "list the commands, or explain one"),
     ("clear", "", "clear the console"),
     ("fps", "", "show or hide the frame rate"),
+    ("canvas", "[gpu|memory]", "where the world is painted"),
     ("where", "", "where you stand: tile, realm, ground"),
     ("tp", "<x> <y> | <place> | gate <n>", "go somewhere at once"),
     ("places", "[filter]", "list the named places tp knows"),

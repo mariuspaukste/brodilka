@@ -15,11 +15,24 @@ const tctx = txt.getContext('2d');
 // The screen is a WebGL canvas that palette-quantizes and upscales the
 // low-resolution world buffer; 2D canvas is the fallback.
 // Nothing reads the screen back, so its buffer isn't preserved (on phones
-// that costs a full-screen copy every frame), and the low-power GPU will do.
-const gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false, alpha: false, powerPreference: 'low-power' });
+// that costs a full-screen copy every frame), and on a phone the low-power
+// GPU will do. A laptop may have two GPUs: there the browser picks the one it
+// draws the page with, so frames needn't cross from one to the other.
+const coarse = !!window.matchMedia && matchMedia('(pointer: coarse)').matches;
+const gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false, alpha: false, powerPreference: coarse ? 'low-power' : 'default' });
 const ctx = gl ? null : canvas.getContext('2d');
 const low = document.createElement('canvas');
-const lctx = low.getContext('2d');
+// The world's canvases. On a computer the art buffer is tiny (about 320x130)
+// but takes hundreds of small shapes from many atlases, and setting each up on
+// the GPU (dear on Windows, through Direct3D) costs more than painting it: so
+// there they are kept in plain memory, which is what `willReadFrequently`
+// asks for. All of them or none, as a mix may be copied back and forth every
+// frame. `canvas gpu` or `canvas memory` in the console chooses otherwise.
+const CANVAS_KEY = 'brodilka.canvas';
+const inMemory = lsGet(CANVAS_KEY) ? lsGet(CANVAS_KEY) === 'memory' : !coarse;
+const IN_MEMORY = inMemory ? { willReadFrequently: true } : undefined;
+const ctx2d = (cv) => cv.getContext('2d', IN_MEMORY);
+const lctx = ctx2d(low);
 const dec = new TextDecoder();
 const enc = new TextEncoder();
 let ex = null;
@@ -240,8 +253,8 @@ function replay(ctx, U, F, S, texts) {
         // a resized canvas comes clear; a reused one is cleared, as a roof
         // (unlike the ground) leaves pixels see-through
         outer.push([ctx, baseAlpha, inkW, inkC]);
-        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; ctx = cv.getContext('2d'); }
-        else { ctx = cv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, w, h); }
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; ctx = ctx2d(cv); }
+        else { ctx = ctx2d(cv); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, w, h); }
         ctx.setTransform(base);
         ctx.imageSmoothingEnabled = false;
         ctx.globalAlpha = 1;
@@ -336,7 +349,7 @@ function silhouette(id) {
   if (!cv) return null;
   s = document.createElement('canvas');
   s.width = cv.width; s.height = cv.height;
-  const g = s.getContext('2d');
+  const g = ctx2d(s);
   g.drawImage(cv, 0, 0);
   g.globalCompositeOperation = 'source-in';
   g.fillStyle = '#0a0816';
@@ -350,7 +363,7 @@ function addAtlas(id, w, h, data) {
   cv.width = w; cv.height = h;
   // a view of the bytes, not a copy: putImageData copies them itself
   const px = data instanceof Uint8ClampedArray ? data : new Uint8ClampedArray(data.buffer, data.byteOffset, w * h * 4);
-  cv.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
+  ctx2d(cv).putImageData(new ImageData(px, w, h), 0, 0);
   atlases.set(id, cv);
 }
 window.brodilkaAddAtlas = addAtlas;
@@ -370,7 +383,7 @@ function initArt(texs, pal) {
   for (const t of texs) {
     const cv = document.createElement('canvas');
     cv.width = t.w; cv.height = t.h;
-    cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(t.data), t.w, t.h), 0, 0);
+    ctx2d(cv).putImageData(new ImageData(new Uint8ClampedArray(t.data), t.w, t.h), 0, 0);
     patterns.push(lctx.createPattern(cv, 'repeat'));
   }
   // 32x32x32 lookup from RGB to the nearest palette colour, laid out 1024x32
@@ -389,7 +402,7 @@ function initArt(texs, pal) {
   if (gl) glSetup();
 }
 window.brodilkaInitArt = initArt;
-let glProg = null, glSrc = null, glLut = null, glBayer = null, glU = null;
+let glQuant = null, glProg = null, glSrc = null, glLut = null, glBayer = null, glArt = null, glFbo = null, glU = null, glSize = '';
 function glShader(type, src) {
   const sh = gl.createShader(type);
   gl.shaderSource(sh, src);
@@ -412,6 +425,23 @@ function glSetup() {
   // LUT. The palette is fitted to the art (src/tex.rs), so flat ground lands
   // on one colour and stays a clean cluster: the dither only shows as a
   // fine checker where a light or shade falls off between two tones.
+  // This is done once for each art pixel, into a texture the size of the art
+  // buffer (`glArt`), not again for each of the screen's millions.
+  const prec = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    `;
+  const quant = prec + `uniform sampler2D src; uniform sampler2D lut; uniform sampler2D bay; uniform vec2 size;
+    void main(){
+      vec2 px = floor(gl_FragCoord.xy);
+      vec3 c = texture2D(src, (px + 0.5) / size).rgb * 255.0;
+      float o = (texture2D(bay, (px + 0.5) / 4.0).r * 255.0 / 16.0 / 16.0 - 0.47) * 6.0;
+      vec3 q = floor(clamp(c + o, 0.0, 255.0) / 8.0);
+      gl_FragColor = vec4(texture2D(lut, vec2((q.b * 32.0 + q.g + 0.5) / 1024.0, (q.r + 0.5) / 32.0)).rgb, 1.0);
+    }`;
+  // Then it is blown up to the screen.
   // Rows are 1.2× taller than columns, so they don't land on whole screen
   // pixels: the last screen pixel of a row blends into the next one.
   // Each screen pixel finds its art pixel from gl_FragCoord in exact steps of
@@ -419,39 +449,33 @@ function glSetup() {
   // text overlay use. highp matters: iPhone and iPad GPUs really run mediump
   // as 16-bit floats, too coarse to place a pixel on a 2000+ pixel wide
   // screen, so edges wandered and art pixels came out 6, 7 or 8 wide.
-  const fs = `#ifdef GL_FRAGMENT_PRECISION_HIGH
-    precision highp float;
-    #else
-    precision mediump float;
-    #endif
-    uniform sampler2D src; uniform sampler2D lut; uniform sampler2D bay; uniform vec2 size; uniform vec2 k; uniform float top;
-    vec3 quant(vec2 px){
-      vec3 c = texture2D(src, (px + 0.5) / size).rgb * 255.0;
-      float o = (texture2D(bay, (px + 0.5) / 4.0).r * 255.0 / 16.0 / 16.0 - 0.47) * 6.0;
-      vec3 q = floor(clamp(c + o, 0.0, 255.0) / 8.0);
-      return texture2D(lut, vec2((q.b * 32.0 + q.g + 0.5) / 1024.0, (q.r + 0.5) / 32.0)).rgb;
-    }
+  const fs = prec + `uniform sampler2D art; uniform vec2 size; uniform vec2 k; uniform float top;
+    vec3 at(vec2 px){ return texture2D(art, (px + 0.5) / size).rgb; }
     void main(){
       vec2 t = vec2(gl_FragCoord.x, top - gl_FragCoord.y) / k;
       vec2 px = floor(t);
       float d = (fract(t.y) - 0.5) * k.y;
       float edge = k.y * 0.5 - 0.5;
-      vec3 c = quant(px);
-      if (d > edge) c = mix(c, quant(px + vec2(0.0, 1.0)), clamp((d - edge) * 0.5, 0.0, 0.5));
-      else if (d < -edge) c = mix(c, quant(px - vec2(0.0, 1.0)), clamp((-edge - d) * 0.5, 0.0, 0.5));
+      vec3 c = at(px);
+      if (d > edge) c = mix(c, at(px + vec2(0.0, 1.0)), clamp((d - edge) * 0.5, 0.0, 0.5));
+      else if (d < -edge) c = mix(c, at(px - vec2(0.0, 1.0)), clamp((-edge - d) * 0.5, 0.0, 0.5));
       gl_FragColor = vec4(c, 1.0);
     }`;
-  glProg = gl.createProgram();
-  gl.attachShader(glProg, glShader(gl.VERTEX_SHADER, vs));
-  gl.attachShader(glProg, glShader(gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(glProg);
-  gl.useProgram(glProg);
+  const program = (frag) => {
+    const p = gl.createProgram();
+    gl.attachShader(p, glShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, glShader(gl.FRAGMENT_SHADER, frag));
+    gl.bindAttribLocation(p, 0, 'p');
+    gl.linkProgram(p);
+    return p;
+  };
+  glQuant = program(quant);
+  glProg = program(fs);
   const buf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(glProg, 'p');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   glSrc = glTex(gl.NEAREST, gl.CLAMP_TO_EDGE);
   glLut = glTex(gl.NEAREST, gl.CLAMP_TO_EDGE);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1024, 32, 0, gl.RGBA, gl.UNSIGNED_BYTE, lut);
@@ -459,20 +483,44 @@ function glSetup() {
   const bay = new Uint8Array([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v * 16));
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 4, 4, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, bay);
-  gl.uniform1i(gl.getUniformLocation(glProg, 'src'), 0);
-  gl.uniform1i(gl.getUniformLocation(glProg, 'lut'), 1);
-  gl.uniform1i(gl.getUniformLocation(glProg, 'bay'), 2);
-  glU = { size: gl.getUniformLocation(glProg, 'size'), k: gl.getUniformLocation(glProg, 'k'), top: gl.getUniformLocation(glProg, 'top') };
+  glArt = glTex(gl.NEAREST, gl.CLAMP_TO_EDGE);
+  glFbo = gl.createFramebuffer();
+  glSize = '';
+  gl.useProgram(glQuant);
+  gl.uniform1i(gl.getUniformLocation(glQuant, 'src'), 0);
+  gl.uniform1i(gl.getUniformLocation(glQuant, 'lut'), 1);
+  gl.uniform1i(gl.getUniformLocation(glQuant, 'bay'), 2);
+  gl.useProgram(glProg);
+  gl.uniform1i(gl.getUniformLocation(glProg, 'art'), 0);
+  glU = { qsize: gl.getUniformLocation(glQuant, 'size'), size: gl.getUniformLocation(glProg, 'size'), k: gl.getUniformLocation(glProg, 'k'), top: gl.getUniformLocation(glProg, 'top') };
 }
 function glPresent(lw, lh) {
-  gl.viewport(0, 0, canvas.width, canvas.height);
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D, glSrc);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, low);
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, glLut);
   gl.activeTexture(gl.TEXTURE2);
   gl.bindTexture(gl.TEXTURE_2D, glBayer);
+  gl.activeTexture(gl.TEXTURE0);
+  const fresh = glSize !== `${lw}x${lh}`;
+  if (fresh) {
+    glSize = `${lw}x${lh}`;
+    gl.bindTexture(gl.TEXTURE_2D, glArt);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, lw, lh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, glFbo);
+  if (fresh) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, glArt, 0);
+  // the world, art pixel by art pixel, onto the palette
+  gl.bindTexture(gl.TEXTURE_2D, glSrc);
+  if (fresh) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, low);
+  else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, low);
+  gl.viewport(0, 0, lw, lh);
+  gl.useProgram(glQuant);
+  gl.uniform2f(glU.qsize, lw, lh);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  // and that, blown up, onto the screen
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindTexture(gl.TEXTURE_2D, glArt);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.useProgram(glProg);
   gl.uniform2f(glU.size, lw, lh);
   gl.uniform2f(glU.k, artK, artK * ASPECT);
   gl.uniform1f(glU.top, canvas.height);
@@ -1526,8 +1574,8 @@ window.addEventListener('blur', () => { keyBits = 0; if (ex) { ex.keys(0); setBl
 // ------------------------------------------------------------------ console
 // The developer's console, as in Quake: ` (backquote) opens and closes it,
 // as does Console at the foot of the Help window. Lines go to the core
-// (`console` in src/lib.rs, src/game/console.rs); `clear` and `fps` are
-// the host's. Tab (or ⇥) completes, ↑↓ walk the history, kept between
+// (`console` in src/lib.rs, src/game/console.rs); `clear`, `fps`,
+// `fpscap` and `canvas` are the host's. Tab (or ⇥) completes, ↑↓ walk the history, kept between
 // visits.
 const conEl = $('console'), conLog = $('conlog'), conIn = $('conin'), conSugg = $('consugg'), fpsEl = $('fps');
 const CON_HIST = 'brodilka.console.history';
@@ -1565,7 +1613,13 @@ function conRun(line) {
   conPos = conHist.length;
   const w = line.split(/\s+/)[0].toLowerCase();
   if (w === 'clear' || w === 'cls') { conLog.textContent = ''; return; }
-  if (w === 'fps') { fpsOn = !fpsOn; fpsEl.classList.toggle('hidden', !fpsOn); conPrint('fps ' + (fpsOn ? 'on' : 'off')); return; }
+  if (w === 'fps') { fpsOn = !fpsOn; fpsEl.classList.toggle('hidden', !fpsOn); conPrint('fps ' + (fpsOn ? 'on' : 'off')); if (fpsOn) conPrint(gpuName()); return; }
+  if (w === 'canvas') {
+    const v = (line.split(/\s+/)[1] || '').toLowerCase();
+    if (v === 'gpu' || v === 'memory') { lsSet(CANVAS_KEY, v); conPrint(`canvas ${v}, once the page is reloaded`); }
+    else conPrint(`canvas ${inMemory ? 'memory' : 'gpu'} (canvas gpu | canvas memory: where the world is painted)`);
+    return;
+  }
   if (w === 'fpscap') {
     const v = line.split(/\s+/)[1];
     if (v !== undefined) {
@@ -1634,10 +1688,23 @@ conIn.addEventListener('input', conSuggest);
 $('contab').addEventListener('pointerdown', (e) => { e.preventDefault(); conComplete(); conIn.focus(); });
 $('conhist').addEventListener('pointerdown', (e) => { e.preventDefault(); conHistory(-1); conIn.focus(); });
 $('conclose').addEventListener('pointerdown', (e) => { e.preventDefault(); conOpen(false); });
+// frames a second, the milliseconds of script one takes, and the screen's rate
+let fpsMs = 0;
 function fpsTick(now) {
   if (!fpsOn) return;
   fpsN++;
-  if (now - fpsT >= 500) { fpsEl.textContent = `${Math.round(fpsN * 1000 / (now - fpsT))} fps`; fpsN = 0; fpsT = now; }
+  fpsMs += performance.now() - frameT0;
+  if (now - fpsT >= 500) {
+    fpsEl.textContent = `${Math.round(fpsN * 1000 / (now - fpsT))} fps · ${(fpsMs / fpsN).toFixed(1)} ms · ${Math.round(1000 / tick)} Hz`;
+    fpsN = 0; fpsMs = 0; fpsT = now;
+  }
+}
+// what draws the page: a name with "SwiftShader" or "Basic Render" in it
+// means the browser isn't using the graphics card at all
+function gpuName() {
+  if (!gl) return 'no WebGL: plain 2D canvas';
+  const x = gl.getExtension('WEBGL_debug_renderer_info');
+  return 'GPU: ' + gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
 }
 
 // ------------------------------------------------------------------ saving
@@ -1651,13 +1718,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveG
 window.addEventListener('pagehide', saveGame);
 
 // ------------------------------------------------------------------ main loop
-// Frames drawn per second at most. A phone's screen may refresh 90 or 120
+// Frames drawn per second, about (see `skipFrame`). A phone's screen may refresh 90 or 120
 // times a second, and drawing the world that often only heats it. On a
 // phone the cap is "auto" by default: 60 while you walk or fight (anything
 // less makes walking judder), 30 standing still (where it can't be seen).
 // `fpscap` in the console changes it: auto (-1), a number, or 0 for none.
 const FPS_KEY = 'brodilka.fpscap';
-const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 let fpsCap = (() => { const v = parseInt(lsGet(FPS_KEY), 10); return Number.isFinite(v) ? v : coarse ? -1 : 60; })();
 // the cap this frame: auto follows the game (Rust's `lively`)
 const capNow = () => fpsCap >= 0 ? fpsCap : ex && ex.lively && ex.lively() ? 60 : 30;
@@ -1669,14 +1735,30 @@ window.addEventListener('pointerdown', kick, true);
 window.addEventListener('pointerup', kick, true);
 window.addEventListener('keydown', kick, true);
 let last = performance.now(), frameNo = 0;
+// the time between two of the screen's own refreshes, as measured
+let tick = 1000 / 60, lastTick = 0;
+// Whether to let this refresh go by without drawing.
+// A phone draws at most `cap` frames a second. A computer may refresh 75, 90,
+// 144 or 165 times a second, which 60 doesn't divide: never going over the
+// cap drew every second or third refresh there, 37 to 55 frames a second. So
+// it waits only while the next refresh would still keep up with the cap:
+// 60 at 60, 120 or 240 Hz, 72 at 144 Hz, 75 at 75 Hz.
+function skipFrame(now, cap) {
+  const d = now - lastTick;
+  lastTick = now;
+  if (d > 2 && d < 50) tick += (d - tick) * (d < tick ? 0.1 : 0.03);
+  if (kicked || cap <= 0) return false;
+  // (a little slack, as the screen's ticks wobble)
+  if (coarse) return now - last < 1000 / cap - 2;
+  return (Math.round((now - last) / tick) + 1) * tick <= 1000 / cap + 0.7;
+}
 // after a character is made or continued: the figures in view are baked
 // behind the loading screen before play starts (see bakeAhead)
 let wasCreated = false, warm = null;
+let frameT0 = 0; // when this frame's work began
 function loop(now) {
-  // a frame is skipped while the last was less than one cap-interval ago
-  // (2 ms of slack, as the screen's own ticks wobble)
-  const cap = capNow();
-  if (!kicked && cap > 0 && now - last < 1000 / cap - 2) { requestAnimationFrame(loop); return; }
+  if (skipFrame(now, capNow())) { requestAnimationFrame(loop); return; }
+  frameT0 = performance.now();
   kicked = false;
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
