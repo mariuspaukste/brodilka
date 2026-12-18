@@ -111,6 +111,12 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   legions; Chang'an with its Imperial City, pagoda and red lanterns, and
   the Great Wall across the north; and a steam train between them, under
   the mountains (see Rome and China).
+- **Velaquara**, the city of a thousand canals: a realm over the southern
+  sea that is one tropical megapolis from shore to shore. Canals and stone
+  quays, avenues on arched bridges, villas in their gardens, painted
+  shophouses, the tenement towers of the Hives, a domed palace, a great
+  park full of parrots, monkeys and capybaras, a beach, a harbour, and the
+  drowned Sunken Ward (see Velaquara).
 - **Walking trees** in the old woods of the North, as tall as an oak and
   slow to speak: friendly to everyone but orcs (see The walking trees).
 - **Places**: a haunted graveyard (skeletons, zombies, a lich), an orc camp,
@@ -355,8 +361,8 @@ where they are walking and their corpse. Its buttons open the list of places
 ## The realms and the moongates
 
 **The Waning North** is the world, and the only one to choose on the title
-screen. The tropics, the desert, the Ethereal Void and the two empires,
-Rome and China, are realms of their own within it (`src/world/realms.rs`),
+screen. The tropics, the desert, the Ethereal Void, the two empires,
+Rome and China, and the city of Velaquara are realms of their own within it (`src/world/realms.rs`),
 and nothing joins them but the railway between Rome and China (see Rome
 and China) and the
 **moongates**: where the tropics and the desert begin, the land falls away
@@ -384,11 +390,16 @@ says where you are:
   of the village, and **the North and China**, jade green, beyond the
   eastern range by the eastern sea;
 - **the Void and Rome** and **the Void and China**, west and east on the
-  Isle of the Gate, their pairs out in the southern hills of each empire.
+  Isle of the Gate, their pairs out in the southern hills of each empire;
+- **the North and Velaquara**, coral and rose-gold, in the fields south of
+  the town, coming down in Moonrise Square in the middle of the city; and
+  **the Void and Velaquara**, north-west on the Isle of the Gate, its pair
+  among the drowned houses of the Sunken Ward (and like every gate on the
+  land into the Void, open only at night).
 
 The Void is the crossroads of the realms: on the Isle of the Gate, beside
-the gate home to the North, stand gates to the tropics, the desert, Rome
-and China, so
+the gate home to the North, stand gates to the tropics, the desert, Rome,
+China and Velaquara, so
 from any realm you can go into the Void and out again to any other. The
 gates on the land that lead into the Void open only at night; all the
 others stand open at every hour.
@@ -859,6 +870,67 @@ stands to get off. No horse boards it, and the dead are not let on.
 The guards of each empire set their own **bounties** (barbarians, brigands
 and wolves in Rome; nomads, bandits and tigers in China), and a treasure dug
 up there is guarded by the empire's own outlaws.
+
+## Velaquara, the city of a thousand canals
+
+Over the southern sea, beyond the empires, lies one more realm: a single
+city, from shore to shore (`src/world/vela.rs`, drawn by
+`src/render/vela.rs` and `src/bake/vela.rs`). Velaquara stands in the tropic
+sun on a grid of **canals** between quays of pink granite and **avenues**
+paved in fans of dark basalt setts, carried over the water on arched stone
+bridges; footbridges cross the canals between them. The **Grand Canal**
+runs from sea to sea through the middle of it. Its walks and squares are
+laid in a wave mosaic of cream and basalt; its lawns are full of flowers,
+its garden paths of crushed shell, its floors of patterned tiles. Royal
+palms stand along its avenues, coconut palms and flame trees in its
+gardens, the traveller's palm spreading its fan, bougainvillea everywhere,
+and cast-iron lamps with two lanterns to a post. It has the tropics'
+weather: the rains, never snow.
+
+- **Orchid Hill**, the north-west quarter: villas of pastel stucco under
+  red tiles, two storeys, the tall windows shuttered and the upper ones
+  opening onto iron balconies, each villa in its garden of palms with a
+  pool of its own and a hedge of bougainvillea along the walk.
+- **The Governor's Palace** at the head of the city, white and gold under
+  a great dome of green copper with gilded ribs, its arched windows between
+  pilasters; formal gardens either side with fountains in long pools, an
+  avenue of royal palms down to the canal, and the Governor on his throne.
+- **Moonrise Square**, where the gate from the North comes down among royal
+  palms, statues, cafés and the watch; the domed **Temple of the Tides**,
+  where the priests heal, beside it; the **Saltmarket** with its six
+  stalls round a fountain below.
+- **Spice Row** and **Lantern Quay**: shophouses painted every colour, two
+  and three storeys, striped awnings over their shopfronts and flower
+  boxes under their windows: the smiths, the conjurers, the chandlers, the
+  moneychanger, and taverns that let rooms. Along the south side of the
+  Grand Canal, café tables under striped parasols and boats tied up.
+- **The Garden of a Thousand Birds**, the great park in the middle of the
+  city: lawns, palm groves and flame trees, two ponds, benches by its
+  fountains and the canal running through it under footbridges. Flocks of
+  **parrots** (scarlet, blue and gold, green, hyacinth) go up shrieking
+  when you come near, monkeys steal what they can, and **capybaras** graze
+  by the ponds and will not be hurried.
+- **The Hives**: tenement towers four to six storeys high where most of the
+  city lives, washing hung out of the windows and balconies crammed with
+  pots, flat roofs with water tanks and gardens up on them; a hotel among
+  them lets rooms.
+- **Palm Strand**: the seafront promenade over the beach, palms and
+  parasols on the sand, boats drawn up; and **the Harbour** on the east
+  shore, piers out into the sea with ships at them, and the warehouses.
+- **The Sunken Ward**, in the south-west: an old quarter the sea took one
+  night and never gave back. Its houses stand roofless in the shallows,
+  its streets broken among the pools. The watch keeps every other street of
+  the city but not this one: rats in the rubble, cutthroats in the shells
+  of the houses, slimes in the drowned cellars. The gate from the Void
+  comes down here, and opens only at night.
+
+The city is full of people: over three hundred townsfolk stroll its
+avenues, quays and parks, among nearly ninety houses, shops and towers, and
+some hundred and fifty dogs, cats, pigeons, hens, monkeys, parrots and
+capybaras live in its streets. To keep a phone cool, only the people
+and beasts within a few dozen paces of the player go about their business;
+the rest wait where they stand until the player comes. Its folk dress from
+a dozen outfits, so a crowded street bakes few figures.
 
 ## The Ethereal Void
 

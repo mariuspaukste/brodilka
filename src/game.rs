@@ -222,6 +222,10 @@ impl Default for Anim {
 
 /// How far the player may stand from someone and still be talking with them.
 pub const TALK_REACH: f32 = 6.0;
+/// How far from the player Velaquara's people and beasts go about their
+/// business (tiles, chebyshev): the city is too full for all of it to move
+/// at once on a phone, and nobody sees past this.
+pub const VELA_AWAKE: i32 = 34;
 
 /// A line written as one quotation, without its marks, to be spoken aloud
 /// (overhead speech carries no quotation marks).
@@ -1749,12 +1753,18 @@ impl Game {
         // moongates, wait as they were until the player comes through
         let (px, py) = self.ents[0].tile();
         let here = self.map.realm(px, py);
+        // and in Velaquara, so full of people, only the streets about the
+        // player: the rest wait where they stand until the player comes
+        let reach = if here == R_VELA { VELA_AWAKE } else { i32::MAX };
         for i in 1..n {
             if self.ents[i].dead {
                 continue;
             }
             let (ex, ey) = self.ents[i].tile();
             if self.map.realm(ex, ey) != here {
+                continue;
+            }
+            if (ex - px).abs().max((ey - py).abs()) > reach && self.ents[i].combat.target == 0 {
                 continue;
             }
             match self.ents[i].k {
@@ -3355,9 +3365,11 @@ impl Game {
             self.shopper_tick(i, pd);
             return;
         }
-        // wander a little around home
+        // wander a little around home (Velaquara's folk stroll further)
+        let vela = self.map.realm(hx, hy) == R_VELA;
         let r = match v {
             V_GUARD => 4,
+            V_FOLK if vela => 10,
             V_FOLK | V_VILLAGER | V_ELF => 6,
             // the monks pace the cloister; the drunk ones lurch about it
             V_MONK => 3,
@@ -3370,7 +3382,7 @@ impl Game {
         let w = self.walker(i);
         if self.map.passable_as(tx, ty, w) && self.ents[i].path.is_empty() {
             if let Some(p) = self.map.find_path_as(sx, sy, tx, ty, 0, w) {
-                if p.len() < 8 {
+                if p.len() < if vela { 16 } else { 8 } {
                     self.ents[i].path = p;
                 }
             }
@@ -5462,6 +5474,7 @@ pub fn empire_folk(
     let f = match m.realm(x, y) {
         R_ROME => roman_folk(v),
         R_CHINA => chinese_folk(v),
+        R_VELA => vela_folk(v),
         _ => return None,
     };
     (!f.0.is_empty()).then_some(f)
@@ -6523,6 +6536,50 @@ region = "dark"
     }
 
     #[test]
+    fn velaquara_lives_about_the_player_and_rests_beyond() {
+        let mut g = Game::new(1997);
+        g.create("Wanderer", false, 0, "warrior", [0, 0, 0]);
+        let n = g.map.gates.len();
+        let sq = g.map.gates[n - 3];
+        assert_eq!(g.map.realm(sq.0, sq.1), R_VELA);
+        g.ents[0].x = sq.0 as f32;
+        g.ents[0].y = (sq.1 + 2) as f32;
+        g.snap_camera();
+        let folk: Vec<(usize, (f32, f32))> = (1..g.ents.len())
+            .filter(|&i| {
+                let e = &g.ents[i];
+                e.k == EK::Npc(V_FOLK) && g.map.realm(e.x as i32, e.y as i32) == R_VELA
+            })
+            .map(|i| (i, (g.ents[i].x, g.ents[i].y)))
+            .collect();
+        assert!(folk.len() >= 150, "{} folk", folk.len());
+        for _ in 0..30 * 40 {
+            g.ents[0].hp = g.ents[0].mhp;
+            g.update(1.0 / 30.0);
+        }
+        let (px, py) = g.ents[0].tile();
+        let moved =
+            |i: usize, p: (f32, f32)| (g.ents[i].x - p.0).abs() + (g.ents[i].y - p.1).abs() > 0.5;
+        let away = |p: (f32, f32)| (p.0 as i32 - px).abs().max((p.1 as i32 - py).abs());
+        // about the player, the townsfolk stroll
+        let near: Vec<_> = folk.iter().filter(|f| away(f.1) < 16).collect();
+        assert!(near.len() >= 8, "{} near", near.len());
+        let strolled = near.iter().filter(|f| moved(f.0, f.1)).count();
+        assert!(
+            strolled * 3 >= near.len(),
+            "{strolled} of {} strolled",
+            near.len()
+        );
+        // far off, they wait where they stood
+        let far: Vec<_> = folk
+            .iter()
+            .filter(|f| away(f.1) > VELA_AWAKE + 12)
+            .collect();
+        assert!(!far.is_empty());
+        assert!(far.iter().all(|f| !moved(f.0, f.1)));
+    }
+
+    #[test]
     fn the_market_is_busy_with_shoppers_by_day() {
         let mut g = Game::new(1997);
         g.create("Marius", false, 0, "warrior", [0, 0, 0]);
@@ -6539,8 +6596,12 @@ region = "dark"
         assert_eq!(m.stalls.len(), 12);
         assert!(m.pois.iter().any(|p| p.0 == "Market"));
         // a keeper beside every stall, selling its own wares under its own title
+        // (Duskhold's: Velaquara's Saltmarket keeps its own)
         let keepers: Vec<usize> = (0..g.ents.len())
-            .filter(|&i| g.ents[i].k == EK::Npc(V_STALL))
+            .filter(|&i| {
+                let (hx, hy) = g.ents[i].home;
+                g.ents[i].k == EK::Npc(V_STALL) && g.map.in_market(hx + 1, hy)
+            })
             .collect();
         assert_eq!(keepers.len(), 6);
         let mut kinds = std::collections::HashSet::new();

@@ -49,6 +49,8 @@ use super::*;
 /// two rows above the first are the gulf between them and Dolgrim)
 pub const EMP_Y0: i32 = 604;
 pub const EMP_Y1: i32 = 756;
+/// one past the empires' last row (Velaquara's band begins after it)
+pub const EMP_END: i32 = 760;
 /// the column where China begins: Rome lies west of it
 pub const EMP_SPLIT: i32 = 120;
 /// Roma, walls included: x, y, w, h
@@ -106,12 +108,12 @@ impl Map {
 
     /// In the Roman Empire's land.
     pub fn roman(&self, x: i32, y: i32) -> bool {
-        inb(x, y) && y >= EMP_Y0 - 2 && x < EMP_SPLIT
+        inb(x, y) && y >= EMP_Y0 - 2 && y < EMP_END && x < EMP_SPLIT
     }
 
     /// In the Chinese Empire's land.
     pub fn chinese(&self, x: i32, y: i32) -> bool {
-        inb(x, y) && y >= EMP_Y0 - 2 && x >= EMP_SPLIT
+        inb(x, y) && y >= EMP_Y0 - 2 && y < EMP_END && x >= EMP_SPLIT
     }
 
     /// Make the empires.
@@ -127,7 +129,7 @@ impl Map {
         // and the railway between them (`world/railway.rs`)
         let line = self.railway(&mut elev);
         // the terraces, the cities and camps flat
-        self.terrace(&elev, EMP_Y0 - 2, H);
+        self.terrace(&elev, EMP_Y0 - 2, EMP_END);
         let flats = self.empire_towns.clone();
         for (x0, y0, x1, y1) in flats {
             for y in y0 - 3..y1 + 3 {
@@ -142,7 +144,7 @@ impl Map {
             .ankhs
             .iter()
             .copied()
-            .filter(|&(_, y)| y >= EMP_Y0)
+            .filter(|&(_, y)| (EMP_Y0..EMP_END).contains(&y))
             .collect();
         for (ax, ay) in shrines {
             let l = self.lv[idx(ax, ay)];
@@ -162,7 +164,7 @@ impl Map {
         for (x0, y0, x1, y1) in [(89, 668, 99, 674), (144, 680, 154, 686)] {
             self.empire_towns.push((x0, y0, x1, y1));
         }
-        self.terrace_finish(EMP_Y0 - 2, H);
+        self.terrace_finish(EMP_Y0 - 2, EMP_END);
         self.thin_walls_from(first);
         // what the cities' folk can walk to, so the gates find ground
         let seeds = self.empire_seeds();
@@ -170,16 +172,16 @@ impl Map {
         for &i in &shut {
             self.door[i] = 1.0;
         }
-        self.join_reach_rows(&seeds, EMP_Y0 - 2, H);
+        self.join_reach_rows(&seeds, EMP_Y0 - 2, EMP_END);
         self.empire_gates();
         let mut seeds = self.empire_seeds();
         seeds.extend(
             self.gates[14..]
                 .iter()
                 .copied()
-                .filter(|&(_, y)| y >= EMP_Y0),
+                .filter(|&(_, y)| (EMP_Y0..EMP_END).contains(&y)),
         );
-        self.join_reach_rows(&seeds, EMP_Y0 - 2, H);
+        self.join_reach_rows(&seeds, EMP_Y0 - 2, EMP_END);
         for &i in &shut {
             self.door[i] = 0.0;
         }
@@ -1389,7 +1391,7 @@ mod tests {
     fn rome_and_china_are_realms_with_their_capitals_and_gates() {
         for seed in [1, 42, 1997] {
             let mut m = generate(seed);
-            assert_eq!(m.gates.len(), 22, "seed {seed}");
+            assert_eq!(m.gates.len(), 26, "seed {seed}");
             let want = [
                 (R_NORTH, R_ROME),
                 (R_NORTH, R_CHINA),
@@ -1438,7 +1440,7 @@ mod tests {
                     .is_some(),
                 "seed {seed}: through the Jade Gate"
             );
-            for y in EMP_Y0 - 2..H {
+            for y in EMP_Y0 - 2..EMP_END {
                 for x in 0..W {
                     if !m.passable(x, y) {
                         continue;
@@ -1471,7 +1473,11 @@ mod tests {
                     > 80
             );
             assert!(m.npcs.iter().filter(|n| n.0 == V_RAJA).count() >= 2);
-            for b in m.buildings.iter().filter(|b| b.y >= EMP_Y0) {
+            for b in m
+                .buildings
+                .iter()
+                .filter(|b| (EMP_Y0..EMP_END).contains(&b.y))
+            {
                 for y in b.y..b.y + b.h {
                     for x in b.x..b.x + b.w {
                         assert_ne!(m.tile(x, y), T_VOID, "seed {seed}: building at {x},{y}");

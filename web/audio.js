@@ -325,6 +325,10 @@ const Sound = (() => {
     romewild: { sc: 'dorian',  root: 45, bpm: 62, lead: 'flute', pad: false, drone: true,  dens: 0.36, chords: [0, 3, 0, 4] },
     china:   { sc: 'penta',    root: 50, bpm: 72, lead: 'zither', pad: false, drone: false, dens: 0.5, chords: [0, 2, 0, 3], perc: 'woodblock' },
     chinawild: { sc: 'penta',  root: 45, bpm: 54, lead: 'flute', pad: false, drone: true,  dens: 0.32, chords: [0, 3, 0, 2] },
+    // Velaquara: a plucked guitar over soft chords and a shaker and
+    // surdo's sway in the city; in the Sunken Ward, a bell over a drone
+    vela:    { sc: 'mixolydian', root: 52, bpm: 92, lead: 'pluck', pad: true,  drone: false, dens: 0.6, chords: [0, 3, 1, 4, 0, 5, 1, 4], perc: 'samba' },
+    sunken:  { sc: 'phrygian', root: 40, bpm: 48, lead: 'bell',  pad: true,  drone: true,  dens: 0.2,  chords: [0, 1, 0, 6] },
     under:   { sc: 'phrygian', root: 33, bpm: 40, lead: 'bell',  pad: true,  drone: true,  dens: 0.16, chords: [0, 1, 0, 5] },
     // Dolgrim: a low horn over the drone, and far off, drums in the deep
     deep:    { sc: 'minor',    root: 31, bpm: 44, lead: 'horn',  pad: true,  drone: true,  dens: 0.14, chords: [0, 5, 0, 6], perc: 'deep' },
@@ -339,6 +343,7 @@ const Sound = (() => {
     deep:  [1, 0, 0, 0, 1, 0, 0, 0],
     deepwar: [1, 0, 1, 0, 1, 0, 1, 1],
     woodblock: [1, 0, 2, 0, 0, 2, 1, 0],
+    samba: [1, 3, 2, 3, 1, 3, 2, 2],
   };
   const OSTINATO = [0, 0, 1, 0, 0, 0, 3, 1];
   const Music = (() => {
@@ -465,6 +470,11 @@ const Sound = (() => {
         // a hollow knock, high and dry
         tone(o, t, 0.09, 'sine', hit === 1 ? 820 : 1180, hit === 1 ? 760 : 1100, 0.001, 0.28);
         noise(o, t, 0.03, 'bandpass', 2400, 2400, 6, 0.001, 0.08);
+      } else if (kind === 'samba') {
+        // a surdo's low thud on the beat, a tamborim's tap, the shaker between
+        if (hit === 1) tone(o, t, 0.4, 'sine', 70, 50, 0.003, 0.5);
+        else if (hit === 2) tone(o, t, 0.07, 'triangle', 640, 600, 0.001, 0.16);
+        else noise(o, t, 0.05, 'highpass', 6000, 6000, 1, 0.004, 0.07);
       } else if (kind === 'toms') {
         tone(o, t, 0.28, 'sine', hit === 1 ? 105 : 150, hit === 1 ? 55 : 80, 0.002, hit === 1 ? 0.7 : 0.45);
         noise(o, t, 0.05, 'lowpass', 900, 300, 1, 0.001, 0.2);

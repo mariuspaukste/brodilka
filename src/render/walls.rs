@@ -194,7 +194,11 @@ impl Game {
         let f = face(bottom, hgt);
         c.poly(&f);
         c.outline(0, 0.0);
-        let tint = empire::style_tint(style);
+        let tint = if vela::vela_style(style) {
+            vela::vela_tint(b)
+        } else {
+            empire::style_tint(style)
+        };
         if tint != 0 {
             c.fill(tint);
             c.poly(&f);
@@ -298,6 +302,34 @@ impl Game {
                 c, x, y, &f, &out, hgt, bottom, !inner, window, &piers, z, lights,
             );
         }
+        if vela::vela_style(style) && !faded && !inner {
+            // Velaquara's faces: on the street side only
+            let (ox, oy) = if along_x { (x, y + 1) } else { (x + 1, y) };
+            let outward = self.map.tile(ox, oy) != T_FLOOR
+                && !matches!(self.map.obj(ox, oy), O_WALL | O_DOOR);
+            if outward {
+                let f = |s: f32, h: f32| {
+                    if along_x {
+                        at(u0 + (u1 - u0) * s, v1, h)
+                    } else {
+                        at(u1, v1 + (v0 - v1) * s, h)
+                    }
+                };
+                let out = |s: f32, h: f32, d: f32| {
+                    if along_x {
+                        at(u0 + (u1 - u0) * s, v1 + d, h)
+                    } else {
+                        at(u1 + d, v1 + (v0 - v1) * s, h)
+                    }
+                };
+                let corner = if along_x {
+                    (x == b.x, x == b.x + b.w - 1)
+                } else {
+                    (y == b.y + b.h - 1, y == b.y)
+                };
+                self.vela_face(c, x, y, b, &f, &out, hgt, storeys, door, corner, z, lights);
+            }
+        }
         // the top of the wall, a thin strip
         c.outline(INK, ink);
         self.pat(c, tex, hgt);
@@ -350,6 +382,7 @@ impl Game {
             }
             if out
                 && (x + y) % 3 == 0
+                && !vela::vela_style(style)
                 && style != WALL_TEMPLE
                 && style != 4
                 && style != WALL_TOWERHOUSE
@@ -363,7 +396,7 @@ impl Game {
                     }
                 }
             }
-            if !inner && !faded {
+            if !inner && !faded && !vela::vela_style(style) {
                 let m = if side == Side::S { 2 } else { 1 };
                 self.wall_deco_on(c, x, y, sx, sy, style, z, t, lights, m);
             }

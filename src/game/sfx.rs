@@ -216,6 +216,8 @@ impl Game {
                 R_ROME => "romewild",
                 R_CHINA if self.map.guarded(px, py) => "china",
                 R_CHINA => "chinawild",
+                R_VELA if self.map.in_sunken(px, py) => "sunken",
+                R_VELA => "vela",
                 _ if self.map.guarded(px, py) || self.map.in_farm(px, py) => "town",
                 _ => "wild",
             }

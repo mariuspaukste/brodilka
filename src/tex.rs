@@ -56,6 +56,18 @@ pub const TEX_RFLAG: u32 = 33;
 pub const TEX_ROMBRICK: u32 = 34;
 pub const TEX_GREYBRICK: u32 = 35;
 pub const TEX_MARBLE: u32 = 36;
+/// Velaquara (`world/vela.rs`): the wave mosaic of its walks and squares,
+/// little stones of cream and basalt set in broad swells; the granite of
+/// its quays; the fanned basalt setts of its avenues; its gardens' lawns,
+/// flowering; their paths of crushed shell; the stucco of its houses; and
+/// the patterned tiles of their floors
+pub const TEX_VWAVE: u32 = 37;
+pub const TEX_VQUAY: u32 = 38;
+pub const TEX_VSETT: u32 = 39;
+pub const TEX_VLAWN: u32 = 40;
+pub const TEX_SHELL: u32 = 41;
+pub const TEX_STUCCO: u32 = 42;
+pub const TEX_VFLOOR: u32 = 43;
 
 pub struct Texture {
     pub w: usize,
@@ -1072,6 +1084,220 @@ fn woodwall() -> Texture {
     m.done()
 }
 
+// ---------------------------------------------------------------- Velaquara
+//
+// The ground textures repeat with the 2:1 diamond lattice: over a texel
+// (px, py) the world's tile coordinates are u = px/64 + py/32 and
+// v = py/32 - px/64, and anything periodic in u and in v with a period of
+// two tiles (or one) tiles seamlessly.
+
+/// world tile coordinates of a ground texel
+fn uv(x: i32, y: i32) -> (f32, f32) {
+    (
+        x as f32 / 64.0 + y as f32 / 32.0,
+        y as f32 / 32.0 - x as f32 / 64.0,
+    )
+}
+
+/// The wave mosaic of Velaquara's walks: tesserae a span across, cream and
+/// basalt, laid in broad swells running along the iso x axis; each stone a
+/// little lighter or darker than the next, the joints between them dark.
+fn vwave() -> Texture {
+    let (w, h) = (128usize, 64usize);
+    let mut m = Img::new(w, h);
+    let (cream, basalt) = (rgb(0xb4ac9a), rgb(0x34302e));
+    let pi = std::f32::consts::PI;
+    for y in 0..h as i32 {
+        for x in 0..w as i32 {
+            let (u, v) = uv(x, y);
+            // the stones: 7 to a tile, set square to the lattice
+            let (su, sv) = (u * 7.0, v * 7.0);
+            let (cu, cv) = (su.floor() as i32, sv.floor() as i32);
+            let (fu, fv) = (su - su.floor(), sv - sv.floor());
+            // the swell: which band a stone's middle falls in
+            let (mu, mv) = ((cu as f32 + 0.5) / 7.0, (cv as f32 + 0.5) / 7.0);
+            let wave = mv + 0.28 * (pi * mu).sin();
+            let dark = wave.rem_euclid(1.0) < 0.5;
+            let base = if dark { basalt } else { cream };
+            let k0 = 0.86 + hash(cu.rem_euclid(14), cv.rem_euclid(14), 77) * 0.26;
+            let mut k = k0;
+            // joints: the far edges dark, the near ones lit
+            if fu < 0.14 || fv < 0.14 {
+                k = 0.45;
+            } else if fu > 0.86 || fv > 0.86 {
+                k *= 0.78;
+            } else if fu < 0.3 && fv < 0.3 {
+                k *= 1.14;
+            }
+            m.px[y as usize * w + x as usize] = [base[0] * k, base[1] * k, base[2] * k];
+        }
+    }
+    m.done()
+}
+
+/// The granite of the quays: long slabs laid along the water in staggered
+/// courses, speckled pink and grey, the joints dark, the near edges worn
+/// and lit.
+fn vquay() -> Texture {
+    let (w, h) = (128usize, 64usize);
+    let mut m = Img::new(w, h);
+    let b = rgb(0x847a74);
+    for y in 0..h as i32 {
+        for x in 0..w as i32 {
+            let (u, v) = uv(x, y);
+            // courses half a tile deep, slabs a tile long, staggered
+            let row = (v * 2.0).floor() as i32;
+            let off = if row.rem_euclid(2) == 0 { 0.0 } else { 0.5 };
+            let col = (u + off).floor() as i32;
+            let (fu, fv) = ((u + off).rem_euclid(1.0), (v * 2.0).rem_euclid(1.0));
+            let mut k = 0.84 + hash(col.rem_euclid(2), row.rem_euclid(4), 91) * 0.24;
+            // the grain: feldspar pink and black mica
+            let g = hash(x, y, 92);
+            if g < 0.08 {
+                k *= 0.7;
+            } else if g > 0.93 {
+                k *= 1.18;
+            }
+            if fu < 0.03 || fv < 0.07 {
+                k = 0.4;
+            } else if fu < 0.07 || fv < 0.15 {
+                k *= 1.16;
+            } else if fv > 0.88 {
+                k *= 0.82;
+            }
+            let pink = 1.0 + 0.06 * (hash(col.rem_euclid(2), row.rem_euclid(4), 93) - 0.5);
+            m.px[y as usize * w + x as usize] = [b[0] * k * pink, b[1] * k, b[2] * k];
+        }
+    }
+    m.done()
+}
+
+/// The avenues' setts: small blocks of dark basalt laid in fans, arc on arc,
+/// each fan's row set off half a fan from the last.
+fn vsett() -> Texture {
+    let (w, h) = (128usize, 64usize);
+    let mut m = Img::new(w, h);
+    let b = rgb(0x4c4c50);
+    for y in 0..h as i32 {
+        for x in 0..w as i32 {
+            let (u, v) = uv(x, y);
+            let row = v.floor() as i32;
+            let off = if row.rem_euclid(2) == 0 { 0.0 } else { 0.5 };
+            let (fu, fv) = ((u + off).rem_euclid(1.0), v.rem_euclid(1.0));
+            // rings about the foot of the fan
+            let (du, dv) = (fu - 0.5, fv - 1.0);
+            let r = (du * du + dv * dv).sqrt();
+            let ring = (r * 7.0).floor() as i32;
+            let fr = r * 7.0 - ring as f32;
+            let a = du.atan2(-dv);
+            let n = (ring + 2) * 2;
+            let seg = ((a + 1.6) / 3.2 * n as f32).floor() as i32;
+            let fs = ((a + 1.6) / 3.2 * n as f32).rem_euclid(1.0);
+            let cell = (ring * 31 + seg).rem_euclid(64);
+            let mut k = 0.82 + hash(cell, row.rem_euclid(2), 95) * 0.3;
+            if fr < 0.16 || fs < 0.12 {
+                k = 0.42;
+            } else if fr < 0.32 {
+                k *= 1.15;
+            } else if fr > 0.85 {
+                k *= 0.84;
+            }
+            m.px[y as usize * w + x as usize] = [b[0] * k, b[1] * k * 1.01, b[2] * k * 1.04];
+        }
+    }
+    m.done()
+}
+
+/// Crushed shell for the garden paths: pale and fine, flecked white and
+/// coral, a little rough.
+fn shell() -> Texture {
+    let mut m = Img::new(128, 64);
+    m.fill_noise(0xa89c84, 0.9, 1.08, 97);
+    for y in 0..64 {
+        for x in 0..128 {
+            let g = hash(x, y, 98);
+            if g < 0.06 {
+                m.mul(x, y, 0.8);
+            } else if g > 0.95 {
+                m.set(x, y, rgb(0xe0dad0));
+            } else if g > 0.935 {
+                m.set(x, y, rgb(0xd0907a));
+            }
+        }
+    }
+    for i in 0..22 {
+        let (x, y) = (
+            (hash(i, 1, 99) * 128.0) as i32,
+            (hash(i, 2, 99) * 64.0) as i32,
+        );
+        stone(&mut m, x, y, 1 + (i % 2), 1.2);
+    }
+    m.done()
+}
+
+/// Stucco: smooth lime plaster, faintly clouded, with hairline cracks and
+/// the odd patch where it has been made good.
+fn stucco() -> Texture {
+    let (w, h) = (64usize, 64usize);
+    let mut m = Img::new(w, h);
+    m.fill_noise(0xd8d0c0, 0.94, 1.04, 101);
+    for y in 0..h as i32 {
+        for x in 0..w as i32 {
+            if fbm(x as f32, y as f32, w, h, 102) > 0.7 {
+                m.mul(x, y, 0.93);
+            }
+        }
+    }
+    // hairline cracks, wandering down
+    for i in 0..4 {
+        let (mut x, mut y) = (
+            (hash(i, 1, 103) * 64.0) as i32,
+            (hash(i, 2, 103) * 64.0) as i32,
+        );
+        for j in 0..10 {
+            m.mul(x, y, 0.72);
+            y += 1;
+            if hash(i, j, 104) < 0.4 {
+                x += if hash(i, j, 105) < 0.5 { 1 } else { -1 };
+            }
+        }
+    }
+    m.done()
+}
+
+/// Encaustic floor tiles: squares half a tile across, each a lozenge of
+/// terracotta in a cream field with a blue star at the corners, glazed and
+/// worn.
+fn vfloor() -> Texture {
+    let (w, h) = (128usize, 64usize);
+    let mut m = Img::new(w, h);
+    let (cream, terra, blue) = (rgb(0xb8ac94), rgb(0x8a4a30), rgb(0x2e4a6a));
+    for y in 0..h as i32 {
+        for x in 0..w as i32 {
+            let (u, v) = uv(x, y);
+            let (fu, fv) = ((u * 2.0).rem_euclid(1.0), (v * 2.0).rem_euclid(1.0));
+            let (du, dv) = ((fu - 0.5).abs(), (fv - 0.5).abs());
+            let corner = (fu.min(1.0 - fu)).hypot(fv.min(1.0 - fv));
+            let mut c = if du + dv < 0.3 {
+                terra
+            } else if corner < 0.22 {
+                blue
+            } else {
+                cream
+            };
+            let mut k = 0.92 + fbm(x as f32, y as f32, w, h, 107) * 0.14;
+            if fu < 0.04 || fv < 0.04 {
+                k = 0.5;
+                c = cream;
+            } else if (du + dv - 0.3).abs() < 0.035 {
+                k *= 0.8;
+            }
+            m.px[y as usize * w + x as usize] = [c[0] * k, c[1] * k, c[2] * k];
+        }
+    }
+    m.done()
+}
+
 pub fn textures() -> Vec<Texture> {
     let mut t = vec![
         grass(),
@@ -1111,6 +1337,19 @@ pub fn textures() -> Vec<Texture> {
         brick(0x8a4a34, 63),
         brick(0x5e6064, 64),
         ashlar_of(0xd8d0c0),
+        vwave(),
+        vquay(),
+        vsett(),
+        grass_of(
+            0x1c4a22,
+            0x467a28,
+            &[0xe83a2a, 0xf0e8c8, 0xe8c83a, 0xc86ab0],
+            30,
+        )
+        .done(),
+        shell(),
+        stucco(),
+        vfloor(),
     ];
     // all but the water and the skies are shaded in steps, as on a pixel
     // artist's ramp, not in smooth gradients
@@ -1343,7 +1582,7 @@ mod tests {
     #[test]
     fn textures_are_periodic_sized() {
         let t = textures();
-        assert_eq!(t.len(), TEX_MARBLE as usize + 1);
+        assert_eq!(t.len(), TEX_VFLOOR as usize + 1);
         for x in t.iter() {
             assert_eq!(x.rgba.len(), x.w * x.h * 4);
             assert_eq!(x.w % 64, 0);

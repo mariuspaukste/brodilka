@@ -841,3 +841,72 @@ pub(super) fn build(kind: usize, p: &mut Vec<Prim>, _b: &mut Vec<BoxP>) -> bool 
     }
     true
 }
+
+/// Velaquara's flame tree (the flamboyant): a short trunk forking low into
+/// limbs flung out level, under a broad flat umbrella of a crown, scarlet
+/// and orange with blossom over its fern-fine green (`v` 0, 1 in bloom; 2
+/// in leaf). Its fallen petals lie red round its foot.
+pub(super) fn flame_tree(p: &mut Vec<Prim>, v: usize) {
+    let s = Shape {
+        h: 0.95 + (v % 2) as f32 * 0.15,
+        lean: [0.08 - (v % 2) as f32 * 0.1, 0.05],
+        trunk: (0.17, 0.12),
+        root: 0.16,
+        rise: 0.75,
+        n: 6,
+        turn: 0.4 + v as f32 * 1.1,
+        out: (1.0, 0.35),
+        dz: (-0.12, 0.25),
+        r: (0.46, 0.12),
+        high: (0.25, 0.55),
+        heart: (0.0, 0.7),
+        arch: 0.18,
+        leaf: 0.08,
+        density: 210.0,
+    };
+    let bloom = [
+        0x6a1a10ffu32,
+        0x2e4a1cff,
+        0xa82214ff,
+        0xd83a18ff,
+        0xe8641eff,
+        0xf08a2aff,
+    ];
+    let leaf = [
+        0x1e3a16ffu32,
+        0x284a1cff,
+        0x325a22ff,
+        0x3e6a28ff,
+        0xb82a1aff,
+    ];
+    let cols: &[u32] = if v < 2 { &bloom } else { &leaf };
+    tree(p, &s, Crown::Leaves(cols), 0x5a4a3eff, 700 + v * 17);
+    if v < 2 {
+        fallen(p, 14, 1.1, &[0xc8281aff, 0xe0501eff], 90 + v);
+    }
+}
+
+/// Bougainvillea, a mound of green smothered in papery bracts: magenta
+/// (`v` 0) or coral (1).
+pub(super) fn bougainvillea(p: &mut Vec<Prim>, v: usize) {
+    let cols: [u32; 5] = if v == 0 {
+        [0x1e3a18ff, 0x2a4a1eff, 0x8a1a5aff, 0xb8287aff, 0xd84a9aff]
+    } else {
+        [0x1e3a18ff, 0x2a4a1eff, 0xb8401eff, 0xe0602aff, 0xf0884aff]
+    };
+    clump(p, [0.0, 0.0, 0.42], 0.42, 70, 0.075, &cols, 300 + v);
+    clump(p, [0.22, 0.12, 0.28], 0.3, 34, 0.07, &cols, 310 + v);
+    clump(p, [-0.2, -0.1, 0.3], 0.3, 34, 0.07, &cols, 320 + v);
+    for i in 0..4 {
+        let a = hsh(i, 330 + v) * TAU;
+        prim(
+            p,
+            [0.0, 0.0, 0.0],
+            [a.cos() * 0.25, a.sin() * 0.25, 0.3],
+            0.03,
+            0.018,
+            0x4a3a2aff,
+            Mat::Wood,
+        );
+    }
+}

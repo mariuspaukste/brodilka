@@ -56,6 +56,13 @@ fn main() {
         g.create("P", false, 0, "warrior", [0, 0, 0]);
     }
 
+    // PERF_AT=x,y: the walk starts there instead (Velaquara: 153,784)
+    if let Ok(v) = std::env::var("PERF_AT") {
+        let n: Vec<i32> = v.split(',').map(|x| x.parse().unwrap()).collect();
+        g.ents[0].x = n[0] as f32;
+        g.ents[0].y = n[1] as f32;
+        g.snap_camera();
+    }
     let mut s = 0x2545F4914F6CDD1Du64;
     let mut rnd = |k: i32| {
         s ^= s << 13;

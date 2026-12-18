@@ -42,9 +42,12 @@ pub const R_DEEP: u8 = 5;
 /// Chinese Empire in its east (`world/empires.rs`)
 pub const R_ROME: u8 = 6;
 pub const R_CHINA: u8 = 7;
+/// Velaquara, the city of a thousand canals, over the southern sea
+/// (`world/vela.rs`)
+pub const R_VELA: u8 = 8;
 
 /// what each realm is called in the journal and on the map
-pub const REALM_NAMES: [&str; 8] = [
+pub const REALM_NAMES: [&str; 9] = [
     "the North",
     "the Tropics",
     "the Desert",
@@ -53,6 +56,7 @@ pub const REALM_NAMES: [&str; 8] = [
     "Dolgrim",
     "the Roman Empire",
     "the Chinese Empire",
+    "Velaquara",
 ];
 
 /// A moongate's name, after the realm it leads to.
@@ -63,6 +67,7 @@ pub fn gate_name(to: u8) -> &'static str {
         R_DESERT => "Moongate to the Desert",
         R_ROME => "Moongate to Rome",
         R_CHINA => "Moongate to China",
+        R_VELA => "Moongate to Velaquara",
         _ => "Moongate to the Void",
     }
 }
@@ -89,7 +94,9 @@ const HUB_GATES: [(u8, (i32, i32), (i32, i32)); 2] = [
 impl Map {
     /// The realm (x, y) lies in.
     pub fn realm(&self, x: i32, y: i32) -> u8 {
-        if y >= empires::EMP_Y0 - 2 {
+        if y >= vela::VELA_Y0 - 2 {
+            R_VELA
+        } else if y >= empires::EMP_Y0 - 2 {
             if x < empires::EMP_SPLIT {
                 R_ROME
             } else {
@@ -121,7 +128,8 @@ impl Map {
             R_DESERT => (lo(&self.desert_line, LAND_H), LAND_H),
             R_UNDER => (under::UNDER_Y0 - 1, under::UNDER_Y1 + 1),
             R_DEEP => (dolgrim::DEEP_Y0 - 2, DEEP_END),
-            R_ROME | R_CHINA => (empires::EMP_Y0 - 2, H),
+            R_ROME | R_CHINA => (empires::EMP_Y0 - 2, empires::EMP_END),
+            R_VELA => (vela::VELA_Y0 - 2, H),
             _ => (VOID_Y0, VOID_Y1),
         }
     }
@@ -253,6 +261,7 @@ impl Map {
         let ok = |x: i32, y: i32| {
             if !inb(x, y)
                 || (y >= LAND_H && y < empires::EMP_Y0)
+                || y >= empires::EMP_END
                 || self.realm(x, y) != r
                 || !self.reach[idx(x, y)]
                 || self.guarded(x, y)
@@ -299,7 +308,7 @@ mod tests {
         for seed in [1, 42, 1997, 7, 640] {
             let mut m = generate(seed);
             // (and after them the empires', `world/empires.rs`)
-            assert_eq!(m.gates.len(), 22, "seed {seed}");
+            assert_eq!(m.gates.len(), 26, "seed {seed}");
             // each gate stands in open ground in its own realm, and each
             // pair joins two realms
             let want = [

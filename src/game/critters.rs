@@ -99,8 +99,8 @@ impl Game {
                         };
                         self.ents[i].talk(say, C_BEAST);
                     }
-                    // a cow won't be hurried
-                    self.ents[i].running = d.id != "cow";
+                    // a cow won't be hurried, nor a capybara
+                    self.ents[i].running = !matches!(d.id, "cow" | "capybara");
                     if let Some(s) = self.street_step(i, px, py, true) {
                         self.ents[i].path.push(s);
                     }
@@ -113,7 +113,7 @@ impl Game {
             return;
         }
         match d.id {
-            "pigeon" => self.pigeon_tick(i, pd),
+            "pigeon" | "parrot" => self.pigeon_tick(i, pd),
             "dog" => self.dog_tick(i, pd),
             "cat" => self.cat_tick(i, pd),
             "monkey" => self.monkey_tick(i, pd),
@@ -122,6 +122,7 @@ impl Game {
                 // cows amble, sheep drift, pigs and hens bustle
                 let (pause, go) = match d.id {
                     "cow" => (4.0, 0.45),
+                    "capybara" => (5.0, 0.35),
                     "sheep" => (3.0, 0.5),
                     "hen" => (1.2, 0.7),
                     _ => (1.8, 0.6),
@@ -131,6 +132,7 @@ impl Game {
                         "cow" => "*moo*",
                         "sheep" => *self.rng.pick(&["*baa*", "*maa*"]),
                         "hen" => *self.rng.pick(&["*cluck*", "*bok bok*", "*clucks*"]),
+                        "capybara" => *self.rng.pick(&["*chirrups*", "*munches*", "*sighs*"]),
                         _ => *self.rng.pick(&["*oink*", "*grunts*", "*snuffles*"]),
                     };
                     self.ents[i].talk(say, C_BEAST);
@@ -241,6 +243,8 @@ impl Game {
 
     // ------------------------------------------------------------ pigeons
     fn pigeon_tick(&mut self, i: usize, pd: f32) {
+        // (Velaquara's parrots keep to their own flocks, and shriek)
+        let kind = self.ents[i].mon().map(|m| m.id).unwrap_or("pigeon");
         // a pigeon set down on a roof or a wall flies back to the street
         let (x, y) = self.ents[i].tile();
         if !self.map.outdoors(x, y) {
@@ -269,7 +273,7 @@ impl Game {
                         && !e.dead
                         && !e.path.is_empty()
                         && e.dist(ex, ey) < 1.4
-                        && !matches!(e.k, EK::Mon(m) if MONS[m].id == "pigeon")
+                        && !matches!(e.k, EK::Mon(m) if MONS[m].id == kind)
                 })
                 .map(|(_, e)| (e.x, e.y))
         };
@@ -283,7 +287,7 @@ impl Game {
                         && e.dist(ex, ey) < 3.5
                         && e.anim.air <= 0.0
                         && !e.running
-                        && matches!(e.k, EK::Mon(m) if MONS[m].id == "pigeon")
+                        && matches!(e.k, EK::Mon(m) if MONS[m].id == kind)
                 })
                 .collect();
             for j in flock {
@@ -293,7 +297,14 @@ impl Game {
         }
         // potter and peck about, cooing now and then
         if self.potter(i, 1.4, 0.65, 2) && pd < 7.0 && self.rng.chance(0.06) {
-            self.ents[i].talk("*coo*", C_BEAST);
+            let say = if kind == "parrot" {
+                *self
+                    .rng
+                    .pick(&["*squawk*", "*shrieks*", "Pretty! Pretty!", "*whistles*"])
+            } else {
+                "*coo*"
+            };
+            self.ents[i].talk(say, C_BEAST);
         }
     }
 
@@ -616,12 +627,23 @@ mod tests {
                 }
             }
             // cows, pigs and monkeys only in the cities of the south (and
-            // the cows and pigs on the farms); pigeons, dogs and cats in the
-            // north's town and city too
+            // the cows and pigs on the farms, the monkeys in Velaquara too);
+            // pigeons, dogs and cats in the north's town and city too
             for id in ["cow", "pig", "monkey"] {
                 assert!(of(&g, id).iter().all(|&i| {
                     let (x, y) = g.ents[i].tile();
-                    g.map.in_raj(x, y) || (id != "monkey" && g.map.in_farm(x, y))
+                    g.map.in_raj(x, y)
+                        || (id != "monkey" && g.map.in_farm(x, y))
+                        || (id == "monkey" && g.map.in_vela(x, y))
+                }));
+            }
+            // and Velaquara's own: parrots and capybaras, in the city
+            for id in ["parrot", "capybara"] {
+                let all = of(&g, id);
+                assert!(!all.is_empty(), "seed {seed}: no {id}");
+                assert!(all.iter().all(|&i| {
+                    let (x, y) = g.ents[i].tile();
+                    g.map.in_vela(x, y) && g.map.outdoors(x, y)
                 }));
             }
             for id in ["pigeon", "dog", "cat"] {

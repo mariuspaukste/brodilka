@@ -20,6 +20,7 @@ mod panda;
 pub mod treefolk;
 mod trees;
 mod tropic;
+mod vela;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
@@ -4095,7 +4096,14 @@ pub const P_PUMPKINS: usize = 192;
 pub const P_BEEHIVE: usize = 193;
 pub const P_BENCH: usize = 194;
 pub const P_WOODPILE: usize = 195;
-pub const N_PROPS: usize = 196;
+// Velaquara's (`bake/vela.rs`)
+pub const P_ROYALPALM: usize = 196; // 2
+pub const P_FANPALM: usize = 198;
+pub const P_FLAMETREE: usize = 199; // in bloom 2, in leaf
+pub const P_BOUGAIN: usize = 202; // magenta, coral
+pub const P_VLAMP: usize = 204;
+pub const P_VLAMP_OUT: usize = 205;
+pub const N_PROPS: usize = 206;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4158,6 +4166,7 @@ fn prop(kind: usize) -> Figure {
         || dolgrim::build(kind, &mut p, &mut b)
         || abbey::build(kind, &mut p, &mut b)
         || empire::build(kind, &mut p, &mut b)
+        || vela::build(kind, &mut p, &mut b)
     {
         return Figure {
             prims: p,

@@ -2075,6 +2075,40 @@ static MONS_DEF: &[MonDef] = &[
         domestic: true,
         ..MB
     },
+    // Velaquara's parrots (`world/vela.rs`): macaws in the parks and
+    // gardens, scarlet, blue and gold, green; they flock like the pigeons,
+    // and are louder about it
+    MonDef {
+        id: "parrot",
+        name: "a parrot",
+        hp: 6,
+        dmg: (1, 2),
+        skill: 8,
+        mv: 1.6,
+        passive: true,
+        size: 0.55,
+        color: 0xc8281eff,
+        flies: true,
+        domestic: true,
+        karma: 10,
+        ..MB
+    },
+    // and its capybaras, grazing by the park's ponds: placid, and not to be
+    // hurried
+    MonDef {
+        id: "capybara",
+        name: "a capybara",
+        hp: 28,
+        dmg: (1, 4),
+        skill: 15,
+        mv: 1.5,
+        passive: true,
+        size: 0.75,
+        color: 0x8a6440ff,
+        karma: 20,
+        domestic: true,
+        ..MB
+    },
     // the monkeys of the southern cities: troops about the temples and the
     // bazaar, and thieves of anything edible
     MonDef {
@@ -3407,6 +3441,113 @@ pub fn chinese_folk(
                 "Heaven's mandate is upon this house. Kneel, traveller, or thou mayst stand.",
                 "The Wall is long, and the steppe is wide. Those who keep it are remembered.",
                 "Thou comest from the far west, they say. Tell me of it.",
+            ],
+        ),
+        _ => (&[], "", &[]),
+    }
+}
+
+/// The folk of Velaquara (`world/vela.rs`): the city of a thousand canals.
+pub fn vela_folk(
+    v: usize,
+) -> (
+    &'static [&'static str],
+    &'static str,
+    &'static [&'static str],
+) {
+    match v {
+        V_SMITH => (
+            &["Tiago Ferro", "Iracema", "Bento of the Anvil"],
+            "the smith",
+            &[
+                "Salt eats iron here. My blades are oiled twice a day, and so should thine be.",
+                "The watch carries my cutlasses. Light, for the heat; sharp, for the Ward.",
+                "Hear the hammer over the canal? That is the city's heartbeat, friend.",
+            ],
+        ),
+        V_MAGE => (
+            &["Mother Ybá", "Ceci the Seer", "Old Anhangá"],
+            "the conjurer",
+            &[
+                "The tides keep their own almanac. I read it, and I sell what it says.",
+                "Moonlight on the canals is good for scrying. Sunlight is good for nothing but fever.",
+                "Something stirs under the Sunken Ward. The scrolls do not say what. Buy one and look.",
+            ],
+        ),
+        V_PROV => (
+            &["Dona Graça", "Joaquim", "Potira"],
+            "the chandler",
+            &[
+                "Mangoes, cassava, dried fish, rope, oil for thy lamp. The city eats and the city burns.",
+                "Everything comes by boat, and everything costs the boatman's cut.",
+                "Bread goes green in a day in this heat. Buy it in the morning.",
+            ],
+        ),
+        V_HEALER => (
+            &["Sister Jaci", "Brother Inácio", "Mãe Iara"],
+            "of the Tide Temple",
+            &[
+                "The fevers come up the canals with the evening mist. Drink nothing from them.",
+                "The tide gives and the tide takes. We tend what it leaves us.",
+                "We bury the drowned of the Ward at the turn of the tide, so the sea will not ask for them again.",
+            ],
+        ),
+        V_BANKER => (
+            &["Senhor Avelar", "Dona Leonor", "Prudêncio"],
+            "the moneychanger",
+            &[
+                "Gold, pearls, letters of credit on any port. The counting-house never floods. We made sure.",
+                "Half the city owes the other half. I keep the books of both.",
+                "Interest? In Velaquara everything gathers interest. Moss, debt, rumour.",
+            ],
+        ),
+        V_GUARD => (
+            &["Ubirajara", "Sergeant Coelho", "Moacir", "Rui", "Tupã", "Lourenço"],
+            "of the City Watch",
+            &[
+                "Keep off the Sunken Ward after dark. We don't go in, and we don't fish anyone out.",
+                "The bridges are ours. The canals are the boatmen's. The Ward is the sea's.",
+                "Pickpockets in the Saltmarket, cutthroats in the Ward, and the heat everywhere.",
+                "Carnival's in a month. Then we sleep in shifts.",
+            ],
+        ),
+        V_FOLK => (
+            &[
+                "Ana", "Caetano", "Jurema", "Raimundo", "Iara", "Benedita", "Cauã", "Luzia", "Moema",
+                "Isadora", "Tibério", "Araci", "Zé", "Rosário", "Inês", "Bartolomeu",
+            ],
+            "",
+            &[
+                "Hot today. Hot yesterday. Hot tomorrow, they say.",
+                "My flat's on the sixth floor of the Hives. I see the sea, and the sea sees me.",
+                "The parrots in the Garden know more swear words than the dockers.",
+                "Take a boat down the Grand Canal at sunset. Then tell me thou'lt ever leave.",
+                "My grandmother lived in the Ward before the water came. She still won't speak of that night.",
+                "At night, by the Sunken Ward, the lamps burn green. My cousin says it's marsh-gas.",
+                "The Governor dines under his dome while the Hives drink rainwater from the roofs.",
+                "The rains come every afternoon at four. Thou canst set thy clock by them.",
+                "A capybara ate my hat in the Garden. It did not even look sorry.",
+                "Watch thy purse on the bridges. Watch thy feet on the quays. Watch the water in the Ward.",
+                "They say a moongate stands in the Ward, among the drowned houses. Who would go through it?",
+                "Velaquara never sleeps. It only dozes, between the bells.",
+            ],
+        ),
+        V_BARKEEP => (
+            &["Zé Bigode", "Dona Florinda", "Malaquias"],
+            "the taverner",
+            &[
+                "Cane spirit, coconut, lime. Sit down before thou fallest down.",
+                "The rooms are upstairs. The fan works when the boy remembers to pull it.",
+                "Musicians every night till the bells. Thou'lt not sleep, but thou'lt not mind.",
+            ],
+        ),
+        V_RAJA => (
+            &["Governor Sá de Velaquara", "Governor Albuquerque", "the Lady Governor Amaraci"],
+            "Governor of Velaquara",
+            &[
+                "Velaquara was built on stilts and stubbornness. It stands on both still.",
+                "The sea took the Ward. It will not have another stone of my city.",
+                "Thou art welcome in Velaquara, stranger. Mind the canals: they are deeper than they look.",
             ],
         ),
         _ => (&[], "", &[]),

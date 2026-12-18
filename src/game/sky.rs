@@ -127,9 +127,11 @@ impl Game {
                 Weather::Clear
             };
         }
-        let w = self.weather_at(slot, self.map.tropic(x, y));
+        // (Velaquara has the tropics' weather: the rains, never snow)
+        let vela = self.map.realm(x, y) == R_VELA;
+        let w = self.weather_at(slot, self.map.tropic(x, y) || vela);
         // the empires have no seasons on the ground: their winters are wet
-        if w == Weather::Snow && matches!(self.map.realm(x, y), R_ROME | R_CHINA) {
+        if w == Weather::Snow && matches!(self.map.realm(x, y), R_ROME | R_CHINA | R_VELA) {
             return Weather::Rain;
         }
         w

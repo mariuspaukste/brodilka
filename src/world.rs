@@ -27,7 +27,7 @@ pub const VOID_N: usize = (W * VOID_Y1) as usize;
 pub const DEEP_END: i32 = 600;
 /// the whole map: the land, the Void, Dolgrim under the mountains, and the
 /// empires
-pub const H: i32 = 760;
+pub const H: i32 = 908;
 /// where the Void began before the desert pushed it south (old saves)
 pub const OLD_VOID_Y0: i32 = 360;
 pub const N: usize = (W * H) as usize;
@@ -181,6 +181,13 @@ pub const O_PUMPKINS: u8 = 84;
 pub const O_BEEHIVE: u8 = 85;
 pub const O_BENCH: u8 = 86;
 pub const O_WOODPILE: u8 = 87;
+/// Velaquara's (`world/vela.rs`): a boat moored in a canal or drawn up on
+/// the beach (style: colour in the low bits, 0x10 lying along y; 4 a
+/// fisherman's dugout); a café table under its parasol (style: the
+/// parasol's stripes); a terracotta urn of agave
+pub const O_BOAT: u8 = 88;
+pub const O_CAFE: u8 = 89;
+pub const O_URN: u8 = 90;
 /// hung on a wall rather than standing on the floor: walked under
 pub fn on_wall(o: u8) -> bool {
     matches!(
@@ -253,6 +260,13 @@ pub const WALL_GREATWALL: u8 = 31;
 pub const WALL_GREATTOWER: u8 = 32;
 /// a railway tunnel's portal of dressed stone, set in a mountain's face
 pub const WALL_TUNNEL: u8 = 33;
+/// Velaquara's (`world/vela.rs`): a villa of pastel stucco under red tiles;
+/// a painted shophouse; a tenement tower of the Hives, flat-roofed; the
+/// white and gold of the palace and the temple, domed
+pub const WALL_VILLA: u8 = 34;
+pub const WALL_SHOP: u8 = 35;
+pub const WALL_VTOWER: u8 = 36;
+pub const WALL_VPALACE: u8 = 37;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)
@@ -311,6 +325,9 @@ pub fn size(o: u8) -> (i32, f32) {
         O_BEEHIVE => (1, 0.8),
         O_BENCH => (1, 0.9),
         O_WOODPILE => (1, 1.1),
+        O_BOAT => (1, 0.7),
+        O_CAFE => (1, 2.2),
+        O_URN => (1, 1.0),
         _ => (1, 0.6),
     }
 }
@@ -1153,6 +1170,7 @@ impl Map {
             || self.in_abbey(x, y)
             || self.in_shabwa(x, y)
             || self.in_empire_town(x, y)
+            || self.in_vela_town(x, y)
             || (x >= sx0 && y >= sy0 && x < sx1 && y < sy1)
             || self
                 .posts
@@ -2221,6 +2239,7 @@ mod realms;
 mod south;
 mod treefolk;
 pub mod under;
+pub mod vela;
 mod void;
 pub use castle::{GLOAM, HATCH};
 pub use cemetery::HOLLOW;
@@ -2915,6 +2934,8 @@ pub fn generate(seed: u32) -> Map {
     // and beyond it all, the two empires: Rome in the west, China in the
     // east (`world/empires.rs`)
     m.empires(seed);
+    // and further still, over the sea, Velaquara (`world/vela.rs`)
+    m.velaquara(seed);
     m.rock_depths();
     m
 }
@@ -3255,6 +3276,8 @@ pub fn mini_color(m: &Map, i: usize) -> [u8; 4] {
         (_, O_WALL) => 0x5a4a3aff,
         (_, O_CART) | (_, O_PART) => 0x5a4028ff,
         (_, O_STALL) => 0xb05a30ff,
+        (_, O_BOAT) => 0x8a5a30ff,
+        (_, O_CAFE) => 0xd85a4aff,
         (_, O_TREE) => 0x2e5a22ff,
         (_, O_BAMBOO) => 0x6a8a2aff,
         (_, O_CROP) => 0x9a8a3aff,

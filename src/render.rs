@@ -19,6 +19,7 @@ mod snow;
 mod south;
 mod terrace;
 mod train;
+mod vela;
 mod walls;
 use south::southern;
 
@@ -37,6 +38,7 @@ fn wall_tex(style: u8) -> u32 {
         WALL_ROMWALL | WALL_ROMTOWER => TEX_ROMBRICK,
         WALL_CHINA => TEX_LIMEWASH,
         WALL_GREATWALL | WALL_GREATTOWER => TEX_GREYBRICK,
+        WALL_VILLA | WALL_SHOP | WALL_VTOWER | WALL_VPALACE => TEX_STUCCO,
         _ => TEX_BRICK,
     }
 }
@@ -669,8 +671,29 @@ impl Game {
             (T_DIRT, Some(3)) => return TEX_SNOWDIRT,
             _ => {}
         }
+        // Velaquara: its lawns and shell paths, its three pavings, its
+        // tiled floors; the beach as the land's; and in the Sunken Ward the
+        // old plain flags, mud and sand the sea left
+        if self.map.in_sunken(x, y) {
+            return tex_of(t);
+        }
+        if self.map.in_vela(x, y) {
+            match t {
+                T_GRASS => return TEX_VLAWN,
+                T_SAND if y < crate::world::vela::BEACH_Y0 => return TEX_SHELL,
+                T_FLOOR => return TEX_VFLOOR,
+                T_COBBLE => {
+                    return match self.map.vela_pave(x, y) {
+                        1 => TEX_VQUAY,
+                        2 => TEX_VSETT,
+                        _ => TEX_VWAVE,
+                    }
+                }
+                _ => {}
+            }
+        }
         // the empires: Rome's dry grass and pale paving, China's green
-        if y >= crate::world::empires::EMP_Y0 - 2 {
+        if y >= crate::world::empires::EMP_Y0 - 2 && y < crate::world::empires::EMP_END {
             let rome = self.map.roman(x, y);
             match t {
                 T_GRASS => return if rome { TEX_GRASS_DRY } else { TEX_GRASS_LUSH },
@@ -1984,7 +2007,10 @@ impl Game {
                 // the southern cities' people: brown-skinned and black-haired,
                 // the men in turbans, kurtas and white dhotis, the women in
                 // saris with the end over the shoulder
-                let empire = matches!(self.map.realm(e.home.0, e.home.1), R_ROME | R_CHINA);
+                let empire = matches!(
+                    self.map.realm(e.home.0, e.home.1),
+                    R_ROME | R_CHINA | R_VELA
+                );
                 if !desert && !empire && (self.map.in_raj(e.home.0, e.home.1) || v == V_RAJA) {
                     const SKIN: [u32; 5] =
                         [0x8a5a3aff, 0x9a6a44ff, 0x7a4a2eff, 0xa87a52ff, 0x6a4028ff];
@@ -2192,6 +2218,9 @@ impl Game {
                 match self.map.realm(e.home.0, e.home.1) {
                     R_ROME if v != V_MINSTREL => roman_look(&mut l, v, &r),
                     R_CHINA if v != V_MINSTREL => chinese_look(&mut l, v, &r),
+                    // Velaquara's crowds: dressed from a dozen outfits, so a
+                    // street of them asks few figures to be baked
+                    R_VELA if v != V_MINSTREL => vela_look(&mut l, v, e.look % 12),
                     _ => {}
                 }
                 Some(l)
@@ -2426,9 +2455,8 @@ impl Game {
                         l.legs = 0xc8b4a0ff;
                         return Some(l);
                     }
-                    "pigeon" | "dog" | "cat" | "cow" | "pig" | "monkey" | "sheep" | "hen" => {
-                        return street_look(d.id, e.look)
-                    }
+                    "pigeon" | "dog" | "cat" | "cow" | "pig" | "monkey" | "sheep" | "hen"
+                    | "parrot" | "capybara" => return street_look(d.id, e.look),
                     "panda" => return Some(panda_look()),
                     "elephant" => {
                         // the Raja's tuskers and the player's wear his war-cloth
@@ -2873,7 +2901,8 @@ impl Game {
         // sniffing, pecking or (a cat) sitting: (how often, how long, how fast)
         if let EK::Mon(m) = e.k {
             let spell = match MONS[m].id {
-                "pigeon" => Some((0.2, 0.45, 1.5)),
+                "pigeon" | "parrot" => Some((0.2, 0.45, 1.5)),
+                "capybara" => Some((0.07, 0.65, 0.6)),
                 "cat" => Some((0.035, 0.6, 0.4)),
                 "cow" => Some((0.04, 0.6, 0.6)),
                 "sheep" => Some((0.05, 0.7, 0.7)),
@@ -3179,6 +3208,13 @@ impl Game {
                 let o = self.map.o[i];
                 if o == O_NONE {
                     self.clutter(c, x, y, sx, sy, tl, z);
+                    // the arches under Velaquara's bridges
+                    if self.map.style[i] & crate::world::vela::VBRIDGE != 0
+                        && tl == T_COBBLE
+                        && self.map.in_vela(x, y)
+                    {
+                        self.vela_bridge(c, x, y, sx, sy, z);
+                    }
                 }
                 if o != O_NONE {
                     // anything tall enough to hide you turns see-through
@@ -4518,6 +4554,26 @@ impl Game {
                     };
                     Some((k, flip_v))
                 }
+                // Velaquara's palms, royal and coconut, the traveller's
+                // palm, the flame trees; the dead in the Sunken Ward
+                O_TREE if self.map.in_vela(x, y) => {
+                    use crate::world::vela::{FAN, FLAME, ROYAL};
+                    let s = style & 0x7f;
+                    let k = if s == 1 {
+                        bake::P_DEAD + (sh as usize % 2)
+                    } else if self.map.res[idx(x, y)] == 0 {
+                        bake::P_STUMP
+                    } else if s == ROYAL {
+                        bake::P_ROYALPALM + (sh as usize / 5 % 2)
+                    } else if s == FAN {
+                        bake::P_FANPALM
+                    } else if s == FLAME {
+                        bake::P_FLAMETREE + (sh as usize % 3)
+                    } else {
+                        bake::P_PALM + (sh as usize / 5 % 2)
+                    };
+                    Some((k, flip_v))
+                }
                 O_TREE if self.map.tropic(x, y) => {
                     // palms, mostly; a banyan or a stand of bamboo in the jungle
                     let k = if style & 0x7f == 1 {
@@ -4635,6 +4691,20 @@ impl Game {
                 O_TENT => Some((bake::P_TENT, flip_v)),
                 O_FIRE => Some((bake::P_FIRE + anim4, false)),
                 O_ANKH => Some((bake::P_ANKH, false)),
+                // Velaquara's lamps of cast iron, two lanterns to a post
+                O_LAMP if self.map.in_vela(x, y) => Some((
+                    if lamps {
+                        bake::P_VLAMP
+                    } else {
+                        bake::P_VLAMP_OUT
+                    },
+                    flip_v,
+                )),
+                // and its bougainvillea
+                O_BUSH if self.map.in_vela(x, y) => Some((
+                    bake::P_BOUGAIN + ((style as usize + sh as usize) % 2),
+                    flip_v,
+                )),
                 // China's red lanterns
                 O_LAMP if self.map.chinese(x, y) => Some((
                     if lamps {
@@ -5089,6 +5159,9 @@ impl Game {
             O_WHEEL => self.water_wheel(c, x, y, z, t),
             O_STALL => self.stall(c, x, y, sx, sy, style, z, t, lights),
             O_SHIP => self.ship(c, x, y, z, t),
+            O_BOAT => self.vela_boat(c, x, y, sx, sy, style, z, t),
+            O_CAFE => self.vela_cafe(c, sx, sy, style, z, t),
+            O_URN => self.vela_urn(c, sx, sy, z),
             O_BIGTREE => self.great_tree(c, x, y, sx, sy, z, t, lights),
             O_DOOR if self.map.door_shut(x, y) => {
                 c.fill(0x4a2e18ff);
@@ -5497,6 +5570,9 @@ impl Game {
         if self.china_roof(c, b, z, if behind || side { 0.3 } else { 1.0 }) {
             return;
         }
+        if self.vela_roof(c, b, z, if behind || side { 0.3 } else { 1.0 }) {
+            return;
+        }
         let a = if behind || side { 0.3 } else { 1.0 };
         if a < 1.0 {
             c.alpha(a);
@@ -5605,6 +5681,13 @@ impl Game {
             WALL_DWARF => 0x2a2e34ff,
             // old brown slate, mossed
             WALL_ABBEY => 0x4a3e36ff,
+            // Velaquara's: a villa's tiles of red clay, sun-faded; the
+            // shophouses' older, browner, mossed
+            WALL_VILLA => {
+                [0xb05a34ff, 0xa04e2eff, 0xb8683aff][(b.x * 5 + b.y * 3).rem_euclid(3) as usize]
+            }
+            WALL_SHOP => [0x8a4a2cff, 0x7a4632ff, 0x9a5230ff, 0x6a4a3aff]
+                [(b.x * 7 + b.y).rem_euclid(4) as usize],
             // Rome's tiles of red clay
             WALL_ROMAN | WALL_MARBLE => {
                 [0x9a4a2aff, 0xa8562eff, 0x8a4228ff][(b.x * 7 + b.y * 3).rem_euclid(3) as usize]
@@ -6184,10 +6267,10 @@ impl Game {
                         self.quad(c, e, sx, sy, z * s, col, d.id, wk, t)
                     }
                     // until their figures are baked
-                    "tiger" | "dog" | "cow" | "pig" | "sheep" | "jackal" => {
+                    "tiger" | "dog" | "cow" | "pig" | "sheep" | "jackal" | "capybara" => {
                         self.quad(c, e, sx, sy, z * s, col, "wolf", wk, t)
                     }
-                    "cat" | "pigeon" | "monkey" | "hen" => {
+                    "cat" | "pigeon" | "monkey" | "hen" | "parrot" => {
                         self.quad(c, e, sx, sy, z * s, col, "rabbit", wk, t)
                     }
                     "crab" => self.slime(c, e, sx, sy, z * s, col, t),
@@ -7167,6 +7250,10 @@ fn wall_h(style: u8) -> f32 {
         WALL_GREATWALL => 1.5,
         WALL_GREATTOWER => 2.0,
         WALL_TUNNEL => 1.8,
+        WALL_VILLA => 1.15,
+        WALL_SHOP => 1.05,
+        WALL_VTOWER => 0.95,
+        WALL_VPALACE => 1.35,
         _ => 1.0,
     }
 }
@@ -8687,6 +8774,10 @@ impl Game {
             R_CHINA => [
                 0x2ad0a0ff, 0x0a6a5ad0, 0x2ac0a0c0, 0xb0fff0ff, 0xf0fff8d0, 0x5ae8c0ff, 0x80f0d0a0,
             ],
+            // the coral and rose-gold of a tropic sunset to Velaquara
+            R_VELA => [
+                0xff6a5aff, 0x8a1a3ad0, 0xf05a6ac0, 0xffd0b0ff, 0xfff0e0d0, 0xff8a6aff, 0xffb090a0,
+            ],
             _ => [
                 0x4a6affff, 0x1a2aa0d0, 0x3a6affc0, 0xa8c8ffff, 0xe8f0ffd0, 0x6a8affff, 0x80a0ffa0,
             ],
@@ -9535,6 +9626,140 @@ fn roman_look(l: &mut Look, v: usize, r: &dyn Fn(u32) -> u32) {
     }
 }
 
+/// The people of Velaquara (`world/vela.rs`): every shade of skin the
+/// sea has brought to the city; the men in white and pastel linen, now and
+/// then a straw hat, the women in bright cotton, a scarf tied over the hair;
+/// the City Watch in white with blue sashes and cutlasses; the Governor in
+/// white and gold. All of it from `o`, one of a dozen outfits.
+fn vela_look(l: &mut Look, v: usize, o: u32) {
+    const SKIN: [u32; 6] = [
+        0x5a3a26ff, 0x8a5a3aff, 0xb07850ff, 0xd09a74ff, 0x6e4630ff, 0xe0b090ff,
+    ];
+    const HAIR: [u32; 4] = [0x14100cff, 0x2a1a10ff, 0x3a2414ff, 0x1e1410ff];
+    const LINEN: [u32; 6] = [
+        0xece6d8ff, 0xe8d8b0ff, 0xb8d0e0ff, 0xe8c0b0ff, 0xc8e0c0ff, 0xf0e8c8ff,
+    ];
+    const BRIGHT: [u32; 6] = [
+        0xd8401eff, 0xe8a81aff, 0x1a8a8aff, 0xb02a6aff, 0x2a6ac0ff, 0x3a9a3aff,
+    ];
+    const SCARF: [u32; 4] = [0xe8c82aff, 0xc8281eff, 0x2a8ab0ff, 0xf0ece0ff];
+    let q = |k: u32| (o.wrapping_mul(0x9e37_79b9).rotate_left(k * 5) >> 8) % 1000;
+    let pick = |k: u32, a: &[u32]| a[(q(k) % a.len() as u32) as usize];
+    l.female = o % 2 == 0;
+    l.skin = pick(1, &SKIN);
+    l.hair = pick(3, &HAIR);
+    l.long_hair = l.female;
+    l.turban = 0;
+    l.sash = 0;
+    l.hat = 0;
+    l.hood = 0;
+    l.helm = 0;
+    l.furs = 0;
+    l.beard = 0;
+    l.metal_body = false;
+    l.skirt = false;
+    l.robe = false;
+    l.basket = false;
+    l.lantern = false;
+    l.boots = 0x4a3020ff;
+    l.weapon = Weapon::None;
+    l.shield = 0;
+    l.bulk = (q(6) % 14) as u8;
+    l.scale = 95 + (q(7) % 8) as u16;
+    if l.female {
+        l.robe = true;
+        l.body = BRIGHT[(o / 2) as usize % BRIGHT.len()];
+        l.legs = l.body;
+        l.sash = pick(9, &LINEN);
+        if q(10) % 3 == 0 {
+            l.hood = pick(11, &SCARF);
+            l.long_hair = false;
+        }
+        l.basket = q(12) % 4 == 0;
+    } else {
+        l.body = LINEN[(o / 2) as usize % LINEN.len()];
+        l.legs = [0xe8e0d0ff, 0x3a3a44ff, 0x6a5a48ff][(q(9) % 3) as usize];
+        if q(10) % 3 == 0 {
+            l.hat = 0xd8c080ff;
+        }
+        if q(11) % 3 == 0 {
+            l.beard = l.hair;
+        }
+    }
+    match v {
+        V_GUARD => {
+            l.female = false;
+            l.long_hair = false;
+            l.robe = false;
+            l.hood = 0;
+            l.basket = false;
+            l.body = 0xeae6dcff;
+            l.legs = 0xeae6dcff;
+            l.sash = 0x1e3a8aff;
+            l.hat = 0x1e2a5aff;
+            l.weapon = Weapon::Sword;
+            l.boots = 0x1a1410ff;
+            l.bulk = 10;
+        }
+        V_RAJA => {
+            l.robe = true;
+            l.basket = false;
+            l.hood = 0;
+            l.body = 0xf4f0e4ff;
+            l.legs = l.body;
+            l.sash = 0xd8b040ff;
+            l.hat = if l.female { 0 } else { 0xf0ece0ff };
+            l.scale = 104;
+        }
+        V_SMITH => {
+            l.female = false;
+            l.long_hair = false;
+            l.robe = false;
+            l.hat = 0;
+            l.body = 0x5a4a3aff;
+            l.legs = 0x3a3028ff;
+            l.bulk = 18;
+        }
+        V_MAGE => {
+            l.robe = true;
+            l.basket = false;
+            l.body = 0x3a1a4aff;
+            l.legs = l.body;
+            l.hood = 0x2a1238ff;
+            l.long_hair = false;
+            l.sash = 0xd8a82aff;
+            l.weapon = Weapon::Staff;
+        }
+        V_HEALER => {
+            l.robe = true;
+            l.basket = false;
+            l.body = 0xf0ece4ff;
+            l.legs = l.body;
+            l.hood = 0x2a7a9aff;
+            l.long_hair = false;
+            l.sash = 0x2a7a9aff;
+        }
+        V_BANKER => {
+            l.female = false;
+            l.long_hair = false;
+            l.robe = false;
+            l.body = 0x2a2a30ff;
+            l.legs = 0x2a2a30ff;
+            l.hat = 0x1a1a1eff;
+            l.sash = 0xb8963aff;
+        }
+        V_BARKEEP => {
+            l.bulk = 20;
+            l.basket = false;
+        }
+        V_STALL | V_PROV => {
+            l.basket = false;
+            l.sash = 0xe8e0d0ff;
+        }
+        _ => {}
+    }
+}
+
 /// The people of China: black-haired, the men's hair up in a knot, in long
 /// robes crossed at the breast and sashed, the field hands in blue cotton
 /// under straw hats; the Imperial Guard in red lamellar with halberds; the
@@ -9905,6 +10130,26 @@ pub fn street_look(id: &str, seed: u32) -> Option<Look> {
             let mut l = Look::creature(Body::Cow, c, 100);
             l.horns = h;
             l
+        }
+        // Velaquara's macaws: scarlet with blue wings, blue and gold, green
+        // with a gold breast, the great hyacinth blue (body, wings, neck)
+        "parrot" => {
+            const COATS: [(u32, u32, u32); 4] = [
+                (0xc8281eff, 0x2a4ab0ff, 0xd83a1eff),
+                (0x2a6ac8ff, 0x2456a8ff, 0xe8b82aff),
+                (0x3a9a32ff, 0x2a7a8aff, 0xd8c83aff),
+                (0x3a3a9aff, 0x2e2e86ff, 0x4a4aaaff),
+            ];
+            let (b, w, n) = COATS[k % 4];
+            let mut l = Look::creature(Body::Bird, b, 150);
+            l.body = w;
+            l.legs = n;
+            l
+        }
+        // a capybara: a barrel of russet fur on short legs, blunt-nosed
+        "capybara" => {
+            const COATS: [u32; 3] = [0x8a6440ff, 0x7a5a3eff, 0x9a7048ff];
+            Look::creature(Body::Pig, COATS[k % 3], 100)
         }
         "pig" => {
             // pink, black, pink with black spots
