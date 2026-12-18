@@ -342,6 +342,16 @@ impl Map {
         ] {
             self.npcs.push((V_FOLK, x0 + dx, y0 + dy));
         }
+        // the Raja's elephant yard in the open ground under the south-west
+        // wall: two tuskers in their war-cloth, fodder by them, and the
+        // mahout, who will sell one (`game/mahout.rs`)
+        for (dx, dy) in [(6, 31), (19, 31)] {
+            self.set_o(x0 + dx, y0 + dy, O_SACKS);
+        }
+        self.pilkhana
+            .extend([(x0 + 8, y0 + 29), (x0 + 16, y0 + 29)]);
+        self.npcs.push((V_MAHOUT, x0 + 12, y0 + 28));
+        self.pois.push(("Elephant yard", x0 + 12, y0 + 29));
         self.raj.push((x0, y0, x0 + w, y0 + h));
         self.pois.push(("Suryagarh", x0 + w / 2, y0 + h / 2));
         self.pois.push(("Palace", x0 + 22, y0 + 7));

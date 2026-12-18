@@ -209,7 +209,7 @@ impl Game {
         // whatever stands near, and of the player, long across the ground
         // from the side it hangs on
         let lamp = self.lantern_at(z).map(|(lx, ly)| {
-            let lift = if self.pl.riding { 30.0 } else { 16.0 };
+            let lift = self.lantern_lift();
             (lx, ly + lift * z)
         });
         let mut shining = lights.clone();

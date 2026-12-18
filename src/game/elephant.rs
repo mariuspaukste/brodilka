@@ -54,7 +54,9 @@ pub fn name_of(kind: u32) -> &'static str {
 
 impl Game {
     fn is_elephant(&self, j: usize) -> bool {
-        matches!(self.ents[j].k, EK::Mon(m) if MONS[m].id == "elephant") && !self.ents[j].dead
+        matches!(self.ents[j].k, EK::Mon(m) if MONS[m].id == "elephant")
+            && !self.ents[j].dead
+            && self.ents[j].tame() == 0
     }
 
     /// The rest of i's herd, alive: from the same spawner, and near.
@@ -297,7 +299,7 @@ mod tests {
         let i = g
             .ents
             .iter()
-            .position(|e| matches!(e.k, EK::Mon(m) if MONS[m].id == "elephant"))
+            .position(|e| matches!(e.k, EK::Mon(m) if MONS[m].id == "elephant") && e.spawner >= 0)
             .expect("no elephants");
         let sp = g.ents[i].spawner;
         let herd: Vec<u32> = g
@@ -382,15 +384,17 @@ mod tests {
             g.ents[j].path.clear();
         }
         g.damage(cow, 1, true);
-        let hp = g.ents[0].hp;
         let d0 = g.ents[calf].dist(g.ents[0].x, g.ents[0].y);
-        for _ in 0..30 * 6 {
+        // (the herd can kill a fresh hand outright: keep them standing)
+        g.dev.god = true;
+        for _ in 0..30 * 4 {
             g.update(1.0 / 30.0);
         }
         for &j in &ix {
             assert!(g.ents[j].combat.provoked, "{} not roused", g.ents[j].name);
         }
-        assert!(g.ents[0].hp < hp, "the herd never struck");
+        // (a blow that lands marks who struck last)
+        assert!(herd.contains(&g.last_foe.0), "the herd never struck");
         assert_eq!(g.ents[calf].combat.target, 0);
         assert!(g.ents[calf].dist(g.ents[0].x, g.ents[0].y) > d0);
         // the player gets well away: the herd lets it go

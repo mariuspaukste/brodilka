@@ -158,6 +158,8 @@ const Sound = (() => {
       }
       noise(o, t, 1.0, 'bandpass', 1700, 2600, 2, 0.06, 0.16);
     },
+    // an elephant's tread: a deep, soft thud through the ground
+    /* stomp */ (o, t) => { tone(o, t, 0.3, 'sine', rnd(62, 72), 38, 0.01, 0.75); noise(o, t, 0.18, 'lowpass', 320, 110, 1, 0.01, 0.35); },
   ];
   function lp(dest, f) { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.connect(dest); return n; }
   // tremolo: a gain swayed by a fast oscillator

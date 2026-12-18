@@ -55,6 +55,8 @@ pub const S_DRUM: u8 = 37;
 pub const S_WHISTLE: u8 = 38;
 /// an elephant's trumpet (`game/elephant.rs`)
 pub const S_TRUMPET: u8 = 39;
+/// an elephant's tread under its rider: a deep, soft thud
+pub const S_STOMP: u8 = 40;
 
 /// The cry of a creature by its kind, if it has one.
 pub fn voice_of(id: &str) -> Option<u8> {
@@ -126,7 +128,9 @@ impl Game {
             }
             return;
         }
-        let k = if self.pl.riding {
+        let k = if self.pl.riding && self.on_elephant() {
+            S_STOMP
+        } else if self.pl.riding {
             S_HOOF
         } else if self.ents[0].fl > 0 {
             S_STEP_WOOD

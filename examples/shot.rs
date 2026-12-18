@@ -257,6 +257,24 @@ fn main() {
                 e.busy_t = if k == 1 { 10.0 } else { 0.0 };
             }
         }
+        // SHOT_ELEPHANT: the player bought a war elephant and sits on its neck
+        if std::env::var("SHOT_ELEPHANT").is_ok() && !g.pl.riding {
+            g.pl.gold = 10000;
+            if g.buy_elephant(2400) {
+                if let Some(i) = g.my_horse() {
+                    let (px, py) = (g.ents[0].x, g.ents[0].y);
+                    g.ents[i].x = px;
+                    g.ents[i].y = py;
+                    g.mount(i);
+                }
+            }
+            let d: u8 = std::env::var("SHOT_ELEPHANT")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(3);
+            g.ents[0].dir8 = d;
+            g.ents[0].anim.vdir = d;
+        }
         g.snap_camera();
         if peddler && g.peddler().is_none() {
             let (x, y) = g.ents[0].tile();

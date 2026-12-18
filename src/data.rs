@@ -1187,6 +1187,16 @@ static ITEMS_DEF: &[ItemDef] = &[
         icon: "🐎",
         ..B
     },
+    // the mahout's: one of the Raja's tuskers, in his war-cloth
+    // (`game/mahout.rs`)
+    ItemDef {
+        id: "elephant",
+        name: "war elephant",
+        k: K::Mount,
+        price: 2400,
+        icon: "🐘",
+        ..B
+    },
 ];
 
 // ---------------------------------------------------------------- horses
@@ -1209,6 +1219,10 @@ pub fn horse_coat_of(item: &str) -> u8 {
 }
 pub const HORSE_NAMES: [&str; 10] = [
     "Thistle", "Cinder", "Ash", "Bramble", "Mire", "Soot", "Raven", "Gloam", "Nettle", "Rook",
+];
+/// what the mahout's tuskers are called
+pub const ELEPHANT_NAMES: [&str; 8] = [
+    "Gajraj", "Badal", "Bijli", "Shamsher", "Kala Nag", "Moti", "Toofan", "Hira",
 ];
 
 pub fn item_idx(id: &str) -> usize {
@@ -1856,9 +1870,9 @@ static MONS_DEF: &[MonDef] = &[
         id: "elephant",
         name: "an elephant",
         hp: 150,
-        dmg: (12, 26),
+        dmg: (10, 22),
         skill: 70,
-        speed: 2.8,
+        speed: 3.2,
         mv: 2.4,
         passive: true,
         fame: 60,
@@ -2410,6 +2424,9 @@ pub const V_CELLARER: usize = 22;
 pub const V_MINSTREL: usize = 23;
 /// the hooded peddler of bones, met on the roads by night (`game/peddler.rs`)
 pub const V_PEDDLER: usize = 24;
+/// the keeper of the Raja's elephants in Suryagarh, who sells a tusker
+/// (`game/mahout.rs`)
+pub const V_MAHOUT: usize = 25;
 
 /// What each kind of market stall sells, by its style.
 pub const STALL_WARES: [&[&str]; 6] = [
@@ -3069,6 +3086,23 @@ static VENDORS_DEF: &[VendorDef] = &[
             "Gems, I buy. Where thou got them is no affair of mine.",
             "Tusks? Lay them here, dearie. The great grey ghosts never come this far north.",
             "Off the road before dawn, me. The light is bad for business.",
+        ],
+    },
+    // the mahout of Suryagarh, in the Raja's elephant yard
+    VendorDef {
+        title: "the mahout",
+        names: &["Raghu", "Bhim", "Kesar", "Ganpat"],
+        sells: &["elephant"],
+        buys: &[],
+        buys_ids: &[],
+        robe: 0xe0d8c8ff,
+        chatter: &[
+            "Sit on his neck, knees behind his ears. He will feel thee steer.",
+            "A tusker in the Raja's red does not fear the tiger. The tiger knows it.",
+            "Leave the wild herds be. A cow with a calf has killed better men than thee.",
+            "He will walk through a blow that throws a horseman. He will not walk through a river of fire.",
+            "Thy horse? The Raja's stables will take it in part payment.",
+            "Lost him? I will send the boy. Elephants do not wander far from their supper.",
         ],
     },
 ];
@@ -3805,7 +3839,7 @@ pub const HAIR: [u32; 6] = [
 
 // ---------------------------------------------------------------- world packs
 /// Vendor ids as a world pack names them in `[vendor.<id>]`, by V_* index.
-pub const VENDOR_IDS: [&str; 25] = [
+pub const VENDOR_IDS: [&str; 26] = [
     "smith",
     "mage",
     "provisioner",
@@ -3831,6 +3865,7 @@ pub const VENDOR_IDS: [&str; 25] = [
     "cellarer",
     "minstrel",
     "peddler",
+    "mahout",
 ];
 
 /// A game table built once from the engine's data and the active world pack

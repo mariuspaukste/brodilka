@@ -649,7 +649,13 @@ impl Game {
             }
             Peril::Stumble => {
                 let dmg = self.rng.range(3, 8);
-                if self.pl.riding {
+                if self.pl.riding && self.on_elephant() {
+                    // an elephant feels its way with its trunk, and does not fall
+                    self.msg(
+                        "Thy elephant stops dead in the dark, and feels the ground ahead with its trunk.",
+                        C_SYS,
+                    );
+                } else if self.pl.riding {
                     self.msg(
                         "Thy horse puts a foot in a hole in the dark, and throws thee!",
                         C_WARN,
@@ -658,9 +664,11 @@ impl Game {
                 } else {
                     self.msg("You stumble in the dark and fall hard. A lantern would have shown the way.", C_WARN);
                 }
-                self.hurt_by_night(dmg);
-                if !self.pl.ghost {
-                    self.knock_down(0, 1.6);
+                if !(self.pl.riding && self.on_elephant()) {
+                    self.hurt_by_night(dmg);
+                    if !self.pl.ghost {
+                        self.knock_down(0, 1.6);
+                    }
                 }
             }
             Peril::Cutpurse => {

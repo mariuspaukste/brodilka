@@ -32,7 +32,8 @@ impl Game {
         }
         if self.pl.riding {
             if self.pl.climb_told <= 0.0 {
-                self.msg("Thou must get down from thy horse to climb.", C_SYS);
+                let w = self.steed_word();
+                self.msg(&format!("Thou must get down from thy {w} to climb."), C_SYS);
                 self.pl.climb_told = 3.0;
             }
             return;

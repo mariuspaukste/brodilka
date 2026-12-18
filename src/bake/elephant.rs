@@ -23,6 +23,13 @@ use std::f32::consts::{PI, TAU};
 const IVORY: u32 = 0xe4d8b8ff;
 /// the nails round the front of each foot
 const NAIL: u32 = 0xb8ac94ff;
+/// the mud caked to its knees, and the pale pink of its freckles
+pub const MUD: u32 = 0x6a5442ff;
+pub const FRECKLE: u32 = 0xb08c80ff;
+/// the war-cloth of the Raja's elephants: crimson, gold, brass
+const CLOTH: u32 = 0x7a1a22ff;
+const GOLD: u32 = 0xd0a040ff;
+const BRASS: u32 = 0xb88a3aff;
 
 /// `a` blended `t` of the way to `b`
 fn mix_col(a: u32, b: u32, t: f32) -> u32 {
@@ -143,6 +150,74 @@ fn leg(v: &mut Vec<Prim>, top: V3, knee: V3, foot: V3, r: f32, skin: u32, mud: u
 }
 
 pub(super) fn elephant(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
+    let (v, _, die) = body(look, a, f, n);
+    Figure {
+        prims: v,
+        boxes: vec![],
+        pitch: 0.0,
+        roll: 1.25 * die,
+        lift: 0.0,
+    }
+}
+
+/// A rider on an elephant's neck, as a mahout sits, the knees tucked in
+/// behind its ears; the elephant (`look.mount` its hide) in its war-cloth
+/// walks, charges or flinches beneath them and stands for the rest.
+pub(super) fn ridden(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
+    let (ea, ef, en) = match a {
+        Anim::Walk | Anim::Run | Anim::Hit | Anim::Idle => (a, f, n),
+        _ => (Anim::Idle, 0, 2),
+    };
+    let mut el = Look::creature(Body::Elephant, look.mount, look.scale);
+    el.body = shade_col(look.mount, 0.78);
+    el.legs = MUD;
+    el.patch = FRECKLE;
+    el.tusks = true;
+    el.tack = 2;
+    let (mut v, seat, _) = body(&el, ea, ef, en);
+    let rest = matches!(a, Anim::Idle | Anim::Look | Anim::Walk | Anim::Run);
+    let mut q = pose_for(a, f, n, look);
+    if rest {
+        // the hands rest forward on the elephant's head
+        q.sh = [0.55, 0.55];
+        q.el = [0.7, 0.7];
+        q.roll = [0.3, 0.3];
+        q.wrist = 0.6;
+        q.lean = look.hunch as f32 / 100.0
+            + match a {
+                Anim::Run => 0.25,
+                _ => 0.08,
+            };
+        if a != Anim::Look {
+            q.twist = 0.0;
+        }
+    }
+    // astride the broad neck, the knees forward behind the ears
+    q.hip = [1.35, 1.35];
+    q.knee = [1.9, 1.9];
+    q.spread = [0.75, 0.1];
+    q.sink = 0.0;
+    q.fall = 0.0;
+    let off = [seat[0], 0.0, seat[2] + 0.05 - 0.95];
+    for mut pr in build(look, &q) {
+        pr.a = add(pr.a, off);
+        pr.b = add(pr.b, off);
+        v.push(pr);
+    }
+    Figure {
+        prims: v,
+        boxes: vec![],
+        pitch: 0.0,
+        roll: 0.0,
+        lift: 0.0,
+    }
+}
+
+/// An elephant's figure (all of it but the fall: `die` says how far over it
+/// is), and the seat on its neck where a mahout sits. With `look.tack` it
+/// wears the war-cloth of the Raja's elephants: a crimson caparison over its
+/// back, fringed with gold, a cloth on its brow, its tusks capped in brass.
+fn body(look: &Look, a: Anim, f: usize, n: usize) -> (Vec<Prim>, V3, f32) {
     let mut v = vec![];
     let skin = look.skin;
     let dark = look.body;
@@ -196,17 +271,22 @@ pub(super) fn elephant(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         skin,
         Mat::Matte,
     );
-    // the dust of its last bath, dried grey-brown over the back
-    let dust = mix_col(skin, mud, 0.45);
-    prim(
-        &mut v,
-        add(mid, [-0.3, 0.0, 0.43]),
-        add(mid, [0.2, 0.0, 0.44]),
-        0.22,
-        0.22,
-        dust,
-        Mat::Matte,
-    );
+    let dressed = look.tack != 0;
+    if dressed {
+        caparison(&mut v, hip, sho);
+    } else {
+        // the dust of its last bath, dried grey-brown over the back
+        let dust = mix_col(skin, mud, 0.45);
+        prim(
+            &mut v,
+            add(mid, [-0.3, 0.0, 0.43]),
+            add(mid, [0.2, 0.0, 0.44]),
+            0.22,
+            0.22,
+            dust,
+            Mat::Matte,
+        );
+    }
 
     // the head: high and domed, carried out before the shoulders
     let (fan, hn) = match a {
@@ -266,6 +346,35 @@ pub(super) fn elephant(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         let p = at([x, y, z]);
         prim(&mut v, p, p, 0.05, 0.05, freckle, Mat::Matte);
     }
+    if dressed {
+        // a crimson cloth down the brow, edged in gold
+        for k in 0..4 {
+            let t = k as f32 / 3.0;
+            let p = at([0.42 - 0.04 * t, 0.0, 0.3 - 0.4 * t]);
+            prim(
+                &mut v,
+                p,
+                p,
+                0.15 - 0.03 * t,
+                0.15 - 0.03 * t,
+                CLOTH,
+                Mat::Cloth,
+            );
+        }
+        for s in [-1.0f32, 1.0] {
+            prim(
+                &mut v,
+                at([0.47, s * 0.15, 0.3]),
+                at([0.47, s * 0.11, -0.12]),
+                0.025,
+                0.025,
+                GOLD,
+                Mat::Metal,
+            );
+        }
+        let b = at([0.43, 0.0, -0.14]);
+        prim(&mut v, b, b, 0.05, 0.05, GOLD, Mat::Metal);
+    }
     // the eyes, small and deep set
     for s in [-1.0f32, 1.0] {
         let e = at([0.3, s * 0.27, 0.06]);
@@ -291,6 +400,10 @@ pub(super) fn elephant(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
             let r2 = at([0.78, s * 0.2, -0.46]);
             prim(&mut v, r0, r1, 0.065, 0.05, IVORY, Mat::Bone);
             prim(&mut v, r1, r2, 0.05, 0.028, IVORY, Mat::Bone);
+            if dressed {
+                let c = lerp3(r1, r2, 0.75);
+                prim(&mut v, c, r2, 0.042, 0.034, BRASS, Mat::Metal);
+            }
         }
     }
     // the trunk
@@ -388,11 +501,67 @@ pub(super) fn elephant(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         Mat::Hair,
     );
 
-    Figure {
-        prims: v,
-        boxes: vec![],
-        pitch: 0.0,
-        roll: 1.25 * die,
-        lift: 0.0,
+    (v, add(sho, [0.2, 0.0, 0.58]), die)
+}
+
+/// The war-cloth over the back from behind the neck to the rump: crimson,
+/// lying over the hump and hanging down both flanks, a gold border and
+/// gold tassels along its hem.
+fn caparison(v: &mut Vec<Prim>, hip: V3, sho: V3) {
+    const ALONG: usize = 12;
+    const ROUND: i32 = 4;
+    for i in 0..=ALONG {
+        // from over the rump (behind the hips) to just short of the seat
+        let u = -0.32 + 1.18 * i as f32 / ALONG as f32;
+        let c = add(lerp3(hip, sho, u), [0.0, 0.0, 0.22 * u.min(0.0)]);
+        // the hump in the middle of the back
+        let hump = 0.17 * (-((u - 0.5) / 0.3).powi(2)).exp();
+        let r = 0.52 + 0.04 * u.max(0.0) + 0.025;
+        let edge_u = i == 0 || i == ALONG;
+        for k in -ROUND..=ROUND {
+            let th = k as f32 * 0.32;
+            let p = add(
+                c,
+                [0.0, r * th.sin(), r * th.cos() + hump * th.cos().max(0.0)],
+            );
+            let col = if edge_u { GOLD } else { CLOTH };
+            let mat = if edge_u { Mat::Metal } else { Mat::Cloth };
+            prim(v, p, p, 0.1, 0.1, col, mat);
+        }
+        // hanging straight down the flanks, a gold hem and a tassel
+        for s in [-1.0f32, 1.0] {
+            let th = ROUND as f32 * 0.32;
+            let top = add(c, [0.0, s * r * th.sin(), r * th.cos()]);
+            let hem = add(top, [0.0, s * 0.06, -0.42]);
+            prim(
+                v,
+                top,
+                hem,
+                0.09,
+                0.09,
+                if edge_u { GOLD } else { CLOTH },
+                Mat::Cloth,
+            );
+            prim(
+                v,
+                hem,
+                add(hem, [0.0, 0.0, -0.02]),
+                0.07,
+                0.07,
+                GOLD,
+                Mat::Metal,
+            );
+            if i % 2 == 1 {
+                prim(
+                    v,
+                    hem,
+                    add(hem, [0.0, s * 0.01, -0.14]),
+                    0.03,
+                    0.02,
+                    GOLD,
+                    Mat::Metal,
+                );
+            }
+        }
     }
 }

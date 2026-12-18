@@ -20,7 +20,11 @@ impl Game {
             return;
         }
         if self.pl.riding {
-            self.msg("Thy horse will not board a boat. Get down first.", C_WARN);
+            let w = self.steed_word();
+            self.msg(
+                &format!("Thy {w} will not board a boat. Get down first."),
+                C_WARN,
+            );
             return;
         }
         if self.pl.ghost || self.ents[0].fl > 0 {

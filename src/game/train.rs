@@ -190,7 +190,11 @@ impl Game {
         }
         if self.pl.riding {
             self.msg(
-                "No horse boards the train. Get down, and it will wait for thee here.",
+                if self.on_elephant() {
+                    "No elephant boards the train. Get down, and it will wait for thee here."
+                } else {
+                    "No horse boards the train. Get down, and it will wait for thee here."
+                },
                 C_WARN,
             );
             return true;

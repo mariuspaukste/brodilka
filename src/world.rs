@@ -452,6 +452,9 @@ pub struct Map {
     pub elves: Vec<(i32, i32, i32, i32)>,
     /// where the stablemaster's horses graze in the paddock
     pub paddock: Vec<(i32, i32)>,
+    /// where the Raja's tuskers stand in Suryagarh's elephant yard
+    /// (`game/mahout.rs`)
+    pub pilkhana: Vec<(i32, i32)>,
     /// guard posts along the roads: monsters near one are struck down too
     pub posts: Vec<(i32, i32)>,
     pub start: (i32, i32),
@@ -2245,6 +2248,7 @@ pub fn generate(seed: u32) -> Map {
         rivers: vec![],
         elves: vec![],
         paddock: vec![],
+        pilkhana: vec![],
         city: (60, 14, 100, 56),
         posts: vec![],
         start: (80, 79),

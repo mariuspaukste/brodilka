@@ -1537,7 +1537,9 @@ impl Game {
     /// How big an entity stands, for tapping and for what floats over it:
     /// a rider sits as high as a horse's head.
     pub fn ent_size(&self, e: &Ent) -> f32 {
-        if e.k == EK::Player && self.pl.riding {
+        if e.k == EK::Player && self.pl.riding && self.on_elephant() {
+            2.0
+        } else if e.k == EK::Player && self.pl.riding {
             1.35
         } else {
             e.mon().map(|m| m.size).unwrap_or(1.0)
@@ -1605,9 +1607,15 @@ impl Game {
                 l.starlamp = self.pl.starlamp;
                 if pl.riding {
                     if let Some(h) = &pl.horse {
-                        let (coat, mane) = HORSE_COATS[h.coat as usize % HORSE_COATS.len()];
-                        l.mount = coat;
-                        l.mane = mane;
+                        if h.elephant {
+                            // up on a war elephant's neck (`bake/elephant.rs`)
+                            l.mount = elephant_look(0).skin;
+                            l.on_elephant = true;
+                        } else {
+                            let (coat, mane) = HORSE_COATS[h.coat as usize % HORSE_COATS.len()];
+                            l.mount = coat;
+                            l.mane = mane;
+                        }
                     }
                 }
                 Some(l)
@@ -1951,6 +1959,17 @@ impl Game {
                         l.weapon = Weapon::Sword;
                         l.shield = 0xc8a040ff;
                         l.boots = 0x4a2a18ff;
+                    } else if v == V_MAHOUT {
+                        // the mahout: a white dhoti and a short red vest, a
+                        // red turban
+                        l.female = false;
+                        l.robe = false;
+                        l.body = 0x8a2a1aff;
+                        l.legs = 0xe8e0d0ff;
+                        l.turban = 0xa81a2aff;
+                        l.sash = 0xd8b050ff;
+                        l.weapon = Weapon::None;
+                        l.boots = shade(l.skin, 0.75);
                     } else if v == V_RAJA {
                         l.female = false;
                         l.robe = true;
@@ -2356,7 +2375,14 @@ impl Game {
                         return street_look(d.id, e.look)
                     }
                     "panda" => return Some(panda_look()),
-                    "elephant" => return Some(elephant_look(e.look)),
+                    "elephant" => {
+                        // the Raja's tuskers and the player's wear his war-cloth
+                        let mut l = elephant_look(e.look);
+                        if e.tame() != 0 {
+                            l.tack = 2;
+                        }
+                        return Some(l);
+                    }
                     "walkingtree" => {
                         let season = self.season_at(e.home.0, e.home.1);
                         return Some(walking_tree_look(e.look, season));
@@ -9112,8 +9138,18 @@ impl Game {
         let (fx, fy) = (a.cos(), a.sin());
         let k = if self.pl.shield.is_some() { -0.2 } else { 0.28 };
         let (sx, sy) = self.scr_h(e.x + fy * k, e.y - fx * k, e.anim.vz);
-        let lift = if self.pl.riding { 30.0 } else { 16.0 };
+        let lift = self.lantern_lift();
         Some((sx, sy - lift * z))
+    }
+
+    /// How high the player's lantern hangs: by the knee, higher in the
+    /// saddle, and higher still up on an elephant.
+    pub fn lantern_lift(&self) -> f32 {
+        match (self.pl.riding, self.on_elephant()) {
+            (true, true) => 46.0,
+            (true, false) => 30.0,
+            _ => 16.0,
+        }
     }
 
     fn draw_sky(&self, c: &mut Canvas, z: f32, t: f32, lights: &[(f32, f32, f32, u32)]) {
@@ -9697,8 +9733,8 @@ pub fn elephant_look(seed: u32) -> Look {
     };
     let mut l = Look::creature(bake::Body::Elephant, 0x5e5954ff, scale);
     l.body = 0x48433fff;
-    l.legs = 0x6a5442ff;
-    l.patch = 0xb08c80ff;
+    l.legs = bake::ELEPHANT_MUD;
+    l.patch = bake::ELEPHANT_FRECKLE;
     l.tusks = kind == crate::game::elephant::BULL;
     l
 }

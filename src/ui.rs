@@ -444,6 +444,8 @@ impl Game {
                 if let Some(h) = &pl.horse {
                     w.head.push(if pl.riding {
                         format!("Riding {}", h.name)
+                    } else if h.elephant {
+                        format!("Thy elephant: {}", h.name)
                     } else {
                         format!("Thy horse: {}", h.name)
                     });
@@ -641,6 +643,7 @@ impl Game {
                     ("📜", "The world moves without thee: the Chronicle (C, or from the map) tells the date, how strong each dark place is, and the news. Slay its creatures and it weakens; leave it and it grows back. Strong places raid the farms; caravans bring cheaper goods; a dark power's Shadow spreads from its places."),
                     ("🐺", "At peace, tap a wild beast to see whether thou canst tame it; Animal Taming rises with trying. Two may follow thee: tap one to bid it follow, stay, or go free. It fights what thou fightest, and what comes at thee."),
                     ("🐎", "The stablemaster east of town sells horses. Tap thy horse to mount, tap thyself to get down; riding is fast, but a heavy blow throws thee."),
+                    ("🐘", "In Suryagarh's elephant yard the mahout sells a war elephant, taking thy horse in part payment. It goes slower than a horse, but only a crushing blow unseats its rider. Leave the wild herds be: crowd a calf and they charge."),
                     ("🛡️", "In war mode hold BLOCK to catch blows; KICK shoves a foe back and may floor it. Heavy blows can knock thee down."),
                     ("🎲", "Every blow is a d20 roll against Armour Class: a 20 is a critical, a 1 a miss. Spells allow a saving throw for half. At peace thou mayst go unseen, or tap a monster that hunts thee to talk it down."),
                     ("🗺️", "Tap the radar for the map of the whole land: pinch or scroll to zoom, drag to look about, tap a spot to walk there."),
@@ -829,8 +832,11 @@ impl Game {
                         &format!("room:{id}"),
                     );
                 }
-                if v == V_STABLE && pl.horse.is_some() && !pl.riding {
+                if v == V_STABLE && pl.horse.as_ref().is_some_and(|h| !h.elephant) && !pl.riding {
                     w.foot("Fetch my horse", "fetchhorse");
+                }
+                if v == V_MAHOUT && pl.horse.as_ref().is_some_and(|h| h.elephant) && !pl.riding {
+                    w.foot("Fetch my elephant", "fetchhorse");
                 }
                 if v == V_HEALER && self.pl.kiss > 0.0 {
                     w.head.push(
@@ -899,6 +905,14 @@ impl Game {
                             sub = format!("{} gp · armor {}", price, d.ar);
                         } else if d.k == K::Scroll && pl.spells & (1 << d.spell) != 0 {
                             sub.push_str(" · known");
+                        } else if d.k == K::Mount && *sid == "elephant" {
+                            sub.push_str(" · in the Raja's red");
+                            if pl.horse.as_ref().is_some_and(|h| !h.elephant) {
+                                sub.push_str(&format!(
+                                    " · thy horse taken for {} gp",
+                                    crate::game::mahout::HORSE_TRADE
+                                ));
+                            }
                         } else if d.k == K::Mount {
                             sub.push_str(" · saddled and bridled");
                         }
@@ -1339,7 +1353,7 @@ impl Game {
             "kick" => self.kick(),
             "ride" => self.ride(),
             "fetchhorse" => {
-                if self.near_npc(V_STABLE) {
+                if self.near_npc(self.steed_keeper()) {
                     self.fetch_horse();
                     self.win = Win::None;
                 }
@@ -1504,8 +1518,22 @@ impl Game {
         }
         let ix = item_idx(id);
         let d = &ITEMS[ix];
+        // a tusker from the mahout (`game/mahout.rs`): a horse goes in part
+        // payment
+        if id == "elephant" {
+            let price = self.buy_price(d) as i64;
+            if self.buy_elephant(price) {
+                self.win = Win::None;
+            }
+            return;
+        }
         if d.k == K::Mount && self.pl.horse.is_some() {
-            self.msg("Thou hast a horse already, and canst ride but one.", C_WARN);
+            let w = self.steed_word();
+            let a = if w == "elephant" { "an" } else { "a" };
+            self.msg(
+                &format!("Thou hast {a} {w} already, and canst ride but one."),
+                C_WARN,
+            );
             return;
         }
         let n = if d.stack { n } else { 1 };

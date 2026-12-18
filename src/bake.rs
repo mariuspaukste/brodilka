@@ -9,6 +9,7 @@ mod abbey;
 mod deep;
 mod dolgrim;
 mod elephant;
+pub use elephant::{FRECKLE as ELEPHANT_FRECKLE, MUD as ELEPHANT_MUD};
 mod empire;
 pub mod faces;
 mod furniture;
@@ -383,6 +384,9 @@ pub struct Look {
     pub douli: u32,
     /// the hair gathered up in a knot on the crown, a pin through it
     pub topknot: bool,
+    /// riding an elephant, not a horse: `mount` is its hide
+    /// (`bake/elephant.rs`)
+    pub on_elephant: bool,
 }
 
 impl Look {
@@ -432,6 +436,7 @@ impl Look {
             crest: 0,
             douli: 0,
             topknot: false,
+            on_elephant: false,
         }
     }
     pub fn creature(body: Body, color: u32, scale: u16) -> Look {
@@ -470,9 +475,13 @@ impl Look {
             Body::Cat => (0.8, 0.7),
             Body::Monkey => (0.95, 0.85),
             Body::Panda => (1.5, 1.45),
+            // the Raja's war-cloth hangs out wide as it falls
+            Body::Elephant if self.tack != 0 => (2.35, 1.75),
             Body::Elephant => (2.15, 1.68),
             // as tall as an oak, its arms and crown reaching wide
             Body::Tree => (1.3, 1.15),
+            // a mahout up on an elephant's neck
+            _ if self.mount != 0 && self.on_elephant => (2.1, 1.88),
             _ if self.equine() => (1.8, 1.4),
             _ if self.wings != 0 => (2.0, 1.2),
             _ => (1.0, 1.0),
@@ -489,7 +498,9 @@ impl Look {
     pub fn anchor(&self) -> (f32, f32) {
         let (fw, fh) = self.frame_size();
         // a horse facing the viewer reaches below its centre with head and forelegs
-        let foot = if self.equine() {
+        let foot = if self.mount != 0 && self.on_elephant {
+            28.0
+        } else if self.equine() {
             20.0
         } else if self.body_type == Body::Cow {
             24.0
@@ -1716,6 +1727,7 @@ fn demon(v: &mut Vec<Prim>, look: &Look, q: &Pose, chest: V3, head: V3, la: V3, 
 // ------------------------------------------------------------------ creatures
 fn figure_for(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     match look.body_type {
+        Body::Human if look.mount != 0 && look.on_elephant => elephant::ridden(look, a, f, n),
         Body::Human if look.mount != 0 => rider(look, a, f, n),
         Body::Horse => {
             let h = horse(look.skin, look.mane, look.tack, a, f, n);
@@ -7156,6 +7168,19 @@ mod tests {
         for kind in 0..3 {
             looks.push(crate::render::elephant_look(kind));
         }
+        // a tusker in the Raja's war-cloth, and a rider up on its neck
+        let mut dressed = crate::render::elephant_look(0);
+        dressed.tack = 2;
+        looks.push(dressed);
+        let mut rider = Look::human(0xd09a74ff, 0x7a2a2aff, 0x3a3028ff);
+        rider.role = 0;
+        rider.turban = 0xd8c8a0ff;
+        rider.weapon = Weapon::Halberd;
+        rider.shield = 0x9a7a40ff;
+        rider.mount = crate::render::elephant_look(0).skin;
+        rider.on_elephant = true;
+        assert_eq!(anims(&rider), RIDER_ANIMS);
+        looks.push(rider);
         for (seed, l) in looks.iter().enumerate() {
             let l = l.clone();
             let a = bake(&l);

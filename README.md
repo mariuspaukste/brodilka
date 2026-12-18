@@ -494,6 +494,18 @@ karma and weakens no place of the wild, and a bull's two tusks come away
 with it: ivory, which only the bone-peddler will buy, asking nothing. A
 grandmaster tamer can make one a pet.
 
+In Suryagarh, in the open ground under the south-west wall, is the Raja's
+**elephant yard** (`src/game/mahout.rs`): two tuskers in his war-cloth, a
+crimson caparison fringed with gold over the back, a cloth down the brow,
+their tusks capped in brass, and **the mahout**, who sells one for 2,400
+gold and takes a horse in part payment. Ridden, a war elephant is the
+player's steed as a horse is: tap it to climb up onto its neck (the rider
+sits as a mahout does, knees behind its ears), tap thyself to get down; left
+standing, it follows, and the mahout's boy fetches it. It goes slower than a
+horse, but only a blow twice as heavy unseats its rider, and in the dark it
+feels the ground with its trunk instead of stumbling. Its tread is a deep
+thud. It will not board a boat or the train, or take stairs.
+
 The tropics are a realm of their own, reached by the moongate below the
 southern range (see The realms and the moongates). Its two cities are built
 in the Indian style, and a road joins them:

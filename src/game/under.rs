@@ -78,7 +78,11 @@ impl Game {
             .filter(|&i| self.ents[i].pet == pets::P_FOLLOW)
             .collect();
         if self.pl.riding {
-            self.msg("Thy horse will not take the steps. Get down first.", C_WARN);
+            let w = self.steed_word();
+            self.msg(
+                &format!("Thy {w} will not take the steps. Get down first."),
+                C_WARN,
+            );
             return;
         }
         self.cancel_activity();

@@ -165,6 +165,9 @@ impl Game {
                     h.name.replace(',', " ")
                 ),
             );
+            if h.elephant {
+                kv("steed", "elephant".to_string());
+            }
             if let Some(i) = self.my_horse() {
                 let (x, y) = self.ents[i].tile();
                 kv("horsepos", format!("{},{}", x, y));
@@ -187,6 +190,7 @@ impl Game {
         let mut ok = false;
         let mut corpse: Option<(i32, i32, i64, Vec<Item>)> = None;
         let mut horse_pos: Option<(i32, i32)> = None;
+        let mut steed_elephant = false;
         let mut ver = 1;
         let mut lamp = false;
         let mut quests = None;
@@ -317,9 +321,11 @@ impl Game {
                             name.chars().take(20).collect()
                         },
                         coat: coat % HORSE_COATS.len() as u8,
+                        elephant: false,
                     });
                     pl.riding = riding;
                 }
+                "steed" => steed_elephant = v == "elephant",
                 "horsepos" => {
                     let n = nums(v);
                     if n.len() == 2 {
@@ -392,6 +398,9 @@ impl Game {
         if ghost {
             pl.riding = false;
         }
+        if let Some(h) = &mut pl.horse {
+            h.elephant = steed_elephant;
+        }
         self.pl = pl;
         self.nemesis = nemesis;
         self.robbed = robbed;
@@ -437,7 +446,7 @@ impl Game {
                         self.map.passable(x, y) && self.map.reach[crate::world::idx(x, y)]
                     })
                     .unwrap_or(pos);
-                self.spawn_horse(x, y, &h.name, h.coat);
+                self.spawn_steed(x, y, &h);
             }
         }
         // move monsters away from the loaded position so we don't wake up in a fight

@@ -28,6 +28,7 @@ pub mod lamp;
 pub mod lines;
 pub mod locks;
 pub mod magic;
+pub mod mahout;
 pub mod market;
 pub mod minstrel;
 pub mod music;
@@ -574,6 +575,8 @@ pub struct Spawner {
 pub struct Steed {
     pub name: String,
     pub coat: u8,
+    /// a war elephant from the mahout, not a horse (`game/mahout.rs`)
+    pub elephant: bool,
 }
 
 pub struct Pl {
@@ -1206,6 +1209,7 @@ impl Game {
                 g.spawn(si);
             }
         }
+        g.raise_pilkhana();
         let paddock = g.map.paddock.clone();
         for (k, (x, y)) in paddock.into_iter().enumerate() {
             let i = g.spawn_horse(x, y, "the stablemaster's horse", (k % 5) as u8);
@@ -1890,7 +1894,10 @@ impl Game {
             self.cut_corners();
         }
         // a horse's stride covers more ground than a man's
-        let stride = if self.is_horse(i) || (i == 0 && self.pl.riding) {
+        let stride = if self.is_tusker(i) || (i == 0 && self.pl.riding && self.on_elephant()) {
+            // an elephant's stride is long, and slow
+            0.55
+        } else if self.is_horse(i) || (i == 0 && self.pl.riding) {
             0.42
         } else {
             1.0
@@ -2317,7 +2324,9 @@ impl Game {
             && self.pl.climb.is_none()
             && (far_steer || far_goal);
         self.ents[0].running = run;
-        let ride = if self.pl.riding {
+        let ride = if self.pl.riding && self.on_elephant() {
+            mahout::ELEPHANT_RIDE
+        } else if self.pl.riding {
             RIDE_SPEED
         } else if self.pl.climb.is_some() {
             // a slow scramble, hand over hand
@@ -2949,7 +2958,13 @@ impl Game {
         } else if !self.pl.blocking
             && self.ents[0].down_t <= 0.0
             && self.pl.steady_t <= 0.0
-            && dmg * 100 >= self.ents[0].mhp * 22
+            && dmg * 100
+                >= self.ents[0].mhp
+                    * if self.pl.riding && self.on_elephant() {
+                        44
+                    } else {
+                        22
+                    }
             && self.rng.chance(0.5)
         {
             // a few seconds on their feet before they can be thrown again,
@@ -4903,6 +4918,7 @@ impl Game {
         self.pl.horse = Some(Steed {
             name: name.clone(),
             coat,
+            elephant: false,
         });
         self.pl.riding = false;
         let (px, py) = self.ents[0].tile();
@@ -4920,7 +4936,8 @@ impl Game {
             return;
         }
         if self.pl.ghost {
-            self.msg("Thy horse shies from thy spirit.", C_WARN);
+            let w = self.steed_word();
+            self.msg(&format!("Thy {w} shies from thy spirit."), C_WARN);
             return;
         }
         let id = self.ents[i].id;
@@ -4933,7 +4950,8 @@ impl Game {
         if self.walk_to(x, y, 1) {
             self.pl.pending = Pending::Mount(id);
         } else {
-            self.msg("Thou canst not reach thy horse.", C_WARN);
+            let w = self.steed_word();
+            self.msg(&format!("Thou canst not reach thy {w}."), C_WARN);
         }
     }
     /// Get on the player's horse at `i`: it leaves the world and carries them.
@@ -4942,14 +4960,16 @@ impl Game {
             return;
         }
         if self.pl.ghost {
-            self.msg("Thy horse shies from thy spirit.", C_WARN);
+            let w = self.steed_word();
+            self.msg(&format!("Thy {w} shies from thy spirit."), C_WARN);
             return;
         }
         if self.ents[0].down_t > 0.0 {
             return;
         }
         if self.ents[i].dist(self.ents[0].x, self.ents[0].y) > 1.8 {
-            self.msg("Thy horse is too far away.", C_WARN);
+            let w = self.steed_word();
+            self.msg(&format!("Thy {w} is too far away."), C_WARN);
             return;
         }
         let h = self.ents.remove(i);
@@ -4963,7 +4983,11 @@ impl Game {
         p.anim.vdir = h.dir8;
         self.pl.riding = true;
         self.pl.blocking = false;
-        self.msg(&format!("You mount {}.", h.name), C_SYS);
+        if self.on_elephant() {
+            self.msg(&format!("You climb up onto {}'s neck.", h.name), C_SYS);
+        } else {
+            self.msg(&format!("You mount {}.", h.name), C_SYS);
+        }
         self.touch_ui();
     }
     /// Get down: the horse stands where the rider was.
@@ -4977,7 +5001,7 @@ impl Game {
         };
         let (x, y) = self.ents[0].tile();
         let dir = self.ents[0].dir8;
-        let i = self.spawn_horse(x, y, &st.name, st.coat);
+        let i = self.spawn_steed(x, y, &st);
         self.ents[i].dir8 = dir;
         self.ents[i].anim.vdir = dir;
         self.ents[i].ai_t = 2.0;
@@ -4997,7 +5021,8 @@ impl Game {
         }
         let Some(i) = self.my_horse() else {
             if self.pl.horse.is_some() {
-                self.msg("Thy horse is nowhere near.", C_WARN);
+                let w = self.steed_word();
+                self.msg(&format!("Thy {w} is nowhere near."), C_WARN);
             } else {
                 self.msg(
                     "Thou hast no horse. The stablemaster east of town sells them.",
@@ -5007,10 +5032,12 @@ impl Game {
             return;
         };
         if self.ents[i].dist(self.ents[0].x, self.ents[0].y) > 24.0 {
-            self.msg(
-                "Thy horse is too far away. The stablemaster can fetch it.",
-                C_WARN,
-            );
+            let m = if self.on_elephant() {
+                "Thy elephant is too far away. The mahout in Suryagarh can fetch it."
+            } else {
+                "Thy horse is too far away. The stablemaster can fetch it."
+            };
+            self.msg(m, C_WARN);
             return;
         }
         self.cancel_activity();
@@ -5027,7 +5054,7 @@ impl Game {
             Some(i) => i,
             None => {
                 let st = self.pl.horse.clone().unwrap();
-                self.spawn_horse(x, y, &st.name, st.coat)
+                self.spawn_steed(x, y, &st)
             }
         };
         let e = &mut self.ents[i];
@@ -5035,12 +5062,22 @@ impl Game {
         e.y = y as f32;
         e.path.clear();
         let nm = e.name.clone();
-        self.msg(&format!("A stable lad leads {nm} to thee."), C_SYS);
+        if self.on_elephant() {
+            self.msg(&format!("The mahout's boy brings {nm} to thee."), C_SYS);
+        } else {
+            self.msg(&format!("A stable lad leads {nm} to thee."), C_SYS);
+        }
     }
     /// A kept horse: the player's follows them about; the stablemaster's
     /// amble and graze in the paddock. Neither fights nor flees.
     fn horse_tick(&mut self, i: usize, dt: f32) {
-        let speed = if self.ents[i].running { 7.8 } else { 3.4 };
+        // an elephant ambles, and runs no faster than a man
+        let speed = match (self.is_tusker(i), self.ents[i].running) {
+            (true, true) => 5.4,
+            (true, false) => 2.6,
+            (false, true) => 7.8,
+            (false, false) => 3.4,
+        };
         self.move_ent(i, speed, dt);
         self.ents[i].ai_t -= dt;
         let (px, py) = (self.ents[0].x, self.ents[0].y);
@@ -5157,6 +5194,12 @@ impl Game {
                 EK::Mon(_) if self.ents[i].tame() == 1 => {
                     self.cancel_activity();
                     self.approach_horse(i);
+                }
+                EK::Mon(_) if self.ents[i].tame() == 2 && self.is_tusker(i) => {
+                    self.msg(
+                        "That elephant is the Raja's. The mahout sells another.",
+                        C_SYS,
+                    );
                 }
                 EK::Mon(_) if self.ents[i].tame() == 2 => {
                     self.msg("That horse belongs to the stablemaster.", C_SYS);
@@ -5886,8 +5929,10 @@ mod tests {
                 "seed {seed}: stables unreachable"
             );
             assert!(g.map.guarded(tx, ty));
-            assert_eq!(g.ents.iter().filter(|e| e.tame() == 2).count(), 3);
-            for e in g.ents.iter().filter(|e| e.tame() == 2) {
+            // (the Raja's tuskers are kept too, in Suryagarh: `game/mahout.rs`)
+            let paddock = |e: &&Ent| e.tame() == 2 && g.is_horse_ent(e);
+            assert_eq!(g.ents.iter().filter(paddock).count(), 3);
+            for e in g.ents.iter().filter(paddock) {
                 let (x, y) = e.tile();
                 assert!(
                     g.map.passable(x, y) && g.map.guarded(x, y),
