@@ -679,6 +679,9 @@ pub struct Pl {
     pub steady_t: f32,
     /// seconds the player has waited for a creature in their way
     pub wait_t: f32,
+    /// the player's pace this moment, gathering toward the pace they mean to
+    /// go at and falling away from it smoothly (`player_tick`)
+    pub gait: f32,
     /// hidden from sight (`game/hiding.rs`)
     pub hidden: bool,
     /// the creatures the player last read on the ground (`game/tracking.rs`)
@@ -757,6 +760,7 @@ impl Pl {
             held: vec![],
             steady_t: 0.0,
             wait_t: 0.0,
+            gait: 0.0,
             hidden: false,
             tracked: vec![],
             fires: vec![],
@@ -1014,7 +1018,19 @@ pub struct Game {
     pub ground: crate::render::GroundCache,
 }
 
-const PLAYER_SPEED: f32 = 4.6;
+const PLAYER_SPEED: f32 = 3.6;
+/// how much faster the player runs than walks
+const RUN_SPEED: f32 = 1.5;
+/// seconds for the player's pace to gather (setting off, walk into run) and
+/// to fall away (run into walk, onto a slope): a step taken, not a jolt
+const GAIT_UP: f32 = 0.32;
+const GAIT_DOWN: f32 = 0.2;
+/// the pace a step sets off at, against the full pace
+const GAIT_START: f32 = 0.4;
+/// over how much of the last tile of a walk the player slows to a halt, and
+/// the pace they are down to at the end
+const EASE_OUT: f32 = 0.9;
+const EASE_MIN: f32 = 0.4;
 /// Everyone's pace: every speed (the player's, riding, folk, beasts and
 /// monsters) is scaled by this, and the walk cycle with it, so feet keep to
 /// the ground.
@@ -2312,11 +2328,12 @@ impl Game {
                 self.pl.held = p.split_off(1);
             }
         } else if !self.pl.held.is_empty() {
-            if self.ents[0].path.is_empty() && !self.pl.chase && self.ents[0].combat.target == 0 {
-                self.ents[0].path = std::mem::take(&mut self.pl.held);
-            } else {
+            if self.pl.chase || self.ents[0].combat.target != 0 {
                 self.pl.held.clear();
+            } else if self.ents[0].path.is_empty() {
+                self.ents[0].path = std::mem::take(&mut self.pl.held);
             }
+            // (else the step in progress is still being finished)
         }
         // run when heading somewhere far, or steering with the pointer far away
         let far_steer = self.steering && {
@@ -2344,15 +2361,39 @@ impl Game {
         } else {
             1.0
         };
-        let moving = self.move_ent(
-            0,
-            ride * if run {
-                PLAYER_SPEED * 1.55
+        // the pace gathers and falls away rather than jumping: setting off,
+        // breaking into a run, slowing back to a walk
+        let want = ride * PLAYER_SPEED * if run { RUN_SPEED } else { 1.0 };
+        if self.ents[0].path.is_empty() {
+            // (a moment's pause between two steps of steering keeps the pace)
+            if self.pl.still_t > 0.15 {
+                self.pl.gait = 0.0;
+            }
+        } else {
+            let g = self.pl.gait.max(want * GAIT_START);
+            let tau = if want > g { GAIT_UP } else { GAIT_DOWN };
+            self.pl.gait = g + (want - g) * (1.0 - (-dt / tau).exp());
+        }
+        // and coming to the end of a walk, the player slows into the last
+        // step rather than stopping dead (not while steering or on the keys,
+        // where the way is laid a tile ahead at a time)
+        let ease = if self.steering || self.keys != 0 || self.pl.climb.is_some() {
+            1.0
+        } else {
+            let p = &self.ents[0];
+            let (mut ax, mut ay, mut left) = (p.x, p.y, 0.0f32);
+            for &(x, y) in p.path.iter().take(3) {
+                let (bx, by) = (x as f32, y as f32);
+                left += ((bx - ax).powi(2) + (by - ay).powi(2)).sqrt();
+                (ax, ay) = (bx, by);
+            }
+            if p.path.len() > 3 {
+                1.0
             } else {
-                PLAYER_SPEED
-            },
-            dt,
-        );
+                (EASE_MIN + (1.0 - EASE_MIN) * left / EASE_OUT).clamp(EASE_MIN, 1.0)
+            }
+        };
+        let moving = self.move_ent(0, self.pl.gait * ease, dt);
         if moving {
             self.pl.still_t = 0.0;
         } else {
@@ -2746,8 +2787,15 @@ impl Game {
         let e = &mut self.ents[i];
         e.down_t = t;
         e.down_total = t;
-        // the player's way is held, to go on with once they are up
-        if i == 0 && e.path.len() > 1 {
+        // the player's way is held, to go on with once they are up; on a
+        // way cut straight across open ground the next point may be tiles
+        // off, so they finish only the step they are in, onto the tile
+        // under them, rather than sliding on there while down
+        let far = e.path.first().is_some_and(|&(x, y)| e.dist(x as f32, y as f32) > 1.0);
+        if i == 0 && far {
+            let here = e.tile();
+            self.pl.held = std::mem::replace(&mut e.path, vec![here]);
+        } else if i == 0 && e.path.len() > 1 {
             self.pl.held = e.path.split_off(1);
         }
         let e = &mut self.ents[i];
@@ -4359,6 +4407,8 @@ impl Game {
             }
             self.dest = path.last().copied();
             self.ents[0].path = path;
+            // a new way, not the one held from before a fall
+            self.pl.held.clear();
             true
         } else {
             false
@@ -5651,6 +5701,8 @@ mod tests {
             g.ents[0].x = from.0 as f32;
             g.ents[0].y = from.1 as f32;
             g.ents[0].path = vec![to];
+            // (at the walk's full pace, not setting off from standing)
+            g.pl.gait = PLAYER_SPEED;
             let mut t = 0.0;
             while !g.ents[0].path.is_empty() && t < 10.0 {
                 g.update(1.0 / 60.0);
@@ -5664,6 +5716,32 @@ mod tests {
             slow > fast * 1.7 && slow < fast * 2.4,
             "into the wood {slow}s, over open ground {fast}s"
         );
+    }
+
+    #[test]
+    fn a_walk_sets_off_and_comes_to_a_halt_gently() {
+        let mut g = Game::new(1997);
+        g.create("Stroller", false, 0, "warrior", [0, 0, 0]);
+        let (sx, sy) = g.ents[0].tile();
+        assert!(g.walk_to(sx, sy + 4, 0));
+        let mut speeds = vec![];
+        let mut t = 0.0;
+        while !g.ents[0].path.is_empty() && t < 10.0 {
+            let (x0, y0) = (g.ents[0].x, g.ents[0].y);
+            g.update(1.0 / 60.0);
+            t += 1.0 / 60.0;
+            let d = ((g.ents[0].x - x0).powi(2) + (g.ents[0].y - y0).powi(2)).sqrt();
+            speeds.push(d * 60.0);
+        }
+        assert!(speeds.len() > 20, "walked in {} frames", speeds.len());
+        let top = speeds.iter().cloned().fold(0.0f32, f32::max);
+        let (first, end) = (speeds[0], speeds[speeds.len() - 2]);
+        assert!(first < top * 0.6, "set off at {first}, top {top}");
+        assert!(end < top * 0.75, "came in at {end}, top {top}");
+        // and no lurch: the pace never jumps by much from one frame to the next
+        for w in speeds.windows(2).take(speeds.len() - 2) {
+            assert!((w[1] - w[0]).abs() < top * 0.15, "a lurch: {w:?} (top {top})");
+        }
     }
 
     #[test]

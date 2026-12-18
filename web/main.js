@@ -1805,6 +1805,19 @@ function warmUp(now) {
   loadProgress(warm.shown);
   return false;
 }
+// The time a frame moves the world on by, in seconds. A frame's own time
+// wobbles (17 ms, 15, 18, or 33 then 50 when every other refresh is skipped)
+// and a walker moved by it jitters though the frames come evenly. So it is
+// rounded to a whole number of the screen's refreshes, and what rounding
+// took off or added is carried into the next frame, so the clock keeps time.
+let dtCarry = 0;
+function smoothDt(ms) {
+  if (!(ms > 0) || ms > 250) { dtCarry = 0; return Math.min(0.1, Math.max(0, ms || 0) / 1000); }
+  const raw = ms + dtCarry;
+  const q = Math.max(1, Math.round(raw / tick)) * tick;
+  dtCarry = Math.max(-tick, Math.min(tick, raw - q));
+  return Math.min(0.1, q / 1000);
+}
 let frameT0 = 0; // when this frame's work began
 // frames that failed one after another: one bad frame is let go by, but when
 // they keep failing the player is told, and why
@@ -1827,7 +1840,7 @@ function loop(now) {
 function frame(now) {
   frameT0 = performance.now();
   kicked = false;
-  let dt = Math.min(0.1, (now - last) / 1000);
+  let dt = smoothDt(now - last);
   last = now;
   if (created && !wasCreated) warm = { max: 1, shown: 0, t0: 0 };
   wasCreated = created;
