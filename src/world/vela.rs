@@ -253,6 +253,7 @@ impl Map {
         }
         self.vela_palace(&mut rng);
         self.vela_park(&mut rng);
+        self.mirror_basin();
         self.vela_strand(&mut rng);
         self.vela_harbour(&mut rng);
         self.sunken_ward(&mut rng);
@@ -1179,6 +1180,47 @@ impl Map {
         ]);
         self.pois
             .push(("Garden of a Thousand Birds", (x0 + x1) / 2, y0 + 8));
+    }
+
+    /// The Mirror Basin: the Grand Canal opens out into a round pool on the
+    /// palace's axis, between Lantern Quay and the park, the avenue carried
+    /// over it on its bridge; lamps round its rim.
+    fn mirror_basin(&mut self) {
+        let (cx, cy) = (117, GRAND.0 + 2);
+        let r = 5.0f32;
+        for y in cy - 6..=cy + 6 {
+            for x in cx - 6..=cx + 6 {
+                let d = (((x - cx) * (x - cx) + (y - cy) * (y - cy)) as f32).sqrt();
+                let i = idx(x, y);
+                if d < r {
+                    if self.road[i] {
+                        if self.t[i] != T_COBBLE || self.style[i] != VBRIDGE {
+                            self.style[i] = VBRIDGE;
+                        }
+                        self.t[i] = T_COBBLE;
+                        self.o[i] = O_NONE;
+                    } else {
+                        self.t[i] = T_WATER;
+                        self.o[i] = O_NONE;
+                    }
+                } else if d < r + 1.2 && self.t[i] != T_WATER && self.bld[i] == 0 {
+                    // its rim, paved
+                    if !matches!(self.t[i], T_FLOOR) {
+                        self.t[i] = T_COBBLE;
+                        if matches!(self.o[i], O_TREE | O_BUSH | O_FLOWERS | O_BENCH) {
+                            self.o[i] = O_NONE;
+                        }
+                    }
+                }
+            }
+        }
+        for (dx, dy) in [(-4, -4), (4, -4), (-4, 4), (4, 4)] {
+            let i = idx(cx + dx, cy + dy);
+            if self.t[i] == T_COBBLE && self.o[i] == O_NONE && !self.road[i] {
+                self.o[i] = O_LAMP;
+            }
+        }
+        self.pois.push(("Mirror Basin", cx, cy));
     }
 
     /// Palm Strand: the promenade along the sea, palms in the sand, parasols

@@ -597,7 +597,10 @@ impl Game {
     /// The peril befalls the player; creatures come from `near`..`far` tiles off.
     pub fn peril(&mut self, p: Peril, near: i32, far: i32) {
         let (x, y) = self.ents[0].tile();
-        let wild = if self.map.tropic(x, y) {
+        let wild = if self.map.in_sunken(x, y) {
+            // in Velaquara's drowned quarter, rats out of the water
+            "rat"
+        } else if self.map.tropic(x, y) {
             "tiger"
         } else if self.map.in_desert(x, y) {
             "jackal"
@@ -608,6 +611,8 @@ impl Game {
             Peril::Pack => {
                 let n = if wild == "tiger" {
                     1
+                } else if wild == "rat" {
+                    self.rng.range(4, 6)
                 } else {
                     self.rng.range(2, 3)
                 };
@@ -616,6 +621,7 @@ impl Game {
                         match wild {
                             "tiger" => "A low cough in the dark, and the smell of a great cat.",
                             "jackal" => "Yipping in the dunes, coming closer. Jackals!",
+                            "rat" => "Splashing in the black water, and squealing. A swarm of rats comes out of the drowned houses!",
                             _ => "A howl, close by, and another answering. Eyes in the dark!",
                         },
                         C_WARN,

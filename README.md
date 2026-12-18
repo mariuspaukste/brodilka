@@ -904,7 +904,9 @@ weather: the rains, never snow.
   and three storeys, striped awnings over their shopfronts and flower
   boxes under their windows: the smiths, the conjurers, the chandlers, the
   moneychanger, and taverns that let rooms. Along the south side of the
-  Grand Canal, café tables under striped parasols and boats tied up.
+  Grand Canal, café tables under striped parasols and boats tied up; on
+  the palace's axis the canal opens out into the round **Mirror Basin**,
+  the avenue striding over it on a bridge of many arches.
 - **The Garden of a Thousand Birds**, the great park in the middle of the
   city: lawns, palm groves and flame trees, two ponds, benches by its
   fountains and the canal running through it under footbridges. Flocks of
@@ -923,7 +925,8 @@ weather: the rains, never snow.
   its streets broken among the pools, and at night its last few lamps burn
   green. The watch keeps every other street of
   the city but not this one: rats in the rubble, cutthroats in the shells
-  of the houses, slimes in the drowned cellars. The gate from the Void
+  of the houses, slimes in the drowned cellars, and by night the rats come
+  swarming out of the water. The gate from the Void
   comes down here, and opens only at night.
 - **The Bellringer of the Sunken Ward**: ask the priestess of the Tide
   Temple of the bell she hears under the water at night. It is the bell of
