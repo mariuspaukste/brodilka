@@ -17,6 +17,13 @@
 //!   against a band of dacoits camped on the hills below; scatter them, chief
 //!   and all, and come back for the reward.
 //!
+//! - **The Bellringer of the Sunken Ward.** In Velaquara the priestess of
+//!   the Tide Temple hears a bell toll under the water every night: the
+//!   bell of the sea-chapel that went down with the Ward, rung still by the
+//!   priest who drowned ringing it. By night he walks the chapel's ruin with
+//!   the drowned about him; bring back the bell's clapper and the Ward is
+//!   silent.
+//!
 //! Each tale's stage is saved; what walks in it is put back as needed.
 use super::*;
 use crate::world::{GLOAM, HATCH, HOLLOW};
@@ -28,6 +35,8 @@ pub const CELLAR_THING: i32 = -13;
 pub const DACOIT: i32 = -14;
 pub const QUEEN: i32 = -15;
 pub const WYRM: i32 = -16;
+pub const BELLRINGER: i32 = -17;
+pub const DROWNED: i32 = -18;
 
 /// what the risen of Hollowmere are kept to, before and after the knight is
 /// laid to rest
@@ -56,6 +65,8 @@ pub struct Quests {
     pub lair: (i32, i32),
     /// the Sleeper's idol in Saltgrave: asked to break it, broken, done
     pub idol: u8,
+    /// the Bellringer of the Sunken Ward
+    pub bell: u8,
     /// a treasure map being followed: where, and its level (`game/treasure.rs`)
     pub tmap: Option<(i32, i32, u8)>,
     /// a guards' bounty: on what, how many, how many slain, for what gold
@@ -74,7 +85,7 @@ pub struct Quests {
 impl Quests {
     pub fn save_line(&self) -> String {
         format!(
-            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
             self.hollow,
             self.cellar,
             self.dacoits,
@@ -95,6 +106,7 @@ impl Quests {
             self.lair.0,
             self.lair.1,
             self.idol,
+            self.bell,
         )
     }
     pub fn load_line(v: &str) -> Quests {
@@ -128,6 +140,7 @@ impl Quests {
             wyrm: g(13).clamp(0, 3) as u8,
             lair: (g(14), g(15)),
             idol: g(16).clamp(0, 3) as u8,
+            bell: g(17).clamp(0, 3) as u8,
             ..Quests::default()
         }
     }
@@ -174,6 +187,51 @@ impl Game {
         self.dacoit_tick();
         self.queen_tick();
         self.wyrm_tick();
+        self.bell_tick();
+    }
+
+    // ------------------------------------------------------------ the bell
+    /// The priestess of Velaquara's Tide Temple.
+    fn tide_priest(&self, i: usize) -> bool {
+        let (hx, hy) = self.ents[i].home;
+        self.ents[i].k == EK::Npc(V_HEALER) && self.map.in_tide_temple(hx, hy)
+    }
+
+    /// By night, while the tale is under way, the Bellringer walks the
+    /// drowned chapel with the drowned about him; the bell tolls as the
+    /// player comes near.
+    fn bell_tick(&mut self) {
+        if self.quests.bell != 1 || self.pl.count(item_idx("clapper")) > 0 {
+            return;
+        }
+        let (bx, by) = crate::world::vela::BELFRY;
+        let near = self.ents[0].dist(bx as f32, by as f32) < 24.0;
+        let dark = self.daylight().0 > 0.3;
+        if !near || !dark || self.tale_count(BELLRINGER) > 0 {
+            return;
+        }
+        let i = self.tale_mon(
+            "deeppriest",
+            (bx, by),
+            BELLRINGER,
+            "the Drowned Bellringer",
+            260,
+        );
+        self.ents[i].home = (bx, by);
+        for (dx, dy) in [(-3, 2), (3, 2), (0, 4), (-2, -3)] {
+            let at = (bx + dx, by + dy);
+            let at = if self.map.passable(at.0, at.1) {
+                at
+            } else {
+                self.map.nearest_open(at.0, at.1, 3).unwrap_or((bx, by))
+            };
+            self.tale_mon("zombie", at, DROWNED, "a drowned one", 0);
+        }
+        self.sfx_me(sfx::S_BELL);
+        self.msg(
+            "Under the black water a bell tolls, and tolls again. Something climbs out of the chapel's ruin, dripping.",
+            C_LORE,
+        );
     }
 
     // ------------------------------------------------------------ the idol
@@ -549,7 +607,7 @@ impl Game {
         let m = &self.map;
         let name = match v {
             V_MAGE if m.in_astra(hx, hy) => "starwright",
-            V_HEALER if self.temple_priest(i) => "priestess",
+            V_HEALER if self.temple_priest(i) || self.tide_priest(i) => "priestess",
             V_THANE => "thane",
             V_PROV if m.in_shabwa(hx, hy) => "outfitter",
             // the city's guards, who keep the bounties (not the hold's,
@@ -605,6 +663,22 @@ impl Game {
                 }
                 _ => head.push(
                     "\"The fishermen of the bay sleep better. Go with the gods' blessing.\"".into(),
+                ),
+            }
+            return (head, foot);
+        }
+        if self.tide_priest(i) {
+            match self.quests.bell {
+                0 => btn("Ask of the drowned bell", "quest:bell"),
+                1 if self.pl.count(item_idx("clapper")) > 0 => {
+                    btn("Give her the clapper", "quest:bell")
+                }
+                1 => head.push(format!(
+                    "\"The chapel lies drowned in the Sunken Ward, to the {}. He rings only after dark.\"",
+                    self.compass_to(crate::world::vela::BELFRY)
+                )),
+                _ => head.push(
+                    "\"The Ward is silent at night now. Only the sea speaks there.\"".into(),
                 ),
             }
             return (head, foot);
@@ -801,6 +875,35 @@ impl Game {
                         it.exc = true;
                         self.pl.add(it);
                         self.reward(1500, 800, 400);
+                    }
+                    _ => {}
+                }
+            }
+            "bell" => {
+                let Some(i) = self.teller(V_HEALER) else {
+                    return;
+                };
+                if !self.tide_priest(i) {
+                    return;
+                }
+                match self.quests.bell {
+                    0 => {
+                        self.quests.bell = 1;
+                        let dir = self.compass_to(crate::world::vela::BELFRY);
+                        self.say(
+                            V_HEALER,
+                            &format!("\"Thou hearest it too, at night? A bell, under the water. The night the sea took the Ward, Father Anselmo rang the sea-chapel's bell for help, and rang until the water closed over him. He rings it still, and the drowned climb out to answer. The chapel lies to the {dir}. Go after dark, and bring me the bell's clapper, so it can ring no more.\""),
+                        );
+                    }
+                    1 if self.pl.take(item_idx("clapper"), 1) => {
+                        self.quests.bell = 3;
+                        self.say(
+                            V_HEALER,
+                            "\"Cold as the deep... It shall be sunk in the temple's well, under salt.\" The priestess blesses thee, and the temple gives of its stores.",
+                        );
+                        self.pl.add(Item::new(item_idx("healpotion"), 4));
+                        self.pl.add(Item::new(item_idx("sapphire"), 2));
+                        self.reward(500, 300, 400);
                     }
                     _ => {}
                 }
@@ -1002,6 +1105,19 @@ impl Game {
             "The caravans come in whole again.",
         );
         put(
+            q.bell,
+            "The Bellringer of the Sunken Ward",
+            if self.pl.count(item_idx("clapper")) > 0 {
+                "Take the clapper to the priestess of the Tide Temple.".into()
+            } else {
+                format!(
+                    "After dark, find the Drowned Bellringer at the sunken chapel, to the {}.",
+                    self.compass_to(crate::world::vela::BELFRY)
+                )
+            },
+            "The bell under the Sunken Ward is silent.",
+        );
+        put(
             q.star,
             "Shrouds for the starwright",
             format!(
@@ -1119,6 +1235,16 @@ impl Game {
                 put("the Queen's nest", Some(q.nest));
             }
         }
+        if q.bell == 1 {
+            if self.pl.count(item_idx("clapper")) > 0 {
+                let p = (0..self.ents.len())
+                    .find(|&i| self.tide_priest(i))
+                    .map(|i| self.ents[i].home);
+                put("the priestess", p);
+            } else {
+                put("the drowned chapel", Some(crate::world::vela::BELFRY));
+            }
+        }
         if q.star == 1 && self.pl.count(item_idx("shroud")) >= SHROUDS {
             put("the starwright", npc(V_MAGE, true));
         }
@@ -1147,6 +1273,19 @@ impl Game {
                     C_LORE,
                 );
                 vec![Item::new(item_idx("wyrmscale"), 1)]
+            }
+            BELLRINGER => {
+                // the drowned go back into the water with him
+                for j in 0..self.ents.len() {
+                    if self.ents[j].spawner == DROWNED && !self.ents[j].dead {
+                        self.ents[j].dead = true;
+                    }
+                }
+                self.msg(
+                    "The Bellringer sinks to his knees and comes apart like wet paper. The drowned slide back into the water. In his fist: the clapper of a bell, green with the sea.",
+                    C_LORE,
+                );
+                vec![Item::new(item_idx("clapper"), 1)]
             }
             QUEEN => {
                 self.msg(
@@ -1430,6 +1569,60 @@ mod tests {
         g.quest_cmd("idol");
         assert_eq!(g.quests.idol, 3);
         assert!(g.pl.gold > gold);
+    }
+
+    #[test]
+    fn the_bellringer_of_the_sunken_ward() {
+        use crate::world::vela::BELFRY;
+        let mut g = game();
+        let p = (0..g.ents.len())
+            .find(|&i| g.tide_priest(i))
+            .expect("the Tide Temple's priestess");
+        let at = g.ents[p].tile();
+        put(&mut g, (at.0, at.1 + 1));
+        assert_eq!(g.quest_talk(p, V_HEALER).1[0].1, "quest:bell");
+        assert!(g.teller_face(p, V_HEALER).is_some());
+        g.quest_cmd("bell");
+        assert_eq!(g.quests.bell, 1);
+        assert!(g.tale_marks().iter().any(|m| m.0 == "the drowned chapel"));
+        // the chapel stands in the Ward, off the watch's streets
+        let (bx, by) = BELFRY;
+        assert!(g.map.in_sunken(bx, by) && !g.map.guarded(bx, by));
+        // by day the chapel is empty
+        put(&mut g, (bx, by + 4));
+        g.time = crate::sim::DAY * 3.2;
+        assert!(g.daylight().0 <= 0.3);
+        run(&mut g, 1.0);
+        assert_eq!(g.tale_count(BELLRINGER), 0);
+        // after dark he rises with the drowned about him
+        g.time = crate::sim::DAY * 3.7;
+        assert!(g.daylight().0 > 0.3);
+        g.quest_tick(0.1);
+        assert_eq!(g.tale_count(BELLRINGER), 1);
+        assert!(g.tale_count(DROWNED) >= 3);
+        // slain, he leaves the clapper, and the drowned go back to the water
+        let b = (0..g.ents.len())
+            .find(|&i| g.ents[i].spawner == BELLRINGER && !g.ents[i].dead)
+            .unwrap();
+        let loot = g.quest_slain(b);
+        assert_eq!(loot.len(), 1);
+        assert_eq!(g.tale_count(DROWNED), 0);
+        g.ents[b].dead = true;
+        for it in loot {
+            g.pl.add(it);
+        }
+        // and it keeps through a save
+        let s = g.save();
+        let mut h = Game::new(1997);
+        assert!(h.load(&s));
+        assert_eq!(h.quests.bell, 1);
+        // the clapper to the priestess
+        put(&mut g, (at.0, at.1 + 1));
+        let gold = g.pl.gold;
+        g.quest_cmd("bell");
+        assert_eq!(g.quests.bell, 3);
+        assert!(g.pl.gold > gold);
+        assert_eq!(g.pl.count(item_idx("clapper")), 0);
     }
 
     #[test]

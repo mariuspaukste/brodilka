@@ -116,7 +116,8 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   quays, avenues on arched bridges, villas in their gardens, painted
   shophouses, the tenement towers of the Hives, a domed palace, a great
   park full of parrots, monkeys and capybaras, a beach, a harbour, and the
-  drowned Sunken Ward (see Velaquara).
+  drowned Sunken Ward, where a bell tolls under the water at night (see
+  Velaquara).
 - **Walking trees** in the old woods of the North, as tall as an oak and
   slow to speak: friendly to everyone but orcs (see The walking trees).
 - **Places**: a haunted graveyard (skeletons, zombies, a lich), an orc camp,
@@ -919,10 +920,19 @@ weather: the rains, never snow.
   shore, piers out into the sea with ships at them, and the warehouses.
 - **The Sunken Ward**, in the south-west: an old quarter the sea took one
   night and never gave back. Its houses stand roofless in the shallows,
-  its streets broken among the pools. The watch keeps every other street of
+  its streets broken among the pools, and at night its last few lamps burn
+  green. The watch keeps every other street of
   the city but not this one: rats in the rubble, cutthroats in the shells
   of the houses, slimes in the drowned cellars. The gate from the Void
   comes down here, and opens only at night.
+- **The Bellringer of the Sunken Ward**: ask the priestess of the Tide
+  Temple of the bell she hears under the water at night. It is the bell of
+  the sea-chapel that went down with the Ward, and Father Anselmo, who
+  drowned ringing it for help, rings it still. Go to **the Drowned Chapel**
+  after dark: the bell tolls, and the Drowned Bellringer climbs out of the
+  ruin with the drowned about him. Bring back the bell's clapper for 500
+  gold, sapphires, healing potions, fame and karma, and the Ward falls
+  silent (`src/game/quests.rs`).
 
 The city is full of people: over three hundred townsfolk stroll its
 avenues, quays and parks, among nearly ninety houses, shops and towers, and

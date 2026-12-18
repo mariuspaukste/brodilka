@@ -750,6 +750,15 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "clapper",
+        name: "the drowned bell's clapper",
+        k: K::Resource,
+        price: 1,
+        icon: "🔔",
+        color: 0x4a6a5aff,
+        ..B
+    },
+    ItemDef {
         id: "sting",
         name: "the Queen's sting",
         k: K::Resource,

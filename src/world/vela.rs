@@ -43,6 +43,11 @@ pub const VELA_Y0: i32 = 764;
 pub const VELA_Y1: i32 = 904;
 /// the Sunken Ward: x0, y0, x1, y1 (one past the last)
 pub const SUNKEN: (i32, i32, i32, i32) = (6, 848, 47, 890);
+/// the drowned sea-chapel in the Ward, where its bell was rung
+/// (`game/quests.rs`)
+pub const BELFRY: (i32, i32) = (29, 853);
+/// the Temple of the Tides' block: x0, y0, x1, y1
+pub const TIDE_TEMPLE: (i32, i32, i32, i32) = (143, 789, 164, 800);
 /// a tree's style in Velaquara: 0 a coconut palm; these are planted: a
 /// royal palm along an avenue or in the palace gardens, a traveller's palm,
 /// a flame tree
@@ -198,6 +203,12 @@ impl Map {
     /// In Velaquara's realm (sea and all).
     pub fn in_vela(&self, x: i32, y: i32) -> bool {
         inb(x, y) && y >= VELA_Y0 - 2
+    }
+
+    /// In the Temple of the Tides' court.
+    pub fn in_tide_temple(&self, x: i32, y: i32) -> bool {
+        let (x0, y0, x1, y1) = TIDE_TEMPLE;
+        x >= x0 && y >= y0 && x < x1 && y < y1
     }
 
     /// In the Sunken Ward.
@@ -1304,6 +1315,29 @@ impl Map {
                 }
             }
         }
+        // the sea-chapel: what is left of its altar, candles the drowned
+        // light, skulls, the bell's fallen frame
+        let (bx, by) = BELFRY;
+        for (dx, dy, o) in [
+            (0, -1, O_RUIN),
+            (-2, -1, O_CANDLES),
+            (2, -1, O_CANDLES),
+            (-1, 1, O_SKULLS),
+            (2, 1, O_BONES),
+        ] {
+            let i = idx(bx + dx, by + dy);
+            self.t[i] = T_FLOOR;
+            self.o[i] = o;
+            self.style[i] = if o == O_RUIN { 2 } else { 0 };
+        }
+        for (dx, dy) in [(0, 0), (1, 0), (-1, 0), (0, 1), (1, 1)] {
+            let i = idx(bx + dx, by + dy);
+            self.t[i] = T_FLOOR;
+            if self.o[i] != O_SKULLS && self.o[i] != O_BONES {
+                self.o[i] = O_NONE;
+            }
+        }
+        self.pois.push(("The Drowned Chapel", bx, by));
         // dead palms, mangrove-tangled; wrecks in the water
         for _ in 0..40 {
             let (x, y) = (rng.range(x0, x1 - 1), rng.range(y0, y1 - 1));
@@ -1323,6 +1357,15 @@ impl Map {
                 T_COBBLE if rng.chance(0.3) => self.o[i] = O_BONES,
                 _ => {}
             }
+        }
+        // a few of the old lamps still stand, and something lights them
+        for (x, y) in [(18, 852), (40, 858), (14, 876), (36, 884)] {
+            let i = idx(x, y);
+            if self.t[i] == T_WATER {
+                self.t[i] = T_COBBLE;
+            }
+            self.o[i] = O_LAMP;
+            self.style[i] = 0;
         }
         self.spawns.extend([
             ("rat", 20, 858, 9, 5),

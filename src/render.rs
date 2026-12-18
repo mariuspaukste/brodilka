@@ -4765,6 +4765,19 @@ impl Game {
                         lights.push((sx, sy - 6.0 * z, 140.0, 0xff9040ff));
                         self.smoke_from(x, y, sx, sy - 14.0 * z, 1.0, SMOKE_FIRE);
                     }
+                    // Velaquara's glass lanterns, a pair to a post, warm and
+                    // smokeless; the old ones in the Sunken Ward burn green,
+                    // and gutter
+                    O_LAMP if lamps && self.map.in_vela(x, y) => {
+                        if self.map.in_sunken(x, y) {
+                            let fl = 0.38 + (t * 3.1 + x as f32 * 1.7).sin() * 0.16;
+                            glow(c, 33.0, 20.0, 0x60ff90ff, fl);
+                            lights.push((sx, sy - 33.0 * z, 120.0, 0x50e080ff));
+                        } else {
+                            glow(c, 33.0, 20.0, 0xffb050ff, 0.5);
+                            lights.push((sx, sy - 33.0 * z, 160.0, 0xffb060ff));
+                        }
+                    }
                     O_LAMP if lamps && self.map.chinese(x, y) => {
                         glow(c, 28.0, 18.0, 0xff4020ff, 0.55);
                         lights.push((sx, sy - 28.0 * z, 140.0, 0xff7040ff));
