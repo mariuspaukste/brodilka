@@ -146,6 +146,18 @@ const Sound = (() => {
       noise(o, t, 1.3, 'bandpass', 2400, 2400, 3, 0.08, 0.12);
       for (let n = 0; n < 6; n++) noise(o, t + 1.5 + n * (0.42 - n * 0.03), 0.16, 'lowpass', 900, 250, 1, 0.005, 0.5);
     },
+    // an elephant's trumpet: a brassy blare down the trunk, rising and
+    // wavering, with the rasp of its breath through it
+    /* trumpet */ (o, t) => {
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 1.2; f.connect(o);
+      const v = vib(t, 1.3, 7, 16);
+      const b = rnd(360, 440);
+      for (const [m, g] of [[1, 0.5], [1.5, 0.22], [2, 0.16]]) {
+        const osc = tone(f, t, 1.1, 'sawtooth', b * m * 0.78, b * m * 1.12, 0.07, g);
+        v.connect(osc.frequency);
+      }
+      noise(o, t, 1.0, 'bandpass', 1700, 2600, 2, 0.06, 0.16);
+    },
   ];
   function lp(dest, f) { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.connect(dest); return n; }
   // tremolo: a gain swayed by a fast oscillator

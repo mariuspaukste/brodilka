@@ -19,6 +19,7 @@ pub mod curse;
 pub mod deep;
 pub mod dice;
 pub mod dolgrim;
+pub mod elephant;
 pub mod graves;
 pub mod hiding;
 pub mod house;
@@ -1387,6 +1388,20 @@ impl Game {
             if d.caster.len() > 0 {
                 e.mana = 200;
                 e.mmana = 200;
+            }
+            // a herd has its bull and its calf (`game/elephant.rs`): the
+            // bull the stronger, the calf the weaker
+            if d.id == "elephant" {
+                let kind = self.next_of_herd(si);
+                e.look = (self.rng.next_u32() & !3) | kind;
+                e.name = elephant::name_of(kind).to_string();
+                let hp = match kind {
+                    elephant::BULL => d.hp * 5 / 4,
+                    elephant::CALF => d.hp * 2 / 5,
+                    _ => d.hp,
+                };
+                e.hp = hp;
+                e.mhp = hp;
             }
             if d.id == "horse" {
                 e.horse = Some(Horse {
@@ -3029,6 +3044,7 @@ impl Game {
             self.count_slain_now(by_player);
         }
         items.extend(self.quest_slain(i));
+        items.extend(self.elephant_spoils(i));
         if self.ents[i].spawner > quests::HOLLOW_DEAD {
             items.extend(self.treasure_drop(mi));
         }
@@ -3484,6 +3500,10 @@ impl Game {
             self.panda_tick(i, pd, dt);
             return;
         }
+        if d.id == "elephant" {
+            self.elephant_tick(i, mi, pd, dt);
+            return;
+        }
         if d.passive {
             self.ents[i].running = self.ents[i].combat.provoked;
             if self.ents[i].combat.provoked && pd < 10.0 && !ghost {
@@ -3547,19 +3567,7 @@ impl Game {
             }
             return;
         }
-        // face target
-        let sdx = (px - py) - (self.ents[i].x - self.ents[i].y);
-        if sdx.abs() > 0.05 {
-            self.ents[i].anim.face = sdx.signum();
-        }
-        let sdy = (px + py) - (self.ents[i].x + self.ents[i].y);
-        if sdy.abs() > 0.05 {
-            self.ents[i].anim.back = sdy < 0.0;
-        }
-        let (ddx, ddy) = (px - self.ents[i].x, py - self.ents[i].y);
-        if ddx.abs() + ddy.abs() > 0.05 {
-            self.ents[i].dir8 = dir8_of(ddx, ddy);
-        }
+        self.face_player(i);
         // dragon breath
         if d.breath && pd < 6.0 && self.ents[i].combat.breath_t <= 0.0 {
             self.ents[i].combat.breath_t = 9.0 + self.rng.f() * 5.0;
@@ -3632,6 +3640,32 @@ impl Game {
             }
             return;
         }
+        self.close_in_and_strike(i, mi, pd);
+    }
+
+    /// A creature turns to face the player.
+    pub(super) fn face_player(&mut self, i: usize) {
+        let (px, py) = (self.ents[0].x, self.ents[0].y);
+        let sdx = (px - py) - (self.ents[i].x - self.ents[i].y);
+        if sdx.abs() > 0.05 {
+            self.ents[i].anim.face = sdx.signum();
+        }
+        let sdy = (px + py) - (self.ents[i].x + self.ents[i].y);
+        if sdy.abs() > 0.05 {
+            self.ents[i].anim.back = sdy < 0.0;
+        }
+        let (ddx, ddy) = (px - self.ents[i].x, py - self.ents[i].y);
+        if ddx.abs() + ddy.abs() > 0.05 {
+            self.ents[i].dir8 = dir8_of(ddx, ddy);
+        }
+    }
+
+    /// A creature set on the player (`pd` tiles off) comes at them, and
+    /// strikes once beside them.
+    pub(super) fn close_in_and_strike(&mut self, i: usize, mi: usize, pd: f32) {
+        let d = &MONS[mi];
+        let (px, py) = (self.ents[0].x, self.ents[0].y);
+        let pid = self.ents[0].id;
         if pd > 1.5 {
             if self.ents[i].path.is_empty() {
                 if let Some(s) = self.greedy_step(i, px, py, false) {

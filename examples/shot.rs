@@ -228,6 +228,35 @@ fn main() {
             p.fl = fl;
             p.path.clear();
         }
+        // SHOT_HERD: an elephant herd gathered on the ground beside the
+        // player, one at its meal (prints where the herds are)
+        if std::env::var("SHOT_HERD").is_ok() {
+            eprintln!("herds at {:?}", g.map.herds);
+            let herd: Vec<usize> = (0..g.ents.len())
+                .filter(|&i| matches!(g.ents[i].k, brodilka::game::EK::Mon(m) if brodilka::data::MONS[m].id == "elephant"))
+                .collect();
+            let sp = herd.first().map(|&i| g.ents[i].spawner);
+            let spots = [
+                (2.5, 0.0, 3u8),
+                (0.0, 3.0, 1),
+                (3.5, 3.5, 2),
+                (-1.5, 4.5, 5),
+            ];
+            let herd: Vec<usize> = herd
+                .into_iter()
+                .filter(|&i| Some(g.ents[i].spawner) == sp)
+                .collect();
+            for (k, &i) in herd.iter().enumerate() {
+                let (dx, dy, d) = spots[k % spots.len()];
+                let e = &mut g.ents[i];
+                e.x = x as f32 + dx;
+                e.y = y as f32 + dy;
+                e.path.clear();
+                e.dir8 = d;
+                e.anim.vdir = d;
+                e.busy_t = if k == 1 { 10.0 } else { 0.0 };
+            }
+        }
         g.snap_camera();
         if peddler && g.peddler().is_none() {
             let (x, y) = g.ents[0].tile();

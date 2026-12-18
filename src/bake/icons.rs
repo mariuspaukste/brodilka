@@ -80,6 +80,7 @@ pub const ICONS: &[&str] = &[
     "mythrilsword",
     "mythrilmail",
     "wine",
+    "ivory",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -870,6 +871,41 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0.025,
                 0.025,
                 0x101010ff,
+                Mat::Matte,
+            );
+        }
+        "ivory" => {
+            // a bull elephant's tusk, curved, yellowed, the root dark
+            m.seg(
+                (-0.36, -0.2),
+                (-0.1, -0.06),
+                0.1,
+                0.095,
+                0xd8caa4ff,
+                Mat::Bone,
+            );
+            m.seg(
+                (-0.1, -0.06),
+                (0.14, 0.06),
+                0.095,
+                0.075,
+                0xe4d8b8ff,
+                Mat::Bone,
+            );
+            m.seg(
+                (0.14, 0.06),
+                (0.32, 0.22),
+                0.075,
+                0.03,
+                0xece2c8ff,
+                Mat::Bone,
+            );
+            m.seg(
+                (-0.4, -0.22),
+                (-0.36, -0.2),
+                0.105,
+                0.1,
+                0x6a5038ff,
                 Mat::Matte,
             );
         }

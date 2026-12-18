@@ -478,6 +478,22 @@ ground is a few stumps for four minutes until it grows again. Pandas are
 gentle: struck, they lope away, and killing one costs karma and weakens no
 place of the wild.
 
+Down on the low grass, where there is the most room and water near, roam
+three **elephant herds** (`src/world/elephants.rs`, their ways in
+`src/game/elephant.rs`, their figure in `src/bake/elephant.rs`): a tusked
+bull, cows and a calf to each, the eastern kind with its domed head, its
+hump of a back, and small ears freckled pink at the edges, mud caked to the
+knee. They amble about, and now and then one stops to feed, its trunk
+tearing up grass and curling it to its mouth. Left be, a herd leaves the
+player be. Come too near the calf, or crowd the bull, and the nearest cow or
+bull turns, ears spread and trunk raised, and trumpets a warning: back off
+and it lets it go; stay, and it charges. Strike any one of them and the
+whole herd comes on, rearing and stamping, while the calf squeals and runs;
+their fury lasts until the player is well away. Killing an elephant costs
+karma and weakens no place of the wild, and a bull's two tusks come away
+with it: ivory, which only the bone-peddler will buy, asking nothing. A
+grandmaster tamer can make one a pet.
+
 The tropics are a realm of their own, reached by the moongate below the
 southern range (see The realms and the moongates). Its two cities are built
 in the Indian style, and a road joins them:

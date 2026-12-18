@@ -539,6 +539,8 @@ pub struct Map {
     pub crypt: ((i32, i32), (i32, i32)),
     /// the middles of the bamboo groves in the tropic hills (`world/bamboo.rs`)
     pub groves: Vec<(i32, i32)>,
+    /// the middles of the elephant herds' grounds (`world/elephants.rs`)
+    pub herds: Vec<(i32, i32)>,
     /// the old woods where the walking trees go about (`world/treefolk.rs`)
     pub old_woods: Vec<(i32, i32)>,
     /// round towers with conical roofs, drawn whole rather than tile by
@@ -2204,6 +2206,7 @@ mod desert;
 pub mod dolgrim;
 mod drowned;
 mod dwarves;
+mod elephants;
 pub mod empires;
 mod farms;
 mod forts;
@@ -2286,6 +2289,7 @@ pub fn generate(seed: u32) -> Map {
         avoid: vec![],
         crypt: ((0, 0), (0, 0)),
         groves: vec![],
+        herds: vec![],
         old_woods: vec![],
         turrets: vec![],
         pf_g: vec![0.0; N],
@@ -2888,6 +2892,8 @@ pub fn generate(seed: u32) -> Map {
     }
     // bamboo in the tropic hills, with its pandas
     m.bamboo_groves(seed);
+    // elephant herds on the low grass of the tropics
+    m.elephant_herds();
     // the North, the tropics and the desert are worlds apart: nothing joins
     // them but the moongates (`world/realms.rs`)
     m.split_realms();

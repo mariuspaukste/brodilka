@@ -843,6 +843,17 @@ static ITEMS_DEF: &[ItemDef] = &[
         icon: "🍞",
         ..B
     },
+    // a bull elephant's tusk (`game/elephant.rs`): only the bone-peddler
+    // will take it, and asks nothing
+    ItemDef {
+        id: "ivory",
+        name: "elephant tusk",
+        k: K::Resource,
+        price: 160,
+        stack: true,
+        icon: "🦷",
+        ..B
+    },
     ItemDef {
         id: "ore",
         name: "iron ore",
@@ -1838,6 +1849,25 @@ static MONS_DEF: &[MonDef] = &[
         ar: 6,
         ..MB
     },
+    // the elephants of the southern lowlands (`game/elephant.rs`): left be,
+    // they leave the player be; struck, the whole herd comes on. A shame
+    // to kill, and a bull's tusks are worth it to some
+    MonDef {
+        id: "elephant",
+        name: "an elephant",
+        hp: 150,
+        dmg: (12, 26),
+        skill: 70,
+        speed: 2.8,
+        mv: 2.4,
+        passive: true,
+        fame: 60,
+        karma: 120,
+        size: 1.9,
+        color: 0x6e6862ff,
+        ar: 10,
+        ..MB
+    },
     // the things of the deep, risen with R'lyeh (`game/deep.rs`)
     MonDef {
         id: "cthulhu",
@@ -2313,6 +2343,7 @@ pub fn gentle_wild(id: &str) -> bool {
     matches!(
         id,
         "panda"
+            | "elephant"
             | "dacoit"
             | "dacoitchief"
             | "dunequeen"
@@ -3028,7 +3059,7 @@ static VENDORS_DEF: &[VendorDef] = &[
         names: &["Mother Hesk", "Old Sallow", "Crooked Ennis", "Widow Marrow"],
         sells: &["gravedust", "banelure", "bm", "ns", "curepotion"],
         buys: &[K::Gem],
-        buys_ids: &["banetrophy"],
+        buys_ids: &["banetrophy", "ivory"],
         robe: 0x2a2420ff,
         chatter: &[
             "Dust from a hanged man's grave, dearie. The dead won't smell thee through it.",
@@ -3036,6 +3067,7 @@ static VENDORS_DEF: &[VendorDef] = &[
             "That thing that killed thee? Burn this, and it will come to thee. Whether thou wantest it to is thy affair.",
             "Bring me the skull of thy bane. I have a use for it. Several.",
             "Gems, I buy. Where thou got them is no affair of mine.",
+            "Tusks? Lay them here, dearie. The great grey ghosts never come this far north.",
             "Off the road before dawn, me. The light is bad for business.",
         ],
     },

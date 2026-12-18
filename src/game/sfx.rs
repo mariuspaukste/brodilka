@@ -53,6 +53,8 @@ pub const S_LUTE: u8 = 36;
 pub const S_DRUM: u8 = 37;
 /// a steam locomotive's whistle, and the chuffs of it pulling away
 pub const S_WHISTLE: u8 = 38;
+/// an elephant's trumpet (`game/elephant.rs`)
+pub const S_TRUMPET: u8 = 39;
 
 /// The cry of a creature by its kind, if it has one.
 pub fn voice_of(id: &str) -> Option<u8> {
@@ -68,6 +70,7 @@ pub fn voice_of(id: &str) -> Option<u8> {
         "dunequeen" => S_ROAR,
         "seaserpent" => S_HISS,
         "dragon" | "seamwyrm" | "tiger" | "cthulhu" => S_ROAR,
+        "elephant" => S_TRUMPET,
         "mongbat" | "starbat" | "rat" => S_SHRIEK,
         _ => return None,
     })

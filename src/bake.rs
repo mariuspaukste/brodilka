@@ -8,6 +8,7 @@
 mod abbey;
 mod deep;
 mod dolgrim;
+mod elephant;
 mod empire;
 pub mod faces;
 mod furniture;
@@ -109,6 +110,18 @@ const STREET_ANIMS: &[(Anim, usize)] = &[
     (Hit, 2),
     (Die, 5),
 ];
+/// an elephant: `Look` is its meal, the trunk lifting grass to its mouth;
+/// `Run` is its charge, `Stance` its warning (`bake/elephant.rs`)
+const ELEPHANT_ANIMS: &[(Anim, usize)] = &[
+    (Idle, 2),
+    (Look, 4),
+    (Walk, 8),
+    (Run, 6),
+    (Stance, 2),
+    (Attack, 5),
+    (Hit, 2),
+    (Die, 5),
+];
 /// a pigeon: `Look` is pecking at the ground, `Run` is flying
 const BIRD_ANIMS: &[(Anim, usize)] = &[
     (Idle, 2),
@@ -167,6 +180,7 @@ pub fn anims(look: &Look) -> &'static [(Anim, usize)] {
         Body::Bird => return BIRD_ANIMS,
         Body::Cthulhu | Body::Serpent => return CTHULHU_ANIMS,
         Body::Tree => return TREE_ANIMS,
+        Body::Elephant => return ELEPHANT_ANIMS,
         _ => {}
     }
     if look.body_type != Body::Human {
@@ -276,6 +290,8 @@ pub enum Body {
     Tiger,
     /// a walking tree of the old woods (`bake/treefolk.rs`)
     Tree,
+    /// an elephant of the southern lowlands (`bake/elephant.rs`)
+    Elephant,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -454,6 +470,7 @@ impl Look {
             Body::Cat => (0.8, 0.7),
             Body::Monkey => (0.95, 0.85),
             Body::Panda => (1.5, 1.45),
+            Body::Elephant => (2.15, 1.68),
             // as tall as an oak, its arms and crown reaching wide
             Body::Tree => (1.3, 1.15),
             _ if self.equine() => (1.8, 1.4),
@@ -476,6 +493,9 @@ impl Look {
             20.0
         } else if self.body_type == Body::Cow {
             24.0
+        } else if self.body_type == Body::Elephant {
+            // its trunk and tusks reach out towards the viewer
+            28.0
         } else if matches!(
             self.body_type,
             Body::Dog | Body::Pig | Body::Sheep | Body::Panda
@@ -1738,6 +1758,7 @@ fn figure_for(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
                 Body::Bird => bird(look, a, f, n),
                 Body::Monkey => monkey::monkey(look, a, f, n),
                 Body::Panda => panda::panda(look, a, f, n),
+                Body::Elephant => elephant::elephant(look, a, f, n),
                 Body::Cthulhu => deep::cthulhu(a, f, n),
                 Body::Crab => deep::crab(look, a, f, n),
                 Body::Serpent => deep::serpent(look, a, f, n),
@@ -7123,14 +7144,18 @@ mod tests {
         assert_eq!(anims(&rider), RIDER_ANIMS);
         assert_eq!(slot(&rider, Block), slot(&rider, Stance));
     }
-    /// the monkeys, macaques and langurs, and the panda: every frame drawn,
-    /// nothing cut off
+    /// the monkeys, macaques and langurs, the panda and the elephants: every
+    /// frame drawn, nothing cut off
     #[test]
     fn monkeys_and_pandas_fit_their_frames() {
         let mut looks: Vec<Look> = (0..4)
             .map(|seed| crate::render::street_look("monkey", seed).unwrap())
             .collect();
         looks.push(crate::render::panda_look());
+        // the elephants: a bull, a cow and a calf
+        for kind in 0..3 {
+            looks.push(crate::render::elephant_look(kind));
+        }
         for (seed, l) in looks.iter().enumerate() {
             let l = l.clone();
             let a = bake(&l);

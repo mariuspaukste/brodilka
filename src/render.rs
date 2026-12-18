@@ -2356,6 +2356,7 @@ impl Game {
                         return street_look(d.id, e.look)
                     }
                     "panda" => return Some(panda_look()),
+                    "elephant" => return Some(elephant_look(e.look)),
                     "walkingtree" => {
                         let season = self.season_at(e.home.0, e.home.1);
                         return Some(walking_tree_look(e.look, season));
@@ -2803,6 +2804,10 @@ impl Game {
                 // a panda at its meal does nothing else
                 "panda" if e.busy_t > 0.0 => Some((1.0, 1.0, 0.7)),
                 "panda" => Some((0.04, 0.15, 0.6)),
+                // an elephant at its meal does nothing else; between, it
+                // fans its ears
+                "elephant" if e.busy_t > 0.0 => Some((1.0, 1.0, 0.45)),
+                "elephant" => Some((0.03, 0.12, 0.45)),
                 _ => None,
             };
             if let Some((rate, frac, speed)) = spell {
@@ -6111,7 +6116,9 @@ impl Game {
                     }
                     "crab" => self.slime(c, e, sx, sy, z * s, col, t),
                     "mongbat" | "starbat" => self.mongbat(c, e, sx, sy, z * s, col, t),
-                    "stalker" | "panda" => self.quad(c, e, sx, sy, z * s, col, "wolf", wk, t),
+                    "stalker" | "panda" | "elephant" => {
+                        self.quad(c, e, sx, sy, z * s, col, "wolf", wk, t)
+                    }
                     "slime" | "spider" | "scorpion" | "dunequeen" | "seaserpent" => {
                         self.slime(c, e, sx, sy, z * s, col, t)
                     }
@@ -9679,8 +9686,23 @@ pub fn panda_look() -> Look {
     l
 }
 
-/// The beasts of the streets, each in one of a few coats picked by `seed`
-/// (a monkey's: 0 and 1 are macaques, 2 and 3 langurs).
+/// The elephants of a herd (`game/elephant.rs`, its kind in the low bits
+/// of `seed`): a tusked bull, a cow, or a calf, a cow drawn small.
+pub fn elephant_look(seed: u32) -> Look {
+    let kind = crate::game::elephant::kind_of(seed);
+    let scale = if kind == crate::game::elephant::CALF {
+        58
+    } else {
+        100
+    };
+    let mut l = Look::creature(bake::Body::Elephant, 0x5e5954ff, scale);
+    l.body = 0x48433fff;
+    l.legs = 0x6a5442ff;
+    l.patch = 0xb08c80ff;
+    l.tusks = kind == crate::game::elephant::BULL;
+    l
+}
+
 /// the jungle's tiger: a great striped cat, low and long
 pub fn tiger_look() -> Look {
     let mut t = Look::creature(bake::Body::Tiger, 0xc8681cff, 128);
@@ -9688,6 +9710,8 @@ pub fn tiger_look() -> Look {
     t
 }
 
+/// The beasts of the streets, each in one of a few coats picked by `seed`
+/// (a monkey's: 0 and 1 are macaques, 2 and 3 langurs).
 pub fn street_look(id: &str, seed: u32) -> Option<Look> {
     use bake::Body;
     let k = seed as usize;

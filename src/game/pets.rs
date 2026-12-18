@@ -64,6 +64,7 @@ pub fn tame_skill(id: &str) -> Option<i32> {
         "starbat" => 700,
         "tiger" => 750,
         "stalker" => 850,
+        "elephant" => 900,
         "dragon" => 980,
         _ => return None,
     })
