@@ -5175,6 +5175,9 @@ impl Game {
             O_BOAT => self.vela_boat(c, x, y, sx, sy, style, z, t),
             O_CAFE => self.vela_cafe(c, sx, sy, style, z, t),
             O_URN => self.vela_urn(c, sx, sy, z),
+            O_LIGHTHOUSE => self.vela_lighthouse(c, x, y, sx, sy, z, t, lights),
+            O_KIOSK => self.vela_kiosk(c, sx, sy, style, z, lights),
+            O_BANDSTAND => self.vela_bandstand(c, sx, sy, z, lights),
             O_BIGTREE => self.great_tree(c, x, y, sx, sy, z, t, lights),
             O_DOOR if self.map.door_shut(x, y) => {
                 c.fill(0x4a2e18ff);

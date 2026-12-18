@@ -1003,6 +1003,379 @@ impl Game {
         c.outline(INK, ink);
     }
 
+    /// A round body standing up from (sx, sy): from height h0 to h1 (pixels
+    /// at zoom 1), radius r0 at the foot to r1 at the head, filled `col`,
+    /// shaded on its right. Returns nothing; draws its front half.
+    #[allow(clippy::too_many_arguments)]
+    fn drum(
+        c: &mut Canvas,
+        sx: f32,
+        sy: f32,
+        h0: f32,
+        h1: f32,
+        r0: f32,
+        r1: f32,
+        col: u32,
+        z: f32,
+    ) {
+        let arc = |h: f32, r: f32, back: bool| -> Vec<(f32, f32)> {
+            (0..=10)
+                .map(|j| {
+                    let a = j as f32 / 10.0 * std::f32::consts::PI;
+                    let a = if back { std::f32::consts::PI - a } else { a };
+                    (sx - a.cos() * r * z, sy - h * z + a.sin() * r * 0.5 * z)
+                })
+                .collect()
+        };
+        let mut pts = arc(h0, r0, false);
+        let mut top = arc(h1, r1, true);
+        pts.append(&mut top);
+        c.fill(col);
+        c.poly(&pts);
+        // the shaded side
+        let mut sh: Vec<(f32, f32)> = (6..=10)
+            .map(|j| {
+                let a = j as f32 / 10.0 * std::f32::consts::PI;
+                (sx - a.cos() * r0 * z, sy - h0 * z + a.sin() * r0 * 0.5 * z)
+            })
+            .collect();
+        sh.extend((6..=10).rev().map(|j| {
+            let a = j as f32 / 10.0 * std::f32::consts::PI;
+            (sx - a.cos() * r1 * z, sy - h1 * z + a.sin() * r1 * 0.5 * z)
+        }));
+        c.fill(0x0a081050);
+        c.poly(&sh);
+    }
+
+    /// The lighthouse at the mouth of the Grand Canal: a tapering tower
+    /// banded red and white on a stone base, an iron gallery, the lantern
+    /// under a dark cupola; by night its light turns, sweeping the sea.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn vela_lighthouse(
+        &self,
+        c: &mut Canvas,
+        x: i32,
+        y: i32,
+        sx: f32,
+        sy: f32,
+        z: f32,
+        t: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
+        let ink = self.pix.max(z);
+        let night = self.daylight().0 > 0.18;
+        let _ = (x, y);
+        c.outline(INK, ink);
+        // the base: a squat drum of grey stone, a door in it
+        Self::drum(c, sx, sy, 0.0, 16.0, 26.0, 24.0, 0x8a847cff, z);
+        c.fill(0x9a948cff);
+        c.ell(sx, sy - 16.0 * z, 24.0 * z, 12.0 * z);
+        // the tower, banded
+        let (h0, h1) = (16.0f32, 170.0f32);
+        let (r0, r1) = (17.0f32, 10.5f32);
+        let n = 7;
+        for k in 0..n {
+            let (a, b) = (
+                h0 + (h1 - h0) * k as f32 / n as f32,
+                h0 + (h1 - h0) * (k + 1) as f32 / n as f32,
+            );
+            let ra = r0 + (r1 - r0) * (a - h0) / (h1 - h0);
+            let rb = r0 + (r1 - r0) * (b - h0) / (h1 - h0);
+            c.outline(if k == 0 { INK } else { 0 }, ink);
+            Self::drum(
+                c,
+                sx,
+                sy,
+                a,
+                b,
+                ra,
+                rb,
+                if k % 2 == 0 { 0xf0ece4ff } else { 0xc8302aff },
+                z,
+            );
+        }
+        c.outline(INK, ink);
+        // the door, and a window or two up the tower
+        c.fill(0x3a2414ff);
+        c.rect(sx - 4.0 * z, sy - 28.0 * z, 8.0 * z, 12.0 * z);
+        c.fill(if night { 0xe8a040ff } else { 0x1a2028ff });
+        for h in [70.0f32, 118.0] {
+            c.rect(sx - 2.0 * z, sy - (h + 7.0) * z, 4.0 * z, 7.0 * z);
+        }
+        // the gallery: a ledge and its railing
+        c.fill(0x2a2a2eff);
+        c.ell(sx, sy - h1 * z, 16.0 * z, 8.0 * z);
+        c.stroke(0x1e1e22ff, ink);
+        for j in 0..=8 {
+            let a = j as f32 / 8.0 * std::f32::consts::PI;
+            let (px, py) = (sx - a.cos() * 15.0 * z, sy - h1 * z + a.sin() * 7.5 * z);
+            c.line(px, py, px, py - 7.0 * z);
+        }
+        let mut rail = vec![];
+        for j in 0..=8 {
+            let a = j as f32 / 8.0 * std::f32::consts::PI;
+            rail.push((
+                sx - a.cos() * 15.0 * z,
+                sy - (h1 + 7.0) * z + a.sin() * 7.5 * z,
+            ));
+        }
+        for w in rail.windows(2) {
+            c.line(w[0].0, w[0].1, w[1].0, w[1].1);
+        }
+        // the lantern: glass, lit by night
+        let (lh0, lh1) = (h1, h1 + 20.0);
+        c.outline(INK, ink);
+        Self::drum(
+            c,
+            sx,
+            sy,
+            lh0,
+            lh1,
+            8.0,
+            8.0,
+            if night { 0xffe0a0ff } else { 0x8aa8b8ff },
+            z,
+        );
+        c.outline(0, 0.0);
+        c.stroke(0x1e1e22ff, ink);
+        for s in [-4.0f32, 0.0, 4.0] {
+            c.line(
+                sx + s * z,
+                sy - lh0 * z + 3.5 * z,
+                sx + s * z,
+                sy - lh1 * z + 3.5 * z,
+            );
+        }
+        // the cupola and its vane
+        c.outline(INK, ink);
+        c.fill(0x2a3a3aff);
+        let mut cup = vec![];
+        for j in 0..=10 {
+            let a = j as f32 / 10.0 * std::f32::consts::PI;
+            cup.push((sx - a.cos() * 10.0 * z, sy - lh1 * z - a.sin() * 9.0 * z));
+        }
+        c.poly(&cup);
+        c.stroke(0x1e1e22ff, ink);
+        c.line(sx, sy - (lh1 + 9.0) * z, sx, sy - (lh1 + 17.0) * z);
+        c.fill(0xd8b048ff);
+        c.ell(sx, sy - (lh1 + 17.0) * z, 1.8 * z, 1.8 * z);
+        if night {
+            // the beam, turning: two wedges of light swept round
+            let (lx, ly) = (sx, sy - (lh0 + 10.0) * z);
+            c.outline(0, 0.0);
+            c.alpha(0.5);
+            c.glow(lx, ly, 26.0 * z, 0xfff0c0ff);
+            c.alpha(1.0);
+            for k in 0..2 {
+                let a = t * 0.7 + k as f32 * std::f32::consts::PI;
+                let (ca, sa) = (a.cos(), a.sin());
+                let far = 260.0 * z;
+                let spread = 0.12;
+                let p1 = (
+                    lx + (a - spread).cos() * far,
+                    ly + (a - spread).sin() * far * 0.5,
+                );
+                let p2 = (
+                    lx + (a + spread).cos() * far,
+                    ly + (a + spread).sin() * far * 0.5,
+                );
+                // fainter when pointing away from the eye
+                let k2 = 0.2 + 0.25 * (0.5 + 0.5 * sa);
+                c.alpha(k2);
+                c.fill(0xfff0c0ff);
+                c.poly(&[(lx, ly), p1, p2]);
+                c.alpha(1.0);
+                let _ = ca;
+            }
+            lights.push((lx, ly, 220.0, 0xffe0a0ff));
+        }
+        c.outline(INK, ink);
+    }
+
+    /// A kiosk of green iron and glass on the promenade: eight panes under
+    /// a little dome with a finial, a striped blind half down, its wares in
+    /// the window; lit from within at night.
+    pub(super) fn vela_kiosk(
+        &self,
+        c: &mut Canvas,
+        sx: f32,
+        sy: f32,
+        style: u8,
+        z: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
+        let ink = self.pix.max(z);
+        let night = self.daylight().0 > 0.18;
+        let iron = 0x2e5a44ff;
+        c.outline(0, 0.0);
+        c.fill(0x00000030);
+        c.ell(sx + 2.0 * z, sy + 1.0 * z, 20.0 * z, 9.0 * z);
+        c.outline(INK, ink);
+        // the counter, then the glazed upper half
+        Self::drum(c, sx, sy, 0.0, 16.0, 15.0, 15.0, iron, z);
+        Self::drum(
+            c,
+            sx,
+            sy,
+            16.0,
+            40.0,
+            14.0,
+            14.0,
+            if night { 0xe8b060ff } else { 0x4a6a74ff },
+            z,
+        );
+        c.outline(0, 0.0);
+        // the panes' glazing bars
+        c.stroke(iron, 1.4 * ink);
+        for j in 0..=6 {
+            let a = j as f32 / 6.0 * std::f32::consts::PI;
+            let px = sx - a.cos() * 14.0 * z;
+            let py = sy + a.sin() * 7.0 * z;
+            c.line(px, py - 16.0 * z, px, py - 40.0 * z);
+        }
+        // wares on the counter: coconuts, bottles of juice
+        for i in 0..4 {
+            let px = sx - 8.0 * z + i as f32 * 5.0 * z;
+            c.fill([0x6a4a2aff, 0xe8a02aff, 0x4a8a3aff, 0xd84a3aff][(i + style as usize) % 4]);
+            c.ell(px, sy - 18.0 * z + 4.0 * z, 2.2 * z, 2.2 * z);
+        }
+        // the blind, striped
+        let (a, b) = if style % 2 == 0 {
+            (0xc83a2aff, 0xf0ece0ff)
+        } else {
+            (0x2a5aa8ff, 0xf0ece0ff)
+        };
+        for j in 0..6 {
+            let (a0, a1) = (
+                j as f32 / 6.0 * std::f32::consts::PI,
+                (j + 1) as f32 / 6.0 * std::f32::consts::PI,
+            );
+            let p = |ang: f32, h: f32, r: f32| {
+                (sx - ang.cos() * r * z, sy - h * z + ang.sin() * r * 0.5 * z)
+            };
+            c.outline(INK, ink);
+            c.fill(if j % 2 == 0 { a } else { b });
+            c.poly(&[
+                p(a0, 40.0, 14.5),
+                p(a1, 40.0, 14.5),
+                p(a1, 33.0, 17.0),
+                p(a0, 33.0, 17.0),
+            ]);
+        }
+        // the dome and the finial
+        c.outline(INK, ink);
+        c.fill(iron);
+        let mut dome = vec![];
+        for j in 0..=10 {
+            let a = j as f32 / 10.0 * std::f32::consts::PI;
+            dome.push((sx - a.cos() * 15.0 * z, sy - 40.0 * z - a.sin() * 11.0 * z));
+        }
+        c.poly(&dome);
+        c.outline(0, 0.0);
+        c.fill(0x5a8a6a90);
+        c.ell(sx - 5.0 * z, sy - 47.0 * z, 4.0 * z, 3.0 * z);
+        c.stroke(iron, ink);
+        c.line(sx, sy - 51.0 * z, sx, sy - 58.0 * z);
+        c.fill(0xd8b048ff);
+        c.ell(sx, sy - 58.0 * z, 1.6 * z, 1.6 * z);
+        if night {
+            lights.push((sx, sy - 28.0 * z, 90.0, 0xffb060ff));
+        }
+        c.outline(INK, ink);
+    }
+
+    /// The bandstand in the park: an octagon of white iron posts on a
+    /// raised stone floor, lace in the arches between them, under a roof of
+    /// green copper; a lamp hung within, lit at night.
+    pub(super) fn vela_bandstand(
+        &self,
+        c: &mut Canvas,
+        sx: f32,
+        sy: f32,
+        z: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
+        let ink = self.pix.max(z);
+        let night = self.daylight().0 > 0.18;
+        let (r, floor, eave) = (44.0f32, 10.0f32, 58.0f32);
+        let post = |c: &mut Canvas, a: f32| {
+            let (px, py) = (sx - a.cos() * r * z, sy - floor * z + a.sin() * r * 0.5 * z);
+            c.stroke(0xe8e4dcff, 2.2 * ink);
+            c.line(px, py, px, py - (eave - floor) * z);
+        };
+        // the floor: a stone drum with steps
+        c.outline(INK, ink);
+        Self::drum(c, sx, sy, 0.0, floor, r + 4.0, r + 3.0, 0x9a948aff, z);
+        c.fill(0xb8b0a4ff);
+        c.ell(sx, sy - floor * z, (r + 3.0) * z, (r + 3.0) * 0.5 * z);
+        // the back posts
+        for j in 0..=8 {
+            let a = j as f32 / 8.0 * std::f32::consts::TAU;
+            if a.sin() < 0.0 {
+                post(c, a);
+            }
+        }
+        if night {
+            let (lx, ly) = (sx, sy - (eave - 12.0) * z);
+            c.outline(0, 0.0);
+            c.alpha(0.45);
+            c.glow(lx, ly, 18.0 * z, 0xffc070ff);
+            c.alpha(1.0);
+            lights.push((lx, ly, 150.0, 0xffb060ff));
+        }
+        c.outline(INK, ink);
+        c.fill(if night { 0xffe0a0ff } else { 0x5a5a50ff });
+        c.ell(sx, sy - (eave - 12.0) * z, 3.0 * z, 3.5 * z);
+        // the front posts, and the lace between them
+        for j in 0..8 {
+            let a0 = j as f32 / 8.0 * std::f32::consts::TAU;
+            let a1 = (j + 1) as f32 / 8.0 * std::f32::consts::TAU;
+            if a0.sin() >= 0.0 || a1.sin() > 0.0 {
+                let p0 = (
+                    sx - a0.cos() * r * z,
+                    sy - eave * z + a0.sin() * r * 0.5 * z,
+                );
+                let p1 = (
+                    sx - a1.cos() * r * z,
+                    sy - eave * z + a1.sin() * r * 0.5 * z,
+                );
+                let m = ((p0.0 + p1.0) / 2.0, (p0.1 + p1.1) / 2.0 + 6.0 * z);
+                c.stroke(0xe8e4dcff, ink);
+                c.line(p0.0, p0.1 + 2.0 * z, m.0, m.1);
+                c.line(m.0, m.1, p1.0, p1.1 + 2.0 * z);
+            }
+        }
+        for j in 0..=8 {
+            let a = j as f32 / 8.0 * std::f32::consts::TAU;
+            if a.sin() >= 0.0 {
+                post(c, a);
+            }
+        }
+        // the roof: eight facets to a lantern, green copper
+        c.outline(INK, ink);
+        let apex = (sx, sy - (eave + 30.0) * z);
+        for j in 0..8 {
+            let a0 = j as f32 / 8.0 * std::f32::consts::TAU;
+            let a1 = (j + 1) as f32 / 8.0 * std::f32::consts::TAU;
+            let p0 = (
+                sx - a0.cos() * (r + 6.0) * z,
+                sy - eave * z + a0.sin() * (r + 6.0) * 0.5 * z,
+            );
+            let p1 = (
+                sx - a1.cos() * (r + 6.0) * z,
+                sy - eave * z + a1.sin() * (r + 6.0) * 0.5 * z,
+            );
+            let lit = (a0 + a1) / 2.0;
+            let k = 0.75 + 0.3 * (lit + 2.4).cos().max(-0.5);
+            c.fill(shade(0x3e8a6aff, k));
+            c.poly(&[p0, p1, apex]);
+        }
+        c.fill(0xe8e4dcff);
+        c.rect(apex.0 - 3.0 * z, apex.1 - 6.0 * z, 6.0 * z, 6.0 * z);
+        c.fill(0xd8b048ff);
+        c.ell(apex.0, apex.1 - 8.0 * z, 2.0 * z, 2.0 * z);
+    }
+
     /// A terracotta urn on a little plinth, an agave in it.
     pub(super) fn vela_urn(&self, c: &mut Canvas, sx: f32, sy: f32, z: f32) {
         let ink = self.pix.max(z);

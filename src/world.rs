@@ -188,6 +188,11 @@ pub const O_WOODPILE: u8 = 87;
 pub const O_BOAT: u8 = 88;
 pub const O_CAFE: u8 = 89;
 pub const O_URN: u8 = 90;
+/// and its lighthouse at the harbour's mouth; a kiosk of green iron and
+/// glass; the bandstand in the park
+pub const O_LIGHTHOUSE: u8 = 91;
+pub const O_KIOSK: u8 = 92;
+pub const O_BANDSTAND: u8 = 93;
 /// hung on a wall rather than standing on the floor: walked under
 pub fn on_wall(o: u8) -> bool {
     matches!(
@@ -328,6 +333,9 @@ pub fn size(o: u8) -> (i32, f32) {
         O_BOAT => (1, 0.7),
         O_CAFE => (1, 2.2),
         O_URN => (1, 1.0),
+        O_LIGHTHOUSE => (1, 9.0),
+        O_KIOSK => (1, 2.8),
+        O_BANDSTAND => (1, 3.2),
         _ => (1, 0.6),
     }
 }
@@ -3278,6 +3286,8 @@ pub fn mini_color(m: &Map, i: usize) -> [u8; 4] {
         (_, O_STALL) => 0xb05a30ff,
         (_, O_BOAT) => 0x8a5a30ff,
         (_, O_CAFE) => 0xd85a4aff,
+        (_, O_LIGHTHOUSE) => 0xe8e0d0ff,
+        (_, O_KIOSK) | (_, O_BANDSTAND) => 0x3a6a4aff,
         (_, O_TREE) => 0x2e5a22ff,
         (_, O_BAMBOO) => 0x6a8a2aff,
         (_, O_CROP) => 0x9a8a3aff,

@@ -909,7 +909,8 @@ weather: the rains, never snow.
   the avenue striding over it on a bridge of many arches.
 - **The Garden of a Thousand Birds**, the great park in the middle of the
   city: lawns, palm groves and flame trees, two ponds, benches by its
-  fountains and the canal running through it under footbridges. Flocks of
+  fountains, a white iron bandstand under a green copper roof, and the
+  canal running through it under footbridges. Flocks of
   **parrots** (scarlet, blue and gold, green, hyacinth) go up shrieking
   when you come near, monkeys steal what they can, and **capybaras** graze
   by the ponds and will not be hurried.
@@ -917,9 +918,12 @@ weather: the rains, never snow.
   city lives, washing hung out of the windows and balconies crammed with
   pots, flat roofs with water tanks and gardens up on them; a hotel among
   them lets rooms.
-- **Palm Strand**: the seafront promenade over the beach, palms and
-  parasols on the sand, boats drawn up; and **the Harbour** on the east
-  shore, piers out into the sea with ships at them, and the warehouses.
+- **Palm Strand**: the seafront promenade over the beach, kiosks of green
+  iron and glass selling coconut water and ices, palms and parasols on the
+  sand, boats drawn up; and **the Harbour** on the east shore, piers out
+  into the sea with ships at them, the warehouses, and a red and white
+  **lighthouse** on its mole at the mouth of the Grand Canal, its light
+  turning over the sea all night.
 - **The Sunken Ward**, in the south-west: an old quarter the sea took one
   night and never gave back. Its houses stand roofless in the shallows,
   its streets broken among the pools, and at night its last few lamps burn

@@ -1170,6 +1170,28 @@ impl Map {
             self.t[idx(x0, y)] = T_COBBLE;
             self.o[idx(x0, y)] = O_NONE;
         }
+        // the bandstand on the south lawn, a kiosk by each footbridge
+        let (bx, by) = ((x0 + x1) / 2 + 7, cy + 8);
+        for y in by - 1..=by + 1 {
+            for x in bx - 1..=bx + 1 {
+                self.t[idx(x, y)] = T_COBBLE;
+                self.o[idx(x, y)] = O_NONE;
+            }
+        }
+        // (the floor about it is part of it: nobody walks through its posts)
+        for y in by - 1..=by + 1 {
+            for x in bx - 1..=bx + 1 {
+                self.o[idx(x, y)] = O_PART;
+            }
+        }
+        self.o[idx(bx, by)] = O_BANDSTAND;
+        for (dx, dy) in [(-3, 0), (3, 0), (0, 3)] {
+            self.npcs.push((V_FOLK, bx + dx, by + dy));
+        }
+        self.pois.push(("Bandstand", bx, by));
+        for x in [x0 + 13, x1 - 9] {
+            self.v_put(x, cy - 2, O_KIOSK, 1);
+        }
         self.spawns.extend([
             ("parrot", (x0 + x1) / 2, y0 + 8, 12, 8),
             ("parrot", (x0 + x1) / 2, y1 - 6, 12, 6),
@@ -1243,6 +1265,10 @@ impl Map {
             self.npcs.push((V_FOLK, x, y1 - 2));
             self.npcs.push((V_FOLK, x + 5, y1 + 2));
         }
+        // kiosks along the promenade, selling coconut water and ices
+        for x in (lo + 12..x1 - 6).step_by(26) {
+            self.v_put(x, y1 - 3, O_KIOSK, 0);
+        }
         // boats drawn up on the beach
         for x in (lo + 9..x1 - 6).step_by(23) {
             self.v_put(x, BEACH_Y1 - 2, O_BOAT, 4);
@@ -1272,6 +1298,20 @@ impl Map {
         }
         self.npcs.push((V_GUARD, x1 - 2, 838));
         self.spawns.push(("cat", x1 - 6, 820, 6, 2));
+        // the lighthouse, out on a mole at the mouth of the Grand Canal
+        let (lx, ly) = (x1 + 7, GRAND.0 - 4);
+        for y in ly - 1..=ly + 1 {
+            for x in lx - 1..=lx + 1 {
+                self.t[idx(x, y)] = T_COBBLE;
+                self.o[idx(x, y)] = O_NONE;
+            }
+        }
+        for x in x1..lx - 1 {
+            self.t[idx(x, ly)] = T_COBBLE;
+            self.o[idx(x, ly)] = O_NONE;
+        }
+        self.o[idx(lx, ly)] = O_LIGHTHOUSE;
+        self.pois.push(("Lighthouse", lx, ly));
     }
 
     /// The Sunken Ward: the old south-west quarter, which the sea took one
