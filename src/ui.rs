@@ -411,7 +411,11 @@ impl Game {
                         let (f, _) =
                             crate::bake::frame_index(&look, crate::bake::Anim::Idle, 0.0, 3);
                         let f = crate::render::ready_frame(info, &look, f);
-                        w.doll = Some((info.id, f, info.fw, info.fh, info.ax, info.ay));
+                        // (its place in the atlas as the host takes it: x in
+                        // the low 16 bits, y in the high)
+                        if let Some((sx, sy, fw, fh, ax, ay)) = info.cell(f) {
+                            w.doll = Some((info.id, (sx | (sy << 16)) as usize, fw, fh, ax, ay));
+                        }
                     }
                 }
                 w.head.push(pl.title());

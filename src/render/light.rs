@@ -457,7 +457,8 @@ mod tests {
         c.sprite(9, 0, 128, 128, 64.0, 116.0, 5.0, 6.0, 2.0, 0);
         let s = sprites_in(&c.cmd);
         assert_eq!(s.len(), 2);
-        assert_eq!((s[0][0], s[0][1], s[0][9]), (7, 3, 1));
+        // (frame 3 of a grid of 64-wide frames: at x 192)
+        assert_eq!((s[0][0], s[0][1], s[0][9]), (7, 192, 1));
         assert_eq!(f32::from_bits(s[1][8]), 2.0);
     }
 }

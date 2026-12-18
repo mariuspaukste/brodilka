@@ -197,7 +197,7 @@ function replay(ctx, U, F, S, texts) {
         const fr = U[i + 1], fw = U[i + 2], fh = U[i + 3], ax = F[i + 4], ay = F[i + 5], x = F[i + 6], y = F[i + 7], sc = F[i + 8], fl = U[i + 9];
         i += 10;
         if (!cv) break;
-        const sx = (fr % 16) * fw, sy = Math.floor(fr / 16) * fh;
+        const sx = fr & 0xffff, sy = fr >>> 16; // the frame's place, packed by the game
         const ga = ctx.globalAlpha;
         if (fl & 2) ctx.globalAlpha = ga * 0.5;
         // a figure stands on whole art pixels (its left and top edges): drawn
@@ -225,7 +225,7 @@ function replay(ctx, U, F, S, texts) {
         const fr = U[i + 1], fw = U[i + 2], fh = U[i + 3], ax = F[i + 4], ay = F[i + 5], x = F[i + 6], y = F[i + 7], sc = F[i + 8], fl = U[i + 9], sk = F[i + 10];
         i += 11;
         if (!cv) break;
-        const sx = (fr % 16) * fw, sy = Math.floor(fr / 16) * fh;
+        const sx = fr & 0xffff, sy = fr >>> 16; // the frame's place, packed by the game
         ctx.setTransform(base);
         ctx.transform(fl & 1 ? -1 : 1, 0, -sk, 1, x, y);
         ctx.drawImage(cv, sx, sy, fw, fh, -ax * sc, -ay * sc, fw * sc, fh * sc);
@@ -308,7 +308,7 @@ function replay(ctx, U, F, S, texts) {
         const shx = F[i + 10], shy = F[i + 11], a = F[i + 12];
         i += 13;
         if (!cv) break;
-        const sx = (fr % 16) * fw, sy = Math.floor(fr / 16) * fh;
+        const sx = fr & 0xffff, sy = fr >>> 16; // the frame's place, packed by the game
         const ga = ctx.globalAlpha;
         ctx.globalAlpha = ga * a;
         ctx.setTransform(base);
@@ -1206,7 +1206,7 @@ function renderUI(u) {
       const src = atlases.get(id);
       const cv = document.createElement('canvas');
       cv.width = fw; cv.height = fh;
-      cv.getContext('2d').drawImage(src, (f % 16) * fw, Math.floor(f / 16) * fh, fw, fh, 0, 0, fw, fh);
+      cv.getContext('2d').drawImage(src, f & 0xffff, f >>> 16, fw, fh, 0, 0, fw, fh);
       cv.className = 'doll';
       cv.style.width = `${fw * 3}px`;
       cv.style.height = `${fh * 3 * ASPECT}px`;

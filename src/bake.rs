@@ -7024,6 +7024,101 @@ fn render_frame(
 /// trimmed atlas and how far its frames' corner moved in (x, y), to take
 /// off the anchor. The host keeps every atlas as a canvas, so this is
 /// memory saved for as long as the figure is on screen.
+/// One frame's place in a packed atlas (`pack`): where it lies (`sx`,
+/// `sy`), its size, and where its top-left corner sat in the full frame
+/// (`ox`, `oy`). An empty frame has no size.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Cell {
+    pub sx: u16,
+    pub sy: u16,
+    pub w: u16,
+    pub h: u16,
+    pub ox: u16,
+    pub oy: u16,
+}
+
+/// how wide a packed atlas is, at least
+const PACK_W: usize = 1024;
+
+/// A finished atlas packed for the host: each frame cut down to the pixels
+/// it holds and set down in rows, a transparent pixel apart so no frame
+/// bleeds into the next. A figure's frames are mostly empty space round
+/// the widest pose (a fall, a raised arm), so this keeps a fraction of the
+/// grid's memory. Returns the atlas and where each frame went.
+pub fn pack(a: Atlas) -> (Atlas, Vec<Cell>) {
+    let (cols, rows) = (a.w / a.fw, a.h / a.fh);
+    let width = PACK_W.max(a.fw + 1);
+    let mut cells = vec![Cell::default(); cols * rows];
+    let mut boxes = vec![None; cols * rows];
+    // each frame's own box
+    let mut found = vec![];
+    for k in 0..cols * rows {
+        let (fx, fy) = ((k % cols) * a.fw, (k / cols) * a.fh);
+        let (mut x0, mut y0, mut x1, mut y1) = (a.fw, a.fh, 0, 0);
+        for yy in 0..a.fh {
+            let row = (fy + yy) * a.w + fx;
+            for xx in 0..a.fw {
+                if a.rgba[(row + xx) * 4 + 3] != 0 {
+                    x0 = x0.min(xx);
+                    x1 = x1.max(xx);
+                    y0 = y0.min(yy);
+                    y1 = y1.max(yy);
+                }
+            }
+        }
+        if x0 <= x1 {
+            found.push((k, x0, y0, x1 - x0 + 1, y1 - y0 + 1));
+        }
+    }
+    // the tallest first, so each row holds frames of about one height
+    found.sort_by_key(|&(k, _, _, _, h)| (std::cmp::Reverse(h), k));
+    let (mut x, mut y, mut row_h) = (0usize, 0usize, 0usize);
+    for (k, x0, y0, w, h) in found {
+        let (fx, fy) = ((k % cols) * a.fw, (k / cols) * a.fh);
+        if x + w > width {
+            x = 0;
+            y += row_h + 1;
+            row_h = 0;
+        }
+        cells[k] = Cell {
+            sx: x as u16,
+            sy: y as u16,
+            w: w as u16,
+            h: h as u16,
+            ox: x0 as u16,
+            oy: y0 as u16,
+        };
+        boxes[k] = Some((fx + x0, fy + y0));
+        x += w + 1;
+        row_h = row_h.max(h);
+    }
+    let height = (y + row_h).max(1);
+    let mut rgba = vec![0u8; width * height * 4];
+    for (k, c) in cells.iter().enumerate() {
+        let Some((sx0, sy0)) = boxes[k] else {
+            continue;
+        };
+        let (w, h) = (c.w as usize, c.h as usize);
+        for yy in 0..h {
+            let src = ((sy0 + yy) * a.w + sx0) * 4;
+            let dst = ((c.sy as usize + yy) * width + c.sx as usize) * 4;
+            rgba[dst..dst + w * 4].copy_from_slice(&a.rgba[src..src + w * 4]);
+        }
+    }
+    let fw = cells.iter().map(|c| c.w as usize).max().unwrap_or(1);
+    let fh = cells.iter().map(|c| c.h as usize).max().unwrap_or(1);
+    (
+        Atlas {
+            w: width,
+            h: height,
+            fw,
+            fh,
+            rgba,
+        },
+        cells,
+    )
+}
+
 pub fn trim(a: Atlas) -> (Atlas, usize, usize) {
     let (cols, rows) = (a.w / a.fw, a.h / a.fh);
     let (mut x0, mut y0, mut x1, mut y1) = (a.fw, a.fh, 0, 0);
@@ -7155,6 +7250,65 @@ mod tests {
         }
         assert_eq!(anims(&rider), RIDER_ANIMS);
         assert_eq!(slot(&rider, Block), slot(&rider, Stance));
+    }
+    /// a packed atlas holds every frame as it was baked, pixel for pixel, in
+    /// a fraction of the grid's room, and no two frames touch
+    #[test]
+    fn packing_keeps_every_frame_whole() {
+        let l = crate::render::elephant_look(0);
+        let a = bake(&l);
+        let grid = Atlas {
+            w: a.w,
+            h: a.h,
+            fw: a.fw,
+            fh: a.fh,
+            rgba: a.rgba.clone(),
+        };
+        let (p, cells) = pack(a);
+        assert!(
+            p.rgba.len() * 2 < grid.rgba.len(),
+            "{} vs {}",
+            p.rgba.len(),
+            grid.rgba.len()
+        );
+        assert_eq!(cells.len(), (grid.w / grid.fw) * (grid.h / grid.fh));
+        let px = |at: &Atlas, x: usize, y: usize| {
+            let i = (y * at.w + x) * 4;
+            [at.rgba[i], at.rgba[i + 1], at.rgba[i + 2], at.rgba[i + 3]]
+        };
+        for (k, c) in cells.iter().enumerate() {
+            let (gx, gy) = ((k % COLS) * grid.fw, (k / COLS) * grid.fh);
+            for y in 0..grid.fh {
+                for x in 0..grid.fw {
+                    let g = px(&grid, gx + x, gy + y);
+                    let inside = c.w > 0
+                        && x >= c.ox as usize
+                        && y >= c.oy as usize
+                        && x < (c.ox + c.w) as usize
+                        && y < (c.oy + c.h) as usize;
+                    if !inside {
+                        assert_eq!(g[3], 0, "frame {k} lost a pixel at {x},{y}");
+                        continue;
+                    }
+                    let q = px(
+                        &p,
+                        c.sx as usize + x - c.ox as usize,
+                        c.sy as usize + y - c.oy as usize,
+                    );
+                    assert_eq!(g, q, "frame {k} changed at {x},{y}");
+                }
+            }
+        }
+        // a pixel's gap between any two
+        for (i, a) in cells.iter().enumerate().filter(|c| c.1.w > 0) {
+            for b in cells[i + 1..].iter().filter(|c| c.w > 0) {
+                let apart = a.sx + a.w < b.sx + 1
+                    || b.sx + b.w < a.sx + 1
+                    || a.sy + a.h < b.sy + 1
+                    || b.sy + b.h < a.sy + 1;
+                assert!(apart, "{a:?} and {b:?} touch");
+            }
+        }
     }
     /// the monkeys, macaques and langurs, the panda and the elephants: every
     /// frame drawn, nothing cut off

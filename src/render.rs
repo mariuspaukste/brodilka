@@ -52,6 +52,39 @@ pub struct SpriteInfo {
     /// which of the rendered directions are baked (a bit each): the one the
     /// figure faced when first seen comes first, the rest follow
     pub dirs: u8,
+    /// where each frame lies, once the finished atlas is packed
+    /// (`bake::pack`); until then the frames stand in a grid
+    pub cells: Vec<bake::Cell>,
+}
+
+impl SpriteInfo {
+    /// Where frame `frame` lies in the atlas and how it hangs from the
+    /// figure's feet: (x, y, width, height, anchor x, anchor y), as
+    /// `Canvas::sprite_src` takes them; None if the frame is empty.
+    pub fn cell(&self, frame: usize) -> Option<(u32, u32, usize, usize, f32, f32)> {
+        if self.cells.is_empty() {
+            return Some((
+                ((frame % bake::COLS) * self.fw) as u32,
+                ((frame / bake::COLS) * self.fh) as u32,
+                self.fw,
+                self.fh,
+                self.ax,
+                self.ay,
+            ));
+        }
+        let c = self.cells.get(frame)?;
+        if c.w == 0 {
+            return None;
+        }
+        Some((
+            c.sx as u32,
+            c.sy as u32,
+            c.w as usize,
+            c.h as usize,
+            self.ax - c.ox as f32,
+            self.ay - c.oy as f32,
+        ))
+    }
 }
 
 /// A figure's atlas being baked: frames go direction by direction, the
@@ -461,7 +494,7 @@ impl Canvas {
     ) {
         self.cmd.push(22);
         self.cmd.push(id);
-        self.cmd.push(frame as u32);
+        self.cmd.push(grid_src(frame, fw, fh));
         self.cmd.push(fw as u32);
         self.cmd.push(fh as u32);
         self.f(ax);
@@ -472,6 +505,7 @@ impl Canvas {
         self.cmd.push(flags);
         self.f(skew);
     }
+    /// Frame `frame` of an atlas laid out as a grid of `fw` x `fh` frames.
     pub fn sprite(
         &mut self,
         id: u32,
@@ -485,9 +519,30 @@ impl Canvas {
         scale: f32,
         flags: u32,
     ) {
+        let (sx, sy) = ((frame % bake::COLS) * fw, (frame / bake::COLS) * fh);
+        self.sprite_src(id, sx as u32, sy as u32, fw, fh, ax, ay, x, y, scale, flags);
+    }
+    /// The `fw` x `fh` piece of an atlas at (sx, sy), its feet at (ax, ay)
+    /// in it, drawn with them at (x, y). (The host takes the piece's place
+    /// as one number, x in the low 16 bits and y in the high.)
+    #[allow(clippy::too_many_arguments)]
+    pub fn sprite_src(
+        &mut self,
+        id: u32,
+        sx: u32,
+        sy: u32,
+        fw: usize,
+        fh: usize,
+        ax: f32,
+        ay: f32,
+        x: f32,
+        y: f32,
+        scale: f32,
+        flags: u32,
+    ) {
         self.cmd.push(15);
         self.cmd.push(id);
-        self.cmd.push(frame as u32);
+        self.cmd.push(sx | (sy << 16));
         self.cmd.push(fw as u32);
         self.cmd.push(fh as u32);
         self.f(ax);
@@ -2688,6 +2743,7 @@ impl Game {
                         ax,
                         ay,
                         dirs: 1 << job.order[0],
+                        cells: vec![],
                     },
                 );
                 let copy = bake::Atlas {
@@ -2705,11 +2761,10 @@ impl Game {
                     self.sprites.next += 1;
                     id
                 });
-                // handed over cut down to what its frames hold, in place of
-                // the first direction's
-                let (atlas, dx, dy) = bake::trim(job.atlas);
+                // handed over packed, each frame cut down to what it holds,
+                // in place of the first direction's
+                let (atlas, cells) = bake::pack(job.atlas);
                 let (ax, ay) = job.look.anchor();
-                let (ax, ay) = (ax - dx as f32, ay - dy as f32);
                 self.sprites.ids.insert(
                     job.key,
                     SpriteInfo {
@@ -2720,6 +2775,7 @@ impl Game {
                         ax,
                         ay,
                         dirs: (1 << bake::RDIRS) - 1,
+                        cells,
                     },
                 );
                 self.sprites.pending.push_back((id, atlas));
@@ -2900,18 +2956,21 @@ impl Game {
         if faint {
             c.alpha(0.3);
         }
-        c.sprite(
-            info.id,
-            frame,
-            info.fw,
-            info.fh,
-            info.ax,
-            info.ay,
-            sx,
-            sy - lift,
-            z,
-            flip as u32 | if ghost { 2 } else { 0 },
-        );
+        if let Some((cx, cy, w, h, ax, ay)) = info.cell(frame) {
+            c.sprite_src(
+                info.id,
+                cx,
+                cy,
+                w,
+                h,
+                ax,
+                ay,
+                sx,
+                sy - lift,
+                z,
+                flip as u32 | if ghost { 2 } else { 0 },
+            );
+        }
         if faint {
             c.alpha(1.0);
         }
@@ -5784,18 +5843,9 @@ impl Game {
                 let (frame, flip) =
                     bake::frame_index(l, Anim::Die, (cp.age / 0.6).min(1.0), cp.dir8);
                 let frame = ready_frame(info, l, frame);
-                c.sprite(
-                    info.id,
-                    frame,
-                    info.fw,
-                    info.fh,
-                    info.ax,
-                    info.ay,
-                    sx,
-                    sy,
-                    z,
-                    flip as u32,
-                );
+                if let Some((cx, cy, w, h, ax, ay)) = info.cell(frame) {
+                    c.sprite_src(info.id, cx, cy, w, h, ax, ay, sx, sy, z, flip as u32);
+                }
                 if cp.player || !cp.items.is_empty() || cp.gold > 0 {
                     c.outline(0, 0.0);
                     c.fill(0xffd84060);
@@ -7051,6 +7101,12 @@ impl Game {
 /// How tall a wall of this style stands, relative to a house wall.
 /// `frame` of `look`'s atlas, or the same frame in the nearest direction
 /// already baked while the atlas is still being finished.
+/// Where frame `frame` of a grid of `fw` x `fh` frames lies, as the host
+/// takes it: x in the low 16 bits, y in the high.
+fn grid_src(frame: usize, fw: usize, fh: usize) -> u32 {
+    (((frame % bake::COLS) * fw) | (((frame / bake::COLS) * fh) << 16)) as u32
+}
+
 pub(crate) fn ready_frame(info: &SpriteInfo, look: &Look, frame: usize) -> usize {
     let fpd = bake::frames_per_dir(look);
     let r = frame / fpd;
