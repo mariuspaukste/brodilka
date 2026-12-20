@@ -9,6 +9,8 @@
 //! - a **nightsight potion** (green) from mandrake root and spiders' silk:
 //!   for about a night the dark thins about the drinker, as if their eyes
 //!   were a cat's.
+//! - an **explosion potion** (purple) from three of sulphurous ash: thrown
+//!   with its fuse lit (`game/blast.rs`).
 use super::*;
 
 /// (potion, reagents, the skill ×10 where it starts to be possible)
@@ -18,6 +20,9 @@ pub const BREWS: &[(&str, &[&str], i32)] = &[
     ("nightsight", &["mr", "ss"], 300),
     ("curepotion", &["ga", "ss"], 100),
     ("poisonpotion", &["ns", "ns"], 250),
+    // the purple, as in Ultima Online: sulphurous ash ground fine and
+    // sealed in glass (`game/blast.rs`)
+    ("explopotion", &["sa", "sa", "sa"], 350),
 ];
 /// seconds a nightsight potion lasts: about a night
 pub const NIGHTSIGHT: f32 = 220.0;

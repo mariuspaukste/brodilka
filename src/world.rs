@@ -193,6 +193,13 @@ pub const O_URN: u8 = 90;
 pub const O_LIGHTHOUSE: u8 = 91;
 pub const O_KIOSK: u8 = 92;
 pub const O_BANDSTAND: u8 = 93;
+/// the Powder Yard's (`world/yard.rs`): a test wall (style: its material;
+/// `res`: what is left of it, in hit points), what a blast leaves of one,
+/// a berm's sandbags, and a red flag on its pole
+pub const O_TESTWALL: u8 = 94;
+pub const O_RUBBLE: u8 = 95;
+pub const O_SANDBAG: u8 = 96;
+pub const O_FLAGPOLE: u8 = 97;
 /// hung on a wall rather than standing on the floor: walked under
 pub fn on_wall(o: u8) -> bool {
     matches!(
@@ -336,6 +343,10 @@ pub fn size(o: u8) -> (i32, f32) {
         O_LIGHTHOUSE => (1, 9.0),
         O_KIOSK => (1, 2.8),
         O_BANDSTAND => (1, 3.2),
+        O_TESTWALL => (1, 1.6),
+        O_SANDBAG => (1, 0.75),
+        O_FLAGPOLE => (1, 3.0),
+        O_RUBBLE => (1, 0.3),
         _ => (1, 0.6),
     }
 }
@@ -574,6 +585,8 @@ pub struct Map {
     /// round towers with conical roofs, drawn whole rather than tile by
     /// tile: each one's corner and size (Gloamhold's, `world/castle.rs`)
     pub turrets: Vec<(i32, i32, i32)>,
+    /// how Velaquara's Powder Yard is set out (`world/yard.rs`)
+    pub yard: yard::YardPlan,
     // pathfinding scratch
     pf_g: Vec<f32>,
     pf_par: Vec<i32>,
@@ -753,6 +766,7 @@ pub fn blocks(o: u8) -> bool {
             | O_SHAFT
             | O_BEARRUG
             | O_PELT
+            | O_RUBBLE
     ) && !on_wall(o)
 }
 
@@ -2249,6 +2263,7 @@ mod treefolk;
 pub mod under;
 pub mod vela;
 mod void;
+pub mod yard;
 pub use castle::{GLOAM, HATCH};
 pub use cemetery::HOLLOW;
 pub use desert::{OASIS, PALM, SHABWA};
@@ -2323,6 +2338,7 @@ pub fn generate(seed: u32) -> Map {
         herds: vec![],
         old_woods: vec![],
         turrets: vec![],
+        yard: Default::default(),
         pf_g: vec![0.0; N],
         pf_par: vec![-1; N],
         pf_stamp: vec![0; N],
@@ -3288,6 +3304,8 @@ pub fn mini_color(m: &Map, i: usize) -> [u8; 4] {
         (_, O_CAFE) => 0xd85a4aff,
         (_, O_LIGHTHOUSE) => 0xe8e0d0ff,
         (_, O_KIOSK) | (_, O_BANDSTAND) => 0x3a6a4aff,
+        (_, O_TESTWALL) => 0x7a4a3aff,
+        (_, O_SANDBAG) => 0x8a7450ff,
         (_, O_TREE) => 0x2e5a22ff,
         (_, O_BAMBOO) => 0x6a8a2aff,
         (_, O_CROP) => 0x9a8a3aff,

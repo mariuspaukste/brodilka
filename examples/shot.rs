@@ -276,6 +276,27 @@ fn main() {
             g.ents[0].anim.vdir = d;
         }
         g.snap_camera();
+        // SHOT_BLAST=x,y,secs: the powder keg nearest x, y in the Powder Yard
+        // goes off, and the view is taken secs after
+        if let Ok(v) = std::env::var("SHOT_BLAST") {
+            use brodilka::game::blast::BK;
+            let n: Vec<f32> = v.split(',').map(|x| x.parse().unwrap()).collect();
+            g.set_out_yard();
+            if let Some(k) = g.blast.bodies.iter().position(|b| {
+                b.k == BK::Powder && (b.p[0] - n[0]).abs() < 0.8 && (b.p[1] - n[1]).abs() < 0.8
+            }) {
+                g.blast.bodies[k].fuse = 0.01;
+                g.blast.bodies[k].asleep = false;
+            }
+            for _ in 0..(n[2] * 60.0) as usize {
+                g.update(1.0 / 60.0);
+            }
+            let p = &mut g.ents[0];
+            p.x = x as f32;
+            p.y = y as f32;
+            g.shake = 0.0;
+            g.snap_camera();
+        }
         if peddler && g.peddler().is_none() {
             let (x, y) = g.ents[0].tile();
             let id = g.nid();

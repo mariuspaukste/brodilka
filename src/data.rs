@@ -479,6 +479,29 @@ static ITEMS_DEF: &[ItemDef] = &[
         color: 0x4aa02aff,
         ..B
     },
+    // the Powder Yard's (`game/blast.rs`): a flask of the purple, thrown
+    // with its fuse lit as in Ultima Online; and a keg of black powder,
+    // set down and lit
+    ItemDef {
+        id: "explopotion",
+        name: "explosion potion",
+        k: K::Consumable,
+        price: 45,
+        stack: true,
+        icon: "💣",
+        color: 0x7a2aa8ff,
+        ..B
+    },
+    ItemDef {
+        id: "powderkeg",
+        name: "powder keg",
+        k: K::Consumable,
+        price: 90,
+        stack: true,
+        icon: "🛢️",
+        color: 0x3a2418ff,
+        ..B
+    },
     ItemDef {
         id: "manapotion",
         name: "mana potion",
@@ -2470,6 +2493,9 @@ pub const V_PEDDLER: usize = 24;
 /// the keeper of the Raja's elephants in Suryagarh, who sells a tusker
 /// (`game/mahout.rs`)
 pub const V_MAHOUT: usize = 25;
+/// the powder-master of Velaquara's arsenal, who keeps the Powder Yard
+/// (`world/yard.rs`, `game/blast.rs`)
+pub const V_POWDER: usize = 26;
 
 /// What each kind of market stall sells, by its style.
 pub const STALL_WARES: [&[&str]; 6] = [
@@ -3146,6 +3172,25 @@ static VENDORS_DEF: &[VendorDef] = &[
             "He will walk through a blow that throws a horseman. He will not walk through a river of fire.",
             "Thy horse? The Raja's stables will take it in part payment.",
             "Lost him? I will send the boy. Elephants do not wander far from their supper.",
+        ],
+    },
+    // the powder-master of the arsenal, at the Powder Yard in Velaquara
+    VendorDef {
+        title: "the powder-master",
+        names: &["Ignatz", "Osvaldo", "Brannoc", "Halvard"],
+        sells: &["explopotion", "powderkeg"],
+        buys: &[],
+        buys_ids: &["sa"],
+        robe: 0x3a2a20ff,
+        chatter: &[
+            "Light it and walk. Do not run. Running men trip.",
+            "Brick goes in pieces. Timber goes in splinters. Stone goes in thy teeth, if thou standest close.",
+            "Count the fuse, not thy prayers. Four, three, two, and gone.",
+            "I had eyebrows once. Fine ones.",
+            "The bottles are for the glass-men's guild. They pay me to break them. Do not ask.",
+            "Never stand a keg beside a keg. One wakes the other.",
+            "Sulphur ash, I buy. Bring me all the sulphur ash in the world.",
+            "The sea took the Ward. The powder will take what is left, one day.",
         ],
     },
 ];
@@ -3989,7 +4034,7 @@ pub const HAIR: [u32; 6] = [
 
 // ---------------------------------------------------------------- world packs
 /// Vendor ids as a world pack names them in `[vendor.<id>]`, by V_* index.
-pub const VENDOR_IDS: [&str; 26] = [
+pub const VENDOR_IDS: [&str; 27] = [
     "smith",
     "mage",
     "provisioner",
@@ -4016,6 +4061,7 @@ pub const VENDOR_IDS: [&str; 26] = [
     "minstrel",
     "peddler",
     "mahout",
+    "powdermaster",
 ];
 
 /// A game table built once from the engine's data and the active world pack

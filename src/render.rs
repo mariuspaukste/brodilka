@@ -7,6 +7,7 @@ use crate::tex::*;
 use crate::world::*;
 use std::collections::{HashMap, VecDeque};
 
+mod blast;
 mod castle;
 mod desert;
 mod dolgrim;
@@ -3275,6 +3276,10 @@ impl Game {
                 let (sx, sy) = self.scr_h(cp.x as f32, cp.y as f32, self.map.surface(cp.x, cp.y));
                 self.corpse(c, cp, sx, sy, z);
             }
+            // kegs, bottles and rubble lying or flying on this row
+            if !self.blast.bodies.is_empty() {
+                self.bodies_row(c, s, z, t, &mut lights);
+            }
             while oi < order.len() && order[oi].0 <= s {
                 let e = &self.ents[order[oi].1];
                 let (sx, sy) = self.scr_h(e.x, e.y, e.anim.vz);
@@ -3312,6 +3317,8 @@ impl Game {
             }
             self.effect(c, f, z, t, &mut lights);
         }
+        // the blasts' fire and what they throw up
+        self.blast_fx(c, z, t, &mut lights);
 
         // ---- smoke rising from the fires, over everything it rises past
         self.draw_smoke(c, z, t);
@@ -4460,6 +4467,14 @@ impl Game {
         t: f32,
         lights: &mut Vec<(f32, f32, f32, u32)>,
     ) {
+        // the Powder Yard's (`render/blast.rs`)
+        match o {
+            O_TESTWALL => return self.test_wall(c, x, y, sx, sy, style, z),
+            O_RUBBLE => return self.rubble(c, x, y, sx, sy, style, z),
+            O_SANDBAG => return self.sandbags(c, x, y, z),
+            O_FLAGPOLE => return self.flagpole(c, x, y, sx, sy, z, t),
+            _ => {}
+        }
         // the hatch in Gloamhold's keep
         if o == O_HATCH {
             self.hatch(c, x, y, sx, sy, z);
@@ -9771,6 +9786,23 @@ fn vela_look(l: &mut Look, v: usize, o: u32) {
         V_STALL | V_PROV => {
             l.basket = false;
             l.sash = 0xe8e0d0ff;
+        }
+        // the powder-master: a scorched leather coat and apron, a broad
+        // hat, grey in the beard
+        V_POWDER => {
+            l.female = false;
+            l.long_hair = false;
+            l.robe = false;
+            l.basket = false;
+            l.hood = 0;
+            l.body = 0x4a3426ff;
+            l.legs = 0x2a2420ff;
+            l.sash = 0x1e1a18ff;
+            l.hat = 0x2a2018ff;
+            l.boots = 0x1a1410ff;
+            l.hair = 0x8a8478ff;
+            l.beard = 0x8a8478ff;
+            l.bulk = 14;
         }
         _ => {}
     }

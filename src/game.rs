@@ -6,6 +6,7 @@ use crate::world::*;
 use std::collections::VecDeque;
 
 pub mod alchemy;
+pub mod blast;
 pub mod bloodmoon;
 pub mod boat;
 pub mod bounty;
@@ -483,6 +484,8 @@ pub enum Pending {
     Mount(u32),
     /// row to the shore and step off there (`game/boat.rs`)
     Land(i32, i32),
+    /// light a powder keg's fuse (`game/blast.rs`)
+    Light(u32),
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -1016,6 +1019,9 @@ pub struct Game {
     pub sprites: crate::render::SpriteCache,
     /// pre-rendered ground, in chunks the host keeps as canvases
     pub ground: crate::render::GroundCache,
+    /// kegs, bottles and rubble flying about, and the blasts that throw
+    /// them (`game/blast.rs`)
+    pub blast: blast::Blast,
 }
 
 const PLAYER_SPEED: f32 = 3.6;
@@ -1125,6 +1131,7 @@ impl Game {
             pix: 1.0,
             sprites: Default::default(),
             ground: Default::default(),
+            blast: Default::default(),
             map,
         };
         let (sx, sy) = g.map.start;
@@ -1820,6 +1827,7 @@ impl Game {
             }
         }
         self.fx_tick(dt);
+        self.blast_tick(dt);
         self.blows_tick(dt);
         for f in self.floats.iter_mut() {
             f.t += dt;
@@ -2791,7 +2799,10 @@ impl Game {
         // way cut straight across open ground the next point may be tiles
         // off, so they finish only the step they are in, onto the tile
         // under them, rather than sliding on there while down
-        let far = e.path.first().is_some_and(|&(x, y)| e.dist(x as f32, y as f32) > 1.0);
+        let far = e
+            .path
+            .first()
+            .is_some_and(|&(x, y)| e.dist(x as f32, y as f32) > 1.0);
         if i == 0 && far {
             let here = e.tile();
             self.pl.held = std::mem::replace(&mut e.path, vec![here]);
@@ -2865,7 +2876,10 @@ impl Game {
         self.ents[0].anim.kick = 1.0;
         self.ents[0].combat.swing = self.ents[0].combat.swing.max(0.5);
         let Some(ti) = ti else {
-            self.msg("Thou kickest at the air.", C_SYS);
+            // a keg or a bottle before them is booted away (`blast.rs`)
+            if !self.kick_body() {
+                self.msg("Thou kickest at the air.", C_SYS);
+            }
             return;
         };
         self.enter_war();
@@ -3426,6 +3440,10 @@ impl Game {
             _ => 1,
         };
         let (tx, ty) = (hx + self.rng.range(-r, r), hy + self.rng.range(-r, r));
+        // (nobody strolls into the Powder Yard who has no business there)
+        if self.map.in_yard(tx, ty) && !self.map.in_yard(hx, hy) {
+            return;
+        }
         let (sx, sy) = self.ents[i].tile();
         let w = self.walker(i);
         if self.map.passable_as(tx, ty, w) && self.ents[i].path.is_empty() {
@@ -3995,6 +4013,13 @@ impl Game {
         }
         self.fx.retain(|f| f.t < f.dur);
         for (tgt, dmg, byp, kind) in hits {
+            // the Explosion throws about what lies near its mark
+            if kind == FX_EXPLOSION {
+                if let Some(i) = self.find(tgt) {
+                    let (x, y) = (self.ents[i].x, self.ents[i].y);
+                    self.spell_blast(x, y, byp);
+                }
+            }
             if let Some(i) = self.find(tgt) {
                 if i == 0 && self.pl.ghost {
                     continue;
@@ -4381,6 +4406,7 @@ impl Game {
                 }
             }
             Pending::Land(x, y) => self.land(x, y),
+            Pending::Light(id) => self.light_keg(id),
             Pending::Ankh(_, _) => {
                 if self.pl.ghost {
                     self.win = Win::Res;
@@ -4842,6 +4868,8 @@ impl Game {
                 "gravedust" => self.use_grave_dust(),
                 "banelure" => self.burn_lure(),
                 "poisonpotion" => self.coat_blade(),
+                "explopotion" => self.use_flask(),
+                "powderkeg" => self.set_down_keg(),
                 "oil" => self.pour_oil(),
                 // by a fire, raw fish is cooked; away from one, eaten raw
                 "fish" if self.near_fire() => self.cook_fish(),
@@ -5243,6 +5271,24 @@ impl Game {
             }
             self.touch_ui();
             return;
+        }
+        // the lit flask, thrown at whoever or wherever was tapped
+        if self.pl.tool_target == Some(blast::THROW) {
+            self.pl.tool_target = None;
+            let (wx, wy) = match best {
+                Some((i, _)) if i != 0 => (self.ents[i].x, self.ents[i].y),
+                _ => self.tap_tile(sx, sy),
+            };
+            self.throw_at(wx, wy);
+            self.touch_ui();
+            return;
+        }
+        // a powder keg: walk up and light it
+        if best.is_none_or(|(i, _)| i == 0) {
+            if let Some(bi) = self.body_at(sx, sy) {
+                self.tap_body(bi);
+                return;
+            }
         }
         if let Some((i, _)) = best {
             let id = self.ents[i].id;
@@ -5740,7 +5786,10 @@ mod tests {
         assert!(end < top * 0.75, "came in at {end}, top {top}");
         // and no lurch: the pace never jumps by much from one frame to the next
         for w in speeds.windows(2).take(speeds.len() - 2) {
-            assert!((w[1] - w[0]).abs() < top * 0.15, "a lurch: {w:?} (top {top})");
+            assert!(
+                (w[1] - w[0]).abs() < top * 0.15,
+                "a lurch: {w:?} (top {top})"
+            );
         }
     }
 

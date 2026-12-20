@@ -299,6 +299,7 @@ impl Game {
             match self.pl.tool_target {
                 Some(LUMBER) => "Chop",
                 Some(MINING) => "Mine",
+                Some(crate::game::blast::THROW) => "Throw",
                 Some(_) => "Fish",
                 None => "",
             }
@@ -842,6 +843,9 @@ impl Game {
                 if v == V_MAHOUT && pl.horse.as_ref().is_some_and(|h| h.elephant) && !pl.riding {
                     w.foot("Fetch my elephant", "fetchhorse");
                 }
+                if v == V_POWDER && self.blast.dirty {
+                    w.foot("Set up the yard again", "yardreset");
+                }
                 if v == V_HEALER && self.pl.kiss > 0.0 {
                     w.head.push(
                         "\"That mark on thy throat. Quickly, before the bells: silver and holy water.\"".into(),
@@ -1344,6 +1348,11 @@ impl Game {
             }
             // a game of Lines played out at the pub's table: lines:<score>
             "lines" => self.lines_score(num(1)),
+            // a lit flask cannot be put away: only thrown (`blast.rs`)
+            "escape" | "canceltarget" if self.blast.held.is_some() => {
+                self.pl.tool_target = Some(crate::game::blast::THROW);
+                self.msg("The fuse is lit! Throw it, quickly!", C_WARN);
+            }
             "escape" => {
                 if self.pl.targeting >= 0 || self.pl.tool_target.is_some() {
                     self.pl.targeting = -1;
@@ -1356,6 +1365,10 @@ impl Game {
             "block" => self.set_block(arg(1) == "1"),
             "kick" => self.kick(),
             "ride" => self.ride(),
+            "yardreset" => {
+                self.yard_reset();
+                self.win = Win::None;
+            }
             "fetchhorse" => {
                 if self.near_npc(self.steed_keeper()) {
                     self.fetch_horse();

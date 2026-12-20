@@ -118,6 +118,10 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   park full of parrots, monkeys and capybaras, a beach, a harbour, and the
   drowned Sunken Ward, where a bell tolls under the water at night (see
   Velaquara).
+- **The Powder Yard**, Velaquara's proving ground for black powder, with
+  physics: light a powder keg or throw the purple and watch kegs, bottles,
+  bricks and logs fly, tumble, bounce, roll and float, and test walls of
+  brick, timber and stone break down blast by blast (see The Powder Yard).
 - **Walking trees** in the old woods of the North, as tall as an oak and
   slow to speak: friendly to everyone but orcs (see The walking trees).
 - **Places**: a haunted graveyard (skeletons, zombies, a lich), an orc camp,
@@ -269,7 +273,9 @@ tool from your pack (a hatchet, a pickaxe, a fishing pole) and a target
 cursor comes up: tap the tree, the rock or the water (a hatchet is taken in
 hand). Cancel, or Esc, puts the tool away. Walk straight at a ledge or
 the rock of a range to climb it.
-Tap your horse to mount, yourself to dismount.
+Tap your horse to mount, yourself to dismount. Tap a powder keg to light
+its fuse; use an explosion potion and tap where to throw it; kick (F) with
+no foe in reach boots the keg or bottle in front of you.
 Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, E mount/dismount, X hide, T track, Z sleep, B bandage, H heal potion,
 O lantern, P pack, K skills, J journal, C chronicle, M big map, L map window, R last spell, N sound, U music,
 1–9 cast, ` console, Esc close.
@@ -948,6 +954,62 @@ capybaras live in its streets. To keep a phone cool, only the people
 and beasts within a few dozen paces of the player go about their business;
 the rest wait where they stand until the player comes. Its folk dress from
 a dozen outfits, so a crowded street bakes few figures.
+
+## The Powder Yard
+
+On the block between the Sunken Ward's canal and the avenue, Velaquara's
+arsenal tries its powder (`src/world/yard.rs`). A berm of sandbags rings a
+yard of scorched earth, open to the avenue at a gate between two red flags.
+Along its north side stand three **test walls**, of brick, of a log
+palisade and of dressed stone, a powder keg set before each; along its
+south, trestles and crates set out with bottles, bottles stood about on the
+ground, a ring of ale kegs round another powder keg, and kegs stacked on
+their sides. The **powder-master** keeps well back, behind the berm by the
+gate: he sells **powder kegs** and **explosion potions** (and buys
+sulphurous ash), and when the yard is a wreck he will have his lads set it
+out again. Leave it alone a minute and they do it anyway. Townsfolk keep
+out of it.
+
+- **Light a keg**: tap a powder keg and you walk up and light its fuse. It
+  sputters for five breaths, then goes. Or buy one, use it from the pack to
+  set it down in front of you, anywhere, and light that.
+- **Throw the purple**, as in Ultima Online: use an explosion potion and its
+  fuse is lit, counting down over your head, and the cursor asks where to
+  throw it. It flies in an arc, true or wide as your dexterity has it, and
+  bursts where it lands (or, if you hold it too long, in your hand).
+  Alchemists grind their own from three sulphurous ash.
+- **Kick** with no foe in reach and you boot the keg or bottle in front of
+  you; walk into one and you shove it: a keg on its side rolls off, a bottle
+  tips over.
+- The **Explosion** spell throws things about where it lands, too.
+
+What a blast does (`src/game/blast.rs`): everything loose within its reach
+is thrown outward and upward, harder the nearer and the lighter it is,
+unless a wall stands between. Each thing is a small rigid body, a cylinder
+or a box with its own weight, give and friction, turning as it flies: it
+strikes the ground, the walls, the berm, the trestles and every tile's
+column as a solid, bounces, slides, and comes to rest lying as such a
+thing lies; a keg on its side rolls far, a brick settles on a face, things
+knock into each other. Kegs and logs float in the canal and bob; glass,
+brick and stone sink. Bottles shatter when they strike hard, or burst in
+the blast itself; an ale keg struck hard enough bursts into its staves; a
+powder keg caught near a blast, or struck hard, goes off too, so kegs
+stood together go up together. The blast hurts and floors whoever stands
+near (townsfolk it only knocks down, cursing), and heavy wreckage flying
+into anyone hurts them. Each **test wall** takes a blast's worth by how
+near it stands and what shields it: every blow knocks pieces off its top
+and lowers it, cracked and blackened, and once it has had enough it comes
+down, flinging all of it, brick by brick, log by log, block by block,
+leaving a heap of rubble you can walk over. Brick falls to a single keg
+close by, the palisade sooner, the stone wall wants two. The flash and the
+fireball, a ring of dust along the ground, sparks, embers, smoke and the
+scorch on the ground are drawn in `src/render/blast.rs`; the bodies are
+drawn as the solids they are, lit from the upper left, with their shadows.
+
+What has come to rest sleeps and costs nothing; only what is moving near the
+player is moved, in steps of a ninetieth of a second, so a blast costs a
+phone well under a millisecond a frame. Nothing of it is saved: a loaded
+game finds the yard set out fresh.
 
 ## The Ethereal Void
 

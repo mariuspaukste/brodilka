@@ -117,6 +117,8 @@ enum D {
     Sunken,
     /// part of a larger place built whole (the palace, the park)
     Taken,
+    /// the Powder Yard, built after the rest (`world/yard.rs`)
+    Yard,
 }
 
 /// The district of block (column, row).
@@ -131,6 +133,10 @@ fn district(c: usize, r: usize) -> D {
     }
     if c <= 1 && r >= 5 {
         return Sunken;
+    }
+    // the block by the Sunken Ward's canal is the Powder Yard
+    if (c, r) == (2, 6) {
+        return Yard;
     }
     if c == 9 {
         return Docks;
@@ -257,6 +263,7 @@ impl Map {
         self.vela_strand(&mut rng);
         self.vela_harbour(&mut rng);
         self.sunken_ward(&mut rng);
+        self.powder_yard();
         self.vela_avenue_life(&mut rng);
         self.vela_levels();
         self.thin_walls_from(first);
@@ -469,6 +476,17 @@ impl Map {
             D::Market => self.saltmarket(x0, y0, x1, y1),
             D::Strand => self.strand_block(x0, y0, x1, y1, c, rng),
             D::Docks => self.dock_block(x0, y0, x1, y1, r, rng),
+            // (the towers that stood here drew from the stream of chance:
+            // it is drawn from just the same, so the rest of the city comes
+            // out as it was)
+            D::Yard => {
+                let mut x = x0 + 1;
+                while x + 8 <= x1 - 1 {
+                    rng.range(3, 5);
+                    x += 9;
+                }
+                let _ = (y0, y1);
+            }
             D::Sunken | D::Taken => {}
         }
     }

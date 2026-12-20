@@ -160,6 +160,29 @@ const Sound = (() => {
     },
     // an elephant's tread: a deep, soft thud through the ground
     /* stomp */ (o, t) => { tone(o, t, 0.3, 'sine', rnd(62, 72), 38, 0.01, 0.75); noise(o, t, 0.18, 'lowpass', 320, 110, 1, 0.01, 0.35); },
+    // black powder (src/game/blast.rs): the blast, a deep thump and a
+    // tearing crack rolling away into rumble, debris pattering down after
+    /* boom */ (o, t) => {
+      tone(o, t, 0.9, 'sine', 70, 28, 0.004, 1.0);
+      noise(o, t, 0.25, 'lowpass', 5000, 900, 0.7, 0.001, 0.9);
+      noise(o, t, 1.8, 'lowpass', 900, 60, 0.7, 0.01, 0.9);
+      for (let k = 0; k < 6; k++) noise(o, t + rnd(0.02, 0.25), 0.04, 'highpass', 2500, 2500, 1, 0.001, 0.25);
+      thunder(o, t + 0.15, 0.55);
+      for (let k = 0; k < 10; k++) noise(o, t + rnd(0.7, 1.9), 0.03, 'bandpass', rnd(900, 2400), 900, 2, 0.001, 0.12);
+    },
+    /* glass */ (o, t) => {
+      noise(o, t, 0.12, 'highpass', 4500, 3000, 0.7, 0.001, 0.5);
+      for (let k = 0; k < 7; k++) tone(o, t + rnd(0, 0.09), rnd(0.06, 0.2), 'triangle', rnd(2600, 5600), rnd(2400, 5000), 0.001, 0.12);
+    },
+    /* thud */ (o, t) => { tone(o, t, 0.2, 'sine', rnd(95, 125), 52, 0.002, 0.7); tone(o, t, 0.12, 'triangle', rnd(190, 230), 140, 0.002, 0.2); noise(o, t, 0.08, 'bandpass', 500, 250, 1.5, 0.002, 0.35); },
+    /* rubble */ (o, t) => {
+      tone(o, t, 0.35, 'sine', 85, 40, 0.005, 0.5);
+      for (let k = 0; k < 9; k++) noise(o, t + k * rnd(0.02, 0.06), rnd(0.04, 0.08), 'bandpass', rnd(500, 1600), 400, 1.5, 0.001, 0.4);
+    },
+    /* fuse */ (o, t) => {
+      noise(o, t, 0.55, 'highpass', 3200, 5200, 0.8, 0.02, 0.22);
+      for (let k = 0; k < 5; k++) noise(o, t + rnd(0, 0.5), 0.015, 'highpass', 5000, 5000, 1, 0.001, 0.3);
+    },
   ];
   function lp(dest, f) { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.connect(dest); return n; }
   // tremolo: a gain swayed by a fast oscillator

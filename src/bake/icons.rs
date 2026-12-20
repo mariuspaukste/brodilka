@@ -81,6 +81,8 @@ pub const ICONS: &[&str] = &[
     "mythrilmail",
     "wine",
     "ivory",
+    "explopotion",
+    "powderkeg",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -441,6 +443,57 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0.025,
                 0.025,
                 0x9a1a14ff,
+                Mat::Matte,
+            );
+        }
+        "explopotion" => {
+            // a squat flask of the purple, its cork wired down and a fuse
+            // of waxed cord out of it
+            m.ball((0.0, -0.12), 0.3, color, Mat::Metal);
+            m.seg((0.0, 0.12), (0.0, 0.3), 0.09, 0.08, 0x9ab0b0ff, Mat::Metal);
+            m.seg((0.0, 0.3), (0.0, 0.4), 0.085, 0.08, 0x8a6a40ff, Mat::Matte);
+            m.seg(
+                (0.02, 0.4),
+                (0.16, 0.52),
+                0.022,
+                0.02,
+                0xd8c8a0ff,
+                Mat::Matte,
+            );
+            m.ball((-0.1, -0.03), 0.055, 0xf0d0ffff, Mat::Glow);
+        }
+        "powderkeg" => {
+            // a black keg, banded in iron, the powder-master's red cross
+            // daubed on it
+            let wood = 0x3a2418ff;
+            m.seg((0.0, -0.4), (0.0, 0.0), 0.27, 0.32, wood, Mat::Matte);
+            m.seg((0.0, 0.0), (0.0, 0.4), 0.32, 0.27, wood, Mat::Matte);
+            for v in [-0.32f32, -0.12, 0.12, 0.32] {
+                let r = 0.3 + 0.03 * (1.0 - v.abs() / 0.32);
+                m.seg3([0.0, v, 0.0], [0.0, v + 0.04, 0.0], r, r, IRON, Mat::Metal);
+            }
+            m.seg3(
+                [-0.12, -0.06, 0.32],
+                [0.12, 0.14, 0.32],
+                0.035,
+                0.035,
+                0xb01a10ff,
+                Mat::Matte,
+            );
+            m.seg3(
+                [0.12, -0.06, 0.32],
+                [-0.12, 0.14, 0.32],
+                0.035,
+                0.035,
+                0xb01a10ff,
+                Mat::Matte,
+            );
+            m.seg(
+                (0.05, 0.42),
+                (0.16, 0.56),
+                0.02,
+                0.018,
+                0xd8c8a0ff,
                 Mat::Matte,
             );
         }

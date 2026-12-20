@@ -57,6 +57,13 @@ pub const S_WHISTLE: u8 = 38;
 pub const S_TRUMPET: u8 = 39;
 /// an elephant's tread under its rider: a deep, soft thud
 pub const S_STOMP: u8 = 40;
+/// black powder (`game/blast.rs`): a blast, glass breaking, a keg or a
+/// log knocking down, masonry falling, a fuse hissing
+pub const S_BOOM: u8 = 41;
+pub const S_GLASS: u8 = 42;
+pub const S_THUD: u8 = 43;
+pub const S_RUBBLE: u8 = 44;
+pub const S_FUSE: u8 = 45;
 
 /// The cry of a creature by its kind, if it has one.
 pub fn voice_of(id: &str) -> Option<u8> {
@@ -90,7 +97,9 @@ impl Game {
             return;
         };
         let (dx, dy) = (x - p.x, y - p.y);
-        if dx * dx + dy * dy > HEAR * HEAR || self.sfx.len() >= QUEUE {
+        // (a blast carries a long way)
+        let hear = if k == S_BOOM { HEAR * 2.5 } else { HEAR };
+        if dx * dx + dy * dy > hear * hear || self.sfx.len() >= QUEUE {
             return;
         }
         // another realm's noise does not carry
