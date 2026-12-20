@@ -1067,6 +1067,19 @@ you are safe a while. It comes down 25 to 35 tiles off and heads past you;
 the console's `tornado [distance]` brings one in closer. Like the fires, the
 ruin is not saved.
 
+## Earthquakes
+
+Seldom, the ground heaves (`src/game/quake.rs`). For some seconds everything
+shakes: the view, and every loose thing about (kegs walk and topple, bottles
+dance off their trestles and break), and folk are thrown off their feet,
+crying out. Near its heart houses give way, the tall ones first (the Hives'
+towers, storey on storey), their roofs and upper floors coming down in a
+roar of brick and dust on whoever is inside, while stone halls mostly
+stand; trees topple, the Powder Yard's walls crack and fall, rocks break off
+the mountain faces and come bounding down, and the ground is left cracked.
+It comes of itself once in a long while; the console's `quake [power]`
+brings one. Its ruin, too, is not saved.
+
 ## Fire
 
 Fire spreads (`src/game/blaze.rs`, drawn in `src/render/blaze.rs`). Every

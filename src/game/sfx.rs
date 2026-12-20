@@ -68,6 +68,8 @@ pub const S_FUSE: u8 = 45;
 pub const S_HAIL: u8 = 46;
 /// a tornado's roar (`twister.rs`)
 pub const S_WIND: u8 = 47;
+/// the ground rumbling in an earthquake (`quake.rs`)
+pub const S_QUAKE: u8 = 48;
 
 /// The cry of a creature by its kind, if it has one.
 pub fn voice_of(id: &str) -> Option<u8> {
@@ -102,7 +104,7 @@ impl Game {
         };
         let (dx, dy) = (x - p.x, y - p.y);
         // (a blast carries a long way)
-        let hear = if k == S_BOOM || k == S_WIND {
+        let hear = if matches!(k, S_BOOM | S_WIND | S_QUAKE) {
             HEAR * 2.5
         } else {
             HEAR

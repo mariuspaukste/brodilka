@@ -385,6 +385,19 @@ fn main() {
             }
             g.snap_camera();
         }
+        // SHOT_QUAKE=secs: an earthquake about the view, taken secs in
+        if let Ok(v) = std::env::var("SHOT_QUAKE") {
+            g.dev.god = true;
+            g.start_quake(x as f32 + 1.0, y as f32, 1.5);
+            for _ in 0..(v.parse::<f32>().unwrap() * 60.0) as usize {
+                g.update(1.0 / 60.0);
+            }
+            let p = &mut g.ents[0];
+            p.x = x as f32;
+            p.y = y as f32;
+            g.shake = 0.0;
+            g.snap_camera();
+        }
         // SHOT_JUMP=dir,secs: the player leaps that way, the view taken secs in
         if let Ok(v) = std::env::var("SHOT_JUMP") {
             let n: Vec<f32> = v.split(',').map(|x| x.parse().unwrap()).collect();

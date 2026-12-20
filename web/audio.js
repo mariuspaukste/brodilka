@@ -196,6 +196,12 @@ const Sound = (() => {
       noise(o, t, 1.9, 'bandpass', rnd(500, 700), rnd(800, 1100), 3, 0.4, 0.25);
       tone(o, t, 1.9, 'sawtooth', 38, 34, 0.3, 0.12);
     },
+    // an earthquake: a deep grinding rumble, cracking now and then
+    /* quake */ (o, t) => {
+      noise(o, t, 1.6, 'lowpass', 120, 70, 0.7, 0.2, 1.0);
+      tone(o, t, 1.6, 'sine', rnd(28, 34), 24, 0.25, 0.6);
+      for (let k = 0; k < 3; k++) noise(o, t + rnd(0.1, 1.3), 0.08, 'bandpass', rnd(300, 700), 200, 2, 0.002, 0.4);
+    },
   ];
   function lp(dest, f) { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.connect(dest); return n; }
   // tremolo: a gain swayed by a fast oscillator

@@ -97,6 +97,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "a tornado comes down that far off (12) and heads past you",
     ),
     (
+        "quake",
+        "[power]",
+        "the ground heaves about you (power 1, up to 2)",
+    ),
+    (
         "season",
         "[spring|summer|autumn|winter|blossom]",
         "show the season, or go on to the next one",
@@ -523,6 +528,12 @@ impl Game {
                 } else {
                     "hail only now and then".into()
                 }
+            }
+            "quake" => {
+                let p = num::<f32>(a.first()).unwrap_or(1.0).clamp(0.2, 2.0);
+                let (x, y) = (self.ents[0].x + 2.0, self.ents[0].y + 1.0);
+                self.start_quake(x, y, p);
+                format!("an earthquake, power {p}")
             }
             "tornado" => {
                 let d = num::<f32>(a.first()).unwrap_or(12.0).clamp(3.0, 60.0);
