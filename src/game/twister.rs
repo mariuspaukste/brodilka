@@ -380,7 +380,8 @@ impl Game {
                     }
                 }
                 if self.twisters.rnd() < 0.35 * p {
-                    self.tear(x, y, tw);
+                    let (wind, _) = tw.wind(x as f32 - tw.x, y as f32 - tw.y);
+                    self.tear(x, y, add(mul(wind, 0.4), [0.0, 0.0, 4.0]));
                 }
             }
         }
@@ -388,14 +389,18 @@ impl Game {
             if h < self.twisters.wear.len() {
                 self.twisters.wear[h] += dt * p;
                 if self.twisters.wear[h] > 1.2 && !self.twisters.torn(h) {
-                    self.unroof(h, tw);
+                    let tw2 = tw.clone();
+                    self.unroof(h, &move |x, y| {
+                        let (wind, _) = tw2.wind(x - tw2.x, y - tw2.y);
+                        mul(wind, 0.5)
+                    });
                 }
             }
         }
     }
 
     /// The thing on tile (x, y) is torn loose and taken up.
-    fn tear(&mut self, x: i32, y: i32, tw: &Twister) {
+    pub(super) fn tear(&mut self, x: i32, y: i32, push: [f32; 3]) {
         let i = idx(x, y);
         let o = self.map.o[i];
         let ground = self.map.surface(x, y);
@@ -435,7 +440,12 @@ impl Game {
             O_LAMP => (vec![(BK::Log, 0x2a2a2eff, 0.8)], None),
             O_SANDBAG | O_URN | O_JARS | O_PLANT => (vec![(BK::Crate, 0x9a8058ff, 0.2)], None),
             O_TESTWALL => {
-                self.beat_wall_at(x, y, 60.0, tw);
+                let from = [
+                    x as f32 - push[0] * 0.1,
+                    y as f32 - push[1] * 0.1,
+                    ground + 0.5,
+                ];
+                self.beat_wall(x, y, 60.0, from);
                 return;
             }
             _ => return,
@@ -473,21 +483,23 @@ impl Game {
             b.col = col;
             let a = self.twisters.rnd() * 6.3;
             b = b.lying([a.cos(), a.sin(), 0.3]);
-            let (wind, _) = tw.wind(x as f32 - tw.x, y as f32 - tw.y);
-            b.knock(add(mul(wind, 0.4), [0.0, 0.0, 4.0]), [3.0, -2.0, 5.0]);
+            let jig = [
+                self.twisters.rnd() - 0.5,
+                self.twisters.rnd() - 0.5,
+                self.twisters.rnd(),
+            ];
+            b.knock(add(push, mul(jig, 2.0)), [3.0, -2.0, 5.0]);
             b.yard = true;
             self.blast.add_body(b);
         }
     }
 
-    fn beat_wall_at(&mut self, x: i32, y: i32, dmg: f32, tw: &Twister) {
-        let from = [tw.x, tw.y, self.map.surface(x, y) + 0.5];
-        self.beat_wall(x, y, dmg, from);
-    }
-
     /// House `h`'s roof and upper storeys go up in a burst of slates and
     /// timbers.
-    fn unroof(&mut self, h: usize, tw: &Twister) {
+    pub(super) fn unroof(&mut self, h: usize, push: &dyn Fn(f32, f32) -> [f32; 3]) {
+        if self.twisters.torn.len() != self.map.buildings.len() {
+            self.twisters.torn.resize(self.map.buildings.len(), false);
+        }
         let parts: Vec<usize> = (0..self.map.buildings.len())
             .filter(|&k| self.map.house_of(k) == h)
             .collect();
@@ -525,9 +537,8 @@ impl Game {
             body.mass = 1.0 + half;
             let a = self.twisters.rnd() * 6.3;
             body = body.lying([a.cos(), a.sin(), 0.4]);
-            let (wind, _) = tw.wind(x - tw.x, y - tw.y);
             body.knock(
-                add(mul(wind, 0.5), [0.0, 0.0, 6.0 + self.twisters.rnd() * 6.0]),
+                add(push(x, y), [0.0, 0.0, 6.0 + self.twisters.rnd() * 6.0]),
                 [6.0, 4.0, -5.0],
             );
             body.yard = true;

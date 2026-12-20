@@ -987,6 +987,9 @@ out of it.
   tips over.
 - The **Explosion** spell throws things about where it lands, too.
 - A blast sets alight what will burn close about it (see Fire).
+- A keg's worth of powder in or against a house (not a stone hall) blows
+  its roof and upper storeys off in a burst of slates and timbers, and
+  throws out the furniture near it, now under the open sky.
 - A blast near enough **throws folk** off their feet and through the air,
   tumbling, to come down a few tiles off in a heap (`src/game/leap.rs`).
 

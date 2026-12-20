@@ -1407,6 +1407,11 @@ impl Game {
         for (x, y, dmg) in hit_walls {
             self.beat_wall(x, y, dmg, p);
         }
+        // a keg's worth or more in or against a house takes its roof off and
+        // throws out what stood near it (`twister.rs`)
+        if power >= 0.9 {
+            self.blast_house(p, power, reach);
+        }
         // folk about are hurt and thrown down
         if hurt {
             let mut struck = vec![];
@@ -1568,6 +1573,69 @@ impl Game {
             if b.p[0].round() as i32 == x && b.p[1].round() as i32 == y {
                 b.asleep = false;
                 b.still = 0.0;
+            }
+        }
+    }
+
+    /// A blast at `p` in or against a house: the roof goes up, and what
+    /// stood near it inside is thrown.
+    fn blast_house(&mut self, p: V3, power: f32, reach: f32) {
+        let (bx, by) = (p[0].round() as i32, p[1].round() as i32);
+        let mut houses = vec![];
+        for y in by - 1..=by + 1 {
+            for x in bx - 1..=bx + 1 {
+                if let Some(b) = self.map.building_at(x, y) {
+                    let h = self.map.house_of(b);
+                    if !houses.contains(&h) {
+                        houses.push(h);
+                    }
+                }
+            }
+        }
+        for h in houses {
+            let b = &self.map.buildings[h];
+            // a stone hall stands it
+            if matches!(
+                b.style & 0x7f,
+                WALL_CASTLE
+                    | WALL_TOWER
+                    | WALL_DWARF
+                    | WALL_TEMPLE
+                    | WALL_PALACE
+                    | WALL_GOTHIC
+                    | WALL_ARENA
+            ) {
+                continue;
+            }
+            if !self.map.opened(h) {
+                let from = (p[0], p[1]);
+                self.unroof(h, &move |x, y| {
+                    let d = ((x - from.0).powi(2) + (y - from.1).powi(2))
+                        .sqrt()
+                        .max(0.5);
+                    [
+                        (x - from.0) / d * 4.0 * power,
+                        (y - from.1) / d * 4.0 * power,
+                        2.0,
+                    ]
+                });
+            }
+        }
+        // the furniture about it, now under the open sky, is thrown
+        let r = (reach * 0.45).ceil() as i32;
+        for y in by - r..=by + r {
+            for x in bx - r..=bx + r {
+                let d = ((x as f32 - p[0]).powi(2) + (y as f32 - p[1]).powi(2)).sqrt();
+                if d > reach * 0.45 || self.map.building_at(x, y).is_none() {
+                    continue;
+                }
+                let f = (1.0 - d / (reach * 0.45)).max(0.0);
+                let dir = norm([x as f32 - p[0], y as f32 - p[1], 0.0]);
+                self.tear(
+                    x,
+                    y,
+                    add(mul(dir, 9.0 * f * power), [0.0, 0.0, 3.0 + 4.0 * f]),
+                );
             }
         }
     }
@@ -2245,6 +2313,30 @@ mod tests {
         run(&mut g, 1.0);
         assert!(g.blast.find(id).is_none(), "gone off");
         assert!(!g.blast.flashes.is_empty());
+    }
+
+    #[test]
+    fn a_keg_set_off_in_a_house_blows_its_roof_off_and_its_furniture_out() {
+        let mut g = at_the_yard();
+        let (sx, sy) = g.map.start;
+        let (h, x, y) = g
+            .map
+            .buildings
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| b.part_of.is_none() && b.w >= 6 && b.style < WALL_CASTLE)
+            .min_by_key(|(_, b)| (b.x - sx).abs() + (b.y - sy).abs())
+            .map(|(k, b)| (k, b.x + b.w / 2, b.y + b.h / 2))
+            .unwrap();
+        g.ents[0].x = sx as f32;
+        g.ents[0].y = sy as f32;
+        let n0 = g.blast.bodies.len();
+        let z = g.map.surface(x, y) + 0.4;
+        g.boom([x as f32, y as f32, z], POW_KEG, false, true);
+        assert!(g.map.opened(h), "the roof is off");
+        assert!(g.blast.bodies.len() > n0 + 5, "slates and timbers fly");
+        // and the blast set it alight
+        assert!(!g.blaze.burning.is_empty());
     }
 
     #[test]
