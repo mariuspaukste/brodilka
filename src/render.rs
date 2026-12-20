@@ -9,6 +9,7 @@ use std::collections::{HashMap, VecDeque};
 
 mod blast;
 mod blaze;
+pub mod carriage;
 mod castle;
 mod desert;
 mod dolgrim;
@@ -126,6 +127,8 @@ pub struct SpriteCache {
     pub props: Option<u32>,
     /// the great trees' atlas, baked the first time one is in view
     pub great: Option<u32>,
+    /// the steam carriages' atlases (`render/carriage.rs`)
+    pub cars: carriage::CarSprites,
     /// figures handed over only when whole, not first in one direction
     /// (behind the loading screen nobody sees them meanwhile)
     pub whole: bool,
@@ -146,6 +149,7 @@ impl Default for SpriteCache {
             jobs: vec![],
             props: None,
             great: None,
+            cars: Default::default(),
             whole: false,
             shown: Default::default(),
         }
@@ -2608,6 +2612,13 @@ impl Game {
             self.sprites.pending.push_back((id, atlas));
             return self.unbaked() + 1;
         }
+        // the steam carriages near the player (`render/carriage.rs`)
+        if self.near_cars() {
+            let left = self.bake_cars(ms - (crate::now_ms() - t0));
+            if left > 0 {
+                return self.unbaked() + left;
+            }
+        }
         let (budget, bake_ms) = (self.sprites.budget, self.sprites.bake_ms);
         self.sprites.budget = usize::MAX / 4;
         self.sprites.whole = true;
@@ -2702,6 +2713,10 @@ impl Game {
             self.sprites.next += 1;
             self.sprites.great = Some(id);
             self.sprites.pending.push_back((id, atlas));
+        }
+        // the steam carriages, a frame or so at a time (`render/carriage.rs`)
+        if self.near_cars() {
+            self.bake_cars(1.0);
         }
         // the nearest first: they're the ones looked at
         want.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -3131,6 +3146,9 @@ impl Game {
             ]);
         }
 
+        // ---- the Proving Ground's wet and mud, and the wheels' marks
+        self.course_ground(c, z, t);
+
         // ---- blood and gore on the ground
         for d in self.decals.iter() {
             if !self.seen(d.x.round() as i32, d.y.round() as i32) {
@@ -3315,6 +3333,10 @@ impl Game {
             for (k, car) in cars.iter().filter(|(_, c)| (c.x + c.y).round() as i32 == s) {
                 self.train_car(c, *k, car, z, &mut lights);
             }
+            // the steam carriages, and the player at the controls of one
+            if !self.garage.cars.is_empty() {
+                self.cars_row(c, s, z, t, &mut lights);
+            }
             for cp in self
                 .corpses
                 .iter()
@@ -3331,6 +3353,11 @@ impl Game {
                 self.twisters_row(c, s, z, t);
             }
             while oi < order.len() && order[oi].0 <= s {
+                // (at the controls of a carriage, the player is drawn with it)
+                if order[oi].1 == 0 && self.pl.driving.is_some() {
+                    oi += 1;
+                    continue;
+                }
                 let e = &self.ents[order[oi].1];
                 let (sx, sy) = self.scr_h(e.x, e.y, e.anim.vz);
                 if sx > -150.0 && sx < self.w + 150.0 && sy > -150.0 && sy < self.h + 250.0 {
@@ -4531,6 +4558,8 @@ impl Game {
             O_RUBBLE => return self.rubble(c, x, y, sx, sy, style, z),
             O_SANDBAG => return self.sandbags(c, x, y, z),
             O_FLAGPOLE => return self.flagpole(c, x, y, sx, sy, z, t),
+            // the Proving Ground's kickers and bank (`render/carriage.rs`)
+            O_KICKER => return self.kicker_tile(c, x, y, z),
             _ => {}
         }
         // the hatch in Gloamhold's keep

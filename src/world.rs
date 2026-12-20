@@ -200,6 +200,9 @@ pub const O_TESTWALL: u8 = 94;
 pub const O_RUBBLE: u8 = 95;
 pub const O_SANDBAG: u8 = 96;
 pub const O_FLAGPOLE: u8 = 97;
+/// the Proving Ground's (`world/course.rs`): ground raised by a kicker of
+/// timber or the banked turn, driven over but not walked
+pub const O_KICKER: u8 = 98;
 /// hung on a wall rather than standing on the floor: walked under
 pub fn on_wall(o: u8) -> bool {
     matches!(
@@ -347,6 +350,7 @@ pub fn size(o: u8) -> (i32, f32) {
         O_SANDBAG => (1, 0.75),
         O_FLAGPOLE => (1, 3.0),
         O_RUBBLE => (1, 0.3),
+        O_KICKER => (1, 0.0),
         _ => (1, 0.6),
     }
 }
@@ -587,6 +591,9 @@ pub struct Map {
     pub turrets: Vec<(i32, i32, i32)>,
     /// how Velaquara's Powder Yard is set out (`world/yard.rs`)
     pub yard: yard::YardPlan,
+    /// the Proving Ground, where the steam carriages are tried
+    /// (`world/course.rs`)
+    pub course: course::CoursePlan,
     /// buildings open to the sky: burnt out or unroofed by a tornado
     /// (`game/blaze.rs`, `game/twister.rs`; not saved)
     pub open: Vec<bool>,
@@ -2264,6 +2271,7 @@ mod astral;
 mod bamboo;
 mod castle;
 mod cemetery;
+pub mod course;
 mod desert;
 pub mod dolgrim;
 mod drowned;
@@ -2358,6 +2366,7 @@ pub fn generate(seed: u32) -> Map {
         old_woods: vec![],
         turrets: vec![],
         yard: Default::default(),
+        course: Default::default(),
         open: vec![],
         pf_g: vec![0.0; N],
         pf_par: vec![-1; N],

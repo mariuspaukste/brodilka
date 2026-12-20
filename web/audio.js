@@ -202,6 +202,21 @@ const Sound = (() => {
       tone(o, t, 1.6, 'sine', rnd(28, 34), 24, 0.25, 0.6);
       for (let k = 0; k < 3; k++) noise(o, t + rnd(0.1, 1.3), 0.08, 'bandpass', rnd(300, 700), 200, 2, 0.002, 0.4);
     },
+    // a steam carriage (src/game/carriage.rs): one beat of its engine, a
+    // short puff of exhaust up the chimney, and a clank of the rods
+    /* chuff */ (o, t) => {
+      noise(o, t, 0.13, 'lowpass', rnd(700, 900), 220, 1, 0.004, 0.32);
+      noise(o, t, 0.05, 'bandpass', 2600, 1800, 2, 0.002, 0.05);
+      tone(o, t, 0.05, 'triangle', rnd(150, 170), 120, 0.002, 0.06);
+    },
+    // and its whistle: two short shrill toots
+    /* toot */ (o, t) => {
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 2; f.connect(o);
+      for (const at of [0, 0.32]) {
+        for (const [fr, v] of [[784, 0.26], [988, 0.2]]) tone(f, t + at, 0.24, 'sawtooth', fr * 0.98, fr, 0.03, v);
+        noise(o, t + at, 0.24, 'bandpass', 3000, 3000, 3, 0.03, 0.08);
+      }
+    },
   ];
   function lp(dest, f) { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.connect(dest); return n; }
   // tremolo: a gain swayed by a fast oscillator

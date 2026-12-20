@@ -173,6 +173,21 @@ impl Game {
                 kv("horsepos", format!("{},{}", x, y));
             }
         }
+        // the steam carriage: its model, what the works ask for it, and
+        // where it stands (`game/carriage.rs`)
+        if let Some(o) = pl.carriage {
+            let (x, y, th) = self
+                .my_car()
+                .map(|k| {
+                    let c = &self.garage.cars[k];
+                    (c.x, c.y, c.th)
+                })
+                .unwrap_or((0.0, 0.0, 0.0));
+            kv(
+                "carriage",
+                format!("{},{},{:.2},{:.2},{:.3}", o.model, o.works, x, y, th),
+            );
+        }
         if let Some(c) = self.corpses.iter().find(|c| c.player) {
             kv(
                 "corpse",
@@ -190,6 +205,7 @@ impl Game {
         let mut ok = false;
         let mut corpse: Option<(i32, i32, i64, Vec<Item>)> = None;
         let mut horse_pos: Option<(i32, i32)> = None;
+        let mut car_at: Option<(f32, f32, f32)> = None;
         let mut steed_elephant = false;
         let mut ver = 1;
         let mut lamp = false;
@@ -326,6 +342,23 @@ impl Game {
                     pl.riding = riding;
                 }
                 "steed" => steed_elephant = v == "elephant",
+                "carriage" => {
+                    let n: Vec<&str> = v.split(',').collect();
+                    if n.len() == 5 {
+                        let model: usize = n[0].parse().unwrap_or(0);
+                        let works: i64 = n[1].parse().unwrap_or(0);
+                        let f = |s: &str| s.parse::<f32>().unwrap_or(0.0);
+                        if model < crate::game::carriage::SPECS.len() {
+                            pl.carriage = Some(crate::game::carriage::Owned {
+                                model,
+                                works: works.max(0),
+                            });
+                            if works == 0 {
+                                car_at = Some((f(n[2]), f(n[3]), f(n[4])));
+                            }
+                        }
+                    }
+                }
                 "horsepos" => {
                     let n = nums(v);
                     if n.len() == 2 {
@@ -447,6 +480,26 @@ impl Game {
                     })
                     .unwrap_or(pos);
                 self.spawn_steed(x, y, &h);
+            }
+        }
+        // the carriage stands where it was left, or (if that is no longer
+        // ground it can stand on) is brought round to the Proving Ground
+        if let Some(o) = self.pl.carriage {
+            if o.works == 0 {
+                let (x, y, th) = car_at.unwrap_or(crate::game::carriage::DELIVER);
+                let (tx, ty) = (x.round() as i32, y.round() as i32);
+                let ok = self.map.in_vela(tx, ty)
+                    && self.map.passable(tx, ty)
+                    && self.map.tile(tx, ty) != crate::world::T_WATER;
+                let (x, y, th) = if ok {
+                    (x, y, th)
+                } else {
+                    crate::game::carriage::DELIVER
+                };
+                self.garage
+                    .cars
+                    .retain(|c| c.whose != crate::game::carriage::Whose::Mine);
+                self.park_new(o.model, crate::game::carriage::Whose::Mine, x, y, th);
             }
         }
         // move monsters away from the loaded position so we don't wake up in a fight

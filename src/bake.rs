@@ -6,6 +6,7 @@
 //! spheres rasterised with a depth buffer, lit from the upper left, rendered
 //! at 2x and reduced, then given a dark silhouette outline.
 mod abbey;
+pub mod carriage;
 mod deep;
 mod dolgrim;
 mod elephant;
@@ -6421,6 +6422,11 @@ thread_local! {
     /// the figure stands in water: z = 0 is the surface, it is not grounded,
     /// and nothing below the surface is drawn
     static WATERLINE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// when set, `render_frame` also writes here (a frame's RGBA, fw x fh)
+    /// the pixels that are of the shapes marked as in front (their colour's
+    /// alpha 0xfe): a carriage's parts nearer the eye than its driver, laid
+    /// over the driver after (`bake/carriage.rs`)
+    static FRONT_OUT: std::cell::RefCell<Option<Vec<u8>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// A posed figure ready to render: its shapes plus whole-body rotations.
@@ -6948,6 +6954,19 @@ fn render_frame(
         }
     }
     ras.give_back();
+    // the shapes marked as in front, and their marks taken off again (so
+    // they shade and outline as the rest)
+    let mut front_px = FRONT_OUT.with(|f| f.borrow_mut().take());
+    let front: Vec<bool> = if front_px.is_some() {
+        cid.iter().map(|&c| c & 0xff == 0xfe).collect()
+    } else {
+        vec![]
+    };
+    if front_px.is_some() {
+        for c in cid.iter_mut() {
+            *c |= 0xff;
+        }
+    }
     let inked = !NO_INK.with(|f| f.get());
     if inked {
         pixel_finish(&mut alpha, &mut rgb, &cid, &fmat, fw, fh);
@@ -6986,6 +7005,9 @@ fn render_frame(
                 out[o + 1] = (c[1] * k).clamp(0.0, 255.0) as u8;
                 out[o + 2] = (c[2] * k).clamp(0.0, 255.0) as u8;
                 out[o + 3] = 255;
+                if let Some(fp) = front_px.as_mut().filter(|_| front[i]) {
+                    fp[i * 4..i * 4 + 4].copy_from_slice(&out[o..o + 4]);
+                }
             } else {
                 // the outline takes a deep shade of what it borders, so a
                 // figure is drawn in its own colours rather than boxed in black
@@ -7024,6 +7046,9 @@ fn render_frame(
                 }
             }
         }
+    }
+    if let Some(fp) = front_px {
+        FRONT_OUT.with(|f| *f.borrow_mut() = Some(fp));
     }
 }
 

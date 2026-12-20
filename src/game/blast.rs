@@ -194,6 +194,9 @@ pub struct Body {
     pub held: bool,
     /// seconds it has lain burning in a fire (`douse.rs`)
     pub burnt: f32,
+    /// set out on the Proving Ground (`world/course.rs`): cleared when it
+    /// is set out again
+    pub course: bool,
 }
 
 impl Body {
@@ -232,6 +235,7 @@ impl Body {
             hit: 0.0,
             held: false,
             burnt: 0.0,
+            course: false,
         }
     }
 
@@ -534,6 +538,10 @@ pub fn column(m: &Map, x: i32, y: i32) -> Col {
     let o = m.o[i];
     c.wall = o == O_TESTWALL;
     c.top = base + stands_h(m, i, o);
+    // the Proving Ground's kickers and bank
+    if o == O_KICKER {
+        c.top = base + m.course_h(x as f32, y as f32);
+    }
     c
 }
 
@@ -1303,7 +1311,7 @@ impl Game {
 
     /// One flung thing or a blast strikes `ei`: the player and the
     /// creatures are hurt, townsfolk only floored.
-    fn struck(&mut self, ei: usize, dmg: i32, floor: bool, by_player: bool, what: &str) {
+    pub(super) fn struck(&mut self, ei: usize, dmg: i32, floor: bool, by_player: bool, what: &str) {
         if ei >= self.ents.len() || self.ents[ei].dead {
             return;
         }
@@ -1339,6 +1347,10 @@ impl Game {
     pub fn boom(&mut self, p: V3, power: f32, by_player: bool, hurt: bool) {
         let reach = 2.5 + 3.0 * power;
         self.sfx(sfx::S_BOOM, p[0], p[1]);
+        // the steam carriages about it are thrown (`carriage.rs`)
+        if !self.garage.cars.is_empty() {
+            self.blast_cars(p, power, reach);
+        }
         // the sight and feel of it
         let (px, py) = (self.ents[0].x, self.ents[0].y);
         let d = ((p[0] - px).powi(2) + (p[1] - py).powi(2)).sqrt();
@@ -1767,7 +1779,7 @@ impl Game {
     }
 
     /// A bottle bursts: glass every way and what was in it on the ground.
-    fn shatter(&mut self, i: usize) {
+    pub(super) fn shatter(&mut self, i: usize) {
         let b = &mut self.blast.bodies[i];
         if b.gone {
             return;
@@ -1816,7 +1828,7 @@ impl Game {
     }
 
     /// An ale keg bursts into its staves and hoops.
-    fn burst_keg(&mut self, i: usize) {
+    pub(super) fn burst_keg(&mut self, i: usize) {
         let (p, v) = {
             let b = &mut self.blast.bodies[i];
             if b.gone {

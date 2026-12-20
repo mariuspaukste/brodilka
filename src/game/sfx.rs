@@ -70,6 +70,9 @@ pub const S_HAIL: u8 = 46;
 pub const S_WIND: u8 = 47;
 /// the ground rumbling in an earthquake (`quake.rs`)
 pub const S_QUAKE: u8 = 48;
+/// a steam carriage (`carriage.rs`): one beat of its engine, and its whistle
+pub const S_CHUFF: u8 = 49;
+pub const S_TOOT: u8 = 50;
 
 /// The cry of a creature by its kind, if it has one.
 pub fn voice_of(id: &str) -> Option<u8> {

@@ -14,6 +14,7 @@ pub mod bounty;
 pub mod bowcraft;
 pub mod camping;
 pub mod carpentry;
+pub mod carriage;
 pub mod carry;
 pub mod climb;
 pub mod console;
@@ -498,6 +499,8 @@ pub enum Pending {
     Ignite(i32, i32),
     /// lift a loose thing (`game/carry.rs`)
     Lift(u32),
+    /// climb aboard a steam carriage (`game/carriage.rs`)
+    Board(u32),
     /// fill the bucket at water, and throw it on a fire (`game/douse.rs`)
     Fill(i32, i32),
     Douse(i32, i32),
@@ -691,6 +694,10 @@ pub struct Pl {
     pub sailing: bool,
     /// riding the train, in this car of it (`game/train.rs`); not saved
     pub aboard: Option<usize>,
+    /// driving this steam carriage (`game/carriage.rs`); not saved
+    pub driving: Option<u32>,
+    /// the player's own steam carriage, out in Velaquara or at the works
+    pub carriage: Option<carriage::Owned>,
     /// strikes left of the poison on the player's blade (`game/poison.rs`)
     pub venom: u8,
     /// seconds till the open sea may next send up a serpent (`game/serpents.rs`)
@@ -781,6 +788,8 @@ impl Pl {
             rune: None,
             sailing: false,
             aboard: None,
+            driving: None,
+            carriage: None,
             venom: 0,
             serpent_t: 30.0,
             furniture: vec![],
@@ -1046,6 +1055,8 @@ pub struct Game {
     /// kegs, bottles and rubble flying about, and the blasts that throw
     /// them (`game/blast.rs`)
     pub blast: blast::Blast,
+    /// the steam carriages (`game/carriage.rs`)
+    pub garage: carriage::Garage,
     /// everyone leaping or thrown through the air (`game/leap.rs`)
     pub flights: Vec<leap::Flight>,
     /// what is burning, and what has burnt (`game/blaze.rs`)
@@ -1168,6 +1179,7 @@ impl Game {
             sprites: Default::default(),
             ground: Default::default(),
             blast: Default::default(),
+            garage: Default::default(),
             flights: vec![],
             blaze: Default::default(),
             storm: Default::default(),
@@ -1810,6 +1822,7 @@ impl Game {
         self.vampire_tick(dt);
         self.sail_bounds();
         self.player_tick(dt);
+        self.carriage_tick(dt);
         self.step_tick();
         self.train_tick();
         self.quest_tick(dt);
@@ -2313,6 +2326,27 @@ impl Game {
             {
                 self.steering = true;
             }
+        }
+        // at the controls of a carriage: the same pointer and keys steer it
+        // (`carriage.rs`)
+        if self.pl.driving.is_some() {
+            let (px, py) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
+            let (dx, dy) = (self.ptr_x - px, self.ptr_y - (py - 20.0 * self.zoom));
+            let dir = if self.steering && dx * dx + dy * dy > 200.0 {
+                Some(((dx, dy), (dx * dx + dy * dy).sqrt()))
+            } else if self.keys != 0 {
+                let k = self.keys;
+                let sx = (k & 2 != 0) as i32 as f32 - (k & 8 != 0) as i32 as f32;
+                let sy = (k & 4 != 0) as i32 as f32 - (k & 1 != 0) as i32 as f32;
+                (sx != 0.0 || sy != 0.0).then_some(((sx * 2.0, sy), 1000.0))
+            } else {
+                None
+            };
+            match dir {
+                Some((d, far)) => self.drive_input(Some(d), far),
+                None => self.drive_input(None, 0.0),
+            }
+            return;
         }
         if self.ents[0].down_t > 0.0 || self.pl.blocking {
             return;
@@ -2915,6 +2949,11 @@ impl Game {
 
     /// Pagan's kick: short range, staggers and pushes the foe back, may floor it.
     pub fn kick(&mut self) {
+        // at the controls of a carriage, the whistle (`carriage.rs`)
+        if self.pl.driving.is_some() {
+            self.toot();
+            return;
+        }
         if self.pl.ghost || self.ents[0].down_t > 0.0 || self.pl.blocking {
             return;
         }
@@ -3516,8 +3555,12 @@ impl Game {
             _ => 1,
         };
         let (tx, ty) = (hx + self.rng.range(-r, r), hy + self.rng.range(-r, r));
-        // (nobody strolls into the Powder Yard who has no business there)
+        // (nobody strolls into the Powder Yard or onto the Proving Ground
+        // who has no business there)
         if self.map.in_yard(tx, ty) && !self.map.in_yard(hx, hy) {
+            return;
+        }
+        if self.map.in_course(tx, ty) && !self.map.in_course(hx, hy) {
             return;
         }
         let (sx, sy) = self.ents[i].tile();
@@ -4498,6 +4541,7 @@ impl Game {
             Pending::Light(id) => self.light_keg(id),
             Pending::Ignite(x, y) => self.set_alight(x, y),
             Pending::Lift(id) => self.lift(id),
+            Pending::Board(id) => self.board(id),
             Pending::Fill(x, y) => self.fill_bucket(x, y),
             Pending::Douse(x, y) => self.throw_water(x, y),
             Pending::Ankh(_, _) => {
@@ -5206,6 +5250,26 @@ impl Game {
     }
     /// Mount or dismount (the E key): get down, or go to the horse and get on.
     pub fn ride(&mut self) {
+        // a carriage: get down from it, or up into one close by
+        if self.pl.driving.is_some() {
+            self.alight_car(false);
+            return;
+        }
+        if !self.pl.riding {
+            let (px, py) = (self.ents[0].x, self.ents[0].y);
+            let near = self
+                .garage
+                .cars
+                .iter()
+                .filter(|c| c.lost.is_none())
+                .map(|c| (c.id, (c.x - px).hypot(c.y - py)))
+                .filter(|&(_, d)| d < 2.6)
+                .min_by(|a, b| a.1.total_cmp(&b.1));
+            if let Some((id, _)) = near {
+                self.board(id);
+                return;
+            }
+        }
         if self.pl.riding {
             self.dismount();
             return;
@@ -5333,6 +5397,12 @@ impl Game {
             self.tap_train(0.0, 0.0);
             return;
         }
+        // at the controls of a carriage: drive there, or get down
+        // (`carriage.rs`)
+        if self.pl.driving.is_some() {
+            self.tap_driving(sx, sy);
+            return;
+        }
         // entity hit test
         let mut best: Option<(usize, f32)> = None;
         for (i, e) in self.ents.iter().enumerate() {
@@ -5397,6 +5467,14 @@ impl Game {
         // a powder keg: walk up and light it; a lit one, or anything else
         // loose: walk up and lift it (`carry.rs`)
         if best.is_none_or(|(i, _)| i == 0) {
+            // a steam carriage: walk up and climb aboard (`carriage.rs`)
+            if let Some(k) = self
+                .car_at(sx, sy)
+                .filter(|_| !self.pl.war || best.is_none())
+            {
+                self.tap_car(k);
+                return;
+            }
             if let Some(bi) = self.body_at(sx, sy) {
                 if self.blast.bodies[bi].fuse < 0.0 {
                     self.tap_body(bi);

@@ -275,6 +275,8 @@ impl Game {
             Action::Cast { .. } => "Casting…",
             Action::None if self.poisoned() => "Poisoned",
             Action::None if self.pl.hidden => "Hidden",
+            // at the controls of a steam carriage (`carriage.rs`)
+            Action::None if self.pl.driving.is_some() => "At the controls",
             // out of the light in Dolgrim, where the orcs see little
             Action::None if self.deep_lit() == Some(false) => "In shadow",
             Action::None => "",
@@ -851,6 +853,19 @@ impl Game {
                 if v == V_POWDER && self.blast.dirty {
                     w.foot("Set up the yard again", "yardreset");
                 }
+                if v == V_ENGINE {
+                    if let (Some(price), None) = (self.fetch_price(), pl.driving) {
+                        let what = match pl.carriage.map(|o| o.works) {
+                            Some(crate::game::carriage::MEND) => "Mend my carriage",
+                            Some(n) if n > 0 => "Fish out my carriage",
+                            _ => "Fetch my carriage",
+                        };
+                        w.foot(&format!("{what} · {price} gp"), "fetchcar");
+                    }
+                    if self.garage.dirty {
+                        w.foot("Set out the course again", "coursereset");
+                    }
+                }
                 if v == V_HEALER && self.pl.kiss > 0.0 {
                     w.head.push(
                         "\"That mark on thy throat. Quickly, before the bells: silver and holy water.\"".into(),
@@ -918,6 +933,12 @@ impl Game {
                             sub = format!("{} gp · armor {}", price, d.ar);
                         } else if d.k == K::Scroll && pl.spells & (1 << d.spell) != 0 {
                             sub.push_str(" · known");
+                        } else if d.k == K::Mount && matches!(*sid, "phaeton" | "traction") {
+                            sub.push_str(if *sid == "phaeton" {
+                                " · quick and light · clears the canal"
+                            } else {
+                                " · slow and heavy · goes through"
+                            });
                         } else if d.k == K::Mount && *sid == "elephant" {
                             sub.push_str(" · in the Raja's red");
                             if pl.horse.as_ref().is_some_and(|h| !h.elephant) {
@@ -1379,6 +1400,18 @@ impl Game {
                 self.yard_reset();
                 self.win = Win::None;
             }
+            "fetchcar" => {
+                if self.near_npc(V_ENGINE) {
+                    self.fetch_carriage();
+                    self.win = Win::None;
+                }
+            }
+            "coursereset" => {
+                if self.near_npc(V_ENGINE) {
+                    self.course_reset();
+                    self.win = Win::None;
+                }
+            }
             "fetchhorse" => {
                 if self.near_npc(self.steed_keeper()) {
                     self.fetch_horse();
@@ -1545,6 +1578,17 @@ impl Game {
         }
         let ix = item_idx(id);
         let d = &ITEMS[ix];
+        // a steam carriage from the engine-master (`game/carriage.rs`)
+        if let Some(m) = crate::game::carriage::SPECS
+            .iter()
+            .position(|s| s.item == id)
+        {
+            let price = self.buy_price(d) as i64;
+            if self.buy_carriage(m, price) {
+                self.win = Win::None;
+            }
+            return;
+        }
         // a tusker from the mahout (`game/mahout.rs`): a horse goes in part
         // payment
         if id == "elephant" {

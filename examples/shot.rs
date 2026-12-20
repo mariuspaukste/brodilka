@@ -275,6 +275,35 @@ fn main() {
             g.ents[0].dir8 = d;
             g.ents[0].anim.vdir = d;
         }
+        // SHOT_DRIVE=model,heading[,secs[,steer]]: the player at the controls
+        // of a steam carriage standing there, heading so (radians), and
+        // driven on secs with the steam full on, steering that far off
+        if let Ok(v) = std::env::var("SHOT_DRIVE") {
+            let n: Vec<f32> = v.split(',').map(|x| x.parse().unwrap()).collect();
+            g.dev.god = true;
+            let id = g.spawn_car(n[0] as usize).unwrap();
+            let k = g.garage.find(id).unwrap();
+            let z = g.car_ground(x as f32, y as f32);
+            {
+                let c = &mut g.garage.cars[k];
+                c.x = x as f32;
+                c.y = y as f32;
+                c.z = z;
+                c.th = n[1];
+            }
+            g.ents[0].x = x as f32;
+            g.ents[0].y = y as f32 + 1.0;
+            g.board(id);
+            if n.len() > 2 {
+                let steer = n.get(3).copied().unwrap_or(0.0);
+                for _ in 0..(n[2] * 60.0) as usize {
+                    let th = g.garage.cars[g.garage.find(id).unwrap()].th;
+                    g.garage.intent.want = Some((th + steer, 1.0));
+                    g.update(1.0 / 60.0);
+                }
+            }
+            g.shake = 0.0;
+        }
         g.snap_camera();
         // SHOT_BLAST=x,y,secs: the powder keg nearest x, y in the Powder Yard
         // goes off, and the view is taken secs after
@@ -505,6 +534,9 @@ fn main() {
         }
         g.sprites.budget = 100000;
         g.sprites.bake_ms = f64::INFINITY;
+        while g.near_cars() {
+            g.bake_cars(f64::INFINITY);
+        }
         // with the ground cache on, chunks and roofs are drawn into the
         // host's canvases a few frames on: the dump holds every frame's
         // commands, one after another, so the last frame finds them

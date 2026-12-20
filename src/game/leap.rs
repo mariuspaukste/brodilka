@@ -64,6 +64,11 @@ impl Game {
         if !self.created || self.flight(self.ents[0].id).is_some() {
             return;
         }
+        // at the controls of a carriage, the whistle (`carriage.rs`)
+        if self.pl.driving.is_some() {
+            self.toot();
+            return;
+        }
         let p = &self.ents[0];
         if p.down_t > 0.0
             || self.pl.blocking
@@ -187,7 +192,10 @@ impl Game {
             return;
         }
         let id = self.ents[i].id;
-        if self.flight(id).is_some() || (i == 0 && (self.pl.aboard.is_some() || self.pl.sailing)) {
+        if self.flight(id).is_some()
+            || (i == 0
+                && (self.pl.aboard.is_some() || self.pl.sailing || self.pl.driving.is_some()))
+        {
             return;
         }
         // the great beasts are not thrown about

@@ -1250,6 +1250,23 @@ static ITEMS_DEF: &[ItemDef] = &[
         icon: "🐘",
         ..B
     },
+    // the engine-master's steam carriages (`game/carriage.rs`)
+    ItemDef {
+        id: "phaeton",
+        name: "steam phaeton",
+        k: K::Mount,
+        price: 2200,
+        icon: "🚂",
+        ..B
+    },
+    ItemDef {
+        id: "traction",
+        name: "traction engine",
+        k: K::Mount,
+        price: 1600,
+        icon: "⚙️",
+        ..B
+    },
 ];
 
 // ---------------------------------------------------------------- horses
@@ -2517,6 +2534,10 @@ pub const V_MAHOUT: usize = 25;
 /// the powder-master of Velaquara's arsenal, who keeps the Powder Yard
 /// (`world/yard.rs`, `game/blast.rs`)
 pub const V_POWDER: usize = 26;
+/// the engine-master of the arsenal's Proving Ground in Velaquara, who
+/// lends its steam carriages to try and sells them (`world/course.rs`,
+/// `game/carriage.rs`)
+pub const V_ENGINE: usize = 27;
 
 /// What each kind of market stall sells, by its style.
 pub const STALL_WARES: [&[&str]; 6] = [
@@ -3214,6 +3235,25 @@ static VENDORS_DEF: &[VendorDef] = &[
             "Never stand a keg beside a keg. One wakes the other.",
             "Sulphur ash, I buy. Bring me all the sulphur ash in the world.",
             "The sea took the Ward. The powder will take what is left, one day.",
+        ],
+    },
+    // the engine-master of the arsenal, at the Proving Ground in Velaquara
+    VendorDef {
+        title: "the engine-master",
+        names: &["Cassius", "Thaddeus", "Mirela", "Augustin"],
+        sells: &["phaeton", "traction"],
+        buys: &[],
+        buys_ids: &[],
+        robe: 0x2a3428ff,
+        chatter: &[
+            "Take one round the course. Steer where thou wouldst go; she will get there, in her own time.",
+            "The oiled setts are for learning how she slides. Learn it there, not on the Grand Canal.",
+            "Over the kicker at full steam and thou wilt clear the canal. At half steam thou wilt not.",
+            "The hauler will not jump. The hauler does not need to jump. The hauler goes through.",
+            "Mind the boiler. Knock her about enough and she lets go, and thee with her.",
+            "Blow the whistle at the folk in the road. Most of them move.",
+            "A hundred years of horses, and now this. The horses are glad of it.",
+            "Fish her out of the canal? Aye, for a price. The lads hate the canal.",
         ],
     },
 ];
@@ -4057,7 +4097,7 @@ pub const HAIR: [u32; 6] = [
 
 // ---------------------------------------------------------------- world packs
 /// Vendor ids as a world pack names them in `[vendor.<id>]`, by V_* index.
-pub const VENDOR_IDS: [&str; 27] = [
+pub const VENDOR_IDS: [&str; 28] = [
     "smith",
     "mage",
     "provisioner",
@@ -4085,6 +4125,7 @@ pub const VENDOR_IDS: [&str; 27] = [
     "peddler",
     "mahout",
     "powdermaster",
+    "enginemaster",
 ];
 
 /// A game table built once from the engine's data and the active world pack

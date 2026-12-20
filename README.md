@@ -122,6 +122,12 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   physics: light a powder keg or throw the purple and watch kegs, bottles,
   bricks and logs fly, tumble, bounce, roll and float, and test walls of
   brick, timber and stone break down blast by blast (see The Powder Yard).
+- **Steam carriages**, with physics: Velaquara's arsenal tries them on
+  its **Proving Ground** east of the Powder Yard (a crash wall, a slalom,
+  a wet skid pad, mud, sand, a kicker to jump the canal and a banked turn),
+  lends two to try there and sells them: the quick **steam phaeton** and
+  the heavy **traction engine**, to drive anywhere in the city (see Steam
+  carriages).
 - **Walking trees** in the old woods of the North, as tall as an oak and
   slow to speak: friendly to everyone but orcs (see The walking trees).
 - **Places**: a haunted graveyard (skeletons, zombies, a lich), an orc camp,
@@ -277,7 +283,9 @@ tool from your pack (a hatchet, a pickaxe, a fishing pole) and a target
 cursor comes up: tap the tree, the rock or the water (a hatchet is taken in
 hand). Cancel, or Esc, puts the tool away. Walk straight at a ledge or
 the rock of a range to climb it.
-Tap your horse to mount, yourself to dismount. Tap a powder keg to light
+Tap your horse to mount, yourself to dismount. In Velaquara, tap a steam
+carriage to climb aboard, then drag to drive it (see Steam carriages).
+Tap a powder keg to light
 its fuse; use an explosion potion and tap where to throw it; kick (F) with
 no foe in reach boots the keg or bottle in front of you. JUMP (or Q)
 leaps two tiles the way you are going or facing (three on horseback) over
@@ -313,6 +321,7 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `zoom <×>` · `near [radius]` · `seed` · `fps` · `clear` | the rest |
 | `house` · `house build` · `house go` (or `tp house`) | where your house stands; raise one where you stand, as a deed would, without the deed; go to its gate |
 | `bloodmoon` | tonight the moon rises red (toggle) |
+| `carriage [phaeton\|traction\|course]` | a steam carriage of your own set down beside you (in Velaquara); `course` sets the Proving Ground out again |
 | `seethrough <off\|small\|medium\|large> [n%]` | the circle of transparency about you: its size, and how much of what stands in front shows inside it (default medium, 30%) |
 | `fpscap auto` · `fpscap <n>` | draw about n frames a second: on a phone never more, on a computer never fewer, as its screen's refresh divides; on phones *auto* (60 while you move or fight, 30 at rest), 60 elsewhere; 0 for no cap: lower runs cooler |
 | `canvas gpu` · `canvas memory` | where the world is painted (after a reload): on the graphics card, as on phones, or in plain memory, as on computers |
@@ -1040,6 +1049,75 @@ What has come to rest sleeps and costs nothing; only what is moving near the
 player is moved, in steps of a ninetieth of a second, so a blast costs a
 phone well under a millisecond a frame. Nothing of it is saved: a loaded
 game finds the yard set out fresh.
+
+## Steam carriages and the Proving Ground
+
+Velaquara has steam carriages, and nowhere else does: the moongates are too
+narrow and the North's roads too poor (`src/game/carriage.rs`). Its arsenal
+tries them on **the Proving Ground** (`src/world/course.rs`), the two blocks
+east of the Powder Yard either side of the canal, ringed by a berm of
+sandbags. The north part takes in the avenue between its blocks: a long
+straight of basalt setts from the gate on the avenue to a **crash wall** of
+crates two high against the west berm, ale kegs before it and bottles along
+its top; a **slalom** of red marker barrels down the straight; a **skid pad**
+of setts kept oiled and wet; a stretch of **mud** and a pit of **sand**; and
+at its east end a timber **kicker** at the quay's edge to jump the canal.
+Across the canal the south part has the landing, a **banked turn** of
+rammed earth with a red and cream kerb round its rim, and two small kickers
+on the way back to its gate on the avenue, whose bridge leads round into the
+north part again: a lap. The **engine-master** keeps by the north gate. His
+two carriages stand ready on their stands for anyone to try (left about the
+city, his lads bring them back), he sells them, sets the course out again,
+and for a fee fetches, fishes out or mends the player's own.
+
+- **The steam phaeton** (2200 gold): a gentleman's open carriage, lacquered
+  oxblood and lined in gold, buttoned leather on the bench, big red-spoked
+  wheels behind and small ones before, a brass boiler standing up at the
+  back with its tall chimney, and a folding hood in the city's cream and
+  teal stripes. Quick (half again as fast as a galloping horse) and light:
+  it clears the canal off the kicker at full steam, slides on the wet, bogs
+  in the mud and the sand, and a few hard knocks burst its boiler.
+- **The traction engine** (1600 gold): the arsenal's hauler, a long
+  green-black boiler banded in brass, the smokebox and a copper-capped
+  chimney at the front, a flywheel at its side, great iron driving wheels
+  with strakes across their rims, the driver standing on the footplate
+  behind. Slow, heavy and strong from a standstill: its strakes grip the mud
+  and the sand, it shoulders kegs and crates aside and goes through stalls,
+  fences and lamps, and it will crawl up the kicker and topple off it into
+  the canal.
+
+**Driving** is as walking is. Tap a carriage to walk up and climb aboard
+(or press E beside it). Then hold and drag towards where to go: it makes
+for it, the further the drag the harder; let go and it coasts and stops;
+point behind and it brakes, and from a standstill backs that way. Tap the
+ground to drive there. JUMP (or Q, or F) blows the whistle; tap the
+carriage or yourself, or press E, to get down (slow her first). The keys
+steer too. Townsfolk in the way step aside, the driver whistling at them;
+those who don't are knocked flying, cursing, and it costs a little karma.
+
+**The physics**: each carriage is a body on four wheels, its weight shared
+between its axles, the front pair steered. Each axle grips the ground
+sideways as far as the ground lets it (setts, wet setts, mud, sand, grass,
+the rain) and slides past that, so it drifts and can spin out, leaving its
+marks on the setts and ruts in soft ground; the engine drives the back
+wheels, strongest from a standstill as steam is, and spins them where the
+ground will not take it, throwing up sand and mud. The ground's slope pulls
+at it, so it slows up a kicker and is held into the bank; off a lip or a
+quay it leaves the ground and falls under gravity, landing hard or soft. It
+strikes the walls, the berm and the tree trunks as solids, glancing and
+spinning off them; it tears loose and flings the stalls, crates, barrels,
+benches and lamps it hits hard enough; it shoves the kegs, crates, bottles
+and barrels of the course and the Powder Yard aside, flinging them the
+harder the faster it comes, shatters bottles, bursts kegs and sets off a
+powder keg it rams. Driven into the water it sinks in a cloud of steam
+(the driver scrambles out); knocked about enough, its boiler bursts.
+The carriages are baked as every figure is (`src/bake/carriage.rs`), in 32
+headings, their wheels turning, the parts nearer the eye than the driver
+laid over them so whoever drives sits in it; they smoke from the chimney
+with every beat of the engine, and their lamps are lit at night
+(`src/render/carriage.rs`). Only the carriages near the player move; one left
+standing sleeps and costs nothing. Your own carriage is saved where you left
+it.
 
 ## Storms: lightning and hail
 

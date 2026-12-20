@@ -89,6 +89,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "show or force the weather",
     ),
     ("bloodmoon", "", "toggle: tonight the moon rises red"),
+    (
+        "carriage",
+        "[phaeton|traction|course]",
+        "a steam carriage of thy own set down beside thee (Velaquara only); course: set the Proving Ground out again",
+    ),
     ("hail", "", "toggle: every storm brings hail"),
     ("strike", "", "lightning strikes beside you"),
     (
@@ -545,6 +550,34 @@ impl Game {
                 self.strike_at(x + 2, y);
                 "crack!".into()
             }
+            "carriage" | "car" => {
+                use crate::bake::carriage::{PHAETON, TRACTION};
+                let (x, y) = self.ents[0].tile();
+                match a.first().copied() {
+                    Some("course") => {
+                        self.set_out_course();
+                        return "the Proving Ground is set out again".into();
+                    }
+                    _ if self.map.realm(x, y) != crate::world::R_VELA => {
+                        return "carriages go only in Velaquara (tp proving ground)".into();
+                    }
+                    _ if self.pl.driving.is_some() => {
+                        return "get down from this one first".into();
+                    }
+                    _ => {}
+                }
+                let m = match a.first().copied() {
+                    Some("traction" | "engine" | "hauler") => TRACTION,
+                    _ => PHAETON,
+                };
+                match self.spawn_car(m) {
+                    Some(_) => format!(
+                        "a {} of thy own stands beside thee: tap it to climb aboard",
+                        carriage::SPECS[m].name
+                    ),
+                    None => "no room for it here".into(),
+                }
+            }
             "bloodmoon" => {
                 self.dev.blood = !self.dev.blood;
                 self.touch_ui();
@@ -652,6 +685,9 @@ impl Game {
 
     /// Set the player down at (or nearest open ground to) a tile.
     fn dev_tp(&mut self, x: i32, y: i32) -> String {
+        if self.pl.driving.is_some() {
+            self.alight_car(true);
+        }
         if !(0..W).contains(&x) || !(0..crate::world::H).contains(&y) {
             return format!("! off the map (0-{} × 0-{})", W - 1, crate::world::H - 1);
         }
@@ -732,6 +768,7 @@ impl Game {
                 v
             }
             ("stat", 1) => ["str", "dex", "int", "all"].map(String::from).to_vec(),
+            ("carriage", 1) => ["phaeton", "traction", "course"].map(String::from).to_vec(),
             ("time", 1) => ["day", "noon", "dusk", "night", "dawn", "+1"]
                 .map(String::from)
                 .to_vec(),

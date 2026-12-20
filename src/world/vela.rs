@@ -134,8 +134,10 @@ fn district(c: usize, r: usize) -> D {
     if c <= 1 && r >= 5 {
         return Sunken;
     }
-    // the block by the Sunken Ward's canal is the Powder Yard
-    if (c, r) == (2, 6) {
+    // the block by the Sunken Ward's canal is the Powder Yard; the two east
+    // of it, either side of the canal, are the Proving Ground (built after
+    // the rest, as the yard is: `world/course.rs`)
+    if matches!((c, r), (2, 6) | (3, 5) | (3, 6)) {
         return Yard;
     }
     if c == 9 {
@@ -265,6 +267,7 @@ impl Map {
         self.sunken_ward(&mut rng);
         self.powder_yard();
         self.vela_avenue_life(&mut rng);
+        self.proving_ground();
         self.vela_levels();
         self.thin_walls_from(first);
         // what can be walked to: from the square the gate comes down in
