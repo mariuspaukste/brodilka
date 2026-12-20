@@ -1,0 +1,139 @@
+//! Drawing fire (`game/blaze.rs`): tongues of flame leaning on the wind,
+//! red at their roots, yellow at their hearts, flickering, on the ground or
+//! up through a burning roof; the fire's light on all about it; and what it
+//! leaves, scorched ground and ash and black walls under the open sky where
+//! a roof fell in.
+
+use super::*;
+
+impl Game {
+    /// The flames of every fire on screen, over everything.
+    pub(super) fn flames(
+        &self,
+        c: &mut Canvas,
+        z: f32,
+        t: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
+        if self.blaze.burning.is_empty() {
+            return;
+        }
+        let (wx, wy) = self.wind_way();
+        // the wind's lean on the screen
+        let lean = (wx - wy) * 0.35;
+        let many = self.blaze.burning.len() > 80;
+        let mut lit = 0;
+        c.outline(0, 0.0);
+        // back to front, so nearer flames lie over further
+        let mut list: Vec<&crate::game::blaze::Burn> = self
+            .blaze
+            .burning
+            .iter()
+            .filter(|b| self.seen(b.x, b.y))
+            .collect();
+        list.sort_by_key(|b| b.x + b.y);
+        for b in list {
+            let base = self.flame_base(b.x, b.y);
+            let roofed = base > self.map.surface(b.x, b.y) + 0.5;
+            // a fire under a roof shows only once it has broken through
+            if roofed && b.heat < 0.5 {
+                continue;
+            }
+            let (sx, sy) = self.scr_h(b.x as f32, b.y as f32, base);
+            if sx < -60.0 || sx > self.w + 60.0 || sy < -40.0 || sy > self.h + 120.0 {
+                continue;
+            }
+            let h = b.heat;
+            // (fewer tongues through a roof, and when a whole quarter burns)
+            let tongues = if roofed || many {
+                1 + (b.x + b.y).rem_euclid(2)
+            } else {
+                3
+            };
+            for k in 0..tongues {
+                let ph = (b.x * 13 + b.y * 7 + k * 5) as f32;
+                let r = |j: i32| h2(b.x * 3 + k * 11 + j, b.y * 5 - k, 73);
+                let fl = 0.72 + 0.28 * (t * (8.0 + r(1) * 5.0) + ph).sin();
+                let (ox, oy) = ((r(2) - 0.5) * 34.0 * z, (r(3) - 0.5) * 14.0 * z);
+                let (bx, by) = (sx + ox, sy + oy);
+                let tall = (8.0 + 24.0 * h) * z * fl * (0.6 + 0.7 * r(4));
+                let wide = (4.0 + 6.0 * h) * z * (0.7 + 0.5 * r(5));
+                for (scale, col, a) in [
+                    (1.0, 0xc8401cff, 0.85),
+                    (0.66, 0xff9228ff, 0.9),
+                    (0.36, 0xfff0a0ff, 0.95),
+                ] {
+                    if scale < 0.5 && h < 0.6 {
+                        continue;
+                    }
+                    let (hh, ww) = (tall * scale, wide * scale);
+                    // up each side to a flickering, bending tip
+                    let mut pts = Vec::with_capacity(13);
+                    for side in [-1.0f32, 1.0] {
+                        for j in 0..6 {
+                            let jj = if side < 0.0 { j } else { 5 - j };
+                            let q = jj as f32 / 5.0;
+                            let swell = (1.0 - q.powf(1.3)) * (0.75 + 0.25 * (q * 3.1).sin());
+                            let bend =
+                                lean * hh * q * q + (t * 9.0 + ph + q * 4.0).sin() * 2.5 * z * q;
+                            pts.push((bx + side * ww * swell + bend, by - hh * q));
+                        }
+                    }
+                    c.fill(with_a(col, a));
+                    c.poly(&pts);
+                }
+            }
+            // the fire's light, from the hottest few on screen
+            if lit < 28 && b.heat > 0.4 && (b.x + b.y) % 2 == 0 {
+                lit += 1;
+                let fl = 0.85 + 0.15 * (t * 13.0 + b.x as f32).sin();
+                lights.push((sx, sy - 14.0 * z, 110.0 * b.heat * fl, 0xff7a28ff));
+                c.alpha(0.18 * b.heat);
+                c.glow(sx, sy - 12.0 * z, 34.0 * z * fl, 0xff9a40ff);
+                c.alpha(1.0);
+            }
+        }
+    }
+
+    /// The scorch on a burnt tile's ground: black at its heart, ash grey
+    /// flecks, a few embers still glowing where it burnt last.
+    pub(super) fn scorch(&self, c: &mut Canvas, x: i32, y: i32, sx: f32, sy: f32, z: f32, t: f32) {
+        let ch = self.blaze.charred(idx(x, y));
+        if ch <= 0.0 {
+            return;
+        }
+        c.outline(0, 0.0);
+        let inside = self.map.bld[idx(x, y)] != 0;
+        if inside {
+            // a house's burnt floor: black from wall to wall
+            let (hw, hh) = (32.0 * z + 0.6, 16.0 * z + 0.6);
+            c.fill(with_a(0x0a0807ff, 0.82 * ch));
+            c.poly(&[(sx, sy - hh), (sx + hw, sy), (sx, sy + hh), (sx - hw, sy)]);
+        } else {
+            c.fill(with_a(0x0c0806ff, 0.6 * ch));
+            c.ell(sx, sy, 30.0 * z, 15.0 * z);
+            c.fill(with_a(0x060404ff, 0.5 * ch));
+            c.ell(sx + 4.0 * z * h2(x, y, 71), sy - 2.0 * z, 18.0 * z, 9.0 * z);
+        }
+        // drifts of grey ash, and a few embers glowing yet
+        for k in 0..6 {
+            let r = |j: i32| h2(x * 7 + k + j, y * 5 - k, 72);
+            let (px, py) = (sx + (r(1) - 0.5) * 44.0 * z, sy + (r(2) - 0.5) * 20.0 * z);
+            let glow = (t * 1.3 + r(3) * 9.0).sin() > 0.8;
+            if glow {
+                c.fill(0xff6a20e0);
+                c.rect(px, py, 2.0 * z, 1.5 * z);
+            } else if k < 4 {
+                // a drift of ash, a skin of grey over the black
+                let (w2, h2_) = ((2.0 + 4.0 * r(4)) * z, (1.0 + 1.5 * r(5)) * z);
+                c.fill(with_a(0x5a5650ff, 0.55 * ch));
+                c.poly(&[
+                    (px - w2, py),
+                    (px - w2 * 0.2, py - h2_),
+                    (px + w2, py - h2_ * 0.4),
+                    (px + w2 * 0.3, py + h2_),
+                ]);
+            }
+        }
+    }
+}

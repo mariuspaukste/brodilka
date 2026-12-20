@@ -300,6 +300,7 @@ impl Game {
                 Some(LUMBER) => "Chop",
                 Some(MINING) => "Mine",
                 Some(crate::game::blast::THROW) => "Throw",
+                Some(crate::game::blaze::IGNITE) => "Burn",
                 Some(_) => "Fish",
                 None => "",
             }

@@ -986,6 +986,7 @@ out of it.
   you; walk into one and you shove it: a keg on its side rolls off, a bottle
   tips over.
 - The **Explosion** spell throws things about where it lands, too.
+- A blast sets alight what will burn close about it (see Fire).
 - A blast near enough **throws folk** off their feet and through the air,
   tumbling, to come down a few tiles off in a heap (`src/game/leap.rs`).
 
@@ -1016,6 +1017,31 @@ What has come to rest sleeps and costs nothing; only what is moving near the
 player is moved, in steps of a ninetieth of a second, so a blast costs a
 phone well under a millisecond a frame. Nothing of it is saved: a loaded
 game finds the yard set out fresh.
+
+## Fire
+
+Fire spreads (`src/game/blaze.rs`, drawn in `src/render/blaze.rs`). Every
+tile that can burn has fuel by what is on it: a house's floor (more for each
+storey over it, little in a stone hall), its furniture, stalls, carts,
+crates and barrels, the woodpile, fences, hedges, bushes and crops, the
+trees, a little grass. A tile alight grows hot over several seconds, burns
+down its fuel and, the hotter it is, lights what is beside it: room to room
+through a house, through a party wall into the house next door, out of a
+window, and, from a great fire, an ember carried a few tiles downwind
+across a lane. The wind turns through the day, and the flames lean on it.
+Rain, a storm or snow beats down what burns in the open (a house burns on
+under its roof). Smoke pours up off a burning roof, flames break through
+it; when more than half a house has burnt the roof and its upper storeys
+fall in with a roar and a shower of sparks, on whoever is still inside,
+and a black shell stands roofless over a charred floor and the ash of its
+furniture. Burnt trees stand black. Whoever stands in the fire is burnt;
+beasts and townsfolk run from it, and the townsfolk cry out.
+
+Fire is set by a blast, by Fireball and Flame Strike and a dragon's breath,
+and by hand: buy a **pitch torch** (provisioners, the powder-master), use
+it and tap what to set alight; you walk to it and put the torch to it.
+Firing a house that is not your own blackens your karma. The fires and
+their ruin are not saved: the town is rebuilt by the time you come back.
 
 ## The Ethereal Void
 

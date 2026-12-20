@@ -8,6 +8,7 @@ use crate::world::*;
 use std::collections::{HashMap, VecDeque};
 
 mod blast;
+mod blaze;
 mod castle;
 mod desert;
 mod dolgrim;
@@ -3199,6 +3200,10 @@ impl Game {
                 let i = idx(x, y);
                 let (sx, sy) = self.scr_h(x as f32, y as f32, self.map.surface(x, y));
                 let tl = self.map.t[i];
+                // ground scorched by fire (`game/blaze.rs`)
+                if !self.blaze.char.is_empty() && self.blaze.char[i] > 0 {
+                    self.scorch(c, x, y, sx, sy, z, t);
+                }
                 let near_front =
                     (s as f32) > ps + 0.3 && (s as f32 - ps) < 6.0 && ((d as f32) - pd).abs() < 4.5;
                 if tl == T_MOUNT {
@@ -3337,8 +3342,9 @@ impl Game {
             }
             self.effect(c, f, z, t, &mut lights);
         }
-        // the blasts' fire and what they throw up
+        // the blasts' fire and what they throw up, and fires burning
         self.blast_fx(c, z, t, &mut lights);
+        self.flames(c, z, t, &mut lights);
 
         // ---- smoke rising from the fires, over everything it rises past
         self.draw_smoke(c, z, t);
@@ -5574,6 +5580,14 @@ impl Game {
     /// A hipped roof over a building: lifted away while the player is inside,
     /// see-through while the player is just behind it.
     fn roof(&self, c: &mut Canvas, b: &Building, z: f32) {
+        // a house burnt out has no roof (`game/blaze.rs`)
+        if !self.blaze.gutted.is_empty() {
+            if let Some(me) = self.map.buildings.iter().position(|o| std::ptr::eq(o, b)) {
+                if self.blaze.gutted(me) {
+                    return;
+                }
+            }
+        }
         let (px, py) = self.ents[0].tile();
         let (bw, bh) = (b.w - 1, b.h - 1);
         if px >= b.x && px <= b.x + bw && py >= b.y && py <= b.y + bh {
@@ -7317,6 +7331,10 @@ impl Game {
         let Some(b) = self.map.building_at(x, y) else {
             return 1;
         };
+        // (its upper storeys fell in with its roof)
+        if self.blaze.gutted(b) {
+            return 1;
+        }
         match self.floor_view() {
             Some((pb, f)) if pb == b => f + 1,
             _ => self.map.buildings[b].storeys(),

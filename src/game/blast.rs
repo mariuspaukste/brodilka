@@ -1315,6 +1315,8 @@ impl Game {
         if self.map.in_yard(bx, by) {
             self.blast.dirty = true;
         }
+        // and sets alight what will burn close about it (`blaze.rs`)
+        self.fire_about(p[0], p[1], reach * 0.3, 0.55 * power, by_player);
         // the bodies about are thrown
         let mut lit = vec![];
         let mut shatter = vec![];

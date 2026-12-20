@@ -714,6 +714,17 @@ static ITEMS_DEF: &[ItemDef] = &[
         icon: "🏮",
         ..B
     },
+    // a pitch torch, to set things alight (`game/blaze.rs`)
+    ItemDef {
+        id: "torch",
+        name: "pitch torch",
+        k: K::Tool,
+        price: 6,
+        stack: true,
+        icon: "🔥",
+        color: 0xe8802aff,
+        ..B
+    },
     ItemDef {
         id: "oil",
         name: "flask of lamp oil",
@@ -2662,6 +2673,7 @@ static VENDORS_DEF: &[VendorDef] = &[
             "sewingkit",
             "lantern",
             "oil",
+            "torch",
             "arrow",
             "boat",
             "deed",
@@ -3178,7 +3190,7 @@ static VENDORS_DEF: &[VendorDef] = &[
     VendorDef {
         title: "the powder-master",
         names: &["Ignatz", "Osvaldo", "Brannoc", "Halvard"],
-        sells: &["explopotion", "powderkeg"],
+        sells: &["explopotion", "powderkeg", "torch"],
         buys: &[],
         buys_ids: &["sa"],
         robe: 0x3a2a20ff,

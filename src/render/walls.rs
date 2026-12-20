@@ -248,6 +248,18 @@ impl Game {
             c.fill(0x0a060430);
             c.poly(&face(bottom, hgt * 0.3));
         }
+        // blackened by fire (`game/blaze.rs`)
+        if !self.blaze.char.is_empty() {
+            let ch = if self.blaze.gutted(bi) {
+                0.8
+            } else {
+                self.blaze.charred(idx(x, y)) * 0.6
+            };
+            if ch > 0.0 {
+                c.fill(with_a(0x0a0604ff, ch));
+                c.poly(&f);
+            }
+        }
         if open_end {
             // the reveal of the doorway: the wall's cut end, lit from the side
             c.outline(INK, ink);

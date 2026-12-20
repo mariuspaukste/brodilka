@@ -297,6 +297,44 @@ fn main() {
             g.shake = 0.0;
             g.snap_camera();
         }
+        // SHOT_FIRE=secs: the house nearest the view set alight, the view
+        // taken secs after
+        if let Ok(v) = std::env::var("SHOT_FIRE") {
+            let secs: f32 = v.parse().unwrap();
+            g.force_weather = Some(brodilka::game::sky::Weather::Clear);
+            let b = g
+                .map
+                .buildings
+                .iter()
+                .filter(|b| b.part_of.is_none() && b.w >= 6)
+                .min_by_key(|b| (b.x + b.w / 2 - x).abs() + (b.y + b.h / 2 - y).abs())
+                .map(|b| (b.x + b.w / 2, b.y + b.h / 2))
+                .unwrap();
+            g.ignite(b.0, b.1, false);
+            eprintln!("fire at {b:?}");
+            for _ in 0..(secs * 30.0) as usize {
+                g.update(1.0 / 30.0);
+            }
+            let (cx, cy) = b;
+            let mut row = String::new();
+            for yy in cy - 4..cy + 4 {
+                for xx in cx - 5..cx + 5 {
+                    let i = brodilka::world::idx(xx, yy);
+                    row.push_str(&format!(
+                        "{:4}/{:<3}",
+                        g.blaze.char.get(i).copied().unwrap_or(0),
+                        g.map.o[i]
+                    ));
+                }
+                row.push('\n');
+            }
+            eprintln!("{row}");
+            let p = &mut g.ents[0];
+            p.x = x as f32;
+            p.y = y as f32;
+            p.path.clear();
+            g.snap_camera();
+        }
         // SHOT_JUMP=dir,secs: the player leaps that way, the view taken secs in
         if let Ok(v) = std::env::var("SHOT_JUMP") {
             let n: Vec<f32> = v.split(',').map(|x| x.parse().unwrap()).collect();

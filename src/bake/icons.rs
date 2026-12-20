@@ -83,6 +83,7 @@ pub const ICONS: &[&str] = &[
     "ivory",
     "explopotion",
     "powderkeg",
+    "torch",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -461,6 +462,20 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 Mat::Matte,
             );
             m.ball((-0.1, -0.03), 0.055, 0xf0d0ffff, Mat::Glow);
+        }
+        "torch" => {
+            // a stave of wood, its head wrapped in pitch-soaked rag, alight
+            m.seg((-0.18, -0.45), (0.1, 0.2), 0.05, 0.045, WOOD, Mat::Matte);
+            m.seg(
+                (0.08, 0.16),
+                (0.14, 0.3),
+                0.09,
+                0.08,
+                0x2a2018ff,
+                Mat::Matte,
+            );
+            m.ball((0.16, 0.42), 0.15, 0xff7a20ff, Mat::Glow);
+            m.ball((0.15, 0.38), 0.09, 0xffe080ff, Mat::Glow);
         }
         "powderkeg" => {
             // a black keg, banded in iron, the powder-master's red cross

@@ -7,6 +7,7 @@ use std::collections::VecDeque;
 
 pub mod alchemy;
 pub mod blast;
+pub mod blaze;
 pub mod bloodmoon;
 pub mod boat;
 pub mod bounty;
@@ -487,6 +488,8 @@ pub enum Pending {
     Land(i32, i32),
     /// light a powder keg's fuse (`game/blast.rs`)
     Light(u32),
+    /// put a torch to a tile (`game/blaze.rs`)
+    Ignite(i32, i32),
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -1028,6 +1031,8 @@ pub struct Game {
     pub blast: blast::Blast,
     /// everyone leaping or thrown through the air (`game/leap.rs`)
     pub flights: Vec<leap::Flight>,
+    /// what is burning, and what has burnt (`game/blaze.rs`)
+    pub blaze: blaze::Blaze,
 }
 
 const PLAYER_SPEED: f32 = 3.6;
@@ -1139,6 +1144,7 @@ impl Game {
             ground: Default::default(),
             blast: Default::default(),
             flights: vec![],
+            blaze: Default::default(),
             map,
         };
         let (sx, sy) = g.map.start;
@@ -1840,6 +1846,7 @@ impl Game {
         }
         self.fx_tick(dt);
         self.blast_tick(dt);
+        self.blaze_tick(dt);
         self.blows_tick(dt);
         for f in self.floats.iter_mut() {
             f.t += dt;
@@ -4026,6 +4033,14 @@ impl Game {
         }
         self.fx.retain(|f| f.t < f.dur);
         for (tgt, dmg, byp, kind) in hits {
+            // fire sets alight what is about its mark (`blaze.rs`)
+            if matches!(kind, FX_FIREBALL | FX_FLAMESTRIKE | FX_BREATH) {
+                if let Some(i) = self.find(tgt) {
+                    let (x, y) = (self.ents[i].x, self.ents[i].y);
+                    let r = if kind == FX_BREATH { 1.6 } else { 0.9 };
+                    self.fire_about(x, y, r, 0.6, byp);
+                }
+            }
             // the Explosion throws about what lies near its mark
             if kind == FX_EXPLOSION {
                 if let Some(i) = self.find(tgt) {
@@ -4420,6 +4435,7 @@ impl Game {
             }
             Pending::Land(x, y) => self.land(x, y),
             Pending::Light(id) => self.light_keg(id),
+            Pending::Ignite(x, y) => self.set_alight(x, y),
             Pending::Ankh(_, _) => {
                 if self.pl.ghost {
                     self.win = Win::Res;
@@ -4767,6 +4783,10 @@ impl Game {
         let d = self.pl.pack[k].def();
         if d.id == "lantern" {
             self.toggle_lamp();
+            return;
+        }
+        if d.id == "torch" {
+            self.use_torch();
             return;
         }
         // a hatchet or a fishing pole: a target cursor, as in Ultima (the
@@ -5430,6 +5450,11 @@ impl Game {
         let (tx, ty) = (wx.round() as i32, wy.round() as i32);
         // a tool waiting for its target
         if let Some(sk) = self.pl.tool_target.take() {
+            if sk == blaze::IGNITE {
+                self.torch_at(tx, ty);
+                self.touch_ui();
+                return;
+            }
             self.tool_on(sk, tx, ty);
             self.touch_ui();
             return;

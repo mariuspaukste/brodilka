@@ -802,6 +802,8 @@ impl Game {
         let col = match mat {
             MAT_TIMBER => 0x5a3a20ff,
             MAT_STONE => 0x8a8478ff,
+            // what fire leaves of furniture: charcoal and ash
+            crate::game::blaze::ASH => 0x5a5048ff,
             _ => 0x8a4430ff,
         };
         c.outline(0, 0.0);
