@@ -2842,6 +2842,16 @@ impl Game {
         if e.anim.kick > 0.0 {
             return (Anim::Kick, 1.0 - e.anim.kick);
         }
+        // in the air (`game/leap.rs`): thrown, flailing as they fall; leaping,
+        // in mid-stride, legs gathered at the top
+        if let Some(f) = self.flight(e.id) {
+            let k = (f.t / f.dur).clamp(0.0, 1.0);
+            return if f.thrown {
+                (Anim::Die, 0.15 + 0.5 * k)
+            } else {
+                (Anim::Run, 0.22 + 0.12 * (1.0 - (2.0 * k - 1.0).abs()))
+            };
+        }
         let is_player = e.k == EK::Player;
         if is_player {
             // climbing: arms up, reaching and hauling, hand over hand
@@ -3142,7 +3152,17 @@ impl Game {
             .iter()
             .enumerate()
             .filter(|(_, e)| !e.dead && self.ent_visible(e))
-            .map(|(i, e)| ((e.x + e.y).round() as i32, i))
+            .map(|(i, e)| {
+                // (one high in the air is drawn over the low things in
+                // front of where they are: `game/leap.rs`)
+                let lift = if self.flights.is_empty() || self.flight(e.id).is_none() {
+                    0.0
+                } else {
+                    let (tx, ty) = e.tile();
+                    ((e.anim.vz - self.map.surface(tx, ty)) * 1.6).clamp(0.0, 2.0)
+                };
+                ((e.x + e.y + lift).round() as i32, i)
+            })
             .collect();
         order.sort_by_key(|o| o.0);
         let mut oi = 0;

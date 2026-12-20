@@ -1364,6 +1364,7 @@ impl Game {
             "war" => self.toggle_war(),
             "block" => self.set_block(arg(1) == "1"),
             "kick" => self.kick(),
+            "jump" => self.jump(),
             "ride" => self.ride(),
             "yardreset" => {
                 self.yard_reset();

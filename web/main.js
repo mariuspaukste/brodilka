@@ -1566,6 +1566,7 @@ $('bkick').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('kic
 $('bhide').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('hide'); });
 $('bsleep').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('sleep'); });
 $('btrack').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('track'); });
+document.querySelectorAll('.bjump').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('jump'); }));
 
 let keyBits = 0;
 const KEYMAP = { ArrowUp: 1, KeyW: 1, ArrowRight: 2, KeyD: 2, ArrowDown: 4, KeyS: 4, ArrowLeft: 8, KeyA: 8 };
@@ -1593,6 +1594,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'Escape') cmd('escape');
   else if (k === 'Space') { e.preventDefault(); if (!e.repeat) setBlock(true); }
   else if (k === 'KeyF') cmd('kick');
+  else if (k === 'KeyQ') cmd('jump');
   else if (k === 'KeyE') cmd('ride');
   else if (k === 'KeyX') cmd('hide');
   else if (k === 'KeyT') cmd('track');

@@ -26,6 +26,7 @@ pub mod hiding;
 pub mod house;
 pub mod karma;
 pub mod lamp;
+pub mod leap;
 pub mod lines;
 pub mod locks;
 pub mod magic;
@@ -649,6 +650,8 @@ pub struct Pl {
     pub still_t: f32,
     pub blocking: bool,
     pub kick_cd: f32,
+    /// seconds before the player can leap again (`leap.rs`)
+    pub jump_cd: f32,
     pub horse: Option<Steed>,
     /// in the saddle: the horse is part of the player until they get down
     pub riding: bool,
@@ -746,6 +749,7 @@ impl Pl {
             still_t: 0.0,
             blocking: false,
             kick_cd: 0.0,
+            jump_cd: 0.0,
             horse: None,
             riding: false,
             lamp_fuel: 0.0,
@@ -1022,6 +1026,8 @@ pub struct Game {
     /// kegs, bottles and rubble flying about, and the blasts that throw
     /// them (`game/blast.rs`)
     pub blast: blast::Blast,
+    /// everyone leaping or thrown through the air (`game/leap.rs`)
+    pub flights: Vec<leap::Flight>,
 }
 
 const PLAYER_SPEED: f32 = 3.6;
@@ -1132,6 +1138,7 @@ impl Game {
             sprites: Default::default(),
             ground: Default::default(),
             blast: Default::default(),
+            flights: vec![],
             map,
         };
         let (sx, sy) = g.map.start;
@@ -1756,7 +1763,7 @@ impl Game {
         self.map.tick(dt);
         self.world_tick(wdt);
         self.sleep_tick(dt);
-        if self.sleep.is_none() {
+        if self.sleep.is_none() && self.flights.iter().all(|f| f.id != self.ents[0].id) {
             self.player_input(dt);
         }
         self.night_tick(dt);
@@ -1800,7 +1807,12 @@ impl Game {
             }
         }
         self.door_tick(dt);
+        self.flight_tick(dt);
         for i in 0..self.ents.len() {
+            // (one in the air has the height of their arc: `leap.rs`)
+            if !self.flights.is_empty() && self.flight(self.ents[i].id).is_some() {
+                continue;
+            }
             let (tx, ty) = self.ents[i].tile();
             let ground = self.map.surface(tx, ty) + self.ents[i].fl as f32 * crate::render::STOREY;
             let e = &mut self.ents[i];
@@ -2321,6 +2333,7 @@ impl Game {
 
     fn player_tick(&mut self, dt: f32) {
         self.pl.kick_cd = (self.pl.kick_cd - dt).max(0.0);
+        self.pl.jump_cd = (self.pl.jump_cd - dt).max(0.0);
         self.pl.climb_told = (self.pl.climb_told - dt).max(0.0);
         self.pl.parley_t = (self.pl.parley_t - dt).max(0.0);
         self.pl.tips_t = (self.pl.tips_t - dt).max(0.0);

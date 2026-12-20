@@ -297,6 +297,16 @@ fn main() {
             g.shake = 0.0;
             g.snap_camera();
         }
+        // SHOT_JUMP=dir,secs: the player leaps that way, the view taken secs in
+        if let Ok(v) = std::env::var("SHOT_JUMP") {
+            let n: Vec<f32> = v.split(',').map(|x| x.parse().unwrap()).collect();
+            g.ents[0].dir8 = n[0] as u8;
+            g.jump();
+            for _ in 0..(n[1] * 60.0) as usize {
+                g.update(1.0 / 60.0);
+            }
+            g.snap_camera();
+        }
         if peddler && g.peddler().is_none() {
             let (x, y) = g.ents[0].tile();
             let id = g.nid();

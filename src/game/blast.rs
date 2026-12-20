@@ -1418,7 +1418,26 @@ impl Game {
             }
             for (i, f) in struck {
                 let dmg = (power * 48.0 * f).round() as i32;
-                self.struck(i, dmg, f > 0.3, by_player, "caught in the blast");
+                // near enough, it throws them off their feet and away
+                // (`leap.rs`), and they come down in a heap
+                let throw = f > 0.3 && !self.ents[i].dead;
+                self.struck(i, dmg, false, by_player, "caught in the blast");
+                if throw && !self.ents[i].dead {
+                    let (ex, ey) = (self.ents[i].x, self.ents[i].y);
+                    let before = self.flights.len();
+                    self.fling(
+                        i,
+                        (ex - p[0], ey - p[1]),
+                        1.0 + 3.5 * f * power,
+                        0.6 + 1.6 * f * power,
+                    );
+                    if self.flights.len() == before {
+                        self.struck(i, 0, true, by_player, "");
+                    } else if let EK::Npc(_) = self.ents[i].k {
+                        let line = *self.rng.pick(&["Aaagh!", "Madman!", "Gods of the tide!"]);
+                        self.ents[i].talk(line, 0xffffffff);
+                    }
+                }
             }
         }
     }

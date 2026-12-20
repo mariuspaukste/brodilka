@@ -275,8 +275,12 @@ hand). Cancel, or Esc, puts the tool away. Walk straight at a ledge or
 the rock of a range to climb it.
 Tap your horse to mount, yourself to dismount. Tap a powder keg to light
 its fuse; use an explosion potion and tap where to throw it; kick (F) with
-no foe in reach boots the keg or bottle in front of you.
-Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, E mount/dismount, X hide, T track, Z sleep, B bandage, H heal potion,
+no foe in reach boots the keg or bottle in front of you. JUMP (or Q)
+leaps two tiles the way you are going or facing (three on horseback) over
+anything low between: a berm, a fence, a crate, a keg, a ditch, onto ground
+a level up or down off a ledge; with nowhere to land you hop on the spot,
+and a long way down hurts (`src/game/leap.rs`).
+Keyboard: WASD/arrows, Tab war mode, Space (hold) block, F kick, Q jump, E mount/dismount, X hide, T track, Z sleep, B bandage, H heal potion,
 O lantern, P pack, K skills, J journal, C chronicle, M big map, L map window, R last spell, N sound, U music,
 1–9 cast, ` console, Esc close.
 
@@ -982,6 +986,8 @@ out of it.
   you; walk into one and you shove it: a keg on its side rolls off, a bottle
   tips over.
 - The **Explosion** spell throws things about where it lands, too.
+- A blast near enough **throws folk** off their feet and through the air,
+  tumbling, to come down a few tiles off in a heap (`src/game/leap.rs`).
 
 What a blast does (`src/game/blast.rs`): everything loose within its reach
 is thrown outward and upward, harder the nearer and the lighter it is,
