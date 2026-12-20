@@ -413,7 +413,51 @@ impl Game {
                     .collect();
                 c.fill(lit(b.col, nrm));
                 c.poly(&quad);
+                self.block_face(c, b, &quad, j);
             }
+        }
+    }
+
+    /// The grain of a box's face: a crate's slats and frame, a stave's or a
+    /// plank's grain, a brick's worn arris, a stone's chisel marks.
+    fn block_face(&self, c: &mut Canvas, b: &Body, q: &[(f32, f32)], axis: usize) {
+        let mix2 =
+            |a: (f32, f32), b: (f32, f32), k: f32| (a.0 + (b.0 - a.0) * k, a.1 + (b.1 - a.1) * k);
+        let w = self.pix.max(self.zoom * 0.6);
+        let saved = c.ink;
+        let _ = saved;
+        match b.k {
+            BK::Crate => {
+                // slats across, a frame round
+                c.stroke(with_a(shade(b.col, 0.45), 0.9), w);
+                for k in [0.33f32, 0.66] {
+                    let (p0, p1) = (mix2(q[0], q[3], k), mix2(q[1], q[2], k));
+                    c.line(p0.0, p0.1, p1.0, p1.1);
+                }
+                c.stroke(with_a(shade(b.col, 1.35), 0.7), w);
+                let (p0, p1) = (mix2(q[0], q[3], 0.06), mix2(q[1], q[2], 0.06));
+                c.line(p0.0, p0.1, p1.0, p1.1);
+            }
+            BK::Stave if axis != 0 => {
+                // the grain along its length
+                c.stroke(with_a(shade(b.col, 0.6), 0.7), w);
+                let (p0, p1) = (mix2(q[0], q[3], 0.5), mix2(q[1], q[2], 0.5));
+                c.line(p0.0, p0.1, p1.0, p1.1);
+            }
+            BK::Brick => {
+                // the arris worn pale along one edge
+                c.stroke(with_a(shade(b.col, 1.4), 0.6), w);
+                c.line(q[0].0, q[0].1, q[1].0, q[1].1);
+            }
+            BK::Block => {
+                // chisel marks
+                c.stroke(with_a(shade(b.col, 0.7), 0.6), w);
+                let (p0, p1) = (mix2(q[0], q[2], 0.3), mix2(q[0], q[2], 0.45));
+                c.line(p0.0, p0.1, p1.0, p1.1);
+                let (p0, p1) = (mix2(q[1], q[3], 0.55), mix2(q[1], q[3], 0.7));
+                c.line(p0.0, p0.1, p1.0, p1.1);
+            }
+            _ => {}
         }
     }
 
