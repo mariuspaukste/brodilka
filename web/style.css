@@ -182,6 +182,7 @@ body.painted #status { width: 186px; }
 #win.withface > :not(.face) { grid-column: 2; }
 
 body.arrowcursor #c { cursor: none; }
+/* the pixel-art pointer over the windows is set by main.js (uiCursor) */
 
 #win .head.withdoll { display: flex; gap: 10px; align-items: center; }
 #win .head .doll { image-rendering: pixelated; flex: none; margin: -30px -40px -26px -36px;

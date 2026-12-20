@@ -707,40 +707,144 @@ function present(U, F, S) {
 // ------------------------------------------------------------------ Pagan's direction cursor
 // With a mouse, the pointer is an arrow pointing away from the avatar. Like
 // Pagan's, it comes in three lengths: short (careful step), medium (walk) and
-// long (run), set by how far the pointer is from the avatar.
+// long (run), set by how far the pointer is from the avatar. Each is hand-drawn
+// pixel art: an ember broadhead on an ash shaft with bone-and-blood fletching,
+// lit from above, outlined in soot and casting a small shadow. While a spell,
+// tool or skill waits for a target, the arrow gives way to a smouldering
+// reticle, and over the windows the mouse is a small arrow of the same make.
 const fineMouse = window.matchMedia && matchMedia('(pointer: fine)').matches;
 let mouseAt = null;
+let aiming = false;
 if (fineMouse) document.body.classList.add('arrowcursor');
+const CUR_PAL = {
+  a: [255, 170, 70], b: [214, 86, 30], c: [120, 32, 14], y: [255, 226, 140], // ember head
+  s: [196, 156, 98], t: [98, 66, 36], // ash shaft and nock
+  f: [232, 222, 196], g: [150, 136, 110], r: [200, 40, 32], q: [120, 20, 18], // fletching
+};
+// pointing east; the tip, the hotspot, is the last pixel of the middle row
+const CUR_E = [
+  ['ba......', '.baa....', '.baaaa..', 'tcbbbbby', '.cbccc..', '.ccc....', 'cc......'],
+  ['......ba......', 'rf.....baa....', '.rff...baaaa..', 'tssssstcbbbbby', '.qgg...cbccc..', 'qg.....ccc....', '......cc......'],
+  ['..........ba......', 'rff........baa....', '.rfff......baaaa..', 'tssssssssstcbbbbby', '.qggg......cbccc..', 'qgg........ccc....', '..........cc......'],
+];
+// pointing south-east; the tip is the bottom-right pixel
+const CUR_SE = [
+  ['t..ba...', '.s.ba...', '..caa...', 'cccbaa..', 'ccccba..', '...ccby.', '.....cy.', '.......y'],
+  ['trr.........', 'qsff........', 'qgsf........', '.ggs........', '....s..ba...', '.....s.ba...', '......caa...', '....cccbaa..', '....ccccba..', '.......ccby.', '.........cy.', '...........y'],
+  ['trr...........', 'qsff..........', 'qgsff.........', '.ggs..........', '..g.s.........', '.....s........', '......s..ba...', '.......s.ba...', '........caa...', '......cccbaa..', '......ccccba..', '.........ccby.', '...........cy.', '.............y'],
+];
+function curParse(rows) {
+  const m = new Map();
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') m.set(`${x},${y}`, ch); }));
+  return m;
+}
+// turned and mirrored so the light still falls from above
+function curMap(m, f) {
+  const o = new Map();
+  for (const [k, ch] of m) { const [x, y] = k.split(',').map(Number); const [X, Y] = f(x, y); o.set(`${X},${Y}`, ch); }
+  return o;
+}
+const curFlipX = (m) => curMap(m, (x, y) => [-x, y]);
+const curFlipY = (m) => curMap(m, (x, y) => [x, -y]);
+const curRotN = (m) => curMap(m, (x, y) => [y, -x]);
+// a sprite: the art, a soot outline and a shadow; hot is where the art's
+// pixel at hx,hy (in the mask's own coordinates) lands in the canvas
+function curSprite(m, hx, hy, scale = 1) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const k of m.keys()) {
+    const [x, y] = k.split(',').map(Number);
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+  }
+  const w = x1 - x0 + 4, h = y1 - y0 + 4;
+  const ox = 1 - x0, oy = 1 - y0;
+  const px = new Uint8ClampedArray(w * h * 4);
+  const put = (x, y, r, g, b, a) => { const i = ((y + oy) * w + x + ox) * 4; px[i] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = a; };
+  const edge = new Set();
+  for (const k of m.keys()) {
+    const [x, y] = k.split(',').map(Number);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!m.has(`${x + dx},${y + dy}`)) edge.add(`${x + dx},${y + dy}`);
+  }
+  for (const k of [...m.keys(), ...edge]) { const [x, y] = k.split(',').map(Number); put(x + 1, y + 1, 0, 0, 0, 110); }
+  for (const k of edge) { const [x, y] = k.split(',').map(Number); put(x, y, 18, 12, 8, 255); }
+  for (const [k, ch] of m) { const [x, y] = k.split(',').map(Number); const p = CUR_PAL[ch]; put(x, y, p[0], p[1], p[2], 255); }
+  const cv = document.createElement('canvas');
+  cv.width = w * scale; cv.height = h * scale;
+  const c = cv.getContext('2d');
+  const one = document.createElement('canvas');
+  one.width = w; one.height = h;
+  one.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
+  c.imageSmoothingEnabled = false;
+  c.drawImage(one, 0, 0, w * scale, h * scale);
+  return { cv, hx: hx + ox, hy: hy + oy };
+}
+function curTip(m, score) {
+  let best = null, bs = -Infinity;
+  for (const k of m.keys()) { const [x, y] = k.split(',').map(Number); const s = score(x, y); if (s > bs) { bs = s; best = [x, y]; } }
+  return best;
+}
+// CUR_ARROWS[length][direction], directions as atan2 gives them in eighths:
+// 0 east, 1 south-east, 2 south … 7 north-east (y runs down)
+const CUR_ARROWS = [0, 1, 2].map((len) => {
+  const e = curParse(CUR_E[len]), se = curParse(CUR_SE[len]);
+  const turns = [e, se, curFlipY(curRotN(e)), curFlipX(se), curFlipX(e), curFlipX(curRotN(se)), curRotN(e), curRotN(se)];
+  // the tip is the pixel furthest along each direction
+  return turns.map((m, d) => {
+    const a = d * Math.PI / 4, ux = Math.cos(a), uy = Math.sin(a);
+    const [hx, hy] = curTip(m, (x, y) => x * ux + y * uy + 1e-3 * (y * ux - x * uy));
+    return curSprite(m, hx, hy);
+  });
+});
+// the reticle, in two frames: its pins draw in and out
+function curReticle(p) {
+  const m = new Map();
+  for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) {
+    if (Math.abs(Math.hypot(x, y) - 4.5) < 0.5 && Math.min(Math.abs(x), Math.abs(y)) > 0) m.set(`${x},${y}`, x + y < -1 ? 'a' : x + y > 1 ? 'c' : 'b');
+  }
+  for (const s of [-1, 1]) for (let r = 6 + p; r < 8 + p; r++) {
+    const ch = r === 6 + p ? 'y' : 'b';
+    m.set(`${s * r},0`, ch); m.set(`0,${s * r}`, ch);
+  }
+  m.set('0,0', 'y');
+  return curSprite(m, 0, 0);
+}
+const CUR_RETICLE = [curReticle(0), curReticle(1)];
+// over the windows: a small north-west arrow, as a CSS cursor (crisp at 1x and 2x)
+(function uiCursor() {
+  if (!fineMouse) return;
+  try {
+    const m = curFlipX(curRotN(curParse(CUR_SE[1])));
+    const [hx, hy] = curTip(m, (x, y) => -x - y);
+    const s1 = curSprite(m, hx, hy, 2), s2 = curSprite(m, hx, hy, 4);
+    const u1 = s1.cv.toDataURL(), u2 = s2.cv.toDataURL();
+    const X = s1.hx * 2, Y = s1.hy * 2;
+    const st = document.createElement('style');
+    const sel = 'body.arrowcursor, body.arrowcursor button, body.arrowcursor a, body.arrowcursor [role=button]';
+    st.textContent = `${sel} { cursor: url(${u1}) ${X} ${Y}, auto; }\n`
+      + `${sel} { cursor: -webkit-image-set(url(${u1}) 1x, url(${u2}) 2x) ${X} ${Y}, auto; }\n`
+      + `${sel} { cursor: image-set(url(${u1}) 1x, url(${u2}) 2x) ${X} ${Y}, auto; }\n`
+      + 'body.arrowcursor input, body.arrowcursor textarea { cursor: text; }\n'
+      + 'body.arrowcursor #c { cursor: none; }';
+    document.head.appendChild(st);
+  } catch (_) { /* the system's arrow will do */ }
+})();
 function drawCursor(c) {
   if (!fineMouse || !mouseAt || !ex || !ex.avatar_sx || !$('create').classList.contains('hidden')) return;
-  const ax = ex.avatar_sx(), ay = ex.avatar_sy();
   const mx = mouseAt[0], my = mouseAt[1];
+  const X = Math.round(mx / pix), Y = Math.round(my / pix);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (aiming) {
+    const s = CUR_RETICLE[Math.floor(performance.now() / 320) % 2];
+    c.drawImage(s.cv, X - s.hx, Y - s.hy);
+    return;
+  }
+  const ax = ex.avatar_sx(), ay = ex.avatar_sy();
   const dx = mx - ax, dy = my - ay;
   const d = Math.hypot(dx, dy);
   // eight directions, as the avatar can face
-  const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
-  const len = d < 50 ? 5 : d < 140 ? 10 : 16;
-  const X = Math.round(mx / pix), Y = Math.round(my / pix);
-  const ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux;
-  const tail = [X - ux * len, Y - uy * len];
-  const pts = [
-    [X, Y],
-    [X - ux * 5 + px * 3.5, Y - uy * 5 + py * 3.5],
-    [X - ux * 5 + px * 1.2, Y - uy * 5 + py * 1.2],
-    [tail[0] + px * 1.2, tail[1] + py * 1.2],
-    [tail[0] - px * 1.2, tail[1] - py * 1.2],
-    [X - ux * 5 - px * 1.2, Y - uy * 5 - py * 1.2],
-    [X - ux * 5 - px * 3.5, Y - uy * 5 - py * 3.5],
-  ];
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.beginPath();
-  pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-  c.closePath();
-  c.fillStyle = '#c8481c';
-  c.fill();
-  c.lineWidth = 1;
-  c.strokeStyle = '#120c08';
-  c.stroke();
+  const dir = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
+  const len = d < 50 ? 0 : d < 140 ? 1 : 2;
+  const s = CUR_ARROWS[len][dir];
+  c.drawImage(s.cv, X - s.hx, Y - s.hy);
 }
 window.brodilkaReplay = replay;
 window.brodilkaPresent = present;
@@ -1126,6 +1230,7 @@ function renderHud(h) {
   } else $('target').classList.add('hidden');
   $('act').classList.toggle('hidden', !h.act);
   $('act').textContent = h.act;
+  aiming = !!h.targeting;
   $('banner').classList.toggle('hidden', !h.targeting);
   $('bannertext').textContent = h.targeting ? `🎯 ${h.targeting}: tap a target` : '';
   canvas.style.filter = h.ghost ? 'grayscale(1) brightness(0.9)' : '';
