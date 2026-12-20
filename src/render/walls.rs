@@ -43,6 +43,9 @@ impl Game {
         lights: &mut Vec<(f32, f32, f32, u32)>,
     ) {
         if back {
+            // (from outside, behind the house, these hide the player too:
+            // see-through inside the circle about them, as the front walls)
+            let from = c.cmd.len();
             if let Some(b) = self.map.thin_at(x, y) {
                 // where two parts of one house meet, the wall between them is
                 // the front wall of the part behind, drawn from this side
@@ -60,6 +63,7 @@ impl Game {
                     self.thin_wall(c, x, y, Side::W, b.style, floor, false, z, t, lights);
                 }
             }
+            self.veil(c, from, in_front, None, z);
             return;
         }
         let here = self.map.building_at(x, y);

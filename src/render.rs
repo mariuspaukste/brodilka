@@ -189,13 +189,19 @@ struct RoofCache {
     /// building (x, y, w, h, style, storeys, vendor) -> its canvas
     map: HashMap<(i32, i32, i32, i32, u8, u8, usize), RoofImg>,
 }
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct RoofImg {
     /// host canvas id
     id: u32,
     /// its top-left corner, in art pixels of the world
     gx: f32,
     gy: f32,
+    /// its size, in art pixels
+    w: f32,
+    h: f32,
+    /// its outline (the hull of its faces), in art pixels of the world:
+    /// what it covers, for the circle of transparency (`render/see.rs`)
+    hull: std::rc::Rc<[(f32, f32)]>,
     /// frame it was last put down on
     last: u32,
 }
@@ -3245,7 +3251,7 @@ impl Game {
                         continue;
                     }
                 }
-                self.thin_walls_at(c, x, y, false, true, 0, z, t, &mut lights);
+                self.thin_walls_at(c, x, y, in_front, true, 0, z, t, &mut lights);
                 if self.map.rail[i] != 0 {
                     self.rails(c, x, y, sx, sy, z);
                 }
@@ -5634,30 +5640,9 @@ impl Game {
         }
         // a roof is drawn at its front corner: after the player when they
         // are behind it, and then it turns see-through inside the circle
-        // about them (`render/see.rs`); its box on screen, for one put down
-        // from the cache: from its left corner to its right, from its ridge
-        // (or tower, or spire) to its front corner
+        // about them (`render/see.rs`)
         let p = &self.ents[0];
         let front = ((b.x + bw + b.y + bh) as f32) > p.x + p.y + 0.3;
-        let est = front.then(|| {
-            let gz = self.map.surface(b.x, b.y);
-            let left = self.scr_h(b.x as f32 - 0.5, (b.y + bh) as f32 + 0.5, gz).0;
-            let right = self.scr_h((b.x + bw) as f32 + 0.5, b.y as f32 - 0.5, gz).0;
-            let top = self.scr_h(b.x as f32 - 0.5, b.y as f32 - 0.5, gz).1;
-            let bottom = self
-                .scr_h((b.x + bw) as f32 + 0.5, (b.y + bh) as f32 + 0.5, gz)
-                .1;
-            let tower = match b.style {
-                WALL_TEMPLE | WALL_GOTHIC | WALL_TOWER => 160.0,
-                _ => 0.0,
-            };
-            let up = (STOREY_PX * wall_h(b.style) * b.storeys() as f32
-                + 34.0 * b.h as f32 / 6.0
-                + 12.0
-                + tower)
-                * z;
-            (left, top - up, right, bottom)
-        });
         let from = c.cmd.len();
         let drawn = self.tower_roof(c, b, z, 1.0)
             || self.south_roof(c, b, z, 1.0)
@@ -5665,23 +5650,23 @@ impl Game {
             || self.gloam_keep_roof(c, b, z, 1.0)
             || self.china_roof(c, b, z, 1.0)
             || self.vela_roof(c, b, z, 1.0);
+        // one put down from the cache tells where it lies
+        let mut seen = None;
         if !drawn {
-            if self.roof_cached(c, b, z) {
-                self.roof_generic(c, b, z, false, true);
-            } else {
-                self.roof_generic(c, b, z, true, true);
-            }
+            seen = self.roof_cached(c, b, z);
+            self.roof_generic(c, b, z, seen.is_none(), true);
         }
-        self.veil(c, from, front, est, z);
+        self.veil(c, from, front, seen.as_ref(), z);
     }
 
     /// Put a common pitched roof down from the cache, drawing it into the
-    /// cache first if it isn't there yet. False when the cache is off or
-    /// this frame has drawn enough into it: then draw it live.
-    fn roof_cached(&self, c: &mut Canvas, b: &Building, z: f32) -> bool {
+    /// cache first if it isn't there yet, and give where it lies on screen
+    /// (its box, and its outline). None when the cache is off or this frame
+    /// has drawn enough into it: then draw it live.
+    fn roof_cached(&self, c: &mut Canvas, b: &Building, z: f32) -> Option<see::Seen> {
         let mut rc = self.ground.roofs.borrow_mut();
         if !rc.on {
-            return false;
+            return None;
         }
         let key = (b.x, b.y, b.w, b.h, b.style, b.storeys(), b.vendor);
         let (pix, a) = (self.pix, self.zoom / self.pix);
@@ -5693,11 +5678,11 @@ impl Game {
         let im = match rc.map.get_mut(&key) {
             Some(im) => {
                 im.last = frame;
-                *im
+                im.clone()
             }
             None => {
                 if rc.built >= ROOF_BUILDS {
-                    return false;
+                    return None;
                 }
                 rc.built += 1;
                 let mut s = Canvas {
@@ -5707,7 +5692,7 @@ impl Game {
                 };
                 self.roof_generic(&mut s, b, z, true, false);
                 let Some((x0, y0, x1, y1)) = s.bounds() else {
-                    return false;
+                    return None;
                 };
                 // a whole art pixel of room all round
                 let gx = (x0 / pix).floor() - 1.0 + ox;
@@ -5718,20 +5703,33 @@ impl Game {
                 c.chunk_begin(id, w, h);
                 c.append_shifted(&s, -(gx - ox) * pix, -(gy - oy) * pix);
                 c.chunk_end();
+                let hull: Vec<(f32, f32)> = see::hull(&s.cmd)
+                    .into_iter()
+                    .map(|(x, y)| (x / pix + ox, y / pix + oy))
+                    .collect();
                 let im = RoofImg {
                     id,
                     gx,
                     gy,
+                    w: w as f32,
+                    h: h as f32,
+                    hull: hull.into(),
                     last: frame,
                 };
-                rc.map.insert(key, im);
+                rc.map.insert(key, im.clone());
                 im
             }
         };
         c.chunk_draw(im.id, (im.gx - ox) * pix, (im.gy - oy) * pix);
         // as the roof drawn live leaves it
         c.outline(0, 0.0);
-        true
+        let at = |x: f32, y: f32| ((x - ox) * pix, (y - oy) * pix);
+        let (x0, y0) = at(im.gx, im.gy);
+        let (x1, y1) = at(im.gx + im.w, im.gy + im.h);
+        Some(see::Seen {
+            bx: (x0, y0, x1, y1),
+            hull: im.hull.iter().map(|&(x, y)| at(x, y)).collect(),
+        })
     }
 
     /// A common pitched roof of shingle courses: its `body` and the `smoke`

@@ -297,6 +297,15 @@ function replay(ctx, U, F, S, texts) {
       case 18: {
         const cv = chunks.get(U[i]);
         if (cv) ctx.drawImage(cv, F[i + 1], F[i + 2], cv.width / base.a, cv.height / base.d);
+        if (cv && veil) {
+          // the box the circle lays down takes in all of the image
+          const cw = ctx.canvas.width, ch = ctx.canvas.height;
+          const x0 = Math.max(0, Math.floor(F[i + 1] * base.a + base.e)), y0 = Math.max(0, Math.floor(F[i + 2] * base.d + base.f));
+          const x1 = Math.min(cw, x0 + cv.width + 1), y1 = Math.min(ch, y0 + cv.height + 1);
+          const X1 = Math.max(veil.X0 + veil.W, x1), Y1 = Math.max(veil.Y0 + veil.H, y1);
+          veil.X0 = Math.min(veil.X0, x0); veil.Y0 = Math.min(veil.Y0, y0);
+          veil.W = X1 - veil.X0; veil.H = Y1 - veil.Y0;
+        }
         i += 3;
         break;
       }
@@ -361,9 +370,10 @@ function replay(ctx, U, F, S, texts) {
         const X1 = Math.min(cw, Math.ceil(bx1 * base.a + base.e) + 2), Y1 = Math.min(ch, Math.ceil(by1 * base.d + base.f) + 2);
         const g = X1 > X0 && Y1 > Y0 ? veilLayer(cw, ch) : null;
         if (!g) { veilSkip++; break; }
+        // (all of it: a cached image put down may reach past the box)
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.globalCompositeOperation = 'source-over';
-        g.clearRect(X0, Y0, X1 - X0, Y1 - Y0);
+        g.clearRect(0, 0, cw, ch);
         g.setTransform(base);
         g.imageSmoothingEnabled = false;
         // drawn on with the same brush as the screen

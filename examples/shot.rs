@@ -512,9 +512,13 @@ fn main() {
         let frames = if g.ground.enabled { 16 } else { 4 };
         // SHOT_SEE: a moment goes by first, so the circle of transparency
         // (`render/see.rs`) has opened where something covers the player
+        // (kept in the dump too, with the chunks they draw)
         if std::env::var("SHOT_SEE").is_ok() {
             for _ in 0..12 {
                 g.render();
+                if g.ground.enabled {
+                    all.append_shifted(&g.cmds, 0.0, 0.0);
+                }
                 g.clock += 0.05;
             }
         }

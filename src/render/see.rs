@@ -54,11 +54,125 @@ pub fn see() -> (f32, f32) {
     )
 }
 
-/// The box a run of draw commands covers, sprites included; None if it
-/// draws nothing or draws into a chunk (which can't be cut afterwards).
-fn span_bounds(u: &[u32]) -> Option<(f32, f32, f32, f32)> {
+/// Where a thing put down whole from a cache lies on screen: its box, and
+/// its outline (a roof's: the hull of its faces).
+pub struct Seen {
+    pub bx: (f32, f32, f32, f32),
+    pub hull: Vec<(f32, f32)>,
+}
+
+/// The convex hull of every filled shape's corners in a run of commands
+/// (a roof's outline), corners in order round it.
+pub fn hull(u: &[u32]) -> Vec<(f32, f32)> {
+    let g = |k: usize| f32::from_bits(u[k]);
+    let mut pts = vec![];
+    let mut i = 0;
+    while i < u.len() {
+        let op = u[i];
+        let a = i + 1;
+        let n = op_len(op, u.get(a).copied().unwrap_or(0));
+        if a + n > u.len() {
+            break;
+        }
+        if op == 3 {
+            for j in 0..u[a] as usize {
+                pts.push((g(a + 1 + j * 2), g(a + 2 + j * 2)));
+            }
+        }
+        i = a + n;
+    }
+    pts.sort_by(|p, q| p.partial_cmp(q).unwrap_or(std::cmp::Ordering::Equal));
+    pts.dedup();
+    if pts.len() < 3 {
+        return pts;
+    }
+    let cross = |o: (f32, f32), a: (f32, f32), b: (f32, f32)| {
+        (a.0 - o.0) * (b.1 - o.1) - (a.1 - o.1) * (b.0 - o.0)
+    };
+    let mut h: Vec<(f32, f32)> = vec![];
+    for pass in 0..2 {
+        let start = h.len();
+        let it: Box<dyn Iterator<Item = &(f32, f32)>> = if pass == 0 {
+            Box::new(pts.iter())
+        } else {
+            Box::new(pts.iter().rev())
+        };
+        for &p in it {
+            while h.len() >= start + 2 && cross(h[h.len() - 2], h[h.len() - 1], p) <= 0.0 {
+                h.pop();
+            }
+            h.push(p);
+        }
+        h.pop();
+    }
+    h
+}
+
+fn inside(poly: &[(f32, f32)], x: f32, y: f32) -> bool {
+    let mut r = false;
+    let n = poly.len();
+    for k in 0..n {
+        let (ax, ay) = poly[k];
+        let (bx, by) = poly[(k + 1) % n];
+        if (ay > y) != (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax {
+            r = !r;
+        }
+    }
+    r
+}
+
+/// Does a run of draw commands paint over the point x, y? By its filled
+/// shapes, and the body of its sprites (a frame's middle, not the empty
+/// air at its edges).
+fn covers(u: &[u32], x: f32, y: f32) -> bool {
+    let g = |k: usize| f32::from_bits(u[k]);
+    let mut i = 0;
+    while i < u.len() {
+        let op = u[i];
+        let a = i + 1;
+        let n = op_len(op, u.get(a).copied().unwrap_or(0));
+        if a + n > u.len() {
+            break;
+        }
+        let hit = match op {
+            3 => {
+                let k = u[a] as usize;
+                let pts: Vec<(f32, f32)> = (0..k)
+                    .map(|j| (g(a + 1 + j * 2), g(a + 2 + j * 2)))
+                    .collect();
+                inside(&pts, x, y)
+            }
+            5 => {
+                let (dx, dy) = (
+                    (x - g(a)) / g(a + 2).max(0.1),
+                    (y - g(a + 1)) / g(a + 3).max(0.1),
+                );
+                dx * dx + dy * dy <= 1.0
+            }
+            6 => x >= g(a) && x <= g(a) + g(a + 2) && y >= g(a + 1) && y <= g(a + 1) + g(a + 3),
+            15 | 22 => {
+                let (fw, fh) = (u[a + 2] as f32, u[a + 3] as f32);
+                let (ay, sx, sy, sc) = (g(a + 5), g(a + 6), g(a + 7), g(a + 8));
+                let top = sy - ay * sc;
+                let bottom = top + fh * sc;
+                (x - sx).abs() < fw * sc * 0.3 && y > top + fh * sc * 0.1 && y < bottom
+            }
+            _ => false,
+        };
+        if hit {
+            return true;
+        }
+        i = a + n;
+    }
+    false
+}
+
+/// The box a run of draw commands covers, sprites included, and whether it
+/// puts down a chunk (whose size is the host's: the caller must know it).
+fn span_bounds(u: &[u32]) -> (Option<(f32, f32, f32, f32)>, bool) {
     let g = |k: usize| f32::from_bits(u[k]);
     let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+    let mut chunk = false;
     let mut add = |x: f32, y: f32, r: f32, s: f32| {
         x0 = x0.min(x - r);
         x1 = x1.max(x + r);
@@ -74,8 +188,7 @@ fn span_bounds(u: &[u32]) -> Option<(f32, f32, f32, f32)> {
             break;
         }
         match op {
-            // a chunk's size is the host's: the caller gives the box
-            16..=19 | 24 | 25 => return None,
+            16..=19 | 24 | 25 => chunk = true,
             3 | 4 => {
                 for j in 0..u[a] as usize {
                     add(g(a + 1 + j * 2), g(a + 2 + j * 2), 0.0, 0.0);
@@ -109,7 +222,7 @@ fn span_bounds(u: &[u32]) -> Option<(f32, f32, f32, f32)> {
         }
         i = a + n;
     }
-    (x0 <= x1).then_some((x0, y0, x1, y1))
+    ((x0 <= x1).then_some((x0, y0, x1, y1)), chunk)
 }
 
 impl Game {
@@ -165,28 +278,44 @@ impl Game {
     }
 
     /// What `c` drew from command `from` on stands in front of the player
-    /// (`front`), and covers `est` on screen if its own drawing can't tell
-    /// (a roof put down from the cache): note whether it covers the player,
-    /// and make it see-through inside the circle, if it reaches into it.
+    /// (`front`), put down whole from a cache where `seen` tells (a roof):
+    /// note whether it covers the player, and make it see-through inside
+    /// the circle, if it reaches into it.
     pub(super) fn veil(
         &self,
         c: &mut Canvas,
         from: usize,
         front: bool,
-        est: Option<(f32, f32, f32, f32)>,
+        seen: Option<&Seen>,
         z: f32,
     ) {
         if !front || from >= c.cmd.len() {
             return;
         }
-        let Some(span) = span_bounds(&c.cmd[from..]).or(est) else {
-            return;
+        let u = &c.cmd[from..];
+        let (drawn, chunk) = span_bounds(u);
+        let span = match (drawn, seen) {
+            (Some(a), Some(s)) => (
+                a.0.min(s.bx.0),
+                a.1.min(s.bx.1),
+                a.2.max(s.bx.2),
+                a.3.max(s.bx.3),
+            ),
+            (None, Some(s)) => s.bx,
+            // (a chunk of unknown size: nothing to go by)
+            (Some(a), None) if !chunk => a,
+            _ => return,
         };
-        let (fx, fy, fh) = self.figure(z);
+        // does it cover the player's middle? Its shapes, not its box: a
+        // roof's box takes in a good deal of sky about it
+        let (fx, fy, _) = self.figure(z);
         let (x0, y0, x1, y1) = span;
-        // over the player's middle, not just brushing the edge of them
-        let (fw, fh) = (6.0 * z, fh * 0.7);
-        if x0 < fx + fw && x1 > fx - fw && y0 < fy + fh && y1 > fy - fh {
+        if x0 < fx
+            && x1 > fx
+            && y0 < fy
+            && y1 > fy
+            && (covers(u, fx, fy) || seen.is_some_and(|s| inside(&s.hull, fx, fy)))
+        {
             OPEN.with(|o| {
                 let mut s = o.get();
                 s.hid = true;
@@ -224,10 +353,10 @@ mod tests {
         let mut c = Canvas::default();
         c.fill(0xffffffff);
         c.rect(10.0, 20.0, 5.0, 5.0);
-        let b = span_bounds(&c.cmd).unwrap();
-        assert_eq!(b, (10.0, 20.0, 15.0, 25.0));
+        let b = span_bounds(&c.cmd);
+        assert_eq!(b, (Some((10.0, 20.0, 15.0, 25.0)), false));
         c.chunk_draw(3, 0.0, 0.0);
-        assert!(span_bounds(&c.cmd).is_none());
+        assert!(span_bounds(&c.cmd).1);
     }
 
     /// how many things the frame cuts with the circle
