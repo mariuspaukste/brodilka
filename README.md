@@ -250,9 +250,11 @@ rock ledges between them. Roads and scattered slopes lead up and down, and
 anything standing on high ground is drawn there. A ledge can also be
 **climbed**, on foot (see Climbing below).
 Larger objects (the inn's trestle table, hand carts) span more than one tile,
-and anything tall enough to hide you turns see-through wherever its shape
-reaches over you: behind a tree's trunk or under its crown a few steps
-further on. Not even a tree's trunk stands in your way: you can push into
+and whatever stands between you and the eye (trees, walls, roofs, towers)
+turns see-through inside a **circle of transparency** about you, as in
+Ultima Online, and stays whole outside it. Its size (off, small, medium,
+large) is the See-through button in the help window, and `seethrough` in the
+console also sets how much shows inside it. Not even a tree's trunk stands in your way: you can push into
 the thickest wood, at half your pace, and paths go round the trees where
 that is quicker.
 Townsfolk differ in build, skin, hair and clothes, and commoners wander the
@@ -309,10 +311,11 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `zoom <×>` · `near [radius]` · `seed` · `fps` · `clear` | the rest |
 | `house` · `house build` · `house go` (or `tp house`) | where your house stands; raise one where you stand, as a deed would, without the deed; go to its gate |
 | `bloodmoon` | tonight the moon rises red (toggle) |
+| `seethrough <off\|small\|medium\|large> [n%]` | the circle of transparency about you: its size, and how much of what stands in front shows inside it (default medium, 30%) |
 | `fpscap auto` · `fpscap <n>` | draw about n frames a second: on a phone never more, on a computer never fewer, as its screen's refresh divides; on phones *auto* (60 while you move or fight, 30 at rest), 60 elsewhere; 0 for no cap: lower runs cooler |
 | `canvas gpu` · `canvas memory` | where the world is painted (after a reload): on the graphics card, as on phones, or in plain memory, as on computers |
 
-The console's switches (god, speed, timescale) are not saved; `fpscap` and `canvas` are. `fps` shows frames a second, the milliseconds of
+The console's switches (god, speed, timescale) are not saved; `fpscap`, `canvas` and `seethrough` are. `fps` shows frames a second, the milliseconds of
 script each takes and the screen's refresh rate, and names the GPU. Commands run
 in `src/game/console.rs`; the console itself is the host's, in
 `web/main.js`.
@@ -323,8 +326,8 @@ The world is drawn as vector shapes that Rust lists and the page's canvas
 replays every frame, so the work per frame is the length of that list.
 What doesn't move is drawn once into canvases the page keeps and only put
 down after: the ground in square chunks, and each roof whole (a town's roofs
-were nine tenths of the list, every shingle a polygon). A see-through roof,
-the one you stand behind, is still drawn live. Figures are baked into
+were nine tenths of the list, every shingle a polygon). A roof that may reach the
+circle of transparency, the one you stand behind, is still drawn live. Figures are baked into
 sprite atlases; the loading screen bakes the props, the great trees and
 everyone in view first (`preload`), so play starts without stalls. Frames
 are capped (`fpscap`), the screen isn't kept for reading back, and atlases

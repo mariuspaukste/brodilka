@@ -621,3 +621,11 @@ pub extern "C" fn atlas_evicted() -> i32 {
         .map(|i| i as i32)
         .unwrap_or(-1)
 }
+
+/// The circle of transparency about the player (`render/see.rs`): its
+/// radius in tiles (0 for none) and how much of what stands in front shows
+/// inside it, 0..1. The host keeps the setting.
+#[no_mangle]
+pub extern "C" fn set_see(r: f32, a: f32) {
+    render::set_see(r, a);
+}

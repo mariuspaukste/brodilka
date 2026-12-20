@@ -97,7 +97,7 @@ function replay(ctx, U, F, S, texts) {
   let lbatch = false;
   const lflush = () => { ctx.stroke(); lbatch = false; };
   const ink = () => {
-    if (inkW <= 0) return;
+    if (inkW <= 0 || !lensInk) return;
     const ss = ctx.strokeStyle, lw = ctx.lineWidth;
     ctx.strokeStyle = inkC; ctx.lineWidth = inkW;
     ctx.stroke();
@@ -105,6 +105,12 @@ function replay(ctx, U, F, S, texts) {
   };
   const base = ctx.getTransform();
   const outer = []; // while drawing into a chunk: the frame's own state
+  // the circle of transparency (ops 24..25, `src/render/see.rs`): what lies
+  // between is drawn three times, each clipped to one part of the circle:
+  // whole outside it, half see-through in a thin ring at its rim, and at
+  // the player's strength within. Inside, ink lines are left off (or a
+  // see-through thing leaves a wireframe) and words are said only once.
+  let lens = null, lensSkip = 0, lensMul = 1, lensInk = true;
   ctx.globalAlpha = 1;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -117,7 +123,7 @@ function replay(ctx, U, F, S, texts) {
       case 2: ctx.strokeStyle = col(U[i++]); ctx.lineWidth = F[i++]; break;
       case 3: {
         const k = U[i++];
-        if (inkW <= 0 && opaque && baseAlpha >= 1) {
+        if (inkW <= 0 && opaque && baseAlpha * lensMul >= 1) {
           // one subpath of a shared fill; every subpath wound the same way, so
           // where they overlap the nonzero rule fills rather than cuts a hole
           if (!batch) { ctx.beginPath(); batch = true; }
@@ -165,7 +171,7 @@ function replay(ctx, U, F, S, texts) {
         const x = F[i], y = F[i + 1], size = F[i + 2], align = U[i + 3], off = U[i + 4], len = U[i + 5], outline = U[i + 6];
         i += 7;
         const s = dec.decode(S.subarray(off, off + len));
-        if (texts) { texts.push([s, x, y, size, align, outline, ctx.fillStyle, ctx.globalAlpha]); break; }
+        if (texts) { if (!lens || lens.pass === 0) texts.push([s, x, y, size, align, outline, ctx.fillStyle, ctx.globalAlpha]); break; }
         ctx.font = `bold ${size.toFixed(1)}px Palatino, Georgia, serif`;
         ctx.textAlign = align === 0 ? 'center' : 'left';
         ctx.textBaseline = 'middle';
@@ -178,7 +184,7 @@ function replay(ctx, U, F, S, texts) {
         ctx.fillText(s, x, y);
         break;
       }
-      case 9: baseAlpha = F[i++]; ctx.globalAlpha = Math.min(1, baseAlpha); break;
+      case 9: baseAlpha = F[i++]; ctx.globalAlpha = Math.min(1, baseAlpha) * lensMul; break;
       case 10: {
         const x = F[i], y = F[i + 1], r0 = F[i + 2], r1 = F[i + 3], a = F[i + 4], c = U[i + 5];
         i += 6;
@@ -345,6 +351,33 @@ function replay(ctx, U, F, S, texts) {
         ctx.fillStyle = fs;
         break;
       }
+      case 24: {
+        const x = F[i], y = F[i + 1], r = F[i + 2], a = F[i + 3];
+        i += 4;
+        // one inside another, or inside a chunk, is drawn plainly
+        if (lens || outer.length) { lensSkip++; break; }
+        lens = { start: i, pass: 0, x, y, r, a, st: [opaque, pTex, pA, pB, pC, pD, pE, pF, baseAlpha, inkW, inkC] };
+        ctx.save();
+        lensClip(ctx, base, lens, 0);
+        break;
+      }
+      case 25: {
+        if (lensSkip > 0) { lensSkip--; break; }
+        if (!lens) break;
+        ctx.restore();
+        [opaque, pTex, pA, pB, pC, pD, pE, pF, baseAlpha, inkW, inkC] = lens.st;
+        if (lens.pass < 2) {
+          // again, from the top, in the next part of the circle
+          lens.pass++;
+          ctx.save();
+          lensClip(ctx, base, lens, lens.pass);
+          lensMul = lens.pass === 1 ? (1 + lens.a) / 2 : lens.a;
+          lensInk = false;
+          ctx.globalAlpha = Math.min(1, baseAlpha) * lensMul;
+          i = lens.start;
+        } else { lens = null; lensMul = 1; lensInk = true; }
+        break;
+      }
       default:
         console.warn('bad draw op', op, 'at', i - 1);
         if (batch) flush();
@@ -353,7 +386,43 @@ function replay(ctx, U, F, S, texts) {
   }
   if (batch) flush();
   if (lbatch) lflush();
+  if (lens) ctx.restore();
   ctx.globalAlpha = 1;
+}
+// The circle of transparency's clip, on whole art pixels like everything
+// else: pass 0 is all outside the circle, 1 the ring at its rim, 2 within.
+const lensPaths = new Map();
+function lensRing(cx, cy, rr) {
+  // a stepped circle: down its right edge row by row, up its left
+  const right = [], left = [];
+  for (let j = Math.floor(cy - rr); j <= Math.ceil(cy + rr); j++) {
+    const dy = j + 0.5 - cy;
+    if (Math.abs(dy) >= rr) continue;
+    const hw = Math.sqrt(rr * rr - dy * dy);
+    const xl = Math.round(cx - hw), xr = Math.round(cx + hw);
+    if (xr <= xl) continue;
+    right.push([xr, j], [xr, j + 1]);
+    left.push([xl, j + 1], [xl, j]);
+  }
+  return right.concat(left.reverse());
+}
+function lensClip(ctx, base, L, pass) {
+  const cx = L.x * base.a + base.e, cy = L.y * base.d + base.f, rr = L.r * base.a;
+  const key = `${pass}|${Math.round(cx)}|${Math.round(cy)}|${rr.toFixed(1)}|${ctx.canvas.width}x${ctx.canvas.height}`;
+  let path = lensPaths.get(key);
+  if (!path) {
+    path = new Path2D();
+    const poly = (pts) => { if (!pts.length) return; path.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts.slice(1)) path.lineTo(x, y); path.closePath(); };
+    const inner = Math.min(rr - 2, rr * 0.82);
+    if (pass === 0) { path.rect(-4, -4, ctx.canvas.width + 8, ctx.canvas.height + 8); poly(lensRing(cx, cy, rr)); }
+    else if (pass === 1) { poly(lensRing(cx, cy, rr)); poly(lensRing(cx, cy, inner)); }
+    else poly(lensRing(cx, cy, inner));
+    if (lensPaths.size > 64) lensPaths.clear();
+    lensPaths.set(key, path);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clip(path, 'evenodd');
+  ctx.setTransform(base);
 }
 // ------------------------------------------------------------------ VGA look
 // Textures and the 256-colour palette come from Rust (src/tex.rs).
@@ -899,7 +968,22 @@ async function usePack() {
   document.querySelector('.create h1').textContent = packInfo.name;
   document.querySelector('.create .sub').textContent = packInfo.subtitle;
 }
+// ------------------------------------------------------------------ see-through
+// The circle of transparency about the player (`src/render/see.rs`): its size
+// (off, small, medium, large) and how much shows through inside it are kept
+// here, on this device. The help window's See-through button steps its size;
+// `seethrough` in the console sets either.
+const SEE_KEY = 'brodilka.see';
+const SEE_SIZES = [0, 1.6, 2.4, 3.4], SEE_NAMES = ['off', 'small', 'medium', 'large'];
+let see = (() => {
+  try { const v = JSON.parse(lsGet(SEE_KEY)); if (v && v.size >= 0 && v.size < 4 && v.show >= 0 && v.show <= 90) return v; } catch (_) { /* not set */ }
+  return { size: 2, show: 30 };
+})();
+function applySee() { if (ex && ex.set_see) ex.set_see(SEE_SIZES[see.size], see.show / 100); }
+function setSee(v) { see = v; lsSet(SEE_KEY, JSON.stringify(see)); applySee(); }
+const seeLabel = () => `👁 See-through: ${SEE_NAMES[see.size]}`;
 function cmd(s) {
+  if (s === 'seethrough') { setSee({ ...see, size: (see.size + 1) % 4 }); refreshUI(true); return; }
   // sound is the host's own (web/audio.js)
   if (s === 'sound') { if (typeof Sound !== 'undefined') Sound.toggle(); refreshUI(true); return; }
   // naming a pet: the host asks for the name
@@ -929,7 +1013,7 @@ function resize() {
   canvas.style.height = `${canvas.height / dpr}px`;
   artK = Math.max(1, Math.round(canvas.width / 320));
   pix = artK / dpr;
-  if (ex) { ex.resize(w, h / ASPECT); ex.set_pix(pix); }
+  if (ex) { ex.resize(w, h / ASPECT); ex.set_pix(pix); applySee(); }
 }
 window.addEventListener('resize', resize);
 
@@ -1343,7 +1427,8 @@ function renderUI(u) {
   if (w.foot.length) {
     const f = el('div', 'foot');
     for (const [l, c] of w.foot) f.appendChild(btn(c === 'sound' ? (typeof Sound !== 'undefined' && Sound.on ? '🔊 Sound: on' : '🔇 Sound: off')
-      : c === 'music' ? (typeof Sound !== 'undefined' && Sound.music ? '🎵 Music: on' : '🎵 Music: off') : l, c));
+      : c === 'music' ? (typeof Sound !== 'undefined' && Sound.music ? '🎵 Music: on' : '🎵 Music: off')
+      : c === 'seethrough' ? seeLabel() : l, c));
     win.appendChild(f);
   }
 }
@@ -1759,6 +1844,18 @@ function conRun(line) {
     const v = (line.split(/\s+/)[1] || '').toLowerCase();
     if (v === 'gpu' || v === 'memory') { lsSet(CANVAS_KEY, v); conPrint(`canvas ${v}, once the page is reloaded`); }
     else conPrint(`canvas ${inMemory ? 'memory' : 'gpu'} (canvas gpu | canvas memory: where the world is painted)`);
+    return;
+  }
+  if (w === 'seethrough' || w === 'see') {
+    const a = line.split(/\s+/).slice(1).map((v) => v.toLowerCase());
+    const v = { ...see };
+    for (const x of a) {
+      const k = SEE_NAMES.indexOf(x);
+      if (k >= 0) v.size = k;
+      else if (/^\d+%?$/.test(x)) v.show = Math.max(0, Math.min(90, parseInt(x, 10)));
+    }
+    if (a.length) setSee(v);
+    conPrint(`seethrough ${SEE_NAMES[see.size]} ${see.show}% (seethrough off | small | medium | large, and how much shows inside it, 0-90%)`);
     return;
   }
   if (w === 'fpscap') {

@@ -662,6 +662,8 @@ impl Game {
                 // sound is the host's (`web/audio.js`): it names the button
                 w.foot("Sound", "sound");
                 w.foot("Music", "music");
+                // so is the circle of transparency's size (`render/see.rs`)
+                w.foot("See-through", "seethrough");
                 // the developer's console is the host's too
                 w.foot("Console", "console");
                 w

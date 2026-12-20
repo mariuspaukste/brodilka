@@ -82,13 +82,7 @@ impl Game {
         if (x, y) != (tx + n - 1, ty + n - 1) {
             return;
         }
-        // see-through when the player is close behind it
-        let (px, py) = self.ents[0].tile();
-        let behind = px >= tx - 2 && px <= tx + n + 1 && py < ty + n - 1 && py >= ty - 6;
-        if behind {
-            c.alpha(0.4);
-            c.mute_ink = true;
-        }
+        // (see-through inside the circle about the player, as a wall)
         let tw = Turret {
             x: sx,
             y: sy - (n - 1) as f32 * 16.0 * z,
@@ -102,10 +96,6 @@ impl Game {
             snow: self.snowy(tx, ty),
         };
         self.turret(c, &tw, tx * 7 + ty, z, t, lights);
-        if behind {
-            c.alpha(1.0);
-            c.mute_ink = false;
-        }
     }
 
     /// A round tower: shaded body with slits and a string course, a

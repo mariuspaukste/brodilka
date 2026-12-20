@@ -35,7 +35,7 @@ impl Game {
         c: &mut Canvas,
         x: i32,
         y: i32,
-        near_front: bool,
+        in_front: bool,
         back: bool,
         floor: u8,
         z: f32,
@@ -63,8 +63,8 @@ impl Game {
             return;
         }
         let here = self.map.building_at(x, y);
-        // the front walls of a house just behind this tile, faded when the
-        // player is close behind them
+        // the front walls of a house just behind this tile, see-through
+        // inside the circle about the player when they are behind them
         for (ox, oy, side) in [(x, y - 1, Side::S), (x - 1, y, Side::E)] {
             let Some(bi) = self.map.building_at(ox, oy) else {
                 continue;
@@ -73,16 +73,9 @@ impl Game {
             if here == Some(bi) || !b.thin() {
                 continue;
             }
-            let fade = near_front;
-            if fade {
-                c.alpha(0.35);
-                c.mute_ink = true;
-            }
-            self.thin_wall(c, ox, oy, side, b.style, 0, fade, z, t, lights);
-            if fade {
-                c.alpha(1.0);
-                c.mute_ink = false;
-            }
+            let from = c.cmd.len();
+            self.thin_wall(c, ox, oy, side, b.style, 0, false, z, t, lights);
+            self.veil(c, from, in_front, z);
         }
     }
 
