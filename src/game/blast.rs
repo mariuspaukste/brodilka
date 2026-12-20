@@ -401,6 +401,9 @@ pub struct Blast {
     /// a stream of chance of its own, so the rest of the game's is not
     /// disturbed by every bottle
     pub seed: u32,
+    /// the wake spreading behind the player's boat: x, y, age
+    pub wake: Vec<[f32; 3]>,
+    wake_t: f32,
 }
 
 impl Blast {
@@ -990,6 +993,19 @@ impl Game {
                 if self.blast.away > YARD_AWAY {
                     self.set_out_yard();
                 }
+            }
+        }
+        // a boat under way leaves a wake
+        for w in self.blast.wake.iter_mut() {
+            w[2] += dt;
+        }
+        self.blast.wake.retain(|w| w[2] < 2.6);
+        self.blast.wake_t -= dt;
+        if self.pl.sailing && self.blast.wake_t <= 0.0 {
+            let (lx, ly) = self.blast.last_pl;
+            if (px - lx).hypot(py - ly) > 0.4 * dt {
+                self.blast.wake_t = 0.14;
+                self.blast.wake.push([px, py, 0.0]);
             }
         }
         if self.blast.bodies.is_empty()

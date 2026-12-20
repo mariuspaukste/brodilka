@@ -3147,6 +3147,21 @@ impl Game {
             );
         }
 
+        // ---- the wake behind a boat: rings spreading and fading on the water
+        for w in self.blast.wake.iter() {
+            let (tx, ty) = (w[0].round() as i32, w[1].round() as i32);
+            let (sx, sy) = self.scr_h(w[0], w[1], self.map.surface(tx, ty));
+            let k = w[2] / 2.6;
+            let r = (0.35 + w[2] * 0.75) * 32.0 * z;
+            c.outline(0, 0.0);
+            c.stroke(with_a(0xd8e8f4ff, 0.6 * (1.0 - k)), self.pix.max(z * 0.9));
+            c.ell_s(sx, sy, r, r * 0.5);
+            if k < 0.4 {
+                c.fill(with_a(0xe8f4ffff, 0.35 * (1.0 - k / 0.4)));
+                c.ell(sx, sy, r * 0.5, r * 0.22);
+            }
+        }
+
         // ---- shadows on the ground, and where the lights are (the smoke
         // is gathered again as the fires are drawn below)
         let pools = self.shadows(c, s0, s1, d0, d1, z, t);

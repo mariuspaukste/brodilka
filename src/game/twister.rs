@@ -35,6 +35,9 @@ pub struct Twister {
     pub core: f32,
     pub reach: f32,
     pub seed: u32,
+    /// a dust devil of the desert, not a tornado: small and weak, lifting
+    /// sand and light things, tearing nothing up
+    pub devil: bool,
 }
 
 impl Twister {
@@ -53,7 +56,8 @@ impl Twister {
         } else {
             (self.core / d).powf(1.4)
         } * SPIN
-            * p;
+            * p
+            * if self.devil { 0.4 } else { 1.0 };
         let (tx, ty) = (-dy / d, dx / d);
         let (rx, ry) = (-dx / d, -dy / d);
         let up = UPDRAFT * p * (1.0 - d / (self.core * 1.8)).max(0.0);
@@ -138,6 +142,7 @@ impl Game {
             core,
             reach: core * 4.0,
             seed,
+            devil: false,
         });
         self.msg(
             "The sky turns green and black. A funnel is coming down out of the cloud!",
@@ -157,6 +162,34 @@ impl Game {
             let h = ((slot.wrapping_mul(0x2545_f491) ^ 0x7a) % 1000) as f32 / 1000.0;
             if land && h < 0.12 {
                 self.spawn_twister(25.0 + h * 80.0);
+            }
+        }
+        // dust devils whirl across the open desert on a clear day
+        {
+            let (px, py) = self.ents[0].tile();
+            if self.map.in_desert(px, py)
+                && w == sky::Weather::Clear
+                && !self.twisters.list.iter().any(|t| t.devil)
+                && self.twisters.rnd() < dt / 30.0
+            {
+                let a = self.twisters.rnd() * std::f32::consts::TAU;
+                let d = 9.0 + self.twisters.rnd() * 8.0;
+                let (x, y) = (self.ents[0].x + a.cos() * d, self.ents[0].y + a.sin() * d);
+                let aim = a + std::f32::consts::PI + (self.twisters.rnd() - 0.5) * 1.2;
+                let seed = self.twisters.rnd().to_bits();
+                let life = 20.0 + self.twisters.rnd() * 20.0;
+                self.twisters.list.push(Twister {
+                    x,
+                    y,
+                    vx: aim.cos() * 1.4,
+                    vy: aim.sin() * 1.4,
+                    t: 0.0,
+                    life,
+                    core: 0.5,
+                    reach: 2.5,
+                    seed,
+                    devil: true,
+                });
             }
         }
         if self.twisters.list.is_empty() {
@@ -194,15 +227,18 @@ impl Game {
         for tw in &list {
             self.whirl_bodies(tw, dt);
             self.whirl_bits(tw, dt);
-            self.whirl_folk(tw);
+            if !tw.devil {
+                self.whirl_folk(tw);
+            }
         }
         self.twisters.rip -= dt;
         if self.twisters.rip <= 0.0 {
             self.twisters.rip = 0.2;
-            for tw in &list {
+            for tw in list.iter().filter(|t| !t.devil) {
                 self.rip_up(tw, 0.2);
             }
         }
+        let list: Vec<Twister> = list.into_iter().filter(|t| !t.devil).collect();
         // the roar of it, and the ground shaking near it
         let (px, py) = (self.ents[0].x, self.ents[0].y);
         if let Some(near) = list
@@ -277,7 +313,9 @@ impl Game {
             let (dx, dy) = (a.cos() * r, a.sin() * r);
             let (wind, _) = tw.wind(dx, dy);
             let life = 1.5 + self.twisters.rnd();
-            let (k, col, s) = if water {
+            let (k, col, s) = if tw.devil {
+                (blast::BIT_DUST, 0xc8a878ff, 0.35)
+            } else if water {
                 (blast::BIT_DUST, 0xb8c8d0ff, 0.5)
             } else if self.twisters.rnd() < 0.7 {
                 (blast::BIT_DUST, 0x6a5a44ff, 0.6)
@@ -594,6 +632,7 @@ mod tests {
             core: 1.6,
             reach: 6.4,
             seed: 7,
+            devil: false,
         });
         let trees0 = (0..N)
             .filter(|&i| g.map.o[i] == O_TREE && g.map.res[i] > 0)
@@ -630,6 +669,7 @@ mod tests {
             core: 1.5,
             reach: 6.0,
             seed: 1,
+            devil: false,
         };
         let (edge, s1) = tw.wind(1.5, 0.0);
         let (far, s2) = tw.wind(5.0, 0.0);

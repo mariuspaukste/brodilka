@@ -28,11 +28,12 @@ impl Game {
         let water = self.map.tile(tx, ty) == T_WATER;
         let seed = (tw.seed % 1000) as f32;
         let n = 20;
+        let tall = if tw.devil { 7.0 } else { 16.0 };
         // each ring of the funnel: its middle on the screen and its radii
         let rings: Vec<(f32, f32, f32, f32)> = (0..=n)
             .map(|k| {
                 let f = k as f32 / n as f32;
-                let h = f * 16.0;
+                let h = f * tall;
                 let r = tw.core * (0.35 + 0.15 * p) + tw.core * 2.8 * f.powf(1.8);
                 let wob =
                     (t * 1.1 + f * 3.2 + seed).sin() * f * 1.4 + (t * 2.3 + seed).sin() * 0.15;
@@ -42,7 +43,13 @@ impl Game {
             .collect();
         c.outline(0, 0.0);
         // the skirt of dust churning about its foot
-        let skirt = if water { 0xc8d4d8ff } else { 0x8a7658ff };
+        let skirt = if tw.devil {
+            0xc8a878ff
+        } else if water {
+            0xc8d4d8ff
+        } else {
+            0x8a7658ff
+        };
         for k in 0..7 {
             let a = t * 4.0 + k as f32 * 0.9;
             let (sx, sy) = self.scr_h(
@@ -66,8 +73,18 @@ impl Game {
         for r in rings.iter().rev() {
             sil.push((r.0 + r.2, r.1));
         }
-        let body = if water { 0x8a969aff } else { 0x6e665cff };
-        c.outline(INK, self.pix.max(z));
+        let body = if tw.devil {
+            0xb8986aff
+        } else if water {
+            0x8a969aff
+        } else {
+            0x6e665cff
+        };
+        // (a dust devil is thin sand, half seen)
+        let p = if tw.devil { p * 0.55 } else { p };
+        if !tw.devil {
+            c.outline(INK, self.pix.max(z));
+        }
         c.fill(with_a(body, 0.95 * p));
         c.poly(&sil);
         c.outline(0, 0.0);
@@ -114,15 +131,17 @@ impl Game {
                 }
             }
         }
-        // up into the cloud
+        // up into the cloud (a dust devil only thins away)
         let top = rings[n];
-        c.haze(
-            top.0,
-            top.1,
-            top.2 * 2.2,
-            top.3 * 2.4,
-            with_a(0x24222aff, 0.8 * p),
-        );
+        if !tw.devil {
+            c.haze(
+                top.0,
+                top.1,
+                top.2 * 2.2,
+                top.3 * 2.4,
+                with_a(0x24222aff, 0.8 * p),
+            );
+        }
     }
 
     /// The light going green-grey and dim while a tornado is near.
@@ -132,6 +151,7 @@ impl Game {
             .twisters
             .list
             .iter()
+            .filter(|tw| !tw.devil)
             .map(|tw| {
                 (
                     ((tw.x - px).powi(2) + (tw.y - py).powi(2)).sqrt(),

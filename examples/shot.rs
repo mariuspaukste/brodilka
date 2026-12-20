@@ -361,6 +361,7 @@ fn main() {
                 core: 1.6,
                 reach: 6.4,
                 seed: 7,
+                devil: false,
             });
             for _ in 0..(n[1] * 60.0) as usize {
                 g.update(1.0 / 60.0);
@@ -402,6 +403,34 @@ fn main() {
             p.y = y as f32;
             g.shake = 0.0;
             g.snap_camera();
+        }
+        // SHOT_DEVIL: a dust devil beside the view; SHOT_WAKE: a boat's wake
+        // trailing off behind the player
+        if std::env::var("SHOT_DEVIL").is_ok() {
+            g.twisters.list.push(brodilka::game::twister::Twister {
+                x: x as f32 - 2.0,
+                y: y as f32 - 2.0,
+                vx: 0.5,
+                vy: 0.0,
+                t: 6.0,
+                life: 60.0,
+                core: 0.5,
+                reach: 2.5,
+                seed: 3,
+                devil: true,
+            });
+            for _ in 0..120 {
+                g.update(1.0 / 60.0);
+            }
+            g.snap_camera();
+        }
+        if std::env::var("SHOT_WAKE").is_ok() {
+            for k in 0..18 {
+                let a = k as f32 * 0.14;
+                g.blast
+                    .wake
+                    .push([x as f32 - a * 2.2, y as f32 - a * 0.6, a]);
+            }
         }
         // SHOT_JUMP=dir,secs: the player leaps that way, the view taken secs in
         if let Ok(v) = std::env::var("SHOT_JUMP") {

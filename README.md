@@ -1067,6 +1067,12 @@ you are safe a while. It comes down 25 to 35 tiles off and heads past you;
 the console's `tornado [distance]` brings one in closer. Like the fires, the
 ruin is not saved.
 
+In the desert, on a clear day, **dust devils** whirl across the sands: the
+tornado's small cousin, a thin, half-seen column of sand that lifts dust and
+light things as it wanders, and tears nothing up. A boat under way leaves a
+**wake** of rings spreading and fading behind it, and whatever floats rings
+the water about it.
+
 ## Earthquakes
 
 Seldom, the ground heaves (`src/game/quake.rs`). For some seconds everything
