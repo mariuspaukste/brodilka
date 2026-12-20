@@ -604,6 +604,15 @@ impl Game {
                     c.fill(with_a(0xf4f8ffff, a));
                     c.rect(sx - s * 0.5, sy - s * 0.5, s, s);
                 }
+                BIT_LEAF => {
+                    // a leaf turning over as it flies: a little lozenge
+                    // that narrows and widens
+                    let a = ((1.0 - k) * 4.0).min(1.0);
+                    let turn = (b.t * 11.0 + b.p[1] * 7.0).sin();
+                    let (w2, h2_) = (3.2 * z * turn.abs().max(0.25), 1.8 * z);
+                    c.fill(with_a(b.col, a));
+                    c.poly(&[(sx - w2, sy), (sx, sy - h2_), (sx + w2, sy), (sx, sy + h2_)]);
+                }
                 BIT_SPLINTER => {
                     let a = ((1.0 - k) * 3.0).min(1.0);
                     let ang = b.p[0] * 11.0 + b.t * 9.0 * len(b.v).min(4.0);

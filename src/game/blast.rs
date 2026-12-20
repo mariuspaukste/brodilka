@@ -366,6 +366,9 @@ pub const BIT_EMBER: u8 = 5;
 pub const BIT_DROP: u8 = 6;
 /// a hailstone (`storm.rs`): bounces, lies a moment, melts
 pub const BIT_HAIL: u8 = 7;
+/// a leaf or a wisp of chaff on the wind (`storm.rs`): it flutters and
+/// hardly falls
+pub const BIT_LEAF: u8 = 8;
 
 /// A blast's fire and flash, as they are drawn.
 #[derive(Clone, Debug)]
@@ -1481,6 +1484,51 @@ impl Game {
         if power >= 0.9 {
             self.blast_house(p, power, reach);
         }
+        // and out of doors tears loose the stalls, carts, crates, barrels,
+        // fences and lamps close about it (not the Powder Yard's own)
+        if power >= 0.5 {
+            let r = (reach * 0.4).ceil() as i32;
+            let (cx, cy) = (p[0].round() as i32, p[1].round() as i32);
+            let (yx0, yy0, yx1, yy1) = crate::world::yard::YARD;
+            for y in cy - r..=cy + r {
+                for x in cx - r..=cx + r {
+                    let d = ((x as f32 - p[0]).powi(2) + (y as f32 - p[1]).powi(2)).sqrt();
+                    if d > reach * 0.4 || self.map.building_at(x, y).is_some() {
+                        continue;
+                    }
+                    if x >= yx0 && x < yx1 && y >= yy0 && y < yy1 {
+                        continue;
+                    }
+                    if !matches!(
+                        self.map.obj(x, y),
+                        O_CRATE
+                            | O_BARREL
+                            | O_SACKS
+                            | O_CART
+                            | O_STALL
+                            | O_FENCE
+                            | O_LAMP
+                            | O_CAFE
+                            | O_KIOSK
+                            | O_TABLE
+                            | O_BENCH
+                            | O_SIGN
+                            | O_TENT
+                            | O_WOODPILE
+                            | O_URN
+                    ) {
+                        continue;
+                    }
+                    let f = 1.0 - d / (reach * 0.4);
+                    let dir = norm([x as f32 - p[0], y as f32 - p[1], 0.0]);
+                    self.tear(
+                        x,
+                        y,
+                        add(mul(dir, 8.0 * f * power), [0.0, 0.0, 3.0 + 4.0 * f]),
+                    );
+                }
+            }
+        }
         // folk about are hurt and thrown down
         if hurt {
             let mut struck = vec![];
@@ -1904,6 +1952,7 @@ impl Game {
 
     /// The flecks fly, fall and fade.
     fn bits_tick(&mut self, dt: f32) {
+        let (wx, wy) = self.wind_way();
         let m = &self.map;
         for b in self.blast.bits.iter_mut() {
             b.t += dt;
@@ -1912,9 +1961,22 @@ impl Game {
                     // smoke rises, slows and spreads, drifting on the wind
                     b.v = mul(b.v, (1.0 - 1.6 * dt).max(0.0));
                     b.v[2] += 0.5 * dt;
-                    b.v[0] += 0.25 * dt;
+                    b.v[0] += 0.45 * wx * dt;
+                    b.v[1] += 0.45 * wy * dt;
                     b.s += 0.35 * dt;
                     b.p = add(b.p, mul(b.v, dt));
+                }
+                BIT_LEAF => {
+                    // carried on the wind, fluttering, sinking slowly
+                    let fl = (b.t * 9.0 + b.p[0] * 5.0).sin();
+                    b.v[0] += (wx * 8.0 - b.v[0]) * dt;
+                    b.v[1] += (wy * 8.0 - b.v[1]) * dt;
+                    b.v[2] += (-0.6 + fl * 2.5 - b.v[2]) * 2.0 * dt;
+                    b.p = add(b.p, mul(b.v, dt));
+                    let (tx, ty) = (b.p[0].round() as i32, b.p[1].round() as i32);
+                    if inb(tx, ty) && b.p[2] < m.surface(tx, ty) {
+                        b.p[2] = m.surface(tx, ty);
+                    }
                 }
                 BIT_DUST => {
                     b.v = mul(b.v, (1.0 - 2.5 * dt).max(0.0));

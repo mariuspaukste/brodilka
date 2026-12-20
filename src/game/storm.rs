@@ -92,6 +92,10 @@ impl Game {
                 self.lightning();
             }
         }
+        // in a storm, leaves and chaff blow across the view
+        if w == sky::Weather::Storm && k > 0.4 && open {
+            self.blown_leaves(dt, k);
+        }
         let hail = self.hailing();
         if hail > 0.0 && open {
             self.hail_tick(dt, hail);
@@ -204,6 +208,37 @@ impl Game {
             let _ = i;
         }
         self.boom([x as f32, y as f32, top], 0.3, false, true);
+    }
+
+    /// Leaves and chaff flying on a storm's wind, across what the screen
+    /// shows, low over the ground and tumbling.
+    fn blown_leaves(&mut self, dt: f32, k: f32) {
+        let (px, py) = (self.ents[0].x, self.ents[0].y);
+        let (wx, wy) = self.wind_way();
+        let z = self.zoom.max(0.3);
+        let (dw, sh) = (self.w / (64.0 * z) + 1.0, self.h / (32.0 * z) + 3.0);
+        let n = (28.0 * k * dt + self.storm.rnd()) as usize;
+        for _ in 0..n {
+            let d = (self.storm.rnd() - 0.5) * 2.0 * dw;
+            let s = (self.storm.rnd() - 0.5) * 2.0 * sh;
+            let (x, y) = (px + (s + d) / 2.0 - wx * 6.0, py + (s - d) / 2.0 - wy * 6.0);
+            let (tx, ty) = (x.round() as i32, y.round() as i32);
+            if !inb(tx, ty) {
+                continue;
+            }
+            let ground = self.map.surface(tx, ty);
+            let r = self.storm.rnd();
+            let col = [0x4a6a2aff, 0x8a6a2aff, 0x6a4a22ff, 0x9a8a4aff][(r * 4.0) as usize % 4];
+            self.blast.bits.push(blast::Bit {
+                p: [x, y, ground + 0.5 + r * 2.0],
+                v: [wx * (7.0 + r * 4.0), wy * (7.0 + r * 4.0), 1.5 + r],
+                t: 0.0,
+                life: 2.0 + r,
+                k: blast::BIT_LEAF,
+                col,
+                s: 0.035,
+            });
+        }
     }
 
     /// The hail drums down about the player.

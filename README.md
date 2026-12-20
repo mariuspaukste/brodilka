@@ -996,6 +996,8 @@ out of it.
   tips over.
 - The **Explosion** spell throws things about where it lands, too.
 - A blast sets alight what will burn close about it (see Fire).
+- Out of doors it tears loose the stalls, carts, crates, barrels, fences,
+  benches and lamps close about it and flings them.
 - Its shock bends the trees and bushes about it away; they spring back,
   swaying past upright and settling (as they whip round in a tornado's wind
   and shake in an earthquake).
@@ -1043,7 +1045,8 @@ forks down from the clouds and the whole sky goes white; where it strikes it
 bursts like a small keg of powder, throwing what lies about, setting off any
 powder near and setting what will burn alight, and whoever it strikes is
 hurt sorely and thrown down. A struck tree splits, its limbs flying, burns,
-and stands black after; the rain soon beats the fire down. Some storms bring
+and stands black after; the rain soon beats the fire down. Leaves and chaff fly
+past on its wind, fluttering. Some storms bring
 **hail**: stones of ice that drum down on the ground and the roofs, bounce,
 lie a moment and melt. They batter whoever is out in them (a helm helps),
 and break bottles left out. The console's `strike` calls down a bolt beside
