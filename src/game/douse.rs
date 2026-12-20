@@ -142,6 +142,13 @@ impl Game {
                 out += 1;
             }
         }
+        // burning things it splashes go out, charred (burnt < 0: out)
+        for b in self.blast.bodies.iter_mut() {
+            if b.burnt > 0.0 && (b.p[0] - x as f32).hypot(b.p[1] - y as f32) < 1.6 {
+                b.burnt = -b.burnt;
+                out += 1;
+            }
+        }
         // what went out leaves a scorch, but no more
         let (done, left): (Vec<_>, Vec<_>) =
             self.blaze.burning.drain(..).partition(|b| b.heat <= 0.12);
@@ -185,12 +192,33 @@ impl Game {
         {
             return;
         }
+        // hard rain puts out what burns under the open sky, a little at a time
+        let (w, k) = self.weather();
+        let rain = if matches!(w, sky::Weather::Rain | sky::Weather::Storm) {
+            k
+        } else {
+            0.0
+        };
         for i in 0..self.blast.bodies.len() {
             let b = &self.blast.bodies[i];
-            if b.gone || b.held || b.wet > 0.0 {
+            if b.gone || b.held {
                 continue;
             }
             let (tx, ty) = (b.p[0].round() as i32, b.p[1].round() as i32);
+            // in water, or rained on, it goes out
+            if b.burnt > 0.0
+                && (b.wet > 0.0
+                    || (rain > 0.3
+                        && self.map.building_at(tx, ty).is_none()
+                        && self.blast.rnd() < rain * dt * 0.15))
+            {
+                self.blast.bodies[i].burnt = -self.blast.bodies[i].burnt;
+                continue;
+            }
+            let b = &self.blast.bodies[i];
+            if b.wet > 0.0 {
+                continue;
+            }
             let fire = self.blaze.at(tx, ty).copied().filter(|f| f.heat >= 0.5);
             let p = b.p;
             match b.k {
@@ -208,8 +236,10 @@ impl Game {
                     if fire.is_some() || b.burnt > 0.0 =>
                 {
                     let by_player = b.by_player || fire.is_some_and(|f| f.by_player);
-                    let before = b.burnt;
                     let b = &mut self.blast.bodies[i];
+                    // (what went out before catches again where it left off)
+                    b.burnt = b.burnt.abs();
+                    let before = b.burnt;
                     b.burnt += dt;
                     b.by_player = by_player;
                     // darkening as it chars
@@ -482,5 +512,37 @@ mod fire_tests {
         }
         assert!(charred, "it caught");
         assert!(g.blast.find(id).is_none(), "and burnt away");
+    }
+
+    #[test]
+    fn water_puts_out_a_burning_crate() {
+        let mut g = Game::new(1997);
+        g.create("Stoker", false, 0, "warrior", [0, 0, 0]);
+        g.force_weather = Some(sky::Weather::Clear);
+        g.blaze.brigade_t = f32::MAX;
+        g.update(1.0 / 60.0);
+        let (x, y) = (
+            crate::world::yard::YARD.0 + 4,
+            crate::world::yard::YARD.1 + 4,
+        );
+        g.ents[0].x = (x + 4) as f32;
+        g.ents[0].y = y as f32;
+        let mut cr = blast::Body::new(0, blast::BK::Crate, [x as f32, y as f32, 0.0]);
+        cr.p[2] = g.map.surface(x, y) + cr.ext()[2];
+        cr.asleep = true;
+        cr.burnt = 1.0;
+        let id = g.blast.add_body(cr);
+        for _ in 0..30 {
+            g.update(1.0 / 30.0);
+        }
+        let i = g.blast.find(id).unwrap();
+        assert!(g.blast.bodies[i].burnt > 1.5, "it burns on by itself");
+        g.douse(x, y, 1.0);
+        let i = g.blast.find(id).unwrap();
+        assert!(g.blast.bodies[i].burnt < 0.0, "and goes out");
+        for _ in 0..(12 * 30) {
+            g.update(1.0 / 30.0);
+        }
+        assert!(g.blast.find(id).is_some(), "out, it is not consumed");
     }
 }

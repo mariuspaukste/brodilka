@@ -1112,7 +1112,8 @@ furniture. Burnt trees stand black. A powder keg the flames reach catches its fu
 and goes up. Crates, kegs and timber lying in the fire catch, and once
 caught burn on by themselves until they fall in to ash, lighting what will
 burn beneath them: pick up a burning crate and throw it, and it carries the
-fire where it lands. Whoever stands in the fire is burnt;
+fire where it lands. Water thrown on it, a dunking or hard rain puts it out,
+charred. Whoever stands in the fire is burnt;
 beasts and townsfolk run from it, and the townsfolk cry out.
 
 Fire is set by a blast, by Fireball and Flame Strike and a dragon's breath,

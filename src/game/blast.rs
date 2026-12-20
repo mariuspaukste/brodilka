@@ -416,7 +416,7 @@ pub struct Blast {
 }
 
 impl Blast {
-    fn rnd(&mut self) -> f32 {
+    pub(super) fn rnd(&mut self) -> f32 {
         // xorshift
         let mut x = self.seed.max(1);
         x ^= x << 13;

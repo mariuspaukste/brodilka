@@ -236,6 +236,8 @@ impl Game {
     }
 
     pub(super) fn blaze_tick(&mut self, dt: f32) {
+        // (burning debris burns on with no fire about it)
+        self.bodies_in_fire(dt);
         if self.blaze.burning.is_empty() {
             return;
         }
@@ -312,7 +314,6 @@ impl Game {
         self.fire_hurts(dt);
         self.fire_smoke(dt);
         self.brigade_tick(dt);
-        self.bodies_in_fire(dt);
     }
 
     /// A tile has burnt out: what stood there is charred, and a house more
