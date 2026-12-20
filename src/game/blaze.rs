@@ -712,6 +712,8 @@ mod tests {
     fn a_house_set_alight_burns_out_and_falls_in() {
         let mut g = ready();
         let (h, x, y) = a_house(&g);
+        // (no bucket brigade: see how a house burns left alone)
+        g.blaze.brigade_t = f32::MAX;
         assert!(fuel(&g.map, &g.blaze, x, y) > 10.0);
         assert!(g.ignite(x, y, false));
         let mut most = 0;

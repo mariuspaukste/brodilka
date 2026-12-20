@@ -290,6 +290,8 @@ mod tests {
             .find(|&(x, y)| g.map.obj(x, y) == O_TREE && g.map.style[idx(x, y)] & 0x7f != 1)
             .expect("a tree near the town");
         let logs = g.blast.bodies.len();
+        // (no bucket brigade putting it out)
+        g.blaze.brigade_t = f32::MAX;
         g.strike_at(x, y);
         assert!(g.blast.bodies.len() >= logs + 3, "it split");
         assert!(g.blaze.at(x, y).is_some(), "it burns");
