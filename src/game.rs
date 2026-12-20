@@ -61,6 +61,7 @@ pub mod shadow;
 pub mod shrine;
 pub mod sky;
 pub mod storeys;
+pub mod storm;
 pub mod travel;
 pub mod vampire;
 pub mod void;
@@ -1033,6 +1034,8 @@ pub struct Game {
     pub flights: Vec<leap::Flight>,
     /// what is burning, and what has burnt (`game/blaze.rs`)
     pub blaze: blaze::Blaze,
+    /// lightning and hail (`game/storm.rs`)
+    pub storm: storm::Storms,
 }
 
 const PLAYER_SPEED: f32 = 3.6;
@@ -1145,6 +1148,7 @@ impl Game {
             blast: Default::default(),
             flights: vec![],
             blaze: Default::default(),
+            storm: Default::default(),
             map,
         };
         let (sx, sy) = g.map.start;
@@ -1847,6 +1851,7 @@ impl Game {
         self.fx_tick(dt);
         self.blast_tick(dt);
         self.blaze_tick(dt);
+        self.storm_tick(dt);
         self.blows_tick(dt);
         for f in self.floats.iter_mut() {
             f.t += dt;

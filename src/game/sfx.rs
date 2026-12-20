@@ -64,6 +64,8 @@ pub const S_GLASS: u8 = 42;
 pub const S_THUD: u8 = 43;
 pub const S_RUBBLE: u8 = 44;
 pub const S_FUSE: u8 = 45;
+/// hail drumming down (`storm.rs`)
+pub const S_HAIL: u8 = 46;
 
 /// The cry of a creature by its kind, if it has one.
 pub fn voice_of(id: &str) -> Option<u8> {

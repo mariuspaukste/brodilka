@@ -741,7 +741,8 @@ mod tests {
                     && g.map.building_at(x, y).is_none()
             })
             .unwrap();
-        g.force_weather = Some(sky::Weather::Storm);
+        // (rain, not a storm: a storm's lightning would set fires of its own)
+        g.force_weather = Some(sky::Weather::Rain);
         g.ignite(spot.0, spot.1, false);
         for _ in 0..(20 * 30) {
             g.update(1.0 / 30.0);

@@ -137,3 +137,77 @@ impl Game {
         }
     }
 }
+
+impl Game {
+    /// The lightning: each bolt, jagged from the clouds to where it struck,
+    /// flickering, white in its core in a blue glare, and the whole sky lit
+    /// for an instant (`game/storm.rs`).
+    pub(super) fn bolts(&self, c: &mut Canvas, z: f32, lights: &mut Vec<(f32, f32, f32, u32)>) {
+        use crate::game::storm::STRIKE_T;
+        for s in self.storm.strikes.iter() {
+            if s.t >= STRIKE_T || !self.seen(s.p[0].round() as i32, s.p[1].round() as i32) {
+                continue;
+            }
+            // it flickers: on, off, on again
+            let on = !(0.08..0.14).contains(&s.t);
+            let (gx, gy) = self.scr_h(s.p[0], s.p[1], s.p[2]);
+            if s.t < 0.12 {
+                c.fill(with_a(0xe8f0ffff, 0.5 * (1.0 - s.t / 0.12)));
+                c.rect(-10.0, -10.0, self.w + 20.0, self.h + 20.0);
+            }
+            lights.push((gx, gy, 320.0 * (1.0 - s.t / STRIKE_T), 0xc8d8ffff));
+            if !on {
+                continue;
+            }
+            let r = |k: u32| {
+                let mut x = s.seed.wrapping_add(k.wrapping_mul(0x9e37_79b9));
+                x ^= x >> 15;
+                x = x.wrapping_mul(0x2c1b_3c6d);
+                x ^= x >> 12;
+                (x % 10_000) as f32 / 10_000.0
+            };
+            let top = -30.0;
+            let n = 14;
+            let mut pts = vec![];
+            for k in 0..=n {
+                let f = k as f32 / n as f32;
+                let jit = if k == 0 || k == n {
+                    0.0
+                } else {
+                    (r(k) - 0.5) * 34.0 * z
+                };
+                pts.push((
+                    gx + (r(100) - 0.5) * 120.0 * z * (1.0 - f) + jit,
+                    top + (gy - top) * f,
+                ));
+            }
+            for (w, col) in [
+                (7.0, 0x6a8affa0u32),
+                (3.0, 0xc8d8ffffu32),
+                (1.4, 0xffffffffu32),
+            ] {
+                c.stroke(col, w * z.max(self.pix * 0.6));
+                for p in pts.windows(2) {
+                    c.line(p[0].0, p[0].1, p[1].0, p[1].1);
+                }
+            }
+            // a fork or two off it
+            for b in 0..2u32 {
+                let at = 4 + (r(200 + b) * 6.0) as usize;
+                let (mut x, mut y) = pts[at];
+                c.stroke(0xc8d8ffd0, 1.6 * z.max(self.pix * 0.6));
+                for k in 0..4u32 {
+                    let (nx, ny) = (
+                        x + (r(300 + b * 10 + k) - 0.3 - b as f32 * 0.4) * 30.0 * z,
+                        y + (12.0 + r(400 + b * 10 + k) * 14.0) * z,
+                    );
+                    c.line(x, y, nx, ny);
+                    (x, y) = (nx, ny);
+                }
+            }
+            c.alpha(0.6);
+            c.glow(gx, gy, 40.0 * z, 0xd8e4ffff);
+            c.alpha(1.0);
+        }
+    }
+}

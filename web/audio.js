@@ -183,6 +183,11 @@ const Sound = (() => {
       noise(o, t, 0.55, 'highpass', 3200, 5200, 0.8, 0.02, 0.22);
       for (let k = 0; k < 5; k++) noise(o, t + rnd(0, 0.5), 0.015, 'highpass', 5000, 5000, 1, 0.001, 0.3);
     },
+    // hail: a rattle of ice on the ground and the roofs
+    /* hail */ (o, t) => {
+      for (let k = 0; k < 16; k++) noise(o, t + rnd(0, 0.5), 0.012, 'bandpass', rnd(2500, 6000), 3000, 2, 0.001, rnd(0.15, 0.35));
+      noise(o, t, 0.5, 'highpass', 3000, 3000, 0.7, 0.05, 0.08);
+    },
   ];
   function lp(dest, f) { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.connect(dest); return n; }
   // tremolo: a gain swayed by a fast oscillator

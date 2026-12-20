@@ -315,24 +315,30 @@ fn main() {
             for _ in 0..(secs * 30.0) as usize {
                 g.update(1.0 / 30.0);
             }
-            let (cx, cy) = b;
-            let mut row = String::new();
-            for yy in cy - 4..cy + 4 {
-                for xx in cx - 5..cx + 5 {
-                    let i = brodilka::world::idx(xx, yy);
-                    row.push_str(&format!(
-                        "{:4}/{:<3}",
-                        g.blaze.char.get(i).copied().unwrap_or(0),
-                        g.map.o[i]
-                    ));
-                }
-                row.push('\n');
-            }
-            eprintln!("{row}");
             let p = &mut g.ents[0];
             p.x = x as f32;
             p.y = y as f32;
             p.path.clear();
+            g.snap_camera();
+        }
+        // SHOT_STRIKE=dx,dy,secs: lightning strikes that far from the view's
+        // middle, the view taken secs after; SHOT_HAIL=secs: it hails that long
+        if let Ok(v) = std::env::var("SHOT_STRIKE") {
+            let n: Vec<f32> = v.split(',').map(|x| x.parse().unwrap()).collect();
+            g.strike_at(x + n[0] as i32, y + n[1] as i32);
+            for _ in 0..(n[2] * 60.0) as usize {
+                g.update(1.0 / 60.0);
+            }
+            g.storm.strikes.iter_mut().for_each(|s| s.t = n[2]);
+            g.shake = 0.0;
+            g.snap_camera();
+        }
+        if let Ok(v) = std::env::var("SHOT_HAIL") {
+            g.dev.hail = true;
+            g.dev.god = true;
+            for _ in 0..(v.parse::<f32>().unwrap() * 60.0) as usize {
+                g.update(1.0 / 60.0);
+            }
             g.snap_camera();
         }
         // SHOT_JUMP=dir,secs: the player leaps that way, the view taken secs in

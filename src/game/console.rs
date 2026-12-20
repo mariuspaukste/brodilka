@@ -18,6 +18,8 @@ pub struct Dev {
     pub timescale: f32,
     /// tonight's moon rises red, whatever the day (`bloodmoon.rs`)
     pub blood: bool,
+    /// a storm hails, whenever it storms (`storm.rs`)
+    pub hail: bool,
 }
 
 impl Default for Dev {
@@ -27,6 +29,7 @@ impl Default for Dev {
             speed: 1.0,
             timescale: 1.0,
             blood: false,
+            hail: false,
         }
     }
 }
@@ -86,6 +89,8 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "show or force the weather",
     ),
     ("bloodmoon", "", "toggle: tonight the moon rises red"),
+    ("hail", "", "toggle: every storm brings hail"),
+    ("strike", "", "lightning strikes beside you"),
     (
         "season",
         "[spring|summer|autumn|winter|blossom]",
@@ -505,6 +510,19 @@ impl Game {
                 }
                 let day = crate::sim::Sim::day(self.time);
                 format!("{}: {}", self.sim.season(day), self.time_line())
+            }
+            "hail" => {
+                self.dev.hail = !self.dev.hail;
+                if self.dev.hail {
+                    "every storm hails (weather storm to see it)".into()
+                } else {
+                    "hail only now and then".into()
+                }
+            }
+            "strike" => {
+                let (x, y) = self.ents[0].tile();
+                self.strike_at(x + 2, y);
+                "crack!".into()
             }
             "bloodmoon" => {
                 self.dev.blood = !self.dev.blood;

@@ -1018,6 +1018,22 @@ player is moved, in steps of a ninetieth of a second, so a blast costs a
 phone well under a millisecond a frame. Nothing of it is saved: a loaded
 game finds the yard set out fresh.
 
+## Storms: lightning and hail
+
+A storm does more than rain (`src/game/storm.rs`). Every so often its
+**lightning** comes down near you, and it seeks what stands tallest: a lone
+tree, a lamp post, a flag, a tower's top, the Powder Yard's walls, or you,
+if you stand out in the open, the more surely in mail or plate. The bolt
+forks down from the clouds and the whole sky goes white; where it strikes it
+bursts like a small keg of powder, throwing what lies about, setting off any
+powder near and setting what will burn alight, and whoever it strikes is
+hurt sorely and thrown down. A struck tree splits, its limbs flying, burns,
+and stands black after; the rain soon beats the fire down. Some storms bring
+**hail**: stones of ice that drum down on the ground and the roofs, bounce,
+lie a moment and melt. They batter whoever is out in them (a helm helps),
+and break bottles left out. The console's `strike` calls down a bolt beside
+you and `hail` makes every storm hail.
+
 ## Fire
 
 Fire spreads (`src/game/blaze.rs`, drawn in `src/render/blaze.rs`). Every

@@ -357,6 +357,8 @@ pub const BIT_DUST: u8 = 3;
 pub const BIT_SPLINTER: u8 = 4;
 pub const BIT_EMBER: u8 = 5;
 pub const BIT_DROP: u8 = 6;
+/// a hailstone (`storm.rs`): bounces, lies a moment, melts
+pub const BIT_HAIL: u8 = 7;
 
 /// A blast's fire and flash, as they are drawn.
 #[derive(Clone, Debug)]
@@ -1274,7 +1276,7 @@ impl Game {
                     "My ears! My ears!",
                     "Have a care with that!",
                     "Madman!",
-                    "Gods of the tide!",
+                    "Mercy!",
                 ]);
                 self.ents[ei].talk(line, 0xffffffff);
             }
@@ -1436,7 +1438,7 @@ impl Game {
                     if self.flights.len() == before {
                         self.struck(i, 0, true, by_player, "");
                     } else if let EK::Npc(_) = self.ents[i].k {
-                        let line = *self.rng.pick(&["Aaagh!", "Madman!", "Gods of the tide!"]);
+                        let line = *self.rng.pick(&["Aaagh!", "Madman!", "Mercy!"]);
                         self.ents[i].talk(line, 0xffffffff);
                     }
                 }
@@ -1780,7 +1782,12 @@ impl Game {
                         b.t = b.life;
                         continue;
                     }
-                    let floor = m.surface(tx, ty);
+                    // (hail drums on the roofs)
+                    let floor = if b.k == BIT_HAIL {
+                        column(m, tx, ty).top.max(m.surface(tx, ty))
+                    } else {
+                        m.surface(tx, ty)
+                    };
                     if b.p[2] < floor {
                         if m.tile(tx, ty) == T_WATER || b.k == BIT_DROP || b.k == BIT_SPARK {
                             b.t = b.life;

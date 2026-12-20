@@ -3345,6 +3345,7 @@ impl Game {
         // the blasts' fire and what they throw up, and fires burning
         self.blast_fx(c, z, t, &mut lights);
         self.flames(c, z, t, &mut lights);
+        self.bolts(c, z, &mut lights);
 
         // ---- smoke rising from the fires, over everything it rises past
         self.draw_smoke(c, z, t);

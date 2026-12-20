@@ -569,6 +569,21 @@ impl Game {
                     c.fill(with_a(col, a));
                     c.rect(sx - s * 0.5, sy - s * 0.3, s, s * 0.6);
                 }
+                BIT_HAIL => {
+                    // a stone of ice: a streak as it falls, a white pellet
+                    // where it lies, melting
+                    let a = (1.0 - k * k).max(0.0);
+                    let s = (2.2 * z).max(px * 1.5);
+                    if b.v[2] < -4.0 {
+                        let (tx, ty) = self.pt(sub(b.p, mul(b.v, 0.03)));
+                        c.stroke(with_a(0xd8e8f8ff, 0.7 * a), s * 0.8);
+                        c.line(tx, ty, sx, sy);
+                    }
+                    c.fill(with_a(0x40485aff, 0.5 * a));
+                    c.rect(sx - s * 0.5, sy, s, s * 0.5);
+                    c.fill(with_a(0xf4f8ffff, a));
+                    c.rect(sx - s * 0.5, sy - s * 0.5, s, s);
+                }
                 BIT_SPLINTER => {
                     let a = ((1.0 - k) * 3.0).min(1.0);
                     let ang = b.p[0] * 11.0 + b.t * 9.0 * len(b.v).min(4.0);
