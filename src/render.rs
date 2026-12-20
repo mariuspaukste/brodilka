@@ -5595,6 +5595,10 @@ impl Game {
         if !self.map.open.is_empty() {
             if let Some(me) = self.map.buildings.iter().position(|o| std::ptr::eq(o, b)) {
                 if self.map.opened(me) {
+                    // being mended: scaffolding (`game/rebuild.rs`)
+                    if b.part_of.is_none() && self.scaffolded(me) {
+                        self.scaffold(c, b, z);
+                    }
                     return;
                 }
             }

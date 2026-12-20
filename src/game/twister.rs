@@ -105,6 +105,13 @@ impl Twisters {
     pub fn torn(&self, b: usize) -> bool {
         self.torn.get(b).copied().unwrap_or(false)
     }
+    pub fn wear_len(&self) -> usize {
+        self.wear.len()
+    }
+    /// (mended: it starts afresh)
+    pub fn unwear(&mut self, b: usize) {
+        self.wear[b] = 0.0;
+    }
 }
 
 impl Game {
@@ -402,6 +409,9 @@ impl Game {
     /// The thing on tile (x, y) is torn loose and taken up.
     pub(super) fn tear(&mut self, x: i32, y: i32, push: [f32; 3]) {
         let i = idx(x, y);
+        if !matches!(self.map.o[i], O_NONE | O_TESTWALL | O_RUBBLE) {
+            self.scar(i);
+        }
         let o = self.map.o[i];
         let ground = self.map.surface(x, y);
         let wood = 0x7a5632ff;
@@ -506,7 +516,7 @@ impl Game {
         for &k in &parts {
             self.twisters.torn[k] = true;
         }
-        self.map.open_up(h);
+        self.open_house(h);
         let b = &self.map.buildings[h];
         let (bx, by, bw, bh, st, style) = (b.x, b.y, b.w, b.h, b.storeys(), b.style);
         let top = self.map.surface(bx, by) + crate::render::STOREY * st as f32;

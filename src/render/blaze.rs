@@ -211,3 +211,71 @@ impl Game {
         }
     }
 }
+
+impl Game {
+    /// Scaffolding about a house being mended (`game/rebuild.rs`): poles up
+    /// its front faces and at its back corners, ledgers of planks along
+    /// them at each storey, and braces across.
+    pub(super) fn scaffold(&self, c: &mut Canvas, b: &Building, z: f32) {
+        let ground = self.map.surface(b.x, b.y);
+        let top = ground + STOREY * b.storeys() as f32 + 0.5;
+        let (x0, y0) = (b.x as f32 - 0.75, b.y as f32 - 0.75);
+        let (x1, y1) = ((b.x + b.w) as f32 - 0.25, (b.y + b.h) as f32 - 0.25);
+        let wood = 0x8a6a40ff;
+        let ink = self.pix.max(z);
+        let pole = |c: &mut Canvas, x: f32, y: f32| {
+            let (ax, ay) = self.scr_h(x, y, ground);
+            let (bx, by) = self.scr_h(x, y, top);
+            c.stroke(INK, 3.4 * z.max(0.6));
+            c.line(ax, ay, bx, by);
+            c.stroke(wood, 2.0 * z.max(0.6));
+            c.line(ax, ay, bx, by);
+        };
+        let plank = |c: &mut Canvas, a: (f32, f32), b2: (f32, f32), h: f32| {
+            let (ax, ay) = self.scr_h(a.0, a.1, h);
+            let (bx, by) = self.scr_h(b2.0, b2.1, h);
+            c.stroke(INK, 3.8 * z.max(0.6));
+            c.line(ax, ay, bx, by);
+            c.stroke(0xa8844eff, 2.4 * z.max(0.6));
+            c.line(ax, ay, bx, by);
+        };
+        // the back corners' poles, standing up over the walls
+        pole(c, x0, y0);
+        pole(c, x1, y0);
+        pole(c, x0, y1);
+        // along the front faces (south, along x; east, along y)
+        let storeys = b.storeys() as i32 + 1;
+        let lift = |k: i32| ground + (top - ground) * k as f32 / storeys as f32;
+        for k in 1..=storeys {
+            plank(c, (x0, y1), (x1, y1), lift(k));
+            plank(c, (x1, y0), (x1, y1), lift(k));
+        }
+        // braces across each bay
+        c.stroke(shade(wood, 0.8), 1.5 * z.max(0.6));
+        let n = ((x1 - x0) / 1.5).ceil() as i32;
+        for k in 0..n {
+            let (xa, xb) = (
+                x0 + (x1 - x0) * k as f32 / n as f32,
+                x0 + (x1 - x0) * (k + 1) as f32 / n as f32,
+            );
+            let (p, q) = (self.scr_h(xa, y1, lift(0)), self.scr_h(xb, y1, lift(1)));
+            c.line(p.0, p.1, q.0, q.1);
+        }
+        let n = ((y1 - y0) / 1.5).ceil() as i32;
+        for k in 0..n {
+            let (ya, yb) = (
+                y0 + (y1 - y0) * k as f32 / n as f32,
+                y0 + (y1 - y0) * (k + 1) as f32 / n as f32,
+            );
+            let (p, q) = (self.scr_h(x1, ya, lift(0)), self.scr_h(x1, yb, lift(1)));
+            c.line(p.0, p.1, q.0, q.1);
+        }
+        for k in 0..=((x1 - x0) / 1.5).ceil() as i32 {
+            pole(c, (x0 + 1.5 * k as f32).min(x1), y1);
+        }
+        for k in 0..((y1 - y0) / 1.5).ceil() as i32 {
+            pole(c, x1, y0 + 1.5 * k as f32);
+        }
+        let _ = ink;
+    }
+}

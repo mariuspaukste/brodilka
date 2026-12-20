@@ -318,6 +318,7 @@ impl Game {
     /// than half burnt falls in.
     fn burnt_out(&mut self, b: Burn) {
         let i = idx(b.x, b.y);
+        self.scar(i);
         let left = b.fuel.max(0.0);
         self.blaze.char[i] = if left > 1.0 { 150 } else { 255 };
         let o = self.map.o[i];
@@ -373,7 +374,7 @@ impl Game {
                 self.blaze.gutted[k] = true;
             }
         }
-        self.map.open_up(h);
+        self.open_house(h);
         let b = &self.map.buildings[h];
         let (bx, by, bw, bh, st) = (b.x, b.y, b.w, b.h, b.storeys());
         let (cx, cy) = (bx as f32 + bw as f32 / 2.0, by as f32 + bh as f32 / 2.0);

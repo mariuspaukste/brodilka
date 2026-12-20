@@ -1102,7 +1102,12 @@ beasts and townsfolk run from it, and the townsfolk cry out.
 Fire is set by a blast, by Fireball and Flame Strike and a dragon's breath,
 and by hand: buy a **pitch torch** (provisioners, the powder-master), use
 it and tap what to set alight; you walk to it and put the torch to it.
-Firing a house that is not your own blackens your karma. **Putting fires
+Firing a house that is not your own blackens your karma. **The town mends**
+(`src/game/rebuild.rs`): what fire, a tornado, an earthquake or a blast has
+wrecked stands open a while, then scaffolding of poles and planks goes up
+about each ruined house, and within the day it has its roof and its
+furniture again, its floor scrubbed; felled trees stand again, stalls and
+fences are mended. It is done out of sight, never in front of you. **Putting fires
 out** (`src/game/douse.rs`): buy a **bucket** from a provisioner, use it and
 tap water, a well or a fountain to fill it, then use it again and tap the
 fire: the water flies in a spray and hisses out a tile only catching, cools

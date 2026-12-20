@@ -311,9 +311,14 @@ fn main() {
                 .map(|b| (b.x + b.w / 2, b.y + b.h / 2))
                 .unwrap();
             g.ignite(b.0, b.1, false);
+            g.blaze.brigade_t = f32::MAX;
             eprintln!("fire at {b:?}");
             for _ in 0..(secs * 30.0) as usize {
                 g.update(1.0 / 30.0);
+            }
+            // SHOT_SCAFFOLD: and then the masons come
+            if std::env::var("SHOT_SCAFFOLD").is_ok() {
+                g.time += brodilka::game::rebuild::SCAFFOLD_AT;
             }
             let p = &mut g.ents[0];
             p.x = x as f32;

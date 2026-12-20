@@ -45,6 +45,7 @@ pub mod pets;
 pub mod poison;
 pub mod quake;
 pub mod quests;
+pub mod rebuild;
 pub mod rot;
 pub mod runes;
 pub mod scribe;
@@ -1055,6 +1056,8 @@ pub struct Game {
     pub twisters: twister::Twisters,
     /// earthquakes (`game/quake.rs`)
     pub quakes: quake::Quakes,
+    /// what has been wrecked, to be mended (`game/rebuild.rs`)
+    pub scars: rebuild::Scars,
 }
 
 const PLAYER_SPEED: f32 = 3.6;
@@ -1170,6 +1173,7 @@ impl Game {
             storm: Default::default(),
             twisters: Default::default(),
             quakes: Default::default(),
+            scars: Default::default(),
             map,
         };
         let (sx, sy) = g.map.start;
@@ -1876,6 +1880,7 @@ impl Game {
         self.blast_tick(dt);
         self.blaze_tick(dt);
         self.storm_tick(dt);
+        self.rebuild_tick(dt);
         self.blows_tick(dt);
         for f in self.floats.iter_mut() {
             f.t += dt;
