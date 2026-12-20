@@ -1108,7 +1108,8 @@ under its roof). Smoke pours up off a burning roof, flames break through
 it; when more than half a house has burnt the roof and its upper storeys
 fall in with a roar and a shower of sparks, on whoever is still inside,
 and a black shell stands roofless over a charred floor and the ash of its
-furniture. Burnt trees stand black. Whoever stands in the fire is burnt;
+furniture. Burnt trees stand black. A powder keg the flames reach catches its fuse
+and goes up; crates, kegs and timber lying in the fire char and burn away. Whoever stands in the fire is burnt;
 beasts and townsfolk run from it, and the townsfolk cry out.
 
 Fire is set by a blast, by Fireball and Flame Strike and a dragon's breath,

@@ -177,6 +177,48 @@ impl Game {
         out
     }
 
+    /// What lies loose in the fire: a powder keg's fuse catches, wooden
+    /// things burn away.
+    pub(super) fn bodies_in_fire(&mut self, dt: f32) {
+        if self.blaze.burning.is_empty() || self.blast.bodies.is_empty() {
+            return;
+        }
+        for i in 0..self.blast.bodies.len() {
+            let b = &self.blast.bodies[i];
+            if b.gone || b.held || b.wet > 0.0 {
+                continue;
+            }
+            let (tx, ty) = (b.p[0].round() as i32, b.p[1].round() as i32);
+            let Some(f) = self.blaze.at(tx, ty).copied() else {
+                continue;
+            };
+            if f.heat < 0.5 {
+                continue;
+            }
+            let p = b.p;
+            match b.k {
+                blast::BK::Powder if b.fuse < 0.0 => {
+                    let b = &mut self.blast.bodies[i];
+                    b.fuse = 1.5;
+                    b.asleep = false;
+                    b.by_player |= f.by_player;
+                    self.float(p[0], p[1], "the fuse catches!", 0xffa040ff);
+                }
+                blast::BK::Keg | blast::BK::Crate | blast::BK::Log | blast::BK::Stave => {
+                    let b = &mut self.blast.bodies[i];
+                    b.burnt += dt;
+                    if b.burnt > 8.0 {
+                        b.gone = true;
+                    }
+                    // and, darkening, it smokes
+                    b.col = crate::render::shade(b.col, 1.0 - 0.06 * dt);
+                }
+                _ => {}
+            }
+        }
+        self.blast.bodies.retain(|b| !b.gone);
+    }
+
     /// The townsfolk fight a fire in their town: a few run to it with water,
     /// throw it on the nearest flames, and go again.
     pub(super) fn brigade_tick(&mut self, dt: f32) {
@@ -353,5 +395,39 @@ mod tests {
             crew = crew.max(g.blaze.brigade.len());
         }
         assert!(crew >= 2, "{crew} came with water");
+    }
+}
+
+#[cfg(test)]
+mod fire_tests {
+    use super::*;
+
+    #[test]
+    fn fire_reaching_a_powder_keg_sets_it_off() {
+        let mut g = Game::new(1997);
+        g.create("Arsonist", false, 0, "warrior", [0, 0, 0]);
+        g.force_weather = Some(sky::Weather::Clear);
+        g.blaze.brigade_t = f32::MAX;
+        g.update(1.0 / 60.0);
+        let (sx, sy) = g.map.start;
+        // a bush out of town, a keg set in it
+        let (x, y) = (0..3600)
+            .map(|k| (sx - 30 + k % 60, sy - 30 + k / 60))
+            .find(|&(x, y)| g.map.obj(x, y) == O_BUSH && g.map.building_at(x, y).is_none())
+            .expect("a bush");
+        g.ents[0].x = (x + 6) as f32;
+        g.ents[0].y = y as f32;
+        let mut keg = blast::Body::new(0, blast::BK::Powder, [x as f32, y as f32, 0.0]);
+        keg.p[2] = g.map.surface(x, y) + keg.ext()[2];
+        keg.asleep = true;
+        let id = g.blast.add_body(keg);
+        g.ignite(x, y, false);
+        for _ in 0..(20 * 30) {
+            g.update(1.0 / 30.0);
+            if g.blast.find(id).is_none() {
+                break;
+            }
+        }
+        assert!(g.blast.find(id).is_none(), "it went up");
     }
 }

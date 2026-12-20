@@ -312,6 +312,7 @@ impl Game {
         self.fire_hurts(dt);
         self.fire_smoke(dt);
         self.brigade_tick(dt);
+        self.bodies_in_fire(dt);
     }
 
     /// A tile has burnt out: what stood there is charred, and a house more

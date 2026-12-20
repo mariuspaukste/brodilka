@@ -192,6 +192,8 @@ pub struct Body {
     /// carried over the player's head (`carry.rs`): out of the world's
     /// physics till thrown or set down
     pub held: bool,
+    /// seconds it has lain burning in a fire (`douse.rs`)
+    pub burnt: f32,
 }
 
 impl Body {
@@ -229,6 +231,7 @@ impl Body {
             by_player: false,
             hit: 0.0,
             held: false,
+            burnt: 0.0,
         }
     }
 
