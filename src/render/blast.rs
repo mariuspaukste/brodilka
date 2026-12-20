@@ -106,6 +106,26 @@ impl Game {
                 continue;
             }
             self.body_shadow(c, b, z);
+            // rings spreading on the water about what floats
+            if b.wet > 0.0 && b.k.floats() {
+                let col = column(&self.map, tx, ty);
+                if !col.water.is_nan() {
+                    let (wx, wy) = self.scr_h(b.p[0], b.p[1], col.water);
+                    let r0 = b.radius() * 40.0 * z;
+                    for k in 0..2 {
+                        let ph = (t * 0.6 + k as f32 * 0.5 + b.id as f32 * 0.37).fract();
+                        c.stroke(with_a(0xb8d0e0ff, 0.55 * (1.0 - ph)), self.pix.max(z * 0.8));
+                        c.ell_s(
+                            wx,
+                            wy + 1.0 * z,
+                            r0 * (1.0 + ph * 1.6),
+                            r0 * 0.5 * (1.0 + ph * 1.6),
+                        );
+                    }
+                    // and it bobs
+                    let _ = wy;
+                }
+            }
             c.outline(INK, self.pix.max(z * 0.75));
             match b.k {
                 BK::Keg | BK::Powder => self.keg(c, b, z, t, lights),

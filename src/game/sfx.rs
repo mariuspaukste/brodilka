@@ -166,6 +166,62 @@ impl Game {
             }
         };
         self.sfx_me(k);
+        self.footfall_puff(x, y);
+    }
+
+    /// What a footfall kicks up: dust off dry earth and sand at a run or a
+    /// gallop, snow in the snow, mud and spray in the rain.
+    fn footfall_puff(&mut self, x: i32, y: i32) {
+        let e = &self.ents[0];
+        let hard = e.running || self.pl.riding;
+        let (ex, ey, ez) = (e.x, e.y, e.anim.vz);
+        let (w, k) = self.weather();
+        let wet = matches!(w, sky::Weather::Rain | sky::Weather::Storm) && k > 0.5;
+        let snow = w == sky::Weather::Snow && k > 0.5;
+        let t = self.map.tile(x, y);
+        let (kind, col, n, s) = if snow && matches!(t, T_GRASS | T_DIRT | T_SAND) {
+            (blast::BIT_DUST, 0xe8eef4ffu32, 3, 0.18)
+        } else if wet && matches!(t, T_DIRT | T_GRASS | T_SAND | T_COBBLE) {
+            (
+                blast::BIT_DROP,
+                if t == T_COBBLE {
+                    0x8aa0b8c0
+                } else {
+                    0x4a3a28e0
+                },
+                4,
+                0.04,
+            )
+        } else if hard && matches!(t, T_DIRT | T_SAND) {
+            (
+                blast::BIT_DUST,
+                if t == T_SAND { 0xc8a878ff } else { 0x8a7458ff },
+                3,
+                0.22,
+            )
+        } else {
+            return;
+        };
+        if self.map.building_at(x, y).is_some() {
+            return;
+        }
+        let (dx, dy) = DIRS[self.ents[0].dir8 as usize % 8];
+        for k in 0..n {
+            let j = (k as f32 * 2.1 + ex * 3.0).sin();
+            self.blast.bits.push(blast::Bit {
+                p: [ex - dx as f32 * 0.2, ey - dy as f32 * 0.2, ez + 0.05],
+                v: [
+                    -dx as f32 * 0.6 + j * 0.5,
+                    -dy as f32 * 0.6 - j * 0.5,
+                    if kind == blast::BIT_DROP { 1.4 } else { 0.25 },
+                ],
+                t: 0.0,
+                life: if kind == blast::BIT_DROP { 0.5 } else { 0.9 },
+                k: kind,
+                col,
+                s,
+            });
+        }
     }
 
     /// The sounds queued since last asked: "kind,dx,dy;..."

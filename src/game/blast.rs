@@ -130,7 +130,7 @@ impl BK {
             BK::Bottle | BK::Keg | BK::Powder | BK::Flask | BK::Log
         )
     }
-    fn floats(self) -> bool {
+    pub fn floats(self) -> bool {
         matches!(self, BK::Keg | BK::Powder | BK::Log | BK::Stave | BK::Crate)
     }
     /// how much of its speed it keeps off the ground, and its friction
@@ -1124,6 +1124,16 @@ impl Game {
             if self.blast.hiss <= 0.0 {
                 self.blast.hiss = 0.55;
                 self.sfx(sfx::S_FUSE, p[0], p[1]);
+            }
+        }
+        // what floats drifts on the wind and the current
+        let (wx, wy) = self.wind_way();
+        for &i in &live {
+            let b = &mut self.blast.bodies[i];
+            if b.wet > 0.0 && b.k.floats() && !b.gone {
+                b.v[0] += wx * 0.25 * dt;
+                b.v[1] += wy * 0.25 * dt;
+                b.asleep = false;
             }
         }
         // what flies into folk and beasts
