@@ -167,6 +167,11 @@ fn covers(u: &[u32], x: f32, y: f32) -> bool {
     false
 }
 
+#[cfg(test)]
+pub(super) fn span_bounds_pub(u: &[u32]) -> Option<(f32, f32, f32, f32)> {
+    span_bounds(u).0
+}
+
 /// The box a run of draw commands covers, sprites included, and whether it
 /// puts down a chunk (whose size is the host's: the caller must know it).
 fn span_bounds(u: &[u32]) -> (Option<(f32, f32, f32, f32)>, bool) {

@@ -205,6 +205,14 @@ struct RoofImg {
     /// frame it was last put down on
     last: u32,
 }
+#[cfg(test)]
+thread_local! {
+    /// the houses whose roofs a frame drew (`roof` called), for the tests
+    static ROOFS_DRAWN: std::cell::RefCell<Vec<(i32, i32)>> = const { std::cell::RefCell::new(vec![]) };
+}
+/// rows below the last one drawn from which a house's roof (with its walls
+/// beneath, a tower or a spire) may still reach up into view
+const ROOF_REACH: i32 = 14;
 /// roofs a frame may draw into the cache; the rest are drawn live till a
 /// later frame
 const ROOF_BUILDS: usize = 2;
@@ -3341,9 +3349,14 @@ impl Game {
                 }
                 oi += 1;
             }
-            // roofs close over everything inside once their front corner is reached
+            // roofs close over everything inside once their front corner is
+            // reached; one whose front corner lies below the last row drawn
+            // may still reach up into view, over the bottom of the screen,
+            // and is put down with that row (it is in front of all of it)
             for b in self.map.buildings.iter() {
-                if b.x + b.w - 1 + b.y + b.h - 1 == s && self.seen(b.x, b.y) {
+                let front = b.x + b.w - 1 + b.y + b.h - 1;
+                let below = s == s1 && front > s1 && b.x + b.y <= s1 + ROOF_REACH;
+                if (front == s || below) && self.seen(b.x, b.y) {
                     self.roof(c, b, z);
                 }
             }
@@ -5606,6 +5619,8 @@ impl Game {
     /// A hipped roof over a building: lifted away while the player is inside,
     /// see-through while the player is just behind it.
     fn roof(&self, c: &mut Canvas, b: &Building, z: f32) {
+        #[cfg(test)]
+        ROOFS_DRAWN.with(|r| r.borrow_mut().push((b.x, b.y)));
         // a house burnt out, or unroofed by a tornado, has no roof
         // (`game/blaze.rs`, `game/twister.rs`)
         if !self.map.open.is_empty() {
@@ -10364,5 +10379,124 @@ mod tests {
             "no roof was cached"
         );
         assert!(cached * 3 < live, "draw buffer {live} -> {cached}");
+    }
+}
+#[cfg(test)]
+mod roof_tests {
+    use super::*;
+
+    /// Walking about the town with the ground and roofs cached as the page
+    /// keeps them, no roof is ever put down from a canvas the page hasn't
+    /// been told to make.
+    #[test]
+    fn roofs_are_never_put_down_from_missing_canvases() {
+        let mut g = Game::new(1997);
+        g.w = 390.0;
+        g.h = 650.0;
+        g.pix = 4.0 / 3.0;
+        g.apply_zoom();
+        g.create("R", false, 0, "warrior", [0, 0, 0]);
+        g.ground.enabled = true;
+        g.snap_camera();
+        let mut have: std::collections::HashSet<u32> = Default::default();
+        let mut rng = 7u32;
+        let mut bad = 0;
+        let mut veiled_frames = 0;
+        for f in 0..6000 {
+            if g.ents[0].path.is_empty() {
+                rng = rng.wrapping_mul(1103515245).wrapping_add(12345);
+                let tx = 64 + (rng >> 8) as i32 % 34;
+                let ty = 60 + (rng >> 16) as i32 % 44;
+                g.walk_to(tx, ty, 0);
+            }
+            g.update(1.0 / 30.0);
+            g.render();
+            let u = &g.cmds.cmd;
+            let mut i = 0;
+            let mut v = false;
+            while i < u.len() {
+                let op = u[i];
+                match op {
+                    16 => {
+                        have.insert(u[i + 1]);
+                    }
+                    19 => {
+                        have.remove(&u[i + 1]);
+                    }
+                    18 => {
+                        if !have.contains(&u[i + 1]) {
+                            bad += 1;
+                            if bad < 10 {
+                                eprintln!(
+                                    "frame {f}: chunk {} drawn, never made (player at {:?})",
+                                    u[i + 1],
+                                    g.ents[0].tile()
+                                );
+                            }
+                        }
+                    }
+                    24 => v = true,
+                    _ => {}
+                }
+                i += 1 + op_len(op, u.get(i + 1).copied().unwrap_or(0));
+            }
+            veiled_frames += v as usize;
+        }
+        assert!(veiled_frames > 0, "never behind anything");
+        assert_eq!(bad, 0);
+    }
+
+    /// Every house whose roof would show on screen has it drawn, even one
+    /// whose front corner lies below the bottom of the screen.
+    #[test]
+    fn roofs_on_screen_are_drawn() {
+        let mut g = Game::new(1997);
+        g.w = 390.0;
+        g.h = 650.0;
+        g.pix = 4.0 / 3.0;
+        g.apply_zoom();
+        g.create("R", false, 0, "warrior", [0, 0, 0]);
+        g.ground.enabled = false;
+        g.ground.roof_cache = false;
+        let mut missing = 0;
+        for &(x, y) in &[
+            (80, 60),
+            (80, 64),
+            (75, 70),
+            (90, 74),
+            (70, 90),
+            (85, 95),
+            (66, 58),
+            (95, 62),
+        ] {
+            g.ents[0].x = x as f32;
+            g.ents[0].y = y as f32;
+            g.ents[0].path.clear();
+            g.snap_camera();
+            ROOFS_DRAWN.with(|r| r.borrow_mut().clear());
+            g.render();
+            let drawn = ROOFS_DRAWN.with(|r| r.borrow().clone());
+            for bi in 0..g.map.buildings.len() {
+                let b = &g.map.buildings[bi];
+                let mut one = Canvas {
+                    ink: g.cmds.ink,
+                    ..Default::default()
+                };
+                g.roof(&mut one, b, g.zoom);
+                let Some((x0, y0, x1, y1)) = super::see::span_bounds_pub(&one.cmd) else {
+                    continue;
+                };
+                // on screen, with some to spare
+                if x1 < 0.0 || x0 > g.w || y1 < 20.0 || y0 > g.h - 20.0 {
+                    continue;
+                }
+                let found = drawn.contains(&(b.x, b.y));
+                if !found {
+                    missing += 1;
+                    eprintln!("at {x},{y}: roof of house {},{} {}x{} on screen ({x0:.0},{y0:.0})-({x1:.0},{y1:.0}) not drawn", b.x, b.y, b.w, b.h);
+                }
+            }
+        }
+        assert_eq!(missing, 0);
     }
 }
