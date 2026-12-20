@@ -166,3 +166,35 @@ impl Game {
         }
     }
 }
+
+impl Game {
+    /// How far a tree or bush at (x, y) is bent (screen pixels across per
+    /// pixel up) by a blast's shock springing back, a tornado's wind about
+    /// it, an earthquake's shaking.
+    pub(super) fn spring(&self, x: i32, y: i32, t: f32) -> f32 {
+        let mut lean = 0.0;
+        if !self.blast.sways.is_empty() {
+            if let Some(s) = self.blast.sways.iter().find(|s| s.0 == x && s.1 == y) {
+                // a damped spring: thrown over, back past upright, settling
+                let k = s.3;
+                lean += s.2 * (-2.6 * k).exp() * (k * 11.0 + 1.2).cos();
+            }
+        }
+        for tw in self.twisters.list.iter() {
+            let (dx, dy) = (x as f32 - tw.x, y as f32 - tw.y);
+            if dx.abs() > tw.reach * 1.5 || dy.abs() > tw.reach * 1.5 {
+                continue;
+            }
+            let (wind, _) = tw.wind(dx, dy);
+            let gust = 0.8 + 0.2 * (t * 7.0 + (x * 3 + y) as f32).sin();
+            lean += (wind[0] - wind[1]) * 0.012 * gust;
+        }
+        if let Some(q) = self.quakes.now {
+            let s = q.now();
+            if s > 0.0 && (x as f32 - q.x).abs() < 60.0 && (y as f32 - q.y).abs() < 60.0 {
+                lean += (t * 17.0 + (x * 7 + y * 3) as f32).sin() * 0.12 * s;
+            }
+        }
+        lean.clamp(-0.9, 0.9)
+    }
+}

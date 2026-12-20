@@ -403,6 +403,9 @@ pub struct Blast {
     pub seed: u32,
     /// the wake spreading behind the player's boat: x, y, age
     pub wake: Vec<[f32; 3]>,
+    /// trees and bushes struck by a blast's shock, springing back: tile, how
+    /// hard (across the screen), and how long ago
+    pub sways: Vec<(i32, i32, f32, f32)>,
     wake_t: f32,
 }
 
@@ -995,6 +998,11 @@ impl Game {
                 }
             }
         }
+        // the trees struck by a shock spring back
+        for s in self.blast.sways.iter_mut() {
+            s.3 += dt;
+        }
+        self.blast.sways.retain(|s| s.3 < 2.5);
         // a boat under way leaves a wake
         for w in self.blast.wake.iter_mut() {
             w[2] += dt;
@@ -1351,6 +1359,37 @@ impl Game {
         let (bx, by) = (p[0].round() as i32, p[1].round() as i32);
         if self.map.in_yard(bx, by) {
             self.blast.dirty = true;
+        }
+        // the shock bends the trees and bushes about it away (they spring
+        // back, swaying: `render/twister.rs`)
+        {
+            let r = (reach * 1.6).ceil() as i32;
+            let (cx, cy) = (p[0].round() as i32, p[1].round() as i32);
+            for y in cy - r..=cy + r {
+                for x in cx - r..=cx + r {
+                    if !matches!(self.map.obj(x, y), O_TREE | O_BUSH | O_BAMBOO | O_FLOWERS) {
+                        continue;
+                    }
+                    let (dx, dy) = (x as f32 - p[0], y as f32 - p[1]);
+                    let d = dx.hypot(dy).max(0.5);
+                    if d > reach * 1.6 {
+                        continue;
+                    }
+                    // across the screen, away from it
+                    let across = (dx - dy) / (d * 1.414);
+                    let amp = power
+                        * 0.9
+                        * (1.0 - d / (reach * 1.6))
+                        * across.signum()
+                        * across.abs().max(0.3);
+                    self.blast.sways.retain(|s| (s.0, s.1) != (x, y));
+                    self.blast.sways.push((x, y, amp, 0.0));
+                }
+            }
+            if self.blast.sways.len() > 400 {
+                let n = self.blast.sways.len() - 400;
+                self.blast.sways.drain(..n);
+            }
         }
         // and sets alight what will burn close about it (`blaze.rs`)
         self.fire_about(p[0], p[1], reach * 0.3, 0.55 * power, by_player);

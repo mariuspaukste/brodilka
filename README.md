@@ -996,6 +996,9 @@ out of it.
   tips over.
 - The **Explosion** spell throws things about where it lands, too.
 - A blast sets alight what will burn close about it (see Fire).
+- Its shock bends the trees and bushes about it away; they spring back,
+  swaying past upright and settling (as they whip round in a tornado's wind
+  and shake in an earthquake).
 - A keg's worth of powder in or against a house (not a stone hall) blows
   its roof and upper storeys off in a burst of slates and timbers, and
   throws out the furniture near it, now under the open sky.

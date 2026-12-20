@@ -4925,6 +4925,13 @@ impl Game {
                 } else {
                     0.0
                 };
+                // and they spring: from a blast's shock, whipping round in a
+                // tornado's wind, shaken in an earthquake
+                let lean = if matches!(o, O_TREE | O_BUSH | O_BAMBOO | O_FLOWERS) {
+                    lean + self.spring(x, y, t)
+                } else {
+                    lean
+                };
                 if lean.abs() > 0.002 {
                     c.sprite_lean(
                         pid,

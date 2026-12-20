@@ -432,6 +432,22 @@ fn main() {
                     .push([x as f32 - a * 2.2, y as f32 - a * 0.6, a]);
             }
         }
+        // SHOT_BOOM=dx,dy,secs: a keg's blast that far from the view's middle
+        if let Ok(v) = std::env::var("SHOT_BOOM") {
+            let n: Vec<f32> = v.split(',').map(|x| x.parse().unwrap()).collect();
+            g.dev.god = true;
+            let (bx, by) = (x as f32 + n[0], y as f32 + n[1]);
+            let z = g.map.surface(bx as i32, by as i32) + 0.4;
+            g.boom([bx, by, z], 1.0, false, true);
+            for _ in 0..(n[2] * 60.0) as usize {
+                g.update(1.0 / 60.0);
+            }
+            let p = &mut g.ents[0];
+            p.x = x as f32;
+            p.y = y as f32;
+            g.shake = 0.0;
+            g.snap_camera();
+        }
         // SHOT_JUMP=dir,secs: the player leaps that way, the view taken secs in
         if let Ok(v) = std::env::var("SHOT_JUMP") {
             let n: Vec<f32> = v.split(',').map(|x| x.parse().unwrap()).collect();
