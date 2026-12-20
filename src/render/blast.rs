@@ -112,7 +112,7 @@ impl Game {
                 BK::Bottle => self.bottle(c, b, z),
                 BK::Flask => self.flask(c, b, z, t, lights),
                 BK::Log => self.log(c, b, z),
-                BK::Brick | BK::Block | BK::Stave => self.block(c, b),
+                BK::Brick | BK::Block | BK::Stave | BK::Crate => self.block(c, b),
             }
             c.outline(0, 0.0);
         }

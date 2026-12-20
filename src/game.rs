@@ -52,6 +52,7 @@ pub mod tracking;
 pub mod train;
 pub mod treasure;
 pub mod treefolk;
+pub mod twister;
 pub mod under;
 
 /// how far a bow carries, in tiles
@@ -1036,6 +1037,8 @@ pub struct Game {
     pub blaze: blaze::Blaze,
     /// lightning and hail (`game/storm.rs`)
     pub storm: storm::Storms,
+    /// tornadoes (`game/twister.rs`)
+    pub twisters: twister::Twisters,
 }
 
 const PLAYER_SPEED: f32 = 3.6;
@@ -1149,6 +1152,7 @@ impl Game {
             flights: vec![],
             blaze: Default::default(),
             storm: Default::default(),
+            twisters: Default::default(),
             map,
         };
         let (sx, sy) = g.map.start;
@@ -1849,6 +1853,7 @@ impl Game {
             }
         }
         self.fx_tick(dt);
+        self.twister_tick(dt);
         self.blast_tick(dt);
         self.blaze_tick(dt);
         self.storm_tick(dt);

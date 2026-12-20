@@ -66,6 +66,8 @@ pub const S_RUBBLE: u8 = 44;
 pub const S_FUSE: u8 = 45;
 /// hail drumming down (`storm.rs`)
 pub const S_HAIL: u8 = 46;
+/// a tornado's roar (`twister.rs`)
+pub const S_WIND: u8 = 47;
 
 /// The cry of a creature by its kind, if it has one.
 pub fn voice_of(id: &str) -> Option<u8> {
@@ -100,7 +102,11 @@ impl Game {
         };
         let (dx, dy) = (x - p.x, y - p.y);
         // (a blast carries a long way)
-        let hear = if k == S_BOOM { HEAR * 2.5 } else { HEAR };
+        let hear = if k == S_BOOM || k == S_WIND {
+            HEAR * 2.5
+        } else {
+            HEAR
+        };
         if dx * dx + dy * dy > hear * hear || self.sfx.len() >= QUEUE {
             return;
         }

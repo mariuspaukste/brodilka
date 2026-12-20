@@ -368,6 +368,7 @@ impl Game {
                 self.blaze.gutted[k] = true;
             }
         }
+        self.map.open_up(h);
         let b = &self.map.buildings[h];
         let (bx, by, bw, bh, st) = (b.x, b.y, b.w, b.h, b.storeys());
         let (cx, cy) = (bx as f32 + bw as f32 / 2.0, by as f32 + bh as f32 / 2.0);

@@ -1034,6 +1034,27 @@ lie a moment and melt. They batter whoever is out in them (a helm helps),
 and break bottles left out. The console's `strike` calls down a bolt beside
 you and `hail` makes every storm hail.
 
+## Tornadoes
+
+Now and then a great storm spins one down (`src/game/twister.rs`, drawn in
+`src/render/twister.rs`): a funnel of cloud and dust, narrow at its foot and
+widening up into the cloud, bending and turning, a skirt of dust churning
+about its foot (spray, over water), the light gone a sick green-grey and
+its roar like a freight train. It comes across the country at a walking
+pace, wandering, for a minute or two, then thins away. Its wind is a vortex:
+the air about its heart turns at gale speed, fastest at the core's edge,
+drawn inward and up. Everything loose is caught in it, whirled round and up
+and flung out of its top to come down far off, a danger to whoever it falls
+on. What it passes over it tears up: trees by the roots (a stump is left),
+hedges and crops, fences, carts, stalls, tables, lamps, crates and barrels,
+each becoming more of what it whirls. A house in its path loses its roof and
+upper storeys in a burst of slates and timbers, then whatever stood inside;
+the Powder Yard's walls are beaten down. Whoever it catches, folk and beasts
+alike, is picked up, hurt and thrown; indoors, under a roof still standing,
+you are safe a while. It comes down 25 to 35 tiles off and heads past you;
+the console's `tornado [distance]` brings one in closer. Like the fires, the
+ruin is not saved.
+
 ## Fire
 
 Fire spreads (`src/game/blaze.rs`, drawn in `src/render/blaze.rs`). Every

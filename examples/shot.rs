@@ -341,6 +341,37 @@ fn main() {
             }
             g.snap_camera();
         }
+        // SHOT_TORNADO=dx,secs: a tornado comes down dx tiles west of the
+        // view's middle and heads east through it; the view taken secs after
+        if let Ok(v) = std::env::var("SHOT_TORNADO") {
+            let n: Vec<f32> = v.split(',').map(|x| x.parse().unwrap()).collect();
+            g.dev.god = true;
+            g.twisters.list.push(brodilka::game::twister::Twister {
+                x: x as f32 - n[0],
+                y: y as f32 - 1.0,
+                vx: 2.2,
+                vy: 0.0,
+                t: 6.0,
+                life: 120.0,
+                core: 1.6,
+                reach: 6.4,
+                seed: 7,
+            });
+            for _ in 0..(n[1] * 60.0) as usize {
+                g.update(1.0 / 60.0);
+            }
+            let (fx, fy) = g
+                .twisters
+                .list
+                .first()
+                .map_or((x as f32, y as f32), |t| (t.x, t.y));
+            let p = &mut g.ents[0];
+            p.x = fx + 3.0;
+            p.y = fy + 4.0;
+            p.path.clear();
+            g.shake = 0.0;
+            g.snap_camera();
+        }
         // SHOT_JUMP=dir,secs: the player leaps that way, the view taken secs in
         if let Ok(v) = std::env::var("SHOT_JUMP") {
             let n: Vec<f32> = v.split(',').map(|x| x.parse().unwrap()).collect();

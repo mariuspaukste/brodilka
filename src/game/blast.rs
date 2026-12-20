@@ -118,6 +118,8 @@ pub enum BK {
     Log,
     Block,
     Stave,
+    /// a crate, or a sack, torn loose by a tornado (`twister.rs`)
+    Crate,
 }
 
 impl BK {
@@ -129,7 +131,7 @@ impl BK {
         )
     }
     fn floats(self) -> bool {
-        matches!(self, BK::Keg | BK::Powder | BK::Log | BK::Stave)
+        matches!(self, BK::Keg | BK::Powder | BK::Log | BK::Stave | BK::Crate)
     }
     /// how much of its speed it keeps off the ground, and its friction
     fn give(self) -> (f32, f32) {
@@ -137,7 +139,7 @@ impl BK {
             BK::Bottle | BK::Flask => (0.35, 0.45),
             BK::Keg | BK::Powder => (0.3, 0.55),
             BK::Brick => (0.18, 0.8),
-            BK::Block => (0.12, 0.9),
+            BK::Block | BK::Crate => (0.12, 0.9),
             BK::Log | BK::Stave => (0.28, 0.6),
         }
     }
@@ -200,6 +202,7 @@ impl Body {
             BK::Log => ([0.6, 0.1, 0.1], 7.0, 0x6a4a2aff),
             BK::Block => ([0.18, 0.14, 0.11], 11.0, 0x8a8478ff),
             BK::Stave => ([0.3, 0.05, 0.016], 0.5, 0x7a5030ff),
+            BK::Crate => ([0.3, 0.28, 0.26], 12.0, 0x7a5632ff),
         };
         Body {
             id,
@@ -422,7 +425,9 @@ impl Blast {
                 .bodies
                 .iter()
                 .enumerate()
-                .filter(|(_, b)| matches!(b.k, BK::Brick | BK::Block | BK::Log | BK::Stave))
+                .filter(|(_, b)| {
+                    matches!(b.k, BK::Brick | BK::Block | BK::Log | BK::Stave | BK::Crate)
+                })
                 .max_by(|a, b| a.1.age.partial_cmp(&b.1.age).unwrap())
                 .map(|(i, _)| i)
             {
@@ -499,7 +504,7 @@ pub fn column(m: &Map, x: i32, y: i32) -> Col {
         return c;
     }
     let base = m.surface(x, y);
-    if m.bld[i] != 0 {
+    if m.bld[i] != 0 && !m.opened(m.bld[i] as usize - 1) {
         let b = &m.buildings[m.bld[i] as usize - 1];
         c.top = base + crate::render::STOREY * b.storeys() as f32 + 1.0;
         c.roof = true;
@@ -1042,7 +1047,7 @@ impl Game {
                         seen_knock += 1;
                         let b = &self.blast.bodies[i];
                         let k = match b.k {
-                            BK::Keg | BK::Powder | BK::Log | BK::Stave => sfx::S_THUD,
+                            BK::Keg | BK::Powder | BK::Log | BK::Stave | BK::Crate => sfx::S_THUD,
                             BK::Brick | BK::Block => sfx::S_RUBBLE,
                             BK::Bottle | BK::Flask => sfx::S_CLICK,
                         };
@@ -1133,7 +1138,7 @@ impl Game {
             !(b.asleep
                 && !b.yard
                 && b.age > 600.0
-                && matches!(b.k, BK::Brick | BK::Block | BK::Stave))
+                && matches!(b.k, BK::Brick | BK::Block | BK::Stave | BK::Crate))
         });
         self.blast.last_pl = (px, py);
     }
@@ -1448,7 +1453,7 @@ impl Game {
 
     /// A blast's worth `dmg` on the test wall at (x, y), from `from`: bricks
     /// knocked off it, and the wall down if it has had enough.
-    fn beat_wall(&mut self, x: i32, y: i32, dmg: f32, from: V3) {
+    pub(super) fn beat_wall(&mut self, x: i32, y: i32, dmg: f32, from: V3) {
         let i = idx(x, y);
         let mat = self.map.style[i] & 3;
         let hp = self.map.res[i] as f32;

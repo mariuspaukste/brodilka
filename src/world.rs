@@ -587,6 +587,9 @@ pub struct Map {
     pub turrets: Vec<(i32, i32, i32)>,
     /// how Velaquara's Powder Yard is set out (`world/yard.rs`)
     pub yard: yard::YardPlan,
+    /// buildings open to the sky: burnt out or unroofed by a tornado
+    /// (`game/blaze.rs`, `game/twister.rs`; not saved)
+    pub open: Vec<bool>,
     // pathfinding scratch
     pf_g: Vec<f32>,
     pf_par: Vec<i32>,
@@ -860,6 +863,22 @@ impl Map {
     /// the rock of a range, or up or down a ledge with no slope to it?
     pub fn is_climb(&self, x: i32, y: i32, nx: i32, ny: i32) -> bool {
         self.tile(x, y) == T_MOUNT || self.tile(nx, ny) == T_MOUNT || !self.height_ok(x, y, nx, ny)
+    }
+    /// Is building `b` open to the sky (its roof gone)?
+    pub fn opened(&self, b: usize) -> bool {
+        self.open.get(b).copied().unwrap_or(false)
+    }
+    /// Open building `b`, and the rest of its house, to the sky.
+    pub fn open_up(&mut self, b: usize) {
+        if self.open.len() != self.buildings.len() {
+            self.open = vec![false; self.buildings.len()];
+        }
+        let h = self.house_of(b);
+        for k in 0..self.buildings.len() {
+            if self.house_of(k) == h {
+                self.open[k] = true;
+            }
+        }
     }
     pub fn building_at(&self, x: i32, y: i32) -> Option<usize> {
         if !self.bld.is_empty() {
@@ -2339,6 +2358,7 @@ pub fn generate(seed: u32) -> Map {
         old_woods: vec![],
         turrets: vec![],
         yard: Default::default(),
+        open: vec![],
         pf_g: vec![0.0; N],
         pf_par: vec![-1; N],
         pf_stamp: vec![0; N],

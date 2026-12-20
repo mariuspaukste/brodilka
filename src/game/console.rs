@@ -92,6 +92,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("hail", "", "toggle: every storm brings hail"),
     ("strike", "", "lightning strikes beside you"),
     (
+        "tornado",
+        "[distance]",
+        "a tornado comes down that far off (12) and heads past you",
+    ),
+    (
         "season",
         "[spring|summer|autumn|winter|blossom]",
         "show the season, or go on to the next one",
@@ -518,6 +523,11 @@ impl Game {
                 } else {
                     "hail only now and then".into()
                 }
+            }
+            "tornado" => {
+                let d = num::<f32>(a.first()).unwrap_or(12.0).clamp(3.0, 60.0);
+                self.spawn_twister(d);
+                format!("a tornado, {d} tiles off")
             }
             "strike" => {
                 let (x, y) = self.ents[0].tile();

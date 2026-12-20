@@ -21,6 +21,7 @@ mod snow;
 mod south;
 mod terrace;
 mod train;
+mod twister;
 mod vela;
 mod walls;
 use south::southern;
@@ -3305,6 +3306,9 @@ impl Game {
             if !self.blast.bodies.is_empty() {
                 self.bodies_row(c, s, z, t, &mut lights);
             }
+            if !self.twisters.list.is_empty() {
+                self.twisters_row(c, s, z, t);
+            }
             while oi < order.len() && order[oi].0 <= s {
                 let e = &self.ents[order[oi].1];
                 let (sx, sy) = self.scr_h(e.x, e.y, e.anim.vz);
@@ -3409,6 +3413,7 @@ impl Game {
 
         // the hour, the weather and the forest's shade
         self.draw_sky(c, z, t, &lights);
+        self.twister_gloom(c);
 
         // ---- overhead texts, bars, floats (above everything)
         let tid = p.combat.target;
@@ -5581,10 +5586,11 @@ impl Game {
     /// A hipped roof over a building: lifted away while the player is inside,
     /// see-through while the player is just behind it.
     fn roof(&self, c: &mut Canvas, b: &Building, z: f32) {
-        // a house burnt out has no roof (`game/blaze.rs`)
-        if !self.blaze.gutted.is_empty() {
+        // a house burnt out, or unroofed by a tornado, has no roof
+        // (`game/blaze.rs`, `game/twister.rs`)
+        if !self.map.open.is_empty() {
             if let Some(me) = self.map.buildings.iter().position(|o| std::ptr::eq(o, b)) {
-                if self.blaze.gutted(me) {
+                if self.map.opened(me) {
                     return;
                 }
             }
@@ -7332,8 +7338,8 @@ impl Game {
         let Some(b) = self.map.building_at(x, y) else {
             return 1;
         };
-        // (its upper storeys fell in with its roof)
-        if self.blaze.gutted(b) {
+        // (its upper storeys fell in with its roof, or flew off with it)
+        if self.map.opened(b) {
             return 1;
         }
         match self.floor_view() {

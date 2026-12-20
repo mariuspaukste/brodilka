@@ -188,6 +188,14 @@ const Sound = (() => {
       for (let k = 0; k < 16; k++) noise(o, t + rnd(0, 0.5), 0.012, 'bandpass', rnd(2500, 6000), 3000, 2, 0.001, rnd(0.15, 0.35));
       noise(o, t, 0.5, 'highpass', 3000, 3000, 0.7, 0.05, 0.08);
     },
+    // a tornado: a freight-train roar, rising and falling, with the howl of
+    // the wind over it
+    /* wind */ (o, t) => {
+      const g = trem(o, t, 1.9, rnd(3, 5));
+      noise(g, t, 1.9, 'lowpass', 260, 180, 0.8, 0.3, 0.9);
+      noise(o, t, 1.9, 'bandpass', rnd(500, 700), rnd(800, 1100), 3, 0.4, 0.25);
+      tone(o, t, 1.9, 'sawtooth', 38, 34, 0.3, 0.12);
+    },
   ];
   function lp(dest, f) { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.connect(dest); return n; }
   // tremolo: a gain swayed by a fast oscillator
