@@ -1644,6 +1644,12 @@ impl Game {
         }
     }
 
+    /// Burst bottle `i` now (struck by an arrow: `carry.rs`).
+    pub(super) fn shatter_now(&mut self, i: usize) {
+        self.shatter(i);
+        self.blast.bodies.retain(|b| !b.gone);
+    }
+
     /// A bottle bursts: glass every way and what was in it on the ground.
     fn shatter(&mut self, i: usize) {
         let b = &mut self.blast.bodies[i];

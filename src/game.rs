@@ -4050,6 +4050,11 @@ impl Game {
         }
         self.fx.retain(|f| f.t < f.dur);
         for (tgt, dmg, byp, kind) in hits {
+            // an arrow at a loose thing (`carry.rs`)
+            if tgt & carry::BODY_TGT != 0 {
+                self.arrow_hits_body(tgt & !carry::BODY_TGT);
+                continue;
+            }
             // fire sets alight what is about its mark (`blaze.rs`)
             if matches!(kind, FX_FIREBALL | FX_FLAMESTRIKE | FX_BREATH) {
                 if let Some(i) = self.find(tgt) {
@@ -5354,7 +5359,12 @@ impl Game {
                 }
             }
             if let Some(bi) = self.liftable_at(sx, sy) {
-                self.tap_lift(bi);
+                // at war with a bow, a shot at it; else lift it
+                if self.bow_drawn() {
+                    self.shoot_body(bi);
+                } else {
+                    self.tap_lift(bi);
+                }
                 return;
             }
         }

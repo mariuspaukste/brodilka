@@ -987,6 +987,10 @@ out of it.
   head, if you are strong enough for its weight; tap where to throw it and
   it flies as far as your strength sends it, breaking what breaks and
   striking whoever it lands on. Cancel sets it down (`src/game/carry.rs`).
+- **Shoot it**: at war with a bow in hand, tap a bottle and your arrow
+  shatters it, tap a keg and it is knocked rolling, tap a powder keg and it
+  goes up, from a safe way off; your Archery decides whether you hit.
+  Arrows fly in an arc, rising and dropping onto their mark.
 - **Kick** with no foe in reach and you boot the keg or bottle in front of
   you; walk into one and you shove it: a keg on its side rolls off, a bottle
   tips over.

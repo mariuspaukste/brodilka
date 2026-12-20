@@ -7055,7 +7055,13 @@ impl Game {
         }
         match f.kind {
             FX_SHAFT => {
-                // a shaft with its fletching, nocked arrow-straight at its mark
+                // a shaft with its fletching, loosed in an arc that rises and
+                // drops onto its mark, the head leading
+                let apex = ((x1 - x0).powi(2) + (y1 - y0).powi(2)).sqrt() * 0.12;
+                let lerp = |k: f32| {
+                    let (x, y) = lerp(k);
+                    (x, y - apex * 4.0 * k * (1.0 - k))
+                };
                 let (a, b) = (lerp((k - 0.12).max(0.0)), lerp(k));
                 c.stroke(0x5a3c22ff, 2.0 * z);
                 c.line(a.0, a.1, b.0, b.1);

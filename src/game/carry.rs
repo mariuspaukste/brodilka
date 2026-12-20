@@ -195,6 +195,99 @@ impl Game {
     }
 }
 
+/// An arrow's mark that is a loose body, not a creature: its id with this
+/// bit set (`Fx::tgt`).
+pub const BODY_TGT: u32 = 0x8000_0000;
+
+impl Game {
+    /// Is the player at war with a bow in hand?
+    pub fn bow_drawn(&self) -> bool {
+        self.pl.war && self.pl.weapon_def().skill == ARCHERY
+    }
+
+    /// Loose an arrow at a loose thing: a bottle on a trestle, a keg, a
+    /// powder keg from a safe way off.
+    pub fn shoot_body(&mut self, bi: usize) {
+        let b = &self.blast.bodies[bi];
+        let (id, x1, y1) = (b.id, b.p[0], b.p[1]);
+        let (x0, y0) = (self.ents[0].x, self.ents[0].y);
+        let d = ((x1 - x0).powi(2) + (y1 - y0).powi(2)).sqrt();
+        if d > BOW_REACH {
+            self.msg("That is beyond thy bow's reach.", C_WARN);
+            return;
+        }
+        if self.ents[0].combat.swing > 0.0 {
+            return;
+        }
+        if !self.pl.take(item_idx("arrow"), 1) {
+            self.msg("Thou hast no arrows.", C_WARN);
+            return;
+        }
+        self.sfx_me(sfx::S_BOW);
+        self.ents[0].combat.swing = self.pl.weapon_def().speed;
+        self.ents[0].anim.atk = 1.0;
+        self.ents[0].dir8 = dir8_of(x1 - x0, y1 - y0);
+        let sk = self.pl.sk(ARCHERY);
+        self.gain(ARCHERY, true);
+        let hit = self.rng.chance((0.45 + sk / 180.0).min(0.97));
+        self.fx.push(Fx {
+            kind: FX_SHAFT,
+            x0,
+            y0,
+            x1,
+            y1,
+            tgt: BODY_TGT | id,
+            t: 0.0,
+            dur: 0.08 + d * 0.035,
+            dmg: if hit { 1 } else { 0 },
+            by_player: true,
+        });
+        if !hit {
+            self.float(x1, y1, "miss", 0xc0c0c0ff);
+        }
+        self.touch_ui();
+    }
+
+    /// An arrow strikes body `id`.
+    pub(super) fn arrow_hits_body(&mut self, id: u32) {
+        let Some(i) = self.blast.find(id) else {
+            return;
+        };
+        let (k, p) = (self.blast.bodies[i].k, self.blast.bodies[i].p);
+        let (x0, y0) = (self.ents[0].x, self.ents[0].y);
+        let dir = blast::norm([p[0] - x0, p[1] - y0, 0.0]);
+        match k {
+            BK::Powder | BK::Flask => {
+                self.blast.bodies[i].gone = true;
+                let pow = if k == BK::Powder {
+                    blast::POW_KEG
+                } else {
+                    blast::POW_FLASK
+                };
+                self.boom(p, pow, true, true);
+            }
+            BK::Bottle => {
+                let b = &mut self.blast.bodies[i];
+                b.knock(blast::mul(dir, 3.0), [0.0, 0.0, 0.0]);
+                b.hit = 9.0;
+                self.shatter_now(i);
+            }
+            _ => {
+                let m = self.blast.bodies[i].mass;
+                let b = &mut self.blast.bodies[i];
+                b.knock(
+                    blast::mul(dir, 12.0 / m.sqrt()),
+                    [dir[1] * 4.0, -dir[0] * 4.0, 2.0],
+                );
+                self.sfx(sfx::S_THUD, p[0], p[1]);
+            }
+        }
+        if self.blast.bodies.get(i).is_some_and(|b| b.yard) {
+            self.blast.dirty = true;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -252,5 +345,45 @@ mod tests {
         let id = g.blast.add_body(b);
         g.lift(id);
         assert_eq!(g.pl.carry, None);
+    }
+}
+
+#[cfg(test)]
+mod arrow_tests {
+    use super::*;
+
+    #[test]
+    fn an_arrow_into_a_powder_keg_sets_it_off() {
+        let mut g = Game::new(1997);
+        g.create("Archer", false, 0, "ranger", [0, 0, 0]);
+        g.pl.skills[ARCHERY] = 1000;
+        let (mx, my) = g.map.yard.master;
+        g.ents[0].x = 59.0;
+        g.ents[0].y = 872.0;
+        g.ents[0].path.clear();
+        let _ = (mx, my);
+        g.update(1.0 / 60.0);
+        let bow =
+            g.pl.pack
+                .iter()
+                .position(|it| it.def().skill == ARCHERY && it.def().k == K::Weapon);
+        if let Some(k) = bow {
+            g.equip(k);
+        }
+        g.pl.add(Item::new(item_idx("arrow"), 5));
+        g.pl.war = true;
+        assert!(g.bow_drawn());
+        let k = g
+            .blast
+            .bodies
+            .iter()
+            .position(|b| b.k == BK::Powder && (b.p[0] - 59.0).abs() < 0.5)
+            .unwrap();
+        g.ents[0].combat.swing = 0.0;
+        g.shoot_body(k);
+        for _ in 0..60 {
+            g.update(1.0 / 60.0);
+        }
+        assert!(!g.blast.flashes.is_empty(), "it went up");
     }
 }
