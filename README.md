@@ -250,9 +250,11 @@ rock ledges between them. Roads and scattered slopes lead up and down, and
 anything standing on high ground is drawn there. A ledge can also be
 **climbed**, on foot (see Climbing below).
 Larger objects (the inn's trestle table, hand carts) span more than one tile,
-and whatever stands between you and the eye (trees, walls, roofs, towers)
-turns see-through inside a **circle of transparency** about you, as in
-Ultima Online, and stays whole outside it. Its size (off, small, medium,
+and whatever stands between you and the eye (trees, walls, roofs, towers,
+the rock of the ranges) turns see-through inside a **circle of
+transparency** about you, as in Ultima Online, and stays whole outside it.
+The circle opens only while something covers you, and closes again as you
+come out from behind it; nothing fades by a rule of its own. Its size (off, small, medium,
 large) is the See-through button in the help window, and `seethrough` in the
 console also sets how much shows inside it. Not even a tree's trunk stands in your way: you can push into
 the thickest wood, at half your pace, and paths go round the trees where
@@ -326,8 +328,9 @@ The world is drawn as vector shapes that Rust lists and the page's canvas
 replays every frame, so the work per frame is the length of that list.
 What doesn't move is drawn once into canvases the page keeps and only put
 down after: the ground in square chunks, and each roof whole (a town's roofs
-were nine tenths of the list, every shingle a polygon). A roof that may reach the
-circle of transparency, the one you stand behind, is still drawn live. Figures are baked into
+were nine tenths of the list, every shingle a polygon). A roof cut by the circle
+of transparency comes from the cache too: the page draws whatever the
+circle cuts once, into a layer, and lays it down through the circle's mask. Figures are baked into
 sprite atlases; the loading screen bakes the props, the great trees and
 everyone in view first (`preload`), so play starts without stalls. Frames
 are capped (`fpscap`), the screen isn't kept for reading back, and atlases

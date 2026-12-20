@@ -1,14 +1,37 @@
 //! The circle of transparency, as in Ultima Online: whatever stands between
-//! the player and the eye (trees, walls, roofs, towers) turns see-through
-//! only inside a circle about the player, and is drawn whole outside it.
-//! What is in front is cut by the circle, not faded whole by its own rule.
+//! the player and the eye (trees, walls, roofs, towers, the rock of the
+//! ranges) turns see-through only inside a circle about the player, and is
+//! drawn whole outside it. Nothing fades by a rule of its own.
+//!
+//! The circle opens only while something in front covers the player (as
+//! the last frame found), growing out from them over a moment and closing
+//! again when they come out from behind it, so walking past a roof or a
+//! tree beside you cuts no hole in it.
 //!
 //! Its size and strength are the player's to set (the See-through button in
 //! the help window, or `seethrough` in the console); the host keeps them.
-//! The circle itself is cut by the host (op 24..25 in `web/main.js`).
+//! The host draws each thing it cuts once, into a layer, and lays that down
+//! through the circle's mask (op 24..25 in `web/main.js`).
 
 use super::*;
+use std::cell::Cell;
 use std::sync::atomic::{AtomicU32, Ordering};
+
+/// How far open the circle is, 0..1, the frame's time when last eased,
+/// whether something in front covers the player this frame, and whether
+/// something did last frame.
+#[derive(Clone, Copy, Default)]
+struct Open {
+    k: f32,
+    t: f32,
+    hid: bool,
+    was: bool,
+}
+thread_local! {
+    static OPEN: Cell<Open> = Cell::new(Open::default());
+}
+/// Seconds the circle takes to open or close.
+const OPEN_S: f32 = 0.2;
 
 /// The circle's radius in tiles across (half a tile's width each); 0 is off.
 static SEE_R: AtomicU32 = AtomicU32::new(0x4019_999a); // 2.4
@@ -51,6 +74,7 @@ fn span_bounds(u: &[u32]) -> Option<(f32, f32, f32, f32)> {
             break;
         }
         match op {
+            // a chunk's size is the host's: the caller gives the box
             16..=19 | 24 | 25 => return None,
             3 | 4 => {
                 for j in 0..u[a] as usize {
@@ -89,17 +113,46 @@ fn span_bounds(u: &[u32]) -> Option<(f32, f32, f32, f32)> {
 }
 
 impl Game {
+    /// At the start of a frame's things: ease the circle open while the
+    /// last frame found the player covered, shut while it didn't.
+    pub(super) fn see_frame(&self, t: f32) {
+        OPEN.with(|o| {
+            let mut s = o.get();
+            s.was = s.hid;
+            s.hid = false;
+            let dt = (t - s.t).clamp(0.0, 0.1);
+            s.t = t;
+            let goal = if s.was { 1.0 } else { 0.0 };
+            let step = dt / OPEN_S;
+            s.k = if s.k < goal {
+                (s.k + step).min(goal)
+            } else {
+                (s.k - step).max(goal)
+            };
+            o.set(s);
+        });
+    }
+
     /// The circle about the player this frame: its middle (at their chest)
-    /// and radius on screen, and the strength inside it.
+    /// and radius on screen, and the strength inside it; None while shut.
     pub(super) fn see_circle(&self, z: f32) -> Option<(f32, f32, f32, f32)> {
         let (r, a) = see();
-        if r <= 0.0 || a >= 1.0 {
+        let k = OPEN.with(|o| o.get().k);
+        if r <= 0.0 || a >= 1.0 || k <= 0.02 {
             return None;
         }
+        let (x, y, _) = self.figure(z);
+        // opening, it grows out from them
+        let e = k * k * (3.0 - 2.0 * k);
+        Some((x, y, r * 32.0 * z * (0.35 + 0.65 * e), a))
+    }
+
+    /// The player's figure on screen: its middle, and its half-height.
+    fn figure(&self, z: f32) -> (f32, f32, f32) {
         let p = &self.ents[0];
         let (x, y) = self.scr_h(p.x, p.y, p.anim.vz);
         let up = if self.pl.riding { 40.0 } else { 26.0 };
-        Some((x, y - up * z, r * 32.0 * z, a))
+        (x, y - up * z, up * z)
     }
 
     /// Does the box (x0, y0, x1, y1) on screen reach into the circle?
@@ -111,23 +164,52 @@ impl Game {
         (nx - x).hypot(ny - y) < r
     }
 
-    /// Make what `c` drew from command `from` on see-through inside the
-    /// circle, when it stands in front of the player (`front`) and reaches
-    /// into the circle.
-    pub(super) fn veil(&self, c: &mut Canvas, from: usize, front: bool, z: f32) {
+    /// What `c` drew from command `from` on stands in front of the player
+    /// (`front`), and covers `est` on screen if its own drawing can't tell
+    /// (a roof put down from the cache): note whether it covers the player,
+    /// and make it see-through inside the circle, if it reaches into it.
+    pub(super) fn veil(
+        &self,
+        c: &mut Canvas,
+        from: usize,
+        front: bool,
+        est: Option<(f32, f32, f32, f32)>,
+        z: f32,
+    ) {
         if !front || from >= c.cmd.len() {
             return;
         }
-        let Some((x, y, r, a)) = self.see_circle(z) else {
+        let Some(span) = span_bounds(&c.cmd[from..]).or(est) else {
             return;
         };
-        let Some(span) = span_bounds(&c.cmd[from..]) else {
+        let (fx, fy, fh) = self.figure(z);
+        let (x0, y0, x1, y1) = span;
+        // over the player's middle, not just brushing the edge of them
+        let (fw, fh) = (6.0 * z, fh * 0.7);
+        if x0 < fx + fw && x1 > fx - fw && y0 < fy + fh && y1 > fy - fh {
+            OPEN.with(|o| {
+                let mut s = o.get();
+                s.hid = true;
+                o.set(s);
+            });
+        }
+        let Some((x, y, r, a)) = self.see_circle(z) else {
             return;
         };
         if !self.reaches_circle(span, z) {
             return;
         }
-        let head = [24, x.to_bits(), y.to_bits(), r.to_bits(), a.to_bits()];
+        let head = [
+            24,
+            x.to_bits(),
+            y.to_bits(),
+            r.to_bits(),
+            a.to_bits(),
+            x0.to_bits(),
+            y0.to_bits(),
+            x1.to_bits(),
+            y1.to_bits(),
+        ];
         c.cmd.splice(from..from, head);
         c.lens_end();
     }
@@ -146,6 +228,53 @@ mod tests {
         assert_eq!(b, (10.0, 20.0, 15.0, 25.0));
         c.chunk_draw(3, 0.0, 0.0);
         assert!(span_bounds(&c.cmd).is_none());
+    }
+
+    /// how many things the frame cuts with the circle
+    fn veils(c: &Canvas) -> usize {
+        let (u, mut i, mut n) = (&c.cmd, 0, 0);
+        while i < u.len() {
+            n += (u[i] == 24) as usize;
+            i += 1 + op_len(u[i], u.get(i + 1).copied().unwrap_or(0));
+        }
+        n
+    }
+
+    /// The circle opens behind a house, over a moment, and stays shut
+    /// beside one or out in the open.
+    #[test]
+    fn the_circle_opens_only_where_something_covers_the_player() {
+        let mut g = Game::new(1997);
+        g.w = 390.0;
+        g.h = 650.0;
+        g.pix = 4.0 / 3.0;
+        g.apply_zoom();
+        g.create("R", false, 0, "warrior", [0, 0, 0]);
+        let mut at = |g: &mut Game, x: i32, y: i32| {
+            g.ents[0].x = x as f32;
+            g.ents[0].y = y as f32;
+            g.ents[0].path.clear();
+            g.snap_camera();
+            let mut first = 0;
+            for k in 0..12 {
+                g.render();
+                if k == 0 {
+                    first = veils(&g.cmds);
+                }
+                g.clock += 0.05;
+            }
+            (first, veils(&g.cmds))
+        };
+        // just behind the house south of the start, the roof over them
+        let (shut, open) = at(&mut g, 80, 79);
+        assert!(open > 0, "nothing cut behind the house");
+        // (it doesn't snap open, it grows out)
+        assert!(shut <= open);
+        // out in the open the circle closes again
+        for _ in 0..8 {
+            at(&mut g, 80, 74);
+        }
+        assert_eq!(at(&mut g, 80, 74).1, 0, "a cut out in the open");
     }
 
     #[test]

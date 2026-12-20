@@ -510,6 +510,14 @@ fn main() {
         // commands, one after another, so the last frame finds them
         let mut all = brodilka::render::Canvas::default();
         let frames = if g.ground.enabled { 16 } else { 4 };
+        // SHOT_SEE: a moment goes by first, so the circle of transparency
+        // (`render/see.rs`) has opened where something covers the player
+        if std::env::var("SHOT_SEE").is_ok() {
+            for _ in 0..12 {
+                g.render();
+                g.clock += 0.05;
+            }
+        }
         for _ in 0..frames {
             g.render();
             if g.ground.enabled {

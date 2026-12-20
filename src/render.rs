@@ -274,8 +274,9 @@ fn op_len(op: u32, next: u32) -> usize {
         1 | 9 | 19 | 20 => 1,
         2 | 13 => 2,
         16 | 18 => 3,
-        5 | 6 | 7 | 11 | 12 | 24 => 4,
+        5 | 6 | 7 | 11 | 12 => 4,
         23 => 5,
+        24 => 8,
         10 => 6,
         8 | 14 => 7,
         15 => 10,
@@ -609,16 +610,10 @@ impl Canvas {
         self.f(r);
         self.cmd.push(c);
     }
-    /// Begin the circle of transparency: what is drawn until `lens_end` is
-    /// drawn whole outside the circle about x, y of radius r, and at
-    /// strength `a` inside it (a little stronger in a thin ring at its rim).
-    pub fn lens(&mut self, x: f32, y: f32, r: f32, a: f32) {
-        self.cmd.push(24);
-        self.f(x);
-        self.f(y);
-        self.f(r);
-        self.f(a);
-    }
+    /// The circle of transparency (`render/see.rs`): what is drawn after op
+    /// 24 (x, y, r of the circle, the strength inside it, and the box
+    /// x0 y0 x1 y1 it all lies in) until `lens_end` is laid down whole
+    /// outside the circle and at that strength inside it.
     pub fn lens_end(&mut self) {
         self.cmd.push(25);
     }
@@ -3204,15 +3199,8 @@ impl Game {
         let mut oi = 0;
         let mut lights: Vec<(f32, f32, f32, u32)> = vec![];
 
-        // does something tall standing at sx, sy (drawn after the player)
-        // cover them on screen? Its shape reaches about 27 px up per unit
-        // of height and spreads wider the taller it is (an oak's crown is
-        // about 34 px either side).
-        let (ppx, ppy) = self.scr_h(p.x, p.y, p.anim.vz);
-        let hides_player = |sx: f32, sy: f32, tall: f32| -> bool {
-            let (hw, up) = ((4.0 + tall * 7.5) * z, tall * 27.0 * z);
-            (sx - ppx).abs() < hw + 8.0 * z && sy > ppy && sy - up < ppy
-        };
+        // the circle of transparency eases open or shut (`render/see.rs`)
+        self.see_frame(t);
         // the building and storey the player is up in, if any: there the view
         // is cut away above their floor
         let upstairs = self.floor_view().filter(|&(_, f)| f > 0);
@@ -3242,16 +3230,11 @@ impl Game {
                 // drawn after the player, so able to hide them
                 let in_front = (s as f32) > ps + 0.3;
                 if tl == T_MOUNT {
-                    // rock between the player and the eye turns see-through,
-                    // as much of it as covers them: peaks reach a long way up
-                    let rock = 2.0 + self.map.rock_depth(x, y) as f32 * 1.6;
-                    let cut = if (s as f32) > ps + 0.3 && hides_player(sx, sy, rock) {
-                        let (ptx, pty) = p.tile();
-                        Some(self.map.surface(ptx, pty))
-                    } else {
-                        None
-                    };
-                    self.mountain(c, x, y, cut, z);
+                    // rock in front of the player turns see-through inside
+                    // the circle about them, as anything else does
+                    let from = c.cmd.len();
+                    self.mountain(c, x, y, None, z);
+                    self.veil(c, from, (s as f32) > ps + 0.3, None, z);
                 }
                 // the front walls of a house just behind this tile
                 self.thin_walls_at(c, x, y, in_front, false, 0, z, t, &mut lights);
@@ -3311,7 +3294,7 @@ impl Game {
                     if o == O_DOOR {
                         self.over_door(c, x, y, sx, sy, z, t, &mut lights);
                     }
-                    self.veil(c, from, occl, z);
+                    self.veil(c, from, occl, None, z);
                 }
             }
             // the train's cars standing on this row
@@ -5651,33 +5634,30 @@ impl Game {
         }
         // a roof is drawn at its front corner: after the player when they
         // are behind it, and then it turns see-through inside the circle
-        // about them (`render/see.rs`)
+        // about them (`render/see.rs`); its box on screen, for one put down
+        // from the cache: from its left corner to its right, from its ridge
+        // (or tower, or spire) to its front corner
         let p = &self.ents[0];
-        let front = ((b.x + bw + b.y + bh) as f32) > p.x + p.y + 0.3 && {
-            // roughly where it is on screen, generously (towers and spires
-            // rise well above the walls), so only one that may reach the
-            // circle is drawn live
+        let front = ((b.x + bw + b.y + bh) as f32) > p.x + p.y + 0.3;
+        let est = front.then(|| {
             let gz = self.map.surface(b.x, b.y);
-            let (left, right) = (
-                self.scr_h(b.x as f32, (b.y + bh) as f32, gz).0,
-                self.scr_h((b.x + bw) as f32, b.y as f32, gz).0,
-            );
-            let top = self.scr_h(b.x as f32, b.y as f32, gz).1;
-            let bottom = self.scr_h((b.x + bw) as f32, (b.y + bh) as f32, gz).1;
+            let left = self.scr_h(b.x as f32 - 0.5, (b.y + bh) as f32 + 0.5, gz).0;
+            let right = self.scr_h((b.x + bw) as f32 + 0.5, b.y as f32 - 0.5, gz).0;
+            let top = self.scr_h(b.x as f32 - 0.5, b.y as f32 - 0.5, gz).1;
+            let bottom = self
+                .scr_h((b.x + bw) as f32 + 0.5, (b.y + bh) as f32 + 0.5, gz)
+                .1;
+            let tower = match b.style {
+                WALL_TEMPLE | WALL_GOTHIC | WALL_TOWER => 160.0,
+                _ => 0.0,
+            };
             let up = (STOREY_PX * wall_h(b.style) * b.storeys() as f32
-                + (bw + bh + 2) as f32 * 16.0
-                + 220.0)
+                + 34.0 * b.h as f32 / 6.0
+                + 12.0
+                + tower)
                 * z;
-            self.reaches_circle(
-                (
-                    left - 40.0 * z,
-                    top - up,
-                    right + 40.0 * z,
-                    bottom + 24.0 * z,
-                ),
-                z,
-            )
-        };
+            (left, top - up, right, bottom)
+        });
         let from = c.cmd.len();
         let drawn = self.tower_roof(c, b, z, 1.0)
             || self.south_roof(c, b, z, 1.0)
@@ -5686,14 +5666,13 @@ impl Game {
             || self.china_roof(c, b, z, 1.0)
             || self.vela_roof(c, b, z, 1.0);
         if !drawn {
-            // one that may be cut is drawn live, not put down from the cache
-            if !front && self.roof_cached(c, b, z) {
+            if self.roof_cached(c, b, z) {
                 self.roof_generic(c, b, z, false, true);
             } else {
                 self.roof_generic(c, b, z, true, true);
             }
         }
-        self.veil(c, from, front, z);
+        self.veil(c, from, front, est, z);
     }
 
     /// Put a common pitched roof down from the cache, drawing it into the

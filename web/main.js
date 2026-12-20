@@ -97,7 +97,7 @@ function replay(ctx, U, F, S, texts) {
   let lbatch = false;
   const lflush = () => { ctx.stroke(); lbatch = false; };
   const ink = () => {
-    if (inkW <= 0 || !lensInk) return;
+    if (inkW <= 0) return;
     const ss = ctx.strokeStyle, lw = ctx.lineWidth;
     ctx.strokeStyle = inkC; ctx.lineWidth = inkW;
     ctx.stroke();
@@ -106,11 +106,9 @@ function replay(ctx, U, F, S, texts) {
   const base = ctx.getTransform();
   const outer = []; // while drawing into a chunk: the frame's own state
   // the circle of transparency (ops 24..25, `src/render/see.rs`): what lies
-  // between is drawn three times, each clipped to one part of the circle:
-  // whole outside it, half see-through in a thin ring at its rim, and at
-  // the player's strength within. Inside, ink lines are left off (or a
-  // see-through thing leaves a wireframe) and words are said only once.
-  let lens = null, lensSkip = 0, lensMul = 1, lensInk = true;
+  // between is drawn once, into a layer, and laid down through the circle's
+  // mask: whole outside it, see-through within, so it fades as one thing
+  let veil = null, veilSkip = 0;
   ctx.globalAlpha = 1;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -123,7 +121,7 @@ function replay(ctx, U, F, S, texts) {
       case 2: ctx.strokeStyle = col(U[i++]); ctx.lineWidth = F[i++]; break;
       case 3: {
         const k = U[i++];
-        if (inkW <= 0 && opaque && baseAlpha * lensMul >= 1) {
+        if (inkW <= 0 && opaque && baseAlpha >= 1) {
           // one subpath of a shared fill; every subpath wound the same way, so
           // where they overlap the nonzero rule fills rather than cuts a hole
           if (!batch) { ctx.beginPath(); batch = true; }
@@ -171,7 +169,7 @@ function replay(ctx, U, F, S, texts) {
         const x = F[i], y = F[i + 1], size = F[i + 2], align = U[i + 3], off = U[i + 4], len = U[i + 5], outline = U[i + 6];
         i += 7;
         const s = dec.decode(S.subarray(off, off + len));
-        if (texts) { if (!lens || lens.pass === 0) texts.push([s, x, y, size, align, outline, ctx.fillStyle, ctx.globalAlpha]); break; }
+        if (texts) { texts.push([s, x, y, size, align, outline, ctx.fillStyle, ctx.globalAlpha]); break; }
         ctx.font = `bold ${size.toFixed(1)}px Palatino, Georgia, serif`;
         ctx.textAlign = align === 0 ? 'center' : 'left';
         ctx.textBaseline = 'middle';
@@ -184,7 +182,7 @@ function replay(ctx, U, F, S, texts) {
         ctx.fillText(s, x, y);
         break;
       }
-      case 9: baseAlpha = F[i++]; ctx.globalAlpha = Math.min(1, baseAlpha) * lensMul; break;
+      case 9: baseAlpha = F[i++]; ctx.globalAlpha = Math.min(1, baseAlpha); break;
       case 10: {
         const x = F[i], y = F[i + 1], r0 = F[i + 2], r1 = F[i + 3], a = F[i + 4], c = U[i + 5];
         i += 6;
@@ -352,30 +350,51 @@ function replay(ctx, U, F, S, texts) {
         break;
       }
       case 24: {
-        const x = F[i], y = F[i + 1], r = F[i + 2], a = F[i + 3];
-        i += 4;
+        const L = { x: F[i], y: F[i + 1], r: F[i + 2], a: F[i + 3] };
+        const bx0 = F[i + 4], by0 = F[i + 5], bx1 = F[i + 6], by1 = F[i + 7];
+        i += 8;
         // one inside another, or inside a chunk, is drawn plainly
-        if (lens || outer.length) { lensSkip++; break; }
-        lens = { start: i, pass: 0, x, y, r, a, st: [opaque, pTex, pA, pB, pC, pD, pE, pF, baseAlpha, inkW, inkC] };
-        ctx.save();
-        lensClip(ctx, base, lens, 0);
+        if (veil || outer.length) { veilSkip++; break; }
+        // its box, in the buffer's pixels, with a pixel or two to spare
+        const cw = ctx.canvas.width, ch = ctx.canvas.height;
+        const X0 = Math.max(0, Math.floor(bx0 * base.a + base.e) - 2), Y0 = Math.max(0, Math.floor(by0 * base.d + base.f) - 2);
+        const X1 = Math.min(cw, Math.ceil(bx1 * base.a + base.e) + 2), Y1 = Math.min(ch, Math.ceil(by1 * base.d + base.f) + 2);
+        const g = X1 > X0 && Y1 > Y0 ? veilLayer(cw, ch) : null;
+        if (!g) { veilSkip++; break; }
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = 'source-over';
+        g.clearRect(X0, Y0, X1 - X0, Y1 - Y0);
+        g.setTransform(base);
+        g.imageSmoothingEnabled = false;
+        // drawn on with the same brush as the screen
+        g.fillStyle = ctx.fillStyle; g.strokeStyle = ctx.strokeStyle; g.lineWidth = ctx.lineWidth;
+        g.globalAlpha = ctx.globalAlpha; g.lineCap = ctx.lineCap; g.lineJoin = ctx.lineJoin;
+        veil = { main: ctx, X0, Y0, W: X1 - X0, H: Y1 - Y0, L };
+        ctx = g;
         break;
       }
       case 25: {
-        if (lensSkip > 0) { lensSkip--; break; }
-        if (!lens) break;
-        ctx.restore();
-        [opaque, pTex, pA, pB, pC, pD, pE, pF, baseAlpha, inkW, inkC] = lens.st;
-        if (lens.pass < 2) {
-          // again, from the top, in the next part of the circle
-          lens.pass++;
-          ctx.save();
-          lensClip(ctx, base, lens, lens.pass);
-          lensMul = lens.pass === 1 ? (1 + lens.a) / 2 : lens.a;
-          lensInk = false;
-          ctx.globalAlpha = Math.min(1, baseAlpha) * lensMul;
-          i = lens.start;
-        } else { lens = null; lensMul = 1; lensInk = true; }
+        if (veilSkip > 0) { veilSkip--; break; }
+        if (!veil) break;
+        const g = ctx, M = veil.main, { X0, Y0, W, H } = veil;
+        // the brush comes back as the layer left it
+        M.fillStyle = g.fillStyle; M.strokeStyle = g.strokeStyle; M.lineWidth = g.lineWidth;
+        M.globalAlpha = g.globalAlpha; M.globalCompositeOperation = g.globalCompositeOperation;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = 'destination-in';
+        g.drawImage(veilMask(g.canvas.width, g.canvas.height, base, veil.L), X0, Y0, W, H, X0, Y0, W, H);
+        g.globalCompositeOperation = 'source-over';
+        const ga = M.globalAlpha, op2 = M.globalCompositeOperation;
+        M.setTransform(1, 0, 0, 1, 0, 0);
+        M.globalAlpha = 1;
+        M.globalCompositeOperation = 'source-over';
+        M.drawImage(g.canvas, X0, Y0, W, H, X0, Y0, W, H);
+        M.setTransform(base);
+        M.globalAlpha = ga;
+        M.globalCompositeOperation = op2;
+        ctx = M;
+        veil = null;
         break;
       }
       default:
@@ -386,12 +405,20 @@ function replay(ctx, U, F, S, texts) {
   }
   if (batch) flush();
   if (lbatch) lflush();
-  if (lens) ctx.restore();
+  if (veil) { ctx = veil.main; veil = null; }
   ctx.globalAlpha = 1;
 }
-// The circle of transparency's clip, on whole art pixels like everything
-// else: pass 0 is all outside the circle, 1 the ring at its rim, 2 within.
-const lensPaths = new Map();
+// The circle of transparency's layer and mask, the size of the art buffer
+// (a few hundred pixels across). The mask is whole outside the circle, at
+// the player's strength within, and between the two in a thin ring at its
+// rim, on whole art pixels like everything else; it is made again only when
+// the circle moves.
+let veilCv = null, veilG = null, maskCv = null, maskG = null, maskKey = '';
+function veilLayer(w, h) {
+  if (!veilCv) veilCv = document.createElement('canvas');
+  if (veilCv.width !== w || veilCv.height !== h || !veilG) { veilCv.width = w; veilCv.height = h; veilG = ctxOrRoom(veilCv); }
+  return veilG;
+}
 function lensRing(cx, cy, rr) {
   // a stepped circle: down its right edge row by row, up its left
   const right = [], left = [];
@@ -406,23 +433,32 @@ function lensRing(cx, cy, rr) {
   }
   return right.concat(left.reverse());
 }
-function lensClip(ctx, base, L, pass) {
+function veilMask(w, h, base, L) {
   const cx = L.x * base.a + base.e, cy = L.y * base.d + base.f, rr = L.r * base.a;
-  const key = `${pass}|${Math.round(cx)}|${Math.round(cy)}|${rr.toFixed(1)}|${ctx.canvas.width}x${ctx.canvas.height}`;
-  let path = lensPaths.get(key);
-  if (!path) {
-    path = new Path2D();
-    const poly = (pts) => { if (!pts.length) return; path.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts.slice(1)) path.lineTo(x, y); path.closePath(); };
-    const inner = Math.min(rr - 2, rr * 0.82);
-    if (pass === 0) { path.rect(-4, -4, ctx.canvas.width + 8, ctx.canvas.height + 8); poly(lensRing(cx, cy, rr)); }
-    else if (pass === 1) { poly(lensRing(cx, cy, rr)); poly(lensRing(cx, cy, inner)); }
-    else poly(lensRing(cx, cy, inner));
-    if (lensPaths.size > 64) lensPaths.clear();
-    lensPaths.set(key, path);
-  }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clip(path, 'evenodd');
-  ctx.setTransform(base);
+  const key = `${w}x${h}|${Math.round(cx)}|${Math.round(cy)}|${rr.toFixed(1)}|${L.a}`;
+  if (!maskCv) maskCv = document.createElement('canvas');
+  if (maskCv.width !== w || maskCv.height !== h || !maskG) { maskCv.width = w; maskCv.height = h; maskG = ctxOrRoom(maskCv) || nowhere; maskKey = ''; }
+  if (key === maskKey) return maskCv;
+  maskKey = key;
+  const g = maskG;
+  const path = (pts) => { const p = new Path2D(); if (pts.length) { p.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) p.lineTo(pts[k][0], pts[k][1]); p.closePath(); } return p; };
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 1;
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, w, h);
+  // the whole circle down to the ring's strength, then its middle down to
+  // the player's: alpha (1 + a) / 2 at the rim, a within
+  const a = Math.max(0, Math.min(1, L.a)), rim = (1 + a) / 2;
+  g.globalCompositeOperation = 'destination-out';
+  g.globalAlpha = 1 - rim;
+  g.fill(path(lensRing(cx, cy, rr)));
+  g.globalAlpha = rim > 0 ? 1 - a / rim : 1;
+  g.fill(path(lensRing(cx, cy, Math.min(rr - 2, rr * 0.82))));
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 1;
+  return maskCv;
 }
 // ------------------------------------------------------------------ VGA look
 // Textures and the 256-colour palette come from Rust (src/tex.rs).

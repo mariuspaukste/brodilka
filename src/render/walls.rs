@@ -75,7 +75,7 @@ impl Game {
             }
             let from = c.cmd.len();
             self.thin_wall(c, ox, oy, side, b.style, 0, false, z, t, lights);
-            self.veil(c, from, in_front, z);
+            self.veil(c, from, in_front, None, z);
         }
     }
 
