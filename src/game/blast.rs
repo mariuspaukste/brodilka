@@ -455,7 +455,7 @@ impl Blast {
         self.bodies.push(b);
         self.next
     }
-    fn bit(&mut self, b: Bit) {
+    pub(super) fn bit(&mut self, b: Bit) {
         if self.bits.len() < MAX_BITS {
             self.bits.push(b);
         }

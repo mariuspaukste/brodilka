@@ -180,7 +180,9 @@ impl Game {
     /// What lies loose in the fire: a powder keg's fuse catches, wooden
     /// things burn away.
     pub(super) fn bodies_in_fire(&mut self, dt: f32) {
-        if self.blaze.burning.is_empty() || self.blast.bodies.is_empty() {
+        if self.blast.bodies.is_empty()
+            || (self.blaze.burning.is_empty() && !self.blast.bodies.iter().any(|b| b.burnt > 0.0))
+        {
             return;
         }
         for i in 0..self.blast.bodies.len() {
@@ -189,29 +191,49 @@ impl Game {
                 continue;
             }
             let (tx, ty) = (b.p[0].round() as i32, b.p[1].round() as i32);
-            let Some(f) = self.blaze.at(tx, ty).copied() else {
-                continue;
-            };
-            if f.heat < 0.5 {
-                continue;
-            }
+            let fire = self.blaze.at(tx, ty).copied().filter(|f| f.heat >= 0.5);
             let p = b.p;
             match b.k {
                 blast::BK::Powder if b.fuse < 0.0 => {
+                    let Some(f) = fire else { continue };
                     let b = &mut self.blast.bodies[i];
                     b.fuse = 1.5;
                     b.asleep = false;
                     b.by_player |= f.by_player;
                     self.float(p[0], p[1], "the fuse catches!", 0xffa040ff);
                 }
-                blast::BK::Keg | blast::BK::Crate | blast::BK::Log | blast::BK::Stave => {
+                // wood: once caught it burns on by itself till it is
+                // consumed, and lights what will burn beneath it
+                blast::BK::Keg | blast::BK::Crate | blast::BK::Log | blast::BK::Stave
+                    if fire.is_some() || b.burnt > 0.0 =>
+                {
+                    let by_player = b.by_player || fire.is_some_and(|f| f.by_player);
+                    let before = b.burnt;
                     let b = &mut self.blast.bodies[i];
                     b.burnt += dt;
-                    if b.burnt > 8.0 {
-                        b.gone = true;
-                    }
-                    // and, darkening, it smokes
+                    b.by_player = by_player;
+                    // darkening as it chars
                     b.col = crate::render::shade(b.col, 1.0 - 0.06 * dt);
+                    let (burnt, done) = (b.burnt, b.burnt > 8.0);
+                    if done {
+                        b.gone = true;
+                        // it falls in to embers and ash
+                        for k in 0..6 {
+                            let a = k as f32 * 1.05;
+                            self.blast.bit(blast::Bit {
+                                p,
+                                v: [a.cos() * 0.4, a.sin() * 0.4, 1.2],
+                                t: 0.0,
+                                life: 2.5,
+                                k: blast::BIT_SMOKE,
+                                col: 0x4a4440ff,
+                                s: 0.5,
+                            });
+                        }
+                    }
+                    if before.floor() != burnt.floor() && fire.is_none() {
+                        self.ignite(tx, ty, by_player);
+                    }
                 }
                 _ => {}
             }
@@ -429,5 +451,36 @@ mod fire_tests {
             }
         }
         assert!(g.blast.find(id).is_none(), "it went up");
+    }
+
+    #[test]
+    fn a_crate_in_a_fire_burns_away() {
+        let mut g = Game::new(1997);
+        g.create("Stoker", false, 0, "warrior", [0, 0, 0]);
+        g.force_weather = Some(sky::Weather::Clear);
+        g.blaze.brigade_t = f32::MAX;
+        g.update(1.0 / 60.0);
+        let (sx, sy) = g.map.start;
+        let (x, y) = (0..3600)
+            .map(|k| (sx - 30 + k % 60, sy - 30 + k / 60))
+            .find(|&(x, y)| g.map.obj(x, y) == O_BUSH && g.map.building_at(x, y).is_none())
+            .expect("a bush");
+        g.ents[0].x = (x + 6) as f32;
+        g.ents[0].y = y as f32;
+        let mut cr = blast::Body::new(0, blast::BK::Crate, [x as f32, y as f32, 0.0]);
+        cr.p[2] = g.map.surface(x, y) + cr.ext()[2];
+        cr.asleep = true;
+        let id = g.blast.add_body(cr);
+        g.ignite(x, y, false);
+        let mut charred = false;
+        for _ in 0..(30 * 30) {
+            g.update(1.0 / 30.0);
+            match g.blast.find(id) {
+                Some(i) => charred |= g.blast.bodies[i].burnt > 0.0,
+                None => break,
+            }
+        }
+        assert!(charred, "it caught");
+        assert!(g.blast.find(id).is_none(), "and burnt away");
     }
 }

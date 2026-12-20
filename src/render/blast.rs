@@ -135,6 +135,34 @@ impl Game {
                 BK::Brick | BK::Block | BK::Stave | BK::Crate => self.block(c, b),
             }
             c.outline(0, 0.0);
+            // a wooden thing burning in a fire: flames along it, dying as it
+            // chars away
+            if b.burnt > 0.0 {
+                let (wx, wy) = self.wind_way();
+                let lean = (wx - wy) * 0.35;
+                let life = (1.0 - b.burnt / 8.0).clamp(0.0, 1.0);
+                let top = self.pt([b.p[0], b.p[1], b.p[2] + b.ext()[2] * 0.6]);
+                let span = b.radius() * 28.0 * z;
+                for k in 0..3 {
+                    let ph = b.id as f32 * 1.7 + k as f32 * 2.3;
+                    let fl = 0.7 + 0.3 * (t * 9.0 + ph).sin();
+                    let bx = top.0 + (k as f32 - 1.0) * span * 0.6;
+                    let tall = (10.0 + 22.0 * life) * z * fl * if k == 1 { 1.0 } else { 0.7 };
+                    self.tongue(
+                        c,
+                        bx,
+                        top.1 + 2.0 * z,
+                        tall,
+                        5.0 * z,
+                        lean,
+                        ph,
+                        life > 0.3,
+                        z,
+                        t,
+                    );
+                }
+                lights.push((top.0, top.1, 60.0 * life, 0xff7a28ff));
+            }
         }
     }
 

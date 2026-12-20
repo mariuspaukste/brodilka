@@ -58,30 +58,7 @@ impl Game {
                 let (bx, by) = (sx + ox, sy + oy);
                 let tall = (8.0 + 24.0 * h) * z * fl * (0.6 + 0.7 * r(4));
                 let wide = (4.0 + 6.0 * h) * z * (0.7 + 0.5 * r(5));
-                for (scale, col, a) in [
-                    (1.0, 0xc8401cff, 0.85),
-                    (0.66, 0xff9228ff, 0.9),
-                    (0.36, 0xfff0a0ff, 0.95),
-                ] {
-                    if scale < 0.5 && h < 0.6 {
-                        continue;
-                    }
-                    let (hh, ww) = (tall * scale, wide * scale);
-                    // up each side to a flickering, bending tip
-                    let mut pts = Vec::with_capacity(13);
-                    for side in [-1.0f32, 1.0] {
-                        for j in 0..6 {
-                            let jj = if side < 0.0 { j } else { 5 - j };
-                            let q = jj as f32 / 5.0;
-                            let swell = (1.0 - q.powf(1.3)) * (0.75 + 0.25 * (q * 3.1).sin());
-                            let bend =
-                                lean * hh * q * q + (t * 9.0 + ph + q * 4.0).sin() * 2.5 * z * q;
-                            pts.push((bx + side * ww * swell + bend, by - hh * q));
-                        }
-                    }
-                    c.fill(with_a(col, a));
-                    c.poly(&pts);
-                }
+                self.tongue(c, bx, by, tall, wide, lean, ph, h >= 0.6, z, t);
             }
             // the fire's light, from the hottest few on screen
             if lit < 28 && b.heat > 0.4 && (b.x + b.y) % 2 == 0 {
@@ -92,6 +69,47 @@ impl Game {
                 c.glow(sx, sy - 12.0 * z, 34.0 * z * fl, 0xff9a40ff);
                 c.alpha(1.0);
             }
+        }
+    }
+
+    /// One tongue of flame standing at (bx, by): red without, orange, a
+    /// yellow heart if it burns `hot`; up each side to a flickering tip that
+    /// bends on the wind's `lean`.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn tongue(
+        &self,
+        c: &mut Canvas,
+        bx: f32,
+        by: f32,
+        tall: f32,
+        wide: f32,
+        lean: f32,
+        ph: f32,
+        hot: bool,
+        z: f32,
+        t: f32,
+    ) {
+        for (scale, col, a) in [
+            (1.0, 0xc8401cff, 0.85),
+            (0.66, 0xff9228ff, 0.9),
+            (0.36, 0xfff0a0ff, 0.95),
+        ] {
+            if scale < 0.5 && !hot {
+                continue;
+            }
+            let (hh, ww) = (tall * scale, wide * scale);
+            let mut pts = Vec::with_capacity(13);
+            for side in [-1.0f32, 1.0] {
+                for j in 0..6 {
+                    let jj = if side < 0.0 { j } else { 5 - j };
+                    let q = jj as f32 / 5.0;
+                    let swell = (1.0 - q.powf(1.3)) * (0.75 + 0.25 * (q * 3.1).sin());
+                    let bend = lean * hh * q * q + (t * 9.0 + ph + q * 4.0).sin() * 2.5 * z * q;
+                    pts.push((bx + side * ww * swell + bend, by - hh * q));
+                }
+            }
+            c.fill(with_a(col, a));
+            c.poly(&pts);
         }
     }
 

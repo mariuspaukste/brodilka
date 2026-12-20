@@ -297,6 +297,22 @@ fn main() {
             g.shake = 0.0;
             g.snap_camera();
         }
+        // SHOT_KINDLE: a crate, a keg and a log, caught alight, by the view
+        if std::env::var("SHOT_KINDLE").is_ok() {
+            use brodilka::game::blast::{Body, BK};
+            g.force_weather = Some(brodilka::game::sky::Weather::Clear);
+            for (k, dx) in [(BK::Crate, 0), (BK::Keg, 1), (BK::Log, 2)] {
+                let (tx, ty) = (x + dx - 1, y - 2);
+                let mut b = Body::new(0, k, [tx as f32, ty as f32, 0.0]);
+                b.p[2] = g.map.surface(tx, ty) + b.ext()[2];
+                b.asleep = true;
+                b.burnt = 0.5 + dx as f32 * 2.0;
+                g.blast.add_body(b);
+            }
+            for _ in 0..30 {
+                g.update(1.0 / 30.0);
+            }
+        }
         // SHOT_FIRE=secs: the house nearest the view set alight, the view
         // taken secs after
         if let Ok(v) = std::env::var("SHOT_FIRE") {
