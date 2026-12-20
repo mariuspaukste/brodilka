@@ -14,6 +14,7 @@ pub mod bounty;
 pub mod bowcraft;
 pub mod camping;
 pub mod carpentry;
+pub mod carry;
 pub mod climb;
 pub mod console;
 pub mod critters;
@@ -492,6 +493,8 @@ pub enum Pending {
     Light(u32),
     /// put a torch to a tile (`game/blaze.rs`)
     Ignite(i32, i32),
+    /// lift a loose thing (`game/carry.rs`)
+    Lift(u32),
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -657,6 +660,8 @@ pub struct Pl {
     pub kick_cd: f32,
     /// seconds before the player can leap again (`leap.rs`)
     pub jump_cd: f32,
+    /// what the player carries over their head (`carry.rs`): a body's id
+    pub carry: Option<u32>,
     pub horse: Option<Steed>,
     /// in the saddle: the horse is part of the player until they get down
     pub riding: bool,
@@ -755,6 +760,7 @@ impl Pl {
             blocking: false,
             kick_cd: 0.0,
             jump_cd: 0.0,
+            carry: None,
             horse: None,
             riding: false,
             lamp_fuel: 0.0,
@@ -1854,6 +1860,7 @@ impl Game {
         }
         self.fx_tick(dt);
         self.twister_tick(dt);
+        self.carry_tick();
         self.blast_tick(dt);
         self.blaze_tick(dt);
         self.storm_tick(dt);
@@ -4446,6 +4453,7 @@ impl Game {
             Pending::Land(x, y) => self.land(x, y),
             Pending::Light(id) => self.light_keg(id),
             Pending::Ignite(x, y) => self.set_alight(x, y),
+            Pending::Lift(id) => self.lift(id),
             Pending::Ankh(_, _) => {
                 if self.pl.ghost {
                     self.win = Win::Res;
@@ -5315,6 +5323,16 @@ impl Game {
             self.touch_ui();
             return;
         }
+        // what is carried, thrown at whoever or wherever was tapped
+        if self.pl.tool_target == Some(carry::HURL) && self.pl.carry.is_some() {
+            self.pl.tool_target = None;
+            let (wx, wy) = match best {
+                Some((i, _)) if i != 0 => (self.ents[i].x, self.ents[i].y),
+                _ => self.tap_tile(sx, sy),
+            };
+            self.hurl_at(wx, wy);
+            return;
+        }
         // the lit flask, thrown at whoever or wherever was tapped
         if self.pl.tool_target == Some(blast::THROW) {
             self.pl.tool_target = None;
@@ -5326,10 +5344,17 @@ impl Game {
             self.touch_ui();
             return;
         }
-        // a powder keg: walk up and light it
+        // a powder keg: walk up and light it; a lit one, or anything else
+        // loose: walk up and lift it (`carry.rs`)
         if best.is_none_or(|(i, _)| i == 0) {
             if let Some(bi) = self.body_at(sx, sy) {
-                self.tap_body(bi);
+                if self.blast.bodies[bi].fuse < 0.0 {
+                    self.tap_body(bi);
+                    return;
+                }
+            }
+            if let Some(bi) = self.liftable_at(sx, sy) {
+                self.tap_lift(bi);
                 return;
             }
         }

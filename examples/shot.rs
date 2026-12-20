@@ -372,6 +372,19 @@ fn main() {
             g.shake = 0.0;
             g.snap_camera();
         }
+        // SHOT_CARRY: a keg set beside the player and lifted overhead
+        if std::env::var("SHOT_CARRY").is_ok() {
+            use brodilka::game::blast::{Body, BK};
+            g.pl.str_ = 80;
+            let mut b = Body::new(0, BK::Keg, [x as f32 + 0.8, y as f32, 0.0]);
+            b.p[2] = g.map.surface(x + 1, y) + b.ext()[2];
+            let id = g.blast.add_body(b);
+            g.lift(id);
+            for _ in 0..20 {
+                g.update(1.0 / 60.0);
+            }
+            g.snap_camera();
+        }
         // SHOT_JUMP=dir,secs: the player leaps that way, the view taken secs in
         if let Ok(v) = std::env::var("SHOT_JUMP") {
             let n: Vec<f32> = v.split(',').map(|x| x.parse().unwrap()).collect();

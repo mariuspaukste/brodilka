@@ -189,6 +189,9 @@ pub struct Body {
     pub by_player: bool,
     /// the hardest knock it took this step, in tiles a second
     pub hit: f32,
+    /// carried over the player's head (`carry.rs`): out of the world's
+    /// physics till thrown or set down
+    pub held: bool,
 }
 
 impl Body {
@@ -225,6 +228,7 @@ impl Body {
             gone: false,
             by_player: false,
             hit: 0.0,
+            held: false,
         }
     }
 
@@ -535,7 +539,7 @@ pub enum Ev {
 pub fn step(bl: &mut Blast, m: &Map, live: &[usize], h: f32, ev: &mut Vec<Ev>) {
     for &bi in live {
         let b = &mut bl.bodies[bi];
-        if b.asleep || b.gone {
+        if b.asleep || b.gone || b.held {
             continue;
         }
         b.hit = 0.0;
@@ -771,7 +775,7 @@ pub fn step(bl: &mut Blast, m: &Map, live: &[usize], h: f32, ev: &mut Vec<Ev>) {
         for c in a + 1..n {
             let (ia, ic) = (live[a], live[c]);
             let (ba, bc) = (&bl.bodies[ia], &bl.bodies[ic]);
-            if (ba.asleep && bc.asleep) || ba.gone || bc.gone {
+            if (ba.asleep && bc.asleep) || ba.gone || bc.gone || ba.held || bc.held {
                 continue;
             }
             let d = sub(bc.p, ba.p);

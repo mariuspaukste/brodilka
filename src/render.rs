@@ -2855,6 +2855,10 @@ impl Game {
             };
         }
         let is_player = e.k == EK::Player;
+        // a load held up over the head (`game/carry.rs`)
+        if is_player && self.pl.carry.is_some() {
+            return (Anim::Cast, 0.3);
+        }
         if is_player {
             // climbing: arms up, reaching and hauling, hand over hand
             if let (Some((_, _, up)), false) = (self.pl.climb, e.path.is_empty()) {

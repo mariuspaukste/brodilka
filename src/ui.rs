@@ -301,6 +301,7 @@ impl Game {
                 Some(MINING) => "Mine",
                 Some(crate::game::blast::THROW) => "Throw",
                 Some(crate::game::blaze::IGNITE) => "Burn",
+                Some(crate::game::carry::HURL) => "Throw",
                 Some(_) => "Fish",
                 None => "",
             }
@@ -1349,6 +1350,10 @@ impl Game {
             }
             // a game of Lines played out at the pub's table: lines:<score>
             "lines" => self.lines_score(num(1)),
+            // what is carried is set down (`carry.rs`)
+            "escape" | "canceltarget" if self.pl.carry.is_some() => {
+                self.put_down(true);
+            }
             // a lit flask cannot be put away: only thrown (`blast.rs`)
             "escape" | "canceltarget" if self.blast.held.is_some() => {
                 self.pl.tool_target = Some(crate::game::blast::THROW);

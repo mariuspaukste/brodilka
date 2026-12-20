@@ -982,6 +982,11 @@ out of it.
   throw it. It flies in an arc, true or wide as your dexterity has it, and
   bursts where it lands (or, if you hold it too long, in your hand).
   Alchemists grind their own from three sulphurous ash.
+- **Pick it up and throw it**: tap a loose keg, bottle, crate, brick, length
+  of timber or a lit powder keg (away with it!) and you lift it over your
+  head, if you are strong enough for its weight; tap where to throw it and
+  it flies as far as your strength sends it, breaking what breaks and
+  striking whoever it lands on. Cancel sets it down (`src/game/carry.rs`).
 - **Kick** with no foe in reach and you boot the keg or bottle in front of
   you; walk into one and you shove it: a keg on its side rolls off, a bottle
   tips over.
