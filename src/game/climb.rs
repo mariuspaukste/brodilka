@@ -188,6 +188,37 @@ mod tests {
         }
     }
 
+    /// With more of the way to go past the ledge (steering on, or a tap
+    /// further off), the climb ends at the top of its one step, and the
+    /// rest is walked, not climbed.
+    #[test]
+    fn a_climb_ends_on_its_tile_not_at_the_end_of_the_way() {
+        let mut g = Game::new(1997);
+        g.create("Sim", false, 0, "warrior", [0, 0, 0]);
+        let (foot, rock) = foot_of_range(&g);
+        g.ents[0].x = foot.0 as f32;
+        g.ents[0].y = foot.1 as f32;
+        g.snap_camera();
+        g.pl.skills[CLIMBING] = 1000;
+        g.try_climb(rock.0 - foot.0, rock.1 - foot.1);
+        assert!(g.pl.climb.is_some(), "a climb starts");
+        // and the way goes on past it: back down, and further
+        g.ents[0].path.push(foot);
+        g.ents[0].path.push(foot);
+        for _ in 0..300 {
+            g.update(1.0 / 30.0);
+            if g.pl.climb.is_none() {
+                break;
+            }
+        }
+        assert!(g.pl.climb.is_none(), "the climb never ended");
+        let slipped = g.ents[0].down_t > 0.0;
+        assert!(
+            slipped || !g.ents[0].path.is_empty(),
+            "the climb lasted to the end of the way"
+        );
+    }
+
     #[test]
     fn a_slip_puts_the_climber_back_down_hurt() {
         let mut g = Game::new(1997);

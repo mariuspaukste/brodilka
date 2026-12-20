@@ -2187,7 +2187,9 @@ impl Game {
                 && !matches!(g.map.obj(x, y), O_DOOR | O_STAIRS)
                 && !taken.contains(&(x, y))
         };
-        // the straight line from here to (bx, by), with a little width
+        // the straight line from here to (bx, by), with a little width: on
+        // plain ground all along, and through no wall (a house's thin walls
+        // stand between two tiles, both of them plain)
         let clear = |g: &Game, bx: i32, by: i32| {
             let (dx, dy) = (bx as f32 - px, by as f32 - py);
             let len = (dx * dx + dy * dy).sqrt();
@@ -2196,12 +2198,26 @@ impl Game {
             }
             let (nx, ny) = (-dy / len * 0.3, dx / len * 0.3);
             let n = (len / 0.2).ceil() as i32;
-            (0..=n).all(|k| {
-                let t = k as f32 / n as f32;
-                let (x, y) = (px + dx * t, py + dy * t);
-                [(0.0, 0.0), (nx, ny), (-nx, -ny)]
-                    .iter()
-                    .all(|&(ox, oy)| plain(g, (x + ox).round() as i32, (y + oy).round() as i32))
+            [(0.0, 0.0), (nx, ny), (-nx, -ny)].iter().all(|&(ox, oy)| {
+                let mut prev = (sx, sy);
+                (0..=n).all(|k| {
+                    let t = k as f32 / n as f32;
+                    let x = (px + dx * t + ox).round() as i32;
+                    let y = (py + dy * t + oy).round() as i32;
+                    if !plain(g, x, y) {
+                        return false;
+                    }
+                    let (ex, ey) = (x - prev.0, y - prev.1);
+                    if (ex, ey) != (0, 0)
+                        && (ex.abs() > 1
+                            || ey.abs() > 1
+                            || !g.map.edges_clear(prev.0, prev.1, ex, ey, 0))
+                    {
+                        return false;
+                    }
+                    prev = (x, y);
+                    true
+                })
             })
         };
         // how many of the next tiles may be passed by
@@ -2330,7 +2346,8 @@ impl Game {
         }
         if let Some((sx, sy)) = dir {
             self.cancel_activity();
-            if self.ents[0].path.len() <= 1 {
+            // (a climb is one step, finished before the next is laid)
+            if self.ents[0].path.len() <= 1 && self.pl.climb.is_none() {
                 let (dx, dy) = Self::screen_dir_to_tile(sx, sy);
                 let (tx, ty) = if let Some(&p) = self.ents[0].path.first() {
                     p
@@ -2463,7 +2480,12 @@ impl Game {
         }
         if self.ents[0].path.is_empty() {
             self.dest = None;
-            if self.pl.climb.is_some() {
+        }
+        // a climb is over once its one step is: on the tile it made for, or
+        // with the way to it given up; the rest of the way is walked
+        if let Some((_, to, _)) = self.pl.climb {
+            if self.ents[0].path.first() != Some(&to) {
+                // (given up short of it, it is simply over)
                 self.end_climb();
             }
         }
@@ -5690,6 +5712,63 @@ pub fn empire_folk(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Tapped somewhere inside a house from just outside its back wall, the
+    /// player goes round by the door: the way is never cut through a wall.
+    #[test]
+    fn a_way_cut_straight_never_goes_through_a_wall() {
+        let mut g = Game::new(1997);
+        g.create("Sim", false, 0, "warrior", [0, 0, 0]);
+        let mut tried = 0;
+        let houses: Vec<(i32, i32, i32, i32)> = g
+            .map
+            .buildings
+            .iter()
+            .filter(|b| b.thin() && b.part_of.is_none() && b.w >= 5 && b.h >= 5)
+            .map(|b| (b.x, b.y, b.w, b.h))
+            .collect();
+        for (bx, by, bw, bh) in houses {
+            // outside the back (north) wall, and a tile well inside
+            let (ox, oy) = (bx + bw / 2, by - 1);
+            let (ix, iy) = (bx + bw / 2, by + bh / 2);
+            if !g.map.passable(ox, oy)
+                || !g.map.passable(ix, iy)
+                || g.map.level(ox, oy) != g.map.level(ix, iy)
+                || g.map.edges_clear(ox, oy, 0, 1, 0)
+            {
+                continue;
+            }
+            g.ents[0].x = ox as f32;
+            g.ents[0].y = oy as f32;
+            g.ents[0].path.clear();
+            g.ents[0].fl = 0;
+            g.snap_camera();
+            if !g.walk_to(ix, iy, 0) {
+                continue;
+            }
+            tried += 1;
+            let mut at = (ox, oy);
+            for _ in 0..900 {
+                g.update(1.0 / 30.0);
+                let now = g.ents[0].tile();
+                if now != at {
+                    let (dx, dy) = (now.0 - at.0, now.1 - at.1);
+                    assert!(
+                        dx.abs() <= 1 && dy.abs() <= 1 && g.map.edges_clear(at.0, at.1, dx, dy, 0),
+                        "walked through a wall from {at:?} to {now:?} (house at {bx},{by})"
+                    );
+                    at = now;
+                }
+                if g.ents[0].path.is_empty() {
+                    break;
+                }
+            }
+            if tried >= 6 {
+                break;
+            }
+        }
+        assert!(tried > 0, "no house to walk round");
+    }
 
     #[test]
     fn world_generates_and_town_reachable() {
