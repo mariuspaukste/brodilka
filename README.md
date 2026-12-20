@@ -1102,7 +1102,14 @@ beasts and townsfolk run from it, and the townsfolk cry out.
 Fire is set by a blast, by Fireball and Flame Strike and a dragon's breath,
 and by hand: buy a **pitch torch** (provisioners, the powder-master), use
 it and tap what to set alight; you walk to it and put the torch to it.
-Firing a house that is not your own blackens your karma. The fires and
+Firing a house that is not your own blackens your karma. **Putting fires
+out** (`src/game/douse.rs`): buy a **bucket** from a provisioner, use it and
+tap water, a well or a fountain to fill it, then use it again and tap the
+fire: the water flies in a spray and hisses out a tile only catching, cools
+one blazing and puts out a powder keg's fuse. In a town the townsfolk form
+a **bucket brigade**: a few at a time run to the fire, throw their water on
+the nearest flames and go again, calling for more; a small fire they put
+out, a great one gets away from them. The fires and
 their ruin are not saved: the town is rebuilt by the time you come back.
 
 ## The Ethereal Void

@@ -302,6 +302,7 @@ impl Game {
                 Some(crate::game::blast::THROW) => "Throw",
                 Some(crate::game::blaze::IGNITE) => "Burn",
                 Some(crate::game::carry::HURL) => "Throw",
+                Some(crate::game::douse::DOUSE) => "Water",
                 Some(_) => "Fish",
                 None => "",
             }

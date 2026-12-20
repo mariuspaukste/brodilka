@@ -53,6 +53,10 @@ pub struct Blaze {
     pub gutted: Vec<bool>,
     spread_t: f32,
     hurt_t: f32,
+    /// townsfolk fighting the fire (`douse.rs`): id, seconds till their
+    /// next bucket
+    pub brigade: Vec<(u32, f32)>,
+    pub brigade_t: f32,
     cry_t: f32,
     seed: u32,
 }
@@ -307,6 +311,7 @@ impl Game {
         }
         self.fire_hurts(dt);
         self.fire_smoke(dt);
+        self.brigade_tick(dt);
     }
 
     /// A tile has burnt out: what stood there is charred, and a house more
@@ -623,7 +628,7 @@ impl Game {
         }
     }
 
-    fn blaze_rnd(&mut self) -> f32 {
+    pub(super) fn blaze_rnd(&mut self) -> f32 {
         if self.blaze.seed == 0 {
             self.blaze.seed = self.seed ^ 0xf12e;
         }

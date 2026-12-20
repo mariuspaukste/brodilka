@@ -84,6 +84,7 @@ pub const ICONS: &[&str] = &[
     "explopotion",
     "powderkeg",
     "torch",
+    "bucket",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -462,6 +463,16 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 Mat::Matte,
             );
             m.ball((-0.1, -0.03), 0.055, 0xf0d0ffff, Mat::Glow);
+        }
+        "bucket" => {
+            // a wooden bucket, iron-hooped, its handle up
+            m.seg((0.0, -0.32), (0.0, 0.18), 0.26, 0.32, WOOD, Mat::Matte);
+            for v in [-0.24f32, 0.1] {
+                let r = 0.27 + (v + 0.32) * 0.1;
+                m.seg3([0.0, v, 0.0], [0.0, v + 0.04, 0.0], r, r, IRON, Mat::Metal);
+            }
+            m.seg((-0.3, 0.18), (0.0, 0.46), 0.025, 0.025, IRON, Mat::Metal);
+            m.seg((0.0, 0.46), (0.3, 0.18), 0.025, 0.025, IRON, Mat::Metal);
         }
         "torch" => {
             // a stave of wood, its head wrapped in pitch-soaked rag, alight

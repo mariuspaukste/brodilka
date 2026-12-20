@@ -22,6 +22,7 @@ pub mod curse;
 pub mod deep;
 pub mod dice;
 pub mod dolgrim;
+pub mod douse;
 pub mod elephant;
 pub mod graves;
 pub mod hiding;
@@ -496,6 +497,9 @@ pub enum Pending {
     Ignite(i32, i32),
     /// lift a loose thing (`game/carry.rs`)
     Lift(u32),
+    /// fill the bucket at water, and throw it on a fire (`game/douse.rs`)
+    Fill(i32, i32),
+    Douse(i32, i32),
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -663,6 +667,8 @@ pub struct Pl {
     pub jump_cd: f32,
     /// what the player carries over their head (`carry.rs`): a body's id
     pub carry: Option<u32>,
+    /// the bucket is full of water (`douse.rs`)
+    pub bucket_full: bool,
     pub horse: Option<Steed>,
     /// in the saddle: the horse is part of the player until they get down
     pub riding: bool,
@@ -762,6 +768,7 @@ impl Pl {
             kick_cd: 0.0,
             jump_cd: 0.0,
             carry: None,
+            bucket_full: false,
             horse: None,
             riding: false,
             lamp_fuel: 0.0,
@@ -4464,6 +4471,8 @@ impl Game {
             Pending::Light(id) => self.light_keg(id),
             Pending::Ignite(x, y) => self.set_alight(x, y),
             Pending::Lift(id) => self.lift(id),
+            Pending::Fill(x, y) => self.fill_bucket(x, y),
+            Pending::Douse(x, y) => self.throw_water(x, y),
             Pending::Ankh(_, _) => {
                 if self.pl.ghost {
                     self.win = Win::Res;
@@ -4815,6 +4824,10 @@ impl Game {
         }
         if d.id == "torch" {
             self.use_torch();
+            return;
+        }
+        if d.id == "bucket" {
+            self.use_bucket();
             return;
         }
         // a hatchet or a fishing pole: a target cursor, as in Ultima (the
@@ -5502,6 +5515,11 @@ impl Game {
         if let Some(sk) = self.pl.tool_target.take() {
             if sk == blaze::IGNITE {
                 self.torch_at(tx, ty);
+                self.touch_ui();
+                return;
+            }
+            if sk == douse::DOUSE {
+                self.bucket_at(tx, ty);
                 self.touch_ui();
                 return;
             }

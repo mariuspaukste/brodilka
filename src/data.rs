@@ -714,6 +714,16 @@ static ITEMS_DEF: &[ItemDef] = &[
         icon: "🏮",
         ..B
     },
+    // a wooden bucket, for water to throw on a fire (`game/douse.rs`)
+    ItemDef {
+        id: "bucket",
+        name: "bucket",
+        k: K::Tool,
+        price: 5,
+        icon: "🪣",
+        color: 0x7a5632ff,
+        ..B
+    },
     // a pitch torch, to set things alight (`game/blaze.rs`)
     ItemDef {
         id: "torch",
@@ -2674,6 +2684,7 @@ static VENDORS_DEF: &[VendorDef] = &[
             "lantern",
             "oil",
             "torch",
+            "bucket",
             "arrow",
             "boat",
             "deed",
