@@ -47,7 +47,9 @@ fn up_px(t: f32) -> f32 {
 impl Game {
     // ------------------------------------------------------------ baking
 
-    /// Is there a carriage about whose atlas is not baked yet?
+    /// Is there a carriage about whose atlas is not baked yet? (About: as
+    /// near as `bake_cars` bakes them, or a carriage across the city still
+    /// unbaked would keep asking for a bake that never comes.)
     pub fn near_cars(&self) -> bool {
         if self.garage.cars.is_empty() {
             return false;
@@ -57,10 +59,13 @@ impl Game {
             return false;
         }
         let total = bc::HEADINGS * bc::PHASES;
-        self.garage
-            .cars
-            .iter()
-            .any(|c| self.sprites.cars.next[c.model] < total)
+        let (px, py) = (self.ents[0].x, self.ents[0].y);
+        self.garage.cars.iter().any(|c| {
+            (c.x - px).abs() < 50.0
+                && (c.y - py).abs() < 50.0
+                && c.lost.is_none()
+                && self.sprites.cars.next[c.model] < total
+        })
     }
 
     /// Bake the carriages' atlases a slice at a time, for up to `ms`

@@ -9754,6 +9754,16 @@ impl Game {
             return;
         }
         let layer = self.outdoors_begin(c, &house);
+        // a light behind or under a roof (a window on a house's far side) is
+        // hidden by it: no halo in the mist, no glint in the rain
+        let roofs = self.roof_shade.borrow();
+        let shown: Vec<(f32, f32, f32, u32)> = lights
+            .iter()
+            .copied()
+            .filter(|&(lx, ly, _, _)| !roofs.iter().any(|h| inside_poly(h, lx, ly)))
+            .collect();
+        drop(roofs);
+        let lights = &shown[..];
         // after dark the mist catches the light: a soft halo hangs in the air
         // round every lamp and fire, wider than the pool it throws
         if fogged && night > 0.05 {
