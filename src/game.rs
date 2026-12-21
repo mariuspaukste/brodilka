@@ -2332,19 +2332,18 @@ impl Game {
         if self.pl.driving.is_some() {
             let (px, py) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
             let (dx, dy) = (self.ptr_x - px, self.ptr_y - (py - 20.0 * self.zoom));
-            let dir = if self.steering && dx * dx + dy * dy > 200.0 {
-                Some(((dx, dy), (dx * dx + dy * dy).sqrt()))
+            if self.steering && dx * dx + dy * dy > 200.0 {
+                // the phone's way: drag where to go
+                self.drive_input(Some((dx, dy)), (dx * dx + dy * dy).sqrt());
             } else if self.keys != 0 {
+                // the keys' way: Up steam, Down brake and back, Left and
+                // Right the wheel, as from the driver's seat
                 let k = self.keys;
-                let sx = (k & 2 != 0) as i32 as f32 - (k & 8 != 0) as i32 as f32;
-                let sy = (k & 4 != 0) as i32 as f32 - (k & 1 != 0) as i32 as f32;
-                (sx != 0.0 || sy != 0.0).then_some(((sx * 2.0, sy), 1000.0))
+                let gas = (k & 1 != 0) as i32 as f32 - (k & 4 != 0) as i32 as f32;
+                let turn = (k & 2 != 0) as i32 as f32 - (k & 8 != 0) as i32 as f32;
+                self.drive_keys(gas, turn);
             } else {
-                None
-            };
-            match dir {
-                Some((d, far)) => self.drive_input(Some(d), far),
-                None => self.drive_input(None, 0.0),
+                self.drive_input(None, 0.0);
             }
             return;
         }

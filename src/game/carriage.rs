@@ -11,11 +11,15 @@
 //!   strakes grip the mud and the sand, it shoulders kegs and crates aside
 //!   and goes through stalls and fences, and it will not jump the canal.
 //!
-//! **Driving** is as walking is: hold and drag towards where to go and the
-//! carriage makes for it, harder the further the drag; let go and it
-//! coasts and stops; point behind and it brakes, and from a standstill
-//! backs that way. A tap on the ground drives there. Tap the carriage, or
-//! yourself in it, or press E, to get out (slow her first).
+//! **Driving** on a phone is as walking is: hold and drag towards where to
+//! go and the carriage makes for it, harder the further the drag; let go
+//! and it coasts and stops; point behind and it brakes, and from a
+//! standstill backs that way. A tap on the ground drives there. At the
+//! **keys** it is driven as a motor-car is, from the driver's seat: Up (W)
+//! opens the steam, Down (S) brakes and, once stopped, backs; Left and
+//! Right (A, D) turn the wheel, less of it the faster she goes. Let go of
+//! the keys and she coasts. Tap the carriage, or yourself in it, or press
+//! E, to get out (slow her first).
 //!
 //! **Its physics**: a body on four wheels, its weight shared between its
 //! axles, the front pair steered. Each axle grips the ground sideways as
@@ -120,6 +124,8 @@ pub const SPECS: [Spec; 2] = [
 
 /// gravity, tiles (metres) a second a second
 const G: f32 = 9.8;
+/// the brake let on gently, when the reins (the pointer) are let go
+const GENTLE: f32 = 0.45;
 /// the step the carriages are moved in
 const STEP: f32 = 1.0 / 120.0;
 const MAX_STEPS: usize = 8;
@@ -285,8 +291,11 @@ pub struct Intent {
     pub want: Option<(f32, f32)>,
     /// tapped somewhere to drive to
     pub goal: Option<(f32, f32)>,
-    /// `want` comes from the pointer or the keys, and goes when they are let go
+    /// `want` comes from the pointer, and goes when it is let go
     pub by_hand: bool,
+    /// the keys, as a car's pedals and wheel: steam (+1 ahead, -1 the
+    /// brake, and backing once stopped) and the wheel (-1 left .. +1 right)
+    pub pedals: Option<(f32, f32)>,
 }
 
 /// The player's own carriage, when not in the world.
@@ -766,7 +775,7 @@ impl Game {
         if !self.garage.told {
             self.garage.told = true;
             self.msg(
-                "Hold and drag where to go; tap the ground to drive there. Let go and she stops. JUMP blows the whistle; tap thyself or press E to get down.",
+                "Hold and drag where to go; tap the ground to drive there. Let go and she stops. At the keys: Up for steam, Down to brake and back, Left and Right to steer. JUMP blows the whistle; tap thyself or press E to get down.",
                 C_SYS,
             );
         }
@@ -863,13 +872,28 @@ impl Game {
                 self.garage.intent.want = Some((a, thr));
                 self.garage.intent.goal = None;
                 self.garage.intent.by_hand = true;
+                self.garage.intent.pedals = None;
             }
             None => {
                 if self.garage.intent.by_hand {
                     self.garage.intent.want = None;
                     self.garage.intent.by_hand = false;
                 }
+                self.garage.intent.pedals = None;
             }
+        }
+    }
+
+    /// The keys held while driving, as pedals and wheel (called each frame
+    /// in place of `drive_input`): `gas` +1 Up, -1 Down; `turn` -1 Left,
+    /// +1 Right.
+    pub fn drive_keys(&mut self, gas: f32, turn: f32) {
+        let i = &mut self.garage.intent;
+        i.pedals = Some((gas, turn));
+        i.want = None;
+        i.by_hand = false;
+        if i.goal.take().is_some() {
+            self.dest = None;
         }
     }
 
@@ -971,9 +995,9 @@ impl Game {
         for _ in 0..n {
             for &k in &live {
                 let ctl = if Some(k) == driving {
-                    control.unwrap_or((0.0, 0.0, false))
+                    control.unwrap_or((0.0, 0.0, 0.0))
                 } else {
-                    (0.0, 0.0, true)
+                    (0.0, 0.0, GENTLE)
                 };
                 self.car_step(k, h, ctl);
             }
@@ -1040,12 +1064,37 @@ impl Game {
     }
 
     /// The driver's will for carriage `k`: steering (radians), steam (-1
-    /// back .. 1 ahead), and the brake on.
-    fn control(&mut self, k: usize, dt: f32) -> (f32, f32, bool) {
+    /// back .. 1 ahead), and the brake (0 off, ~0.45 gentle, 1 hard).
+    fn control(&mut self, k: usize, dt: f32) -> (f32, f32, f32) {
         let c = &self.garage.cars[k];
         let s = c.spec();
         let v = c.along();
         let mut intent = self.garage.intent;
+        // at the keys: pedals and wheel, from the driver's seat
+        if let Some((gas, turn)) = intent.pedals {
+            // less wheel the faster she goes, or she spins at the first touch
+            let lock = s.steer / (1.0 + 0.11 * v.abs());
+            let steer = turn.clamp(-1.0, 1.0) * lock;
+            return if gas > 0.0 {
+                if v < -0.4 {
+                    // going back: Up is the brake first
+                    (steer, 0.0, 1.0)
+                } else {
+                    (steer, gas.min(1.0), 0.0)
+                }
+            } else if gas < 0.0 {
+                if v > 0.4 {
+                    // going ahead: Down is the brake, hard
+                    (steer, 0.0, 1.0)
+                } else {
+                    // stopped, or backing: back her
+                    (steer, -0.7, 0.0)
+                }
+            } else {
+                // no pedal: she coasts, the wheel still turning her
+                (steer, 0.0, 0.0)
+            };
+        }
         // driving to a tapped point: make for it, slowing as it nears
         if let Some((gx, gy)) = intent.goal {
             let (dx, dy) = (gx - c.x, gy - c.y);
@@ -1053,14 +1102,14 @@ impl Game {
             if d < 0.9 + c.speed() * 0.15 {
                 self.garage.intent.goal = None;
                 self.dest = None;
-                return (0.0, 0.0, true);
+                return (0.0, 0.0, GENTLE);
             }
             if c.speed() < 0.2 {
                 self.garage.stuck += dt;
                 if self.garage.stuck > 2.5 {
                     self.garage.intent.goal = None;
                     self.dest = None;
-                    return (0.0, 0.0, true);
+                    return (0.0, 0.0, GENTLE);
                 }
             } else {
                 self.garage.stuck = 0.0;
@@ -1070,32 +1119,32 @@ impl Game {
         }
         let Some((a, thr)) = intent.want else {
             // let go: the brake comes on gently
-            return (0.0, 0.0, true);
+            return (0.0, 0.0, GENTLE);
         };
         let off = wrap(a - c.th);
         if off.abs() < 1.9 || v > 1.5 {
             if off.abs() > 2.3 && v > 0.4 {
                 // pointing behind at speed: brake
-                return (0.0, 0.0, true);
+                return (0.0, 0.0, GENTLE);
             }
             let steer = (off * 1.6).clamp(-s.steer, s.steer);
             // ease off into a sharp turn
             let k = 1.0 - (off.abs() / 1.9).min(1.0) * 0.5;
-            (steer, thr * k, false)
+            (steer, thr * k, 0.0)
         } else {
             // behind, from a standstill: back that way, the wheels turned
             // the other way
             if v > 0.4 {
-                return (0.0, 0.0, true);
+                return (0.0, 0.0, GENTLE);
             }
             let back = wrap(a + std::f32::consts::PI - c.th);
             let steer = (-back * 1.6).clamp(-s.steer, s.steer);
-            (steer, -thr.min(0.7), false)
+            (steer, -thr.min(0.7), 0.0)
         }
     }
 
     /// Move carriage `k` on by `h` seconds, under steering, steam and brake.
-    fn car_step(&mut self, k: usize, h: f32, (steer, thr, brake): (f32, f32, bool)) {
+    fn car_step(&mut self, k: usize, h: f32, (steer, thr, brake): (f32, f32, f32)) {
         let mut c = self.garage.cars[k].clone();
         if c.lost.is_some() {
             return;
@@ -1152,10 +1201,10 @@ impl Game {
             }
             // braking, rolling, the air
             let mut stop = roll * G * m + 0.004 * v * v * m;
-            if brake {
-                stop += (if thr == 0.0 { 0.45 } else { 1.0 }) * s.brake * m;
+            if brake > 0.0 {
+                stop += brake * s.brake * m;
             }
-            if thr == 0.0 && !brake {
+            if thr == 0.0 && brake == 0.0 {
                 stop += 0.5 * m;
             }
             let stop = stop.min(mu * m * G * 1.1);
@@ -1166,7 +1215,7 @@ impl Game {
             {
                 c.skid = slip_r.abs().max(slip_f.abs());
             }
-            if brake && v.abs() > 2.0 && stop >= mu * m * G {
+            if brake > 0.0 && v.abs() > 2.0 && stop >= mu * m * G {
                 c.skid = c.skid.max(v.abs() * 0.5);
             }
             fr = fr.clamp(-cap_r, cap_r);
@@ -1189,7 +1238,7 @@ impl Game {
                 ay -= G * gy / (1.0 + gs * gs);
             }
             // resting: it does not creep
-            if brake && thr == 0.0 && c.speed() < 0.25 && c.w.abs() < 0.3 && gs < 0.15 {
+            if brake > 0.0 && thr == 0.0 && c.speed() < 0.25 && c.w.abs() < 0.3 && gs < 0.15 {
                 c.vx *= 0.8;
                 c.vy *= 0.8;
                 c.w *= 0.8;
@@ -2167,6 +2216,44 @@ mod tests {
         run(&mut g, 1.6);
         let th = car(&g, id).th;
         assert!(th > 0.4, "heading {th}");
+    }
+
+    #[test]
+    fn at_the_keys_up_drives_right_turns_down_brakes_then_backs() {
+        let mut g = at_course();
+        let id = board_phaeton(&mut g);
+        let th0 = car(&g, id).th;
+        // Up alone: straight ahead, whichever way she faces on screen
+        g.keys = 1;
+        run(&mut g, 1.2);
+        let c = car(&g, id);
+        assert!(c.along() > 2.5, "speed {}", c.along());
+        assert!(wrap(c.th - th0).abs() < 0.1, "wandered {}", c.th - th0);
+        // Up and Right: she turns to her right (heading grows)
+        g.keys = 1 | 2;
+        run(&mut g, 0.8);
+        let th1 = car(&g, id).th;
+        assert!(wrap(th1 - th0) > 0.25, "turned {}", wrap(th1 - th0));
+        // let go of the keys: she coasts, not braked to a stop at once
+        g.keys = 0;
+        let v0 = car(&g, id).along();
+        run(&mut g, 0.3);
+        let v1 = car(&g, id).along();
+        assert!(v1 > v0 * 0.7, "coast {v0} -> {v1}");
+        // Down: the brake, hard, then backing once stopped
+        g.keys = 4;
+        let mut stopped = false;
+        for _ in 0..120 {
+            run(&mut g, 1.0 / 60.0 * 2.0);
+            if car(&g, id).along().abs() < 0.3 {
+                stopped = true;
+                break;
+            }
+        }
+        assert!(stopped, "still going {}", car(&g, id).along());
+        run(&mut g, 1.2);
+        assert!(car(&g, id).along() < -0.5, "not backing {}", car(&g, id).along());
+        g.keys = 0;
     }
 
     #[test]
