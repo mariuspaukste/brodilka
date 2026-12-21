@@ -232,6 +232,24 @@ impl Game {
         c.additive(false);
     }
 
+    /// Sheet lightning in a storm, 0 or the strength of the flash: now and
+    /// then, a double flicker (none under the ground, nor under a roof's
+    /// shelter from the weather in the Void).
+    pub fn sheet_flash(&self, t: f32) -> f32 {
+        use crate::game::sky::Weather;
+        let (w, k) = self.weather();
+        if w != Weather::Storm || k <= 0.0 || self.below() || self.in_void() {
+            return 0.0;
+        }
+        let beat = (t * 0.31).floor() as i32;
+        let ph = (t * 0.31).fract();
+        if h2(beat, 47, 11) < 0.45 && (ph < 0.015 || (0.03..0.04).contains(&ph)) {
+            k
+        } else {
+            0.0
+        }
+    }
+
     /// Note where a roof just drawn (from command `from` on) lies on the
     /// screen, for the night to keep dark and the lights to pass over: but
     /// not one opened see-through about the player (what shows through it

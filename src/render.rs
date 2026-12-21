@@ -9434,6 +9434,15 @@ impl Game {
             tint
         };
         let tint_a = tint_a * (1.0 + 0.4 * moon);
+        // a flash of lightning draws the dark back for an instant, and what
+        // it shows is cold and blue
+        let flash = self.sheet_flash(t);
+        deep *= 1.0 - 0.7 * flash;
+        let tint = if tint != 0 && flash > 0.0 {
+            mix(tint, 0x6a80c0ff, flash)
+        } else {
+            tint
+        };
         // the hour's colour and its dark laid as one: the same over the
         // open night as the colour and then the dark over it, but where a
         // light thins it, it thins as a whole, so a pool's edge fades
@@ -10011,21 +10020,13 @@ impl Game {
                     c.stroke(col, pw);
                     c.ell_s(x, y, (1.0 + 5.0 * f) * z, (0.5 + 2.5 * f) * z);
                 }
-                if w == Weather::Storm {
-                    // now and then the lightning
-                    let beat = (t * 0.31).floor() as i32;
-                    let ph = (t * 0.31).fract();
-                    if h2(beat, 47, 11) < 0.45 && ph < 0.05 {
-                        let a = if ph < 0.015 || (0.03..0.04).contains(&ph) {
-                            0.55
-                        } else {
-                            0.0
-                        };
-                        if a > 0.0 {
-                            c.fill(with_a(0xe8f0ffff, a * k));
-                            full(c);
-                        }
-                    }
+                // now and then the lightning: a wash of cold light (and by
+                // night the dark itself drawn back for the instant of the
+                // flash, `night_layer`, so the whole street shows)
+                let flash = self.sheet_flash(t);
+                if flash > 0.0 {
+                    c.fill(with_a(0xe8f0ffff, (0.55 - 0.3 * night) * flash));
+                    full(c);
                 }
             }
             Weather::Snow => {

@@ -220,6 +220,14 @@ fn main() {
         if let Ok(s) = std::env::var("SHOT_SEASON") {
             g.console(&format!("season {s}"));
         }
+        // SHOT_FLASH: the clock set to the next flash of a storm's lightning
+        if std::env::var("SHOT_FLASH").is_ok() {
+            let mut t = g.clock;
+            while g.sheet_flash(t) <= 0.0 && t < g.clock + 600.0 {
+                t += 0.002;
+            }
+            g.clock = t;
+        }
         g.apply_zoom();
         {
             let p = &mut g.ents[0];
