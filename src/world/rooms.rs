@@ -268,6 +268,155 @@ impl Map {
         }
     }
 
+    /// Set a shop's ground floor out its own way: the trade's things along
+    /// its walls moved about among the places there, the corners and the
+    /// windows minded, and a thing or two of the land's added (a plant, a
+    /// candle-stand, a picture, a barrel), so no two smiths' or two inns'
+    /// rooms are alike. The keeper's place and the doorway stay as they
+    /// were, and the room stays whole, or it is left as it stood.
+    pub(super) fn vary_shop(&mut self, b: usize) {
+        let (bx, by, style, vendor, part) = {
+            let bd = &self.buildings[b];
+            (bd.x, bd.y, bd.style, bd.vendor, bd.part_of)
+        };
+        if part.is_some()
+            || !self.buildings[b].thin()
+            || !matches!(
+                vendor,
+                V_SMITH
+                    | V_MAGE
+                    | V_PROV
+                    | V_HEALER
+                    | V_BANKER
+                    | V_BARKEEP
+                    | V_LIBRARIAN
+                    | V_STABLE
+            )
+            || self.compose.iter().any(|&(cb, f, _)| cb == b && f == 0)
+        {
+            return;
+        }
+        let (lo, xhi, yhi) = self.st_span(b);
+        let keep = self.keep_clear(b, 0);
+        // the places along the back wall and the left
+        let mut slots: Vec<(i32, i32, bool)> = (lo..xhi).map(|x| (x, lo, true)).collect();
+        slots.extend((lo + 1..yhi - 1).map(|y| (lo, y, false)));
+        slots.retain(|&(x, y, _)| !keep.contains(&(x, y)));
+        let small = |o: u8| movable(o) && size(o).0 == 1 && !matches!(o, O_GAMEBOARD | O_EASEL);
+        let things: Vec<(i32, i32, u8, u8)> = slots
+            .iter()
+            .filter_map(|&(x, y, _)| {
+                let (o, st) = self.st_get(b, 0, x, y);
+                small(o).then_some((x, y, o, st))
+            })
+            .collect();
+        let movable_slots: Vec<(i32, i32, bool)> = slots
+            .iter()
+            .copied()
+            .filter(|&(x, y, _)| {
+                let o = self.st_get(b, 0, x, y).0;
+                o == O_NONE || small(o)
+            })
+            .collect();
+        if things.len() < 2 {
+            return;
+        }
+        let land = land_of(style);
+        for attempt in 0..6u64 {
+            let mut rng =
+                crate::rng::Rng::new((bx as u64) << 36 ^ (by as u64) << 12 ^ attempt ^ 0x5409_ab1e);
+            let mut order: Vec<usize> = (0..movable_slots.len()).collect();
+            for i in (1..order.len()).rev() {
+                let j = rng.range(0, i as i32) as usize;
+                order.swap(i, j);
+            }
+            let mut put: Vec<(i32, i32, u8, u8)> = vec![];
+            // take them all up
+            for &(x, y, _, _) in &things {
+                put.push((x, y, O_NONE, style));
+            }
+            // and set them down again, nothing tall before a window
+            let mut free: Vec<(i32, i32, bool)> = order.iter().map(|&i| movable_slots[i]).collect();
+            let mut ok = true;
+            for &(_, _, o, st) in &things {
+                let tall = size(o).1 >= 1.3 || on_wall(o);
+                let Some(k) = free
+                    .iter()
+                    .position(|&(x, y, back)| !(tall && self.wall_window(bx + x, by + y, back)))
+                else {
+                    ok = false;
+                    break;
+                };
+                let (x, y, back) = free.remove(k);
+                let s = if back {
+                    (st & !FACE_S) | FACE_S
+                } else {
+                    st & !FACE_S
+                };
+                put.push((x, y, o, s));
+            }
+            if !ok {
+                continue;
+            }
+            // a thing or two of the land's own
+            let (_, extra) = kit(
+                match vendor {
+                    V_BARKEEP => Use::Hall,
+                    V_PROV | V_STABLE => Use::Store,
+                    V_LIBRARIAN | V_MAGE => Use::Study,
+                    _ => Use::Sitting,
+                },
+                land,
+            );
+            let mut adds = rng.range(1, 2);
+            for &o in extra.iter() {
+                if adds == 0 || free.is_empty() {
+                    break;
+                }
+                if !matches!(
+                    o,
+                    O_PLANT
+                        | O_CANDLES
+                        | O_JARS
+                        | O_BARREL
+                        | O_URN
+                        | O_PAINT_LAND
+                        | O_PAINT_SHIP
+                        | O_TAPESTRY
+                        | O_CHEST
+                ) {
+                    continue;
+                }
+                if rng.chance(0.4) {
+                    continue;
+                }
+                let k = rng.range(0, free.len() as i32 - 1) as usize;
+                let (x, y, back) = free[k];
+                if (on_wall(o) || size(o).1 >= 1.3) && self.wall_window(bx + x, by + y, back) {
+                    continue;
+                }
+                free.remove(k);
+                put.push((
+                    x,
+                    y,
+                    o,
+                    if back {
+                        style | FACE_S
+                    } else {
+                        style & !FACE_S
+                    },
+                ));
+                adds -= 1;
+            }
+            if self.composed_whole(b, 0, &put) {
+                for (x, y, o, st) in put {
+                    self.st_set(b, 0, x, y, o, st);
+                }
+                return;
+            }
+        }
+    }
+
     /// Furnish every storey marked for it, of every house.
     pub(super) fn compose_rooms(&mut self) {
         let todo = std::mem::take(&mut self.compose);

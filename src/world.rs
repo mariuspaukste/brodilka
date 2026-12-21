@@ -1762,7 +1762,11 @@ impl Map {
                 }
             }
         }
-        // and now the rooms stand as they will: furnished, and their flights
+        // and now the rooms stand as they will: the shops set out each its
+        // own way, the homes furnished, and their flights
+        for k in first..self.buildings.len() {
+            self.vary_shop(k);
+        }
         self.compose_rooms();
         for k in first..self.buildings.len() {
             self.place_stairs(k);

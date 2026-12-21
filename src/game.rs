@@ -6834,18 +6834,31 @@ region = "dark"
             .unwrap();
         assert!(b.thin());
         let (x0, y0, x1, y1) = (b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
-        // the outer ring of the house is floor to walk on
-        assert!(g.map.passable_as(x0, y0 + 2, PERSON));
+        // the outer ring of the house is floor to walk on (where its
+        // furniture leaves it free)
+        // (the left wall's, or else the right's)
+        let side = |xs: i32, xi: i32| {
+            (y0 + 1..y1)
+                .find(|&y| g.map.passable_as(xs, y, PERSON) && g.map.passable_as(xi, y, PERSON))
+        };
+        let (xl, dl, yl) = match side(x0, x0 + 1) {
+            Some(y) => (x0, -1, y),
+            None => (
+                x1,
+                1,
+                side(x1, x1 - 1).expect("a free place along a side wall"),
+            ),
+        };
         assert!((x0 + 1..x1).any(|x| g.map.passable_as(x, y0, PERSON)));
-        assert!(g.map.can_step_as(x0 + 1, y0 + 2, -1, 0, PERSON));
+        assert!(g.map.can_step_as(xl - dl, yl, dl, 0, PERSON));
         // but no one walks through the walls round it, straight or slantwise
         for (x, y, dx, dy) in [
-            (x0, y0 + 2, -1, 0),
+            (xl, yl, dl, 0),
             (x0 + 3, y0, 0, -1),
             (x1, y0 + 2, 1, 0),
             (x0 + 1, y1, 0, 1),
             (x0, y0, -1, -1),
-            (x0, y0 + 2, -1, 1),
+            (xl, yl, dl, 1),
             (x1, y1, 1, 1),
         ] {
             assert!(
