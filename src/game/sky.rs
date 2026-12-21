@@ -46,6 +46,8 @@ impl Weather {
 
 /// seconds each spell of weather lasts: half a day
 const SPELL: f32 = DAY / 2.0;
+/// days from one new moon to the next
+pub const MOON_DAYS: i64 = 8;
 
 fn mix(slot: i64) -> f32 {
     let mut h = (slot as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ 0x5eed_c0de;
@@ -155,6 +157,34 @@ impl Game {
             (0.985 - f) / 0.05
         };
         k * (1.0 - self.sun_veil())
+    }
+
+    /// The moon's light tonight, 0 (new, or hidden) to 1 (full in a clear
+    /// sky): it waxes and wanes over `MOON_DAYS`, cloud hides it, and none
+    /// of it reaches under the ground or into the Void.
+    pub fn moonlight(&self) -> f32 {
+        if self.below() || self.in_void() {
+            return 0.0;
+        }
+        self.moon_phase() * (1.0 - self.moon_veil())
+    }
+
+    /// How full the moon is, 0 (new) to 1 (full).
+    pub fn moon_phase(&self) -> f32 {
+        let day = Sim::day(self.time).rem_euclid(MOON_DAYS) as f32;
+        0.5 - 0.5 * (day / MOON_DAYS as f32 * std::f32::consts::TAU).cos()
+    }
+
+    /// How much the weather hides the moon, 0..1.
+    fn moon_veil(&self) -> f32 {
+        let (w, k) = self.weather();
+        let veil = match w {
+            Weather::Clear => 0.0,
+            Weather::Snow => 0.6,
+            Weather::Rain => 0.8,
+            Weather::Fog | Weather::Storm => 0.95,
+        };
+        veil * k
     }
 
     /// How much the weather hides the low sun's colour, 0..1.
@@ -378,5 +408,20 @@ mod tests {
         assert!(g.dawn_rose() > 0.9);
         g.time = (red + 1) as f32 * DAY + 0.5 * DAY;
         assert_eq!(g.dawn_rose(), 0.0);
+        // the moon waxes and wanes, and cloud hides it
+        let phases: Vec<f32> = (0..MOON_DAYS)
+            .map(|d| {
+                g.time = (d as f32 + 0.75) * DAY;
+                g.moon_phase()
+            })
+            .collect();
+        assert!(
+            phases[0] < 0.01 && phases[(MOON_DAYS / 2) as usize] > 0.99,
+            "{phases:?}"
+        );
+        g.time = (MOON_DAYS / 2) as f32 * DAY + 0.75 * DAY;
+        assert!(g.moonlight() > 0.99);
+        g.force_weather = Some(Weather::Storm);
+        assert!(g.moonlight() < 0.1);
     }
 }

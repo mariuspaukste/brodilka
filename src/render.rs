@@ -3444,6 +3444,14 @@ impl Game {
                 let (sx, sy) = self.scr_h(e.x, e.y, e.anim.vz);
                 if sx > -150.0 && sx < self.w + 150.0 && sy > -150.0 && sy < self.h + 250.0 {
                     // the Bane of Dolgrim burns: a red light about it in the dark
+                    // a lantern carried after dark lights the way (a monk of
+                    // Greyveil's now and then, the bone-peddler always)
+                    if matches!(e.k, EK::Npc(V_MONK | V_PEDDLER))
+                        && self.lamps_lit()
+                        && self.look_for_ent(e).is_some_and(|l| l.lantern)
+                    {
+                        lights.push((sx + 5.0 * z, sy - 10.0 * z, 85.0, 0xffb050ff));
+                    }
                     if matches!(e.k, EK::Mon(m) if MONS[m].id == "deepbane") && !e.dead {
                         let fl = 0.85 + (t * 9.0).sin() * 0.1 + (t * 21.0).sin() * 0.05;
                         c.outline(0, 0.0);
@@ -9413,6 +9421,16 @@ impl Game {
             (self.pl.nightsight / 20.0).min(1.0)
         };
         deep *= 1.0 - 0.55 * ns;
+        // the moon: full in a clear sky it thins the dark by a fifth and
+        // turns it blue, a world in grey and silver; new, the old black
+        let moon = if red { 0.0 } else { self.moonlight() };
+        deep *= 1.0 - 0.2 * moon;
+        let tint = if tint != 0 && moon > 0.0 {
+            mix(tint, 0x2a3a6aff, 0.6 * moon)
+        } else {
+            tint
+        };
+        let tint_a = tint_a * (1.0 + 0.4 * moon);
         // the hour's colour and its dark laid as one: the same over the
         // open night as the colour and then the dark over it, but where a
         // light thins it, it thins as a whole, so a pool's edge fades

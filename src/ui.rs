@@ -1294,6 +1294,14 @@ impl Game {
         }
         if self.blood_moon() {
             s = format!("{s} · {}", crate::pack::t("Blood Moon"));
+        } else if self.evening() && !self.below() && !self.in_void() {
+            // the moon, at its full or its new
+            let m = self.moon_phase();
+            if m > 0.95 {
+                s = format!("{s} · {}", crate::pack::t("full moon"));
+            } else if m < 0.05 {
+                s = format!("{s} · {}", crate::pack::t("new moon"));
+            }
         }
         if self.blessed() {
             s = format!("{s} · {}", crate::pack::t("blessed"));

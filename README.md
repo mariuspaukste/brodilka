@@ -1340,7 +1340,15 @@ on it, never the roofs above them: each roof keeps the plain dark of the
 hour, and a light hidden under one (a window on a house's far side) hangs no
 halo in the mist over it. What is up in the air (a fireball, a bolt, a
 blast, flames) lights the roofs under it too. The big spells light the night
-as they fly and burst. Under the ground there is no air full of light to
+as they fly and burst. The moon waxes and wanes over eight days: full in a
+clear sky it thins the dark and turns it a moonlit blue, so the land shows
+in grey and silver; new, or behind cloud, the night is black (the HUD names
+the full moon and the new). Windows keep their own hours: they come on one
+by one at dusk, most burn through the evening, most go dark in the deep of
+the night, and the early risers light theirs before dawn; a window on the
+ground floor spills onto the street. A carriage under way throws a beam of
+light along the road from its lamps, with a red lamp at its tail, and the
+lighthouse's turning beams are shafts of light over the harbour. Under the ground there is no air full of light to
 glow in: each torch lights its stretch of wall and floor, and the dark
 between stays dark (`src/render/light.rs`, `night_layer` in
 `src/render.rs`).
