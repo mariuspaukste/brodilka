@@ -9664,7 +9664,7 @@ impl Game {
         if !glints.is_empty() {
             c.additive(true);
             let pw = self.pix.max(z);
-            for (n, &(gx, gy, len, col)) in glints.iter().enumerate() {
+            for (n, &(gx, gy, len, col, s)) in glints.iter().enumerate() {
                 let steps = (len / 3.0).max(3.0) as i32;
                 for k in 0..steps {
                     let f = k as f32 / steps as f32;
@@ -9672,7 +9672,10 @@ impl Game {
                     let w = (7.0 - 4.5 * f) * z * (0.6 + 0.4 * ph.sin().abs());
                     let x = gx + (ph * 1.3).sin() * 1.5 * z * (0.4 + f);
                     let y = gy + f * len * z;
-                    c.fill(with_a(col, 0.8 * (1.0 - f * 0.85) * (dark / 0.52).min(1.0)));
+                    c.fill(with_a(
+                        col,
+                        0.8 * s * (1.0 - f * 0.85) * (dark / 0.52).min(1.0),
+                    ));
                     c.rect(x - w, y, w * 2.0, pw);
                 }
             }

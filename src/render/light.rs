@@ -251,26 +251,29 @@ impl Game {
     }
 
     /// A lamp at (x, y) whose flame stands `up` pixels high: if water lies
-    /// beside it on the near side, its light is broken in the water there
-    /// (`night_layer` draws it).
+    /// beside it on the near side, its light is broken in the water there,
+    /// and in the rain on the wet ground at its foot (`night_layer` draws
+    /// it).
     pub(super) fn glint_by(&self, x: i32, y: i32, up: f32, z: f32, col: u32) {
+        use crate::game::sky::Weather;
         // (on the near side, as the eye looks: a step or two out)
         let near = [(1, 0), (0, 1), (1, 1), (2, 0), (0, 2), (2, 1), (1, 2)];
-        let Some(&(dx, dy)) = near
+        let water = near
             .iter()
             .find(|&&(dx, dy)| self.map.tile(x + dx, y + dy) == T_WATER)
-        else {
-            return;
+            .copied();
+        // (or, in the rain, the wet ground at its own foot shines too, if
+        // not as bright as water)
+        let (w, k) = self.weather();
+        let wet = matches!(w, Weather::Rain | Weather::Storm) && k > 0.3;
+        let (tx, ty, len, s) = match water {
+            Some((dx, dy)) => (x + dx, y + dy, up * 1.3, 1.0),
+            None if wet && self.map.building_at(x, y).is_none() => (x, y, up * 0.9, 0.45 * k),
+            None => return,
         };
-        let (wx, wy) = self.scr_h(
-            (x + dx) as f32,
-            (y + dy) as f32,
-            self.map.surface(x + dx, y + dy),
-        );
-        // (the reflection reaches as far below the water's edge as the
-        // flame stands above it, in perspective a little less)
+        let (wx, wy) = self.scr_h(tx as f32, ty as f32, self.map.surface(tx, ty));
         // (the shadow pass draws the lamps too: note each once)
-        let g = (wx, wy - 4.0 * z, up * 1.3, col);
+        let g = (wx, wy - 4.0 * z, len, col, s);
         let mut gs = self.glints.borrow_mut();
         if !gs.contains(&g) {
             gs.push(g);

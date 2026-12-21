@@ -982,8 +982,8 @@ pub struct Game {
     pub rays: std::cell::RefCell<Vec<(Vec<(f32, f32)>, u32, f32)>>,
     /// lamps standing at the water's edge this frame, their light broken in
     /// the water: screen x, y where it meets the water, how far down it
-    /// reaches, colour
-    pub glints: std::cell::RefCell<Vec<(f32, f32, f32, u32)>>,
+    /// reaches, colour, strength
+    pub glints: std::cell::RefCell<Vec<(f32, f32, f32, u32, f32)>>,
     pub smoke: std::cell::RefCell<Vec<(f32, f32, f32, u8)>>,
     /// the isle of the Void the player was last told they came to
     pub isle_seen: Option<usize>,
