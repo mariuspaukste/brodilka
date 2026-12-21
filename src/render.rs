@@ -5413,7 +5413,7 @@ impl Game {
             O_STALL => self.stall(c, x, y, sx, sy, style, z, t, lights),
             O_SHIP => self.ship(c, x, y, z, t),
             O_BOAT => self.vela_boat(c, x, y, sx, sy, style, z, t),
-            O_CAFE => self.vela_cafe(c, sx, sy, style, z, t),
+            O_CAFE => self.vela_cafe(c, sx, sy, style, z, t, lights),
             O_URN => self.vela_urn(c, sx, sy, z),
             O_LIGHTHOUSE => self.vela_lighthouse(c, x, y, sx, sy, z, t, lights),
             O_KIOSK => self.vela_kiosk(c, sx, sy, style, z, lights),

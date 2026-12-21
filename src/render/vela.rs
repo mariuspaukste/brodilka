@@ -933,7 +933,17 @@ impl Game {
     /// A café table on the walk: a round top on its post, two chairs, and a
     /// parasol over it striped in the café's colours (style).
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn vela_cafe(&self, c: &mut Canvas, sx: f32, sy: f32, style: u8, z: f32, t: f32) {
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn vela_cafe(
+        &self,
+        c: &mut Canvas,
+        sx: f32,
+        sy: f32,
+        style: u8,
+        z: f32,
+        t: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
         let ink = self.pix.max(z);
         let at =
             |u: f32, v: f32, h: f32| (sx + (u - v) * 32.0 * z, sy + (u + v) * 16.0 * z - h * z);
@@ -969,8 +979,22 @@ impl Game {
         c.fill(0xe8e2d4ff);
         c.ell(tx, ty - 14.0 * z, 8.0 * z, 4.0 * z);
         c.outline(0, 0.0);
-        c.fill(0xe8a02acc);
-        c.rect(tx - 1.0 * z, ty - 19.0 * z, 2.2 * z, 4.0 * z);
+        if self.lamps_lit() {
+            // after dark, a candle in a glass on the table, and its little
+            // pool of light under the parasol
+            let fl = 1.0 + (t * 9.0 + sx * 0.37).sin() * 0.08;
+            c.fill(0xf0e0c0aa);
+            c.rect(tx - 1.6 * z, ty - 20.0 * z, 3.2 * z, 5.5 * z);
+            c.alpha(0.6);
+            c.glow(tx, ty - 19.0 * z, 7.0 * z * fl, 0xffc060ff);
+            c.alpha(1.0);
+            c.fill(0xfff0b0ff);
+            c.ell(tx, ty - 18.5 * z, 0.9 * z, 1.3 * z * fl);
+            lights.push((tx, ty - 18.0 * z, 36.0 * fl, 0xffb060ff));
+        } else {
+            c.fill(0xe8a02acc);
+            c.rect(tx - 1.0 * z, ty - 19.0 * z, 2.2 * z, 4.0 * z);
+        }
         // the parasol: a pole, eight gores of canvas, a fringe
         let top = ty - 52.0 * z;
         c.stroke(0x5a4a3aff, 1.5 * ink);
