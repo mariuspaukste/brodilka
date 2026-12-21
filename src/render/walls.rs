@@ -410,6 +410,13 @@ impl Game {
                 self.wall_deco_on(c, x, y, sx, sy, style, z, t, lights, m);
             }
         }
+        // a window in the wall seen from inside, the day coming in at it
+        if inner && !faded && !door && self.inner_window_here(x, y, side, b) {
+            let plane = if along_x { v1 } else { u1 };
+            for k in floor..storeys {
+                self.inner_window(c, x, y, &at, along_x, plane, k, k == floor, z);
+            }
+        }
         // the shade under the eaves, outside; a beam where each storey
         // meets the next
         c.outline(0, 0.0);
@@ -502,5 +509,105 @@ impl Game {
         };
         c.line(fa.0, fa.1, fb.0, fb.1);
         c.outline(INK, ink);
+    }
+
+    /// Does the wall on this side of ring tile (x, y) have a window?
+    /// (`Map::wall_window`)
+    fn inner_window_here(&self, x: i32, y: i32, side: Side, _b: &Building) -> bool {
+        match side {
+            Side::N => self.map.wall_window(x, y, true),
+            Side::W => self.map.wall_window(x, y, false),
+            _ => false,
+        }
+    }
+
+    /// A window on the inner face of a back wall at storey `k`: its deep
+    /// reveal, the sky (or the night) in its panes, the mullions, a sill;
+    /// and by day a pool of light on the floor below it.
+    #[allow(clippy::too_many_arguments)]
+    fn inner_window(
+        &self,
+        c: &mut Canvas,
+        x: i32,
+        y: i32,
+        at: &dyn Fn(f32, f32, f32) -> (f32, f32),
+        along_x: bool,
+        plane: f32,
+        k: u8,
+        pool: bool,
+        z: f32,
+    ) {
+        let ink = self.pix.max(z);
+        let sh = STOREY_PX * z;
+        let base = k as f32 * sh;
+        // a point on the face: s along it (-0.5..0.5, left to right as the
+        // eye sees it), h up from the storey's floor
+        let f = |s: f32, h: f32| {
+            if along_x {
+                at(s, plane + 0.004, base + h)
+            } else {
+                at(plane + 0.004, -s, base + h)
+            }
+        };
+        let quad = |c: &mut Canvas, s0: f32, s1: f32, h0: f32, h1: f32| {
+            c.poly(&[f(s0, h0), f(s1, h0), f(s1, h1), f(s0, h1)]);
+        };
+        let (s0, s1) = (-0.19, 0.19);
+        let (h0, h1) = (sh * 0.36, sh * 0.82);
+        let dark = self.view_light().0;
+        let day = (1.0 - dark / 0.55).clamp(0.0, 1.0);
+        // the pool of light it lets in, on the floor before it
+        if pool && day > 0.05 {
+            c.outline(0, 0.0);
+            c.fill(with_a(0xfff0c8ff, 0.16 * day));
+            let g = |s: f32, d: f32| {
+                if along_x {
+                    at(s, plane + d, base)
+                } else {
+                    at(plane + d, -s, base)
+                }
+            };
+            c.poly(&[
+                g(s0 + 0.06, 0.02),
+                g(s1 + 0.06, 0.02),
+                g(s1 + 0.3, 0.62),
+                g(s0 + 0.3, 0.62),
+            ]);
+        }
+        c.outline(INK, ink);
+        // the reveal, and the glass in it
+        c.fill(0x1e140cff);
+        quad(c, s0 - 0.04, s1 + 0.04, h0 - sh * 0.04, h1 + sh * 0.03);
+        c.outline(0, 0.0);
+        let sky = if day > 0.5 {
+            0x9ab4c8ffu32
+        } else if day > 0.1 {
+            0x6a7a96ff
+        } else {
+            0x161e30ff
+        };
+        c.fill(sky);
+        quad(c, s0, s1, h0, h1);
+        // the light on the glass: a streak by day, the moon's glint by night
+        c.fill(if day > 0.1 { 0xffffff50 } else { 0x8aa0c040 });
+        c.poly(&[
+            f(s0 + 0.03, h0 + sh * 0.1),
+            f(s0 + 0.09, h0 + sh * 0.1),
+            f(s0 + 0.2, h1 - sh * 0.03),
+            f(s0 + 0.14, h1 - sh * 0.03),
+        ]);
+        // the mullions and the transom
+        c.stroke(0x2a1a10ff, 1.2 * ink);
+        let (a, b) = (f(0.0, h0), f(0.0, h1));
+        c.line(a.0, a.1, b.0, b.1);
+        let hm = h0 + (h1 - h0) * 0.62;
+        let (a, b) = (f(s0, hm), f(s1, hm));
+        c.line(a.0, a.1, b.0, b.1);
+        // the sill
+        c.outline(INK, ink);
+        c.fill(0x6a4a30ff);
+        quad(c, s0 - 0.06, s1 + 0.06, h0 - sh * 0.07, h0 - sh * 0.03);
+        c.outline(0, 0.0);
+        let _ = (x, y);
     }
 }

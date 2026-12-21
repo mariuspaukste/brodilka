@@ -223,6 +223,43 @@ fn set_out(u: Use, land: Land) -> &'static [u8] {
 }
 
 impl Map {
+    /// Has the back wall of the house on tile (x, y) a window, on its north
+    /// side (`north`) or its west: one looking out (not into another house,
+    /// nor the rock), every third tile or so, away from the corners. Tall
+    /// things are not set before one.
+    pub fn wall_window(&self, x: i32, y: i32, north: bool) -> bool {
+        let Some(bi) = self.building_at(x, y) else {
+            return false;
+        };
+        let b = &self.buildings[bi];
+        if !b.thin()
+            || matches!(
+                b.style & 0x7f,
+                WALL_DWARF | WALL_BURROW | WALL_TUNNEL | WALL_GOTHIC | WALL_TEMPLE | 4
+            )
+        {
+            return false;
+        }
+        let (ox, oy, k, len) = if north {
+            if y != b.y {
+                return false;
+            }
+            (x, y - 1, x - b.x, b.w)
+        } else {
+            if x != b.x {
+                return false;
+            }
+            (x - 1, y, y - b.y, b.h)
+        };
+        if k < 1 || k > len - 2 || !inb(ox, oy) || self.building_at(ox, oy).is_some() {
+            return false;
+        }
+        if self.tile(ox, oy) == T_MOUNT {
+            return false;
+        }
+        (k + b.x * 3 + b.y) % 3 == 1
+    }
+
     /// Furnish the ground floor of the house at (bx, by) each its own way
     /// when it is finished (what was set out there goes).
     pub(super) fn compose_ground(&mut self, bx: i32, by: i32, kind: u8) {
@@ -488,6 +525,7 @@ impl Map {
         put: &mut Vec<(i32, i32, u8, u8)>,
     ) {
         let style = self.buildings[b].style;
+        let (bx0, by0) = (self.buildings[b].x, self.buildings[b].y);
         let keep = self.keep_clear(b, f);
         let taken = |put: &Vec<(i32, i32, u8, u8)>, x: i32, y: i32| {
             put.iter().any(|p| (p.0, p.1) == (x, y)) || self.st_get(b, f, x, y).0 != O_NONE
@@ -532,7 +570,23 @@ impl Map {
             if !free(put, x, y) {
                 continue;
             }
-            let o = pieces[k];
+            let mut o = pieces[k];
+            // nothing tall before a window: the first low thing instead
+            let window = (back && r.back_wall && self.wall_window(bx0 + x, by0 + y, true))
+                || (!back && r.left_wall && self.wall_window(bx0 + x, by0 + y, false));
+            if window && (size(o).1 >= 1.3 || on_wall(o)) {
+                match pieces[k..]
+                    .iter()
+                    .position(|&p| size(p).1 < 1.3 && !on_wall(p))
+                {
+                    Some(j) => {
+                        o = pieces[k + j];
+                        pieces.remove(k + j);
+                        pieces.insert(k, o);
+                    }
+                    None => continue,
+                }
+            }
             // pictures hang only on the house's own walls
             if on_wall(o) && !(if back { r.back_wall } else { r.left_wall }) {
                 k += 1;
