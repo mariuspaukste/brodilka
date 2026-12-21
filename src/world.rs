@@ -88,6 +88,10 @@ pub const O_THRONE: u8 = 35;
 pub const O_STAIRS: u8 = 36;
 pub const STAIR_UP: u8 = 1;
 pub const STAIR_DOWN: u8 = 2;
+pub use stairs::{
+    stair_kind, winds, SK_IRON, SK_LADDER, SK_RED, SK_SPIRAL, SK_STONE, SK_TIMBER, SK_WSPIRAL,
+    STAIR_KIND, STAIR_LONG, STAIR_WEST,
+};
 /// a mill's water wheel, standing in the river beside the mill
 pub const O_WHEEL: u8 = 37;
 /// the village's great tree, under which its parties are held
@@ -207,6 +211,10 @@ pub const O_KICKER: u8 = 98;
 /// tap it and the host puts the library's pictures up over the world
 /// (web/library, `game/library.rs`)
 pub const O_EASEL: u8 = 99;
+/// the head of a flight two tiles long: the upper half of the stairs whose
+/// foot (`O_STAIRS`, `STAIR_LONG`) is in front of it; not stood on, on
+/// either storey (its style is the foot's)
+pub const O_FLIGHT: u8 = 100;
 /// hung on a wall rather than standing on the floor: walked under
 pub fn on_wall(o: u8) -> bool {
     matches!(
@@ -722,7 +730,7 @@ fn fbm(x: f32, y: f32, seed: u32) -> f32 {
 /// Furniture that may be set back against a wall: one tile big, and not a
 /// stair, a door or part of something longer.
 fn movable(o: u8) -> bool {
-    !matches!(o, O_NONE | O_STAIRS | O_DOOR | O_WALL | O_PART) && size(o).0 == 1
+    !matches!(o, O_NONE | O_STAIRS | O_FLIGHT | O_DOOR | O_WALL | O_PART) && size(o).0 == 1
 }
 
 /// How deep into a range the mountains keep rising.
@@ -1706,6 +1714,10 @@ impl Map {
                 }
             }
         }
+        // and now the rooms stand as they will, their flights
+        for k in first..self.buildings.len() {
+            self.place_stairs(k);
+        }
     }
 
     /// Build rooms onto the back of the building at (bx, by): a rectangle
@@ -1753,7 +1765,7 @@ impl Map {
         let mid = (ax + room_end - 1) / 2;
         let mut cands: Vec<i32> = (ax.max(bx) + 1..room_end.min(bx + mw) - 1).collect();
         cands.sort_by_key(|&x| (x - mid).abs());
-        let small = |o: u8| size(o).0 == 1 && !matches!(o, O_STAIRS | O_HEARTH | O_PART);
+        let small = |o: u8| size(o).0 == 1 && !matches!(o, O_STAIRS | O_FLIGHT | O_HEARTH | O_PART);
         let Some(lx) = cands
             .iter()
             .copied()
@@ -1814,9 +1826,10 @@ impl Map {
         }
     }
 
-    /// Raise the shop at (bx, by) by `n` storeys with stairs up from the back
-    /// corner, and furnish each; `rooms` gives each storey's furniture as
-    /// (x, y, facing south) in tiles from the building's corner.
+    /// Raise the shop at (bx, by) by `n` storeys and furnish each; `rooms`
+    /// gives each storey's furniture as (x, y, facing south) in tiles from
+    /// the building's corner. The stairs are laid later, once the walls are
+    /// thinned and the room stands as it will (`world/stairs.rs`).
     fn add_floors(&mut self, bx: i32, by: i32, rooms: &[&[(i32, i32, bool, u8)]]) {
         let Some(b) = self.buildings.iter().position(|b| b.x == bx && b.y == by) else {
             return;
@@ -1825,19 +1838,7 @@ impl Map {
             let b = &self.buildings[b];
             (b.w, b.h, b.style)
         };
-        // stairs alternate between the back corners, so each flight lands
-        // clear of the next
-        let stair = |k: usize| {
-            if k.is_multiple_of(2) {
-                (w - 2, 1)
-            } else {
-                (1, 1)
-            }
-        };
-        let (gx, gy) = stair(0);
-        self.place(bx + gx, by + gy, O_STAIRS, false);
-        self.style[idx(bx + gx, by + gy)] = STAIR_UP;
-        for (k, room) in rooms.iter().enumerate() {
+        for room in rooms.iter() {
             let mut f = Floor {
                 o: vec![O_NONE; (w * h) as usize],
                 style: vec![style; (w * h) as usize],
@@ -1853,14 +1854,6 @@ impl Map {
                 let i = (y * w + x) as usize;
                 f.o[i] = o;
                 f.style[i] = if south { FACE_S } else { 0 };
-            }
-            let (dx, dy) = stair(k);
-            f.o[(dy * w + dx) as usize] = O_STAIRS;
-            f.style[(dy * w + dx) as usize] = STAIR_DOWN;
-            if k + 1 < rooms.len() {
-                let (ux, uy) = stair(k + 1);
-                f.o[(uy * w + ux) as usize] = O_STAIRS;
-                f.style[(uy * w + ux) as usize] = STAIR_UP;
             }
             self.buildings[b].floors.push(f);
         }
@@ -2291,6 +2284,7 @@ mod morvaine;
 pub mod railway;
 mod realms;
 mod south;
+pub mod stairs;
 mod treefolk;
 pub mod under;
 pub mod vela;

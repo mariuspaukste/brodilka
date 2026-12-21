@@ -22,6 +22,7 @@ use light::{SMOKE_FIRE, SMOKE_FORGE, SMOKE_TORCH};
 pub use see::{see, set_see, SEE_SIZES};
 mod snow;
 mod south;
+mod stairs;
 mod terrace;
 mod train;
 mod twister;
@@ -5429,9 +5430,9 @@ impl Game {
                 ]);
             }
             O_DOOR => self.open_door(c, x, y, z),
-            O_STAIRS => {
+            O_STAIRS | O_FLIGHT => {
                 let base = self.map.level(x, y) as f32;
-                self.stairs(c, x, y, base, z);
+                self.stairs(c, o, x, y, base, style, z);
             }
             O_ANVIL => {
                 c.fill(0x00000050);
@@ -7663,58 +7664,6 @@ impl Game {
         }
     }
 
-    /// A flight of wooden stairs on a tile, from `base` (in levels) up a storey
-    /// toward the back wall.
-    fn stairs(&self, c: &mut Canvas, x: i32, y: i32, base: f32, z: f32) {
-        let lz = LH * z;
-        let sp = |wx: f32, wy: f32, h: f32| {
-            let (a, b) = self.to_screen(wx, wy);
-            (a, b - h * lz)
-        };
-        let n = 6;
-        let (x0, x1) = (x as f32 - 0.42, x as f32 + 0.42);
-        let ink = self.pix.max(z);
-        // back to front, so each step hides the one behind it
-        for k in (0..n).rev() {
-            let ya = y as f32 + 0.5 - k as f32 / n as f32;
-            let yb = ya - 1.0 / n as f32;
-            let top = base + STOREY * (k + 1) as f32 / n as f32;
-            c.outline(INK, ink);
-            // its side, toward x+1
-            c.fill(0x3a2616ff);
-            c.poly(&[
-                sp(x1, ya, base),
-                sp(x1, yb, base),
-                sp(x1, yb, top),
-                sp(x1, ya, top),
-            ]);
-            // its riser, toward y+1
-            c.fill(0x4e3420ff);
-            c.poly(&[
-                sp(x0, ya, base),
-                sp(x1, ya, base),
-                sp(x1, ya, top),
-                sp(x0, ya, top),
-            ]);
-            // its tread
-            c.fill(0x7a5634ff);
-            c.poly(&[
-                sp(x0, ya, top),
-                sp(x1, ya, top),
-                sp(x1, yb, top),
-                sp(x0, yb, top),
-            ]);
-        }
-        // a handrail up the open side
-        c.outline(0, 0.0);
-        c.stroke(0x2a1a0eff, 1.5 * ink);
-        let (a, b) = (
-            sp(x1, y as f32 + 0.5, base + 0.9),
-            sp(x1, y as f32 - 0.5, base + STOREY + 0.9),
-        );
-        c.line(a.0, a.1, b.0, b.1);
-    }
-
     /// An inside tile of a building the player is upstairs in: the storeys
     /// below as a solid block, then the floor and what stands on it.
     #[allow(clippy::too_many_arguments)]
@@ -7734,7 +7683,7 @@ impl Game {
         let e = lvl + f as f32 * STOREY;
         let (gx, gy) = self.to_screen(x as f32, y as f32);
         let (uo, us) = self.map.obj_on(x, y, f);
-        let hole = uo == O_STAIRS && us & STAIR_DOWN != 0;
+        let hole = matches!(uo, O_STAIRS | O_FLIGHT) && us & STAIR_DOWN != 0;
         let solid = if hole { e - STOREY } else { e };
         if solid > lvl {
             c.outline(0, 0.0);
@@ -7755,15 +7704,15 @@ impl Game {
         }
         if hole {
             // the stairwell: the flight up from the floor below
-            self.stairs(c, x, y, e - STOREY, z);
+            self.stairs(c, uo, x, y, e - STOREY, us, z);
             return;
         }
         self.pat(c, tex_of(T_FLOOR), e * lz);
         c.poly(&self.diamond(gx, gy, &[e; 4]));
         c.fill(0x0000002a);
         c.poly(&self.diamond(gx, gy, &[e; 4]));
-        if uo == O_STAIRS {
-            self.stairs(c, x, y, e, z);
+        if matches!(uo, O_STAIRS | O_FLIGHT) {
+            self.stairs(c, uo, x, y, e, us, z);
         } else if uo != O_NONE && uo != O_WALL && uo != O_PART {
             c.outline(INK, self.pix.max(z));
             let sh = self.map.shade[idx(x, y)];

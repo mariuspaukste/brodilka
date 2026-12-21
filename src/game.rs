@@ -6880,18 +6880,21 @@ region = "dark"
             .enumerate()
             .find(|(_, b)| b.vendor == V_MAGE && b.floors.len() == 2)
             .unwrap();
-        let (bx, by, w) = (b.x, b.y, b.w);
+        let (bx, by, w, bh) = (b.x, b.y, b.w, b.h);
         assert_eq!(b.storeys(), 3);
-        // in at the door, up the first flight in the back right corner
+        let flights = g.map.flights(bi);
+        let (up1, up2) = (flights[0].1.foot, flights[1].1.foot);
+        assert_ne!(up1, up2, "each flight lands clear of the next");
+        // in at the door, up the first flight
         g.ents[0].x = (bx + 3) as f32;
         g.ents[0].y = (by + 4) as f32;
         g.ents[0].path.clear();
-        assert!(g.walk_to(bx + w - 2, by + 1, 0), "stairs reachable");
+        assert!(g.walk_to(up1.0, up1.1, 0), "stairs reachable");
         assert!(steps(&mut g, 10.0, |g| g.ents[0].fl == 1));
         assert_eq!(g.floor_view(), Some((bi, 1)));
         assert!(journal_has(&g, "climbest"));
-        // up the second flight in the back left corner
-        assert!(g.walk_to(bx + 1, by + 1, 0), "second flight reachable");
+        // up the second
+        assert!(g.walk_to(up2.0, up2.1, 0), "second flight reachable");
         assert!(steps(&mut g, 10.0, |g| g.ents[0].fl == 2));
         // the shopkeeper below is out of sight; walls hold on the top floor
         let keeper = g.ents.iter().find(|e| {
@@ -6915,14 +6918,28 @@ region = "dark"
         assert_eq!(h.ents[0].fl, 2);
         // step off the stairs and back on: down a flight
         let (px, py) = g.ents[0].tile();
-        assert!(g.walk_to(px + 1, py + 1, 0));
+        let off = [(1, 0), (0, 1), (-1, 0), (0, -1)]
+            .into_iter()
+            .map(|(dx, dy)| (px + dx, py + dy))
+            .find(|&(x, y)| {
+                g.map.passable_as(x, y, g.walker(0)) && g.map.obj_on(x, y, 2).0 != O_STAIRS
+            })
+            .expect("somewhere to step off the stairs");
+        assert!(g.walk_to(off.0, off.1, 0));
         assert!(steps(&mut g, 4.0, |g| g.ents[0].path.is_empty()));
-        assert!(g.walk_to(bx + 1, by + 1, 0));
+        assert!(g.walk_to(up2.0, up2.1, 0));
         assert!(steps(&mut g, 6.0, |g| g.ents[0].fl == 1));
         // walking past stairs never takes them: paths go round
+        let free: Vec<(i32, i32)> = (by..by + bh)
+            .flat_map(|y| (bx..bx + w).map(move |x| (x, y)))
+            .filter(|&(x, y)| {
+                g.map.passable_as(x, y, g.walker(0)) && g.map.obj_on(x, y, 1).0 != O_STAIRS
+            })
+            .collect();
+        let (a, z) = (free[0], free[free.len() - 1]);
         let p = g
             .map
-            .find_path_as(bx + 2, by + 2, bx + 6, by + 2, 0, g.walker(0))
+            .find_path_as(a.0, a.1, z.0, z.1, 0, g.walker(0))
             .unwrap();
         assert!(p.iter().all(|&(x, y)| g.map.obj_on(x, y, 1).0 != O_STAIRS));
         let _ = g.render();
