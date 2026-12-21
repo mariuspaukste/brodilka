@@ -2062,6 +2062,35 @@ bank. The village's great tree is baked like every other tree
 spreading roots forking into seven great limbs under heavy clumps, some
 three times an oak's size, with the lanterns strung through its boughs.
 
+### Rooms and stairs
+
+No two houses are laid out alike (`src/world/rooms.rs`). The homes, the
+flats upstairs and the inns' rooms are furnished when the town is finished,
+each its own way: a storey may be split by an inner wall, a low cut-away
+wall in the house's own stone or timber with a beam or coping along its top
+and an open doorway in it, so a kitchen, a workroom or a bedroom lies behind
+the hall, a bedroom off the sitting room, a nursery with its cradle, a study,
+or two guest rooms side by side over the inn. Each room is set out from its
+own kit along its back wall and its left, with a table and its seats or a
+worktable in it and a rug under what stands there, and each land keeps its
+own ways: hearths, skins and hunting tapestries in the North; couches,
+stools, jars and urns in Rome; folding screens of red lacquer and potted
+plants in China; low seats, store jars and looms in the desert; great beds,
+copper baths, longcase clocks and pictures in Velaquara. Every free tile is
+still reached from the door, or the house is tried another way.
+
+The stairs are fitted to each house once its rooms stand
+(`src/world/stairs.rs`, drawn in `src/render/stairs.rs`): a flight along the
+back wall or the left, one climbing out from a wall to it, a short one, or a
+spiral in a corner, never where it would wall a room off. What they are built
+as follows the house: timber with a handrail and balusters in the North,
+dressed stone (the dwarves' granite, Rome's and the villas' marble, the
+desert's mud plaster), stone spirals in the mage's tower and the dwarves'
+halls, a timber spiral for the elves, wrought-iron spirals in Velaquara's
+shops and towers, ladders to lofts and up the pagoda, and steep red-lacquered
+stairs with gilt newels in China. Upstairs the flight below shows through its
+stairwell.
+
 Figures are lit warm on the lit side and cool in the shade, the top edge of
 each shape catches the light, and outlines take a deep shade of the colour
 they border rather than plain black. Orcs and trolls have tusks and wear
