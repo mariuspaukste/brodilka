@@ -1211,17 +1211,40 @@ function drawBigMap() {
     c.fillStyle = open ? '#b8ccff' : '#a8acbc';
     c.fillText(name, X, Y + r + 8 * d);
   }
-  // the names of places: the great ones always, the small ones close up
+  // icons: a badge of dark leather with a bronze rim and the icon on it
+  const badge = (icon, X, Y, r) => {
+    c.fillStyle = 'rgba(26,17,10,.92)'; c.strokeStyle = '#b8903a'; c.lineWidth = 1.5 * d;
+    c.beginPath(); c.arc(X, Y, r, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.font = `${r * 1.25}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff';
+    c.fillText(icon, X, Y + r * 0.08);
+  };
   const close = bmS > bmFit() * 2.5;
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  for (const [name, x, y, major] of marks.pois) {
-    if (!major && !close) continue;
+  // the shops of the towns, by their trades, once zoomed in a little
+  if (bmS > bmFit() * 1.6) {
+    for (const [icon, x, y] of marks.shops || []) {
+      const [X, Y] = bmToScreen(x, y);
+      badge(icon, X, Y, 7 * d);
+    }
+  }
+  // the names of places: the great ones always, the small ones close up;
+  // those with an icon always show it, their name under it
+  c.lineJoin = 'round';
+  for (const [name, x, y, major, icon] of marks.pois) {
     const [X, Y] = bmToScreen(x, y);
+    let ty = Y;
+    if (icon) {
+      const r = 10 * d;
+      badge(icon, X, Y, r);
+      ty = Y + r + 8 * d;
+    }
+    if (!major && !close) continue;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = `${major ? 'bold ' : ''}${(major ? 13 : 11) * d}px Georgia, serif`;
     c.lineWidth = 3 * d; c.strokeStyle = 'rgba(0,0,0,.85)';
-    c.strokeText(name, X, Y);
+    c.strokeText(name, X, ty);
     c.fillStyle = major ? '#f0e2b8' : '#d8ccb0';
-    c.fillText(name, X, Y);
+    c.fillText(name, X, ty);
   }
   // where the tales under way lead: a gold star with its name
   for (const [name, x, y] of marks.tales || []) {

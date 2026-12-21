@@ -336,9 +336,67 @@ pub extern "C" fn ambience() -> usize {
     out(g().ambience_json())
 }
 
+/// The big map's icon for a place of note, by its own (untranslated) name.
+pub fn poi_icon(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "Library of Velaquara" | "Library" => "\u{1f4da}",
+        "Pub" | "Duskhold Pub" => "\u{1f37a}",
+        "Village inn" => "\u{1f6cf}\u{fe0f}",
+        "The Powder Yard" => "\u{1f4a5}",
+        "The Proving Ground" => "\u{1f3c1}",
+        "Roma station" | "Chang'an station" => "\u{1f682}",
+        "Harbour" => "\u{2693}",
+        "Lighthouse" => "\u{1f6a8}",
+        "Market" | "Saltmarket" | "Souq" => "\u{2696}\u{fe0f}",
+        "Stables" => "\u{1f40e}",
+        "Elephant yard" => "\u{1f418}",
+        "Dragon Lair" => "\u{1f409}",
+        "Graveyard" | "Crypt stair" | "Undercroft" => "\u{1f480}",
+        "Orc Camp" | "Barbarian camp" | "Troll Hills" => "\u{2694}\u{fe0f}",
+        "Legion camp" | "Nomad camp" => "\u{26fa}",
+        "Mines" | "Dwarf gate" => "\u{26cf}\u{fe0f}",
+        "Great forge" => "\u{2692}\u{fe0f}",
+        "Mill" => "\u{1f33e}",
+        "Castle" | "Castle Morvaine" | "Gloamhold" | "Palace" | "Governor's Palace"
+        | "Emperor's palace" | "Kamal Mahal" | "King's hall" | "Imperial City" => "\u{1f3f0}",
+        "Temple of the Tides"
+        | "Temple of Jupiter"
+        | "Sun temple"
+        | "Great temple"
+        | "Pagoda"
+        | "Forum" => "\u{1f3db}\u{fe0f}",
+        "Colosseum" => "\u{1f3df}\u{fe0f}",
+        "Old chapel" | "The Drowned Chapel" | "Greyveil Abbey" => "\u{26ea}",
+        "Baths" => "\u{2668}\u{fe0f}",
+        "Oasis" => "\u{1f334}",
+        "Bandstand" => "\u{1f3b5}",
+        "Mirror Basin" => "\u{26f2}",
+        "Qayl's tower" | "The Pit of Flame" => "\u{1f525}",
+        _ => return None,
+    })
+}
+
+/// The big map's icon for a shop, by its keeper (the inn by its style).
+pub fn shop_icon(vendor: usize, style: u8) -> Option<&'static str> {
+    use data::*;
+    Some(match (vendor, style) {
+        (V_SMITH, _) => "\u{2692}\u{fe0f}",
+        (V_MAGE, _) => "\u{1f52e}",
+        (V_PROV, 2) => "\u{1f6cf}\u{fe0f}",
+        (V_PROV, _) => "\u{1f392}",
+        (V_HEALER, _) => "\u{2695}\u{fe0f}",
+        (V_BANKER, _) => "\u{1f4b0}",
+        (V_BARKEEP, _) => "\u{1f37a}",
+        (V_LIBRARIAN, _) => "\u{1f4da}",
+        (V_STABLE, _) => "\u{1f40e}",
+        _ => return None,
+    })
+}
+
 /// What the big map shows besides the land: the places of note in the
 /// player's realm (named as the world pack names them, the larger ones
-/// marked), its moongates (where each leads, and whether it is open), where
+/// marked, each with its icon if it has one), its shops (an icon for each
+/// keeper's trade), its moongates (where each leads, and whether it is open), where
 /// the player is, the way they are walking and their corpse. JSON in OUT.
 #[no_mangle]
 pub extern "C" fn map_marks() -> usize {
@@ -373,12 +431,29 @@ pub extern "C" fn map_marks() -> usize {
         .filter(|&&(n, x, y)| here(x, y) && !n.starts_with("Moongate"))
         .map(|&(n, x, y)| {
             format!(
-                "[{},{},{},{}]",
+                "[{},{},{},{},{}]",
                 ui::esc(&pack::t(n)),
                 x,
                 y,
-                (MAJOR.contains(&n) || n == "East river") as u8
+                (MAJOR.contains(&n) || n == "East river") as u8,
+                poi_icon(n).map_or("null".into(), ui::esc)
             )
+        })
+        .collect();
+    // the shops, but not one a place of note stands for already
+    let marked = |b: &world::Building| {
+        g.map.pois.iter().any(|&(n, x, y)| {
+            poi_icon(n).is_some() && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h
+        })
+    };
+    let shops: Vec<String> = g
+        .map
+        .buildings
+        .iter()
+        .filter(|b| b.part_of.is_none() && here(b.x + b.w / 2, b.y + b.h / 2) && !marked(b))
+        .filter_map(|b| {
+            shop_icon(b.vendor, b.style)
+                .map(|i| format!("[{},{},{}]", ui::esc(i), b.x + b.w / 2, b.y + b.h / 2))
         })
         .collect();
     let p = &g.ents[0];
@@ -428,8 +503,9 @@ pub extern "C" fn map_marks() -> usize {
         .map(|(n, x, y)| format!("[{},{},{}]", ui::esc(&n), x, y))
         .collect();
     out(format!(
-        "{{\"pois\":[{}],\"gates\":[{}],\"tales\":[{}],\"me\":[{:.2},{:.2}],\"dest\":{},\"corpse\":{}}}",
+        "{{\"pois\":[{}],\"shops\":[{}],\"gates\":[{}],\"tales\":[{}],\"me\":[{:.2},{:.2}],\"dest\":{},\"corpse\":{}}}",
         pois.join(","),
+        shops.join(","),
         gates.join(","),
         tales.join(","),
         p.x,

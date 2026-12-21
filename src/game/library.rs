@@ -42,6 +42,15 @@ mod tests {
         let (tx, ty) = (bx + 3, by + 3);
         assert_eq!(g.map.obj(tx, ty), O_EASEL);
         assert!(g.map.pois.iter().any(|p| p.0 == "Library of Velaquara"));
+        // marked on the big map with its icon, the town's shops with theirs
+        assert_eq!(crate::poi_icon("Library of Velaquara"), Some("\u{1f4da}"));
+        assert_eq!(crate::shop_icon(V_LIBRARIAN, 0), Some("\u{1f4da}"));
+        assert!(g
+            .map
+            .buildings
+            .iter()
+            .filter(|b| matches!(b.vendor, V_SMITH | V_MAGE | V_HEALER | V_BANKER | V_BARKEEP))
+            .all(|b| crate::shop_icon(b.vendor, b.style).is_some()));
         // and it can be walked up to from the city's door
         let (dx, dy) = (bx + 3, by + 6);
         assert!(g.map.find_path_as(dx, dy, tx, ty, 1, PERSON).is_some());
