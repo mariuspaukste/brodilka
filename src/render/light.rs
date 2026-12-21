@@ -390,7 +390,8 @@ impl Game {
             c.alpha(k);
             c.glow(lx, ly + 8.0 * z, r * z * 0.55 * fl * wide, col);
         };
-        let layer = !roofs.is_empty() && self.unroofed_begin(c);
+        // (by day the pools are faint, and not worth a layer of their own)
+        let layer = !roofs.is_empty() && (indoors || night > 0.15) && self.unroofed_begin(c);
         for (n, l) in lights.iter().enumerate() {
             pool(c, n, l);
         }
