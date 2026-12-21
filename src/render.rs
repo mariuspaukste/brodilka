@@ -9981,6 +9981,7 @@ impl Game {
         if dark > 0.01 {
             self.night_layer(c, z, t, dark, tint, lights);
             self.fireflies(c, z, t, night, w, k);
+            self.moon_on_water(c, z, t, night);
         }
         if k <= 0.0 {
             return;

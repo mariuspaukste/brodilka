@@ -341,6 +341,51 @@ impl Game {
         out
     }
 
+    /// The moon on the water at night: glints of silver twinkling on the sea
+    /// and the canals about the player, the more of them the fuller the moon
+    /// and the clearer the sky (none at the new moon, behind cloud, under
+    /// the ground or in the Void), added over the night.
+    pub(super) fn moon_on_water(&self, c: &mut Canvas, z: f32, t: f32, night: f32) {
+        let moon = self.moonlight() * ((night - 0.4) / 0.6).clamp(0.0, 1.0);
+        if moon < 0.05 || self.blood_moon() {
+            return;
+        }
+        let (px, py) = self.ents[0].tile();
+        let pw = self.pix.max(z);
+        c.outline(0, 0.0);
+        c.additive(true);
+        for y in py - 16..py + 16 {
+            for x in px - 16..px + 16 {
+                if !crate::world::inb(x, y) || h2(x, y, 0x3e1) > 0.3 * moon {
+                    continue;
+                }
+                if self.map.t[crate::world::idx(x, y)] != T_WATER || !self.seen(x, y) {
+                    continue;
+                }
+                let ph = h2(x, y, 0x3e2) * 30.0;
+                // a glint comes and goes as the swell turns it to the moon
+                let b = ((t * 1.7 + ph).sin() * 0.5 + 0.5).powf(4.0) * moon;
+                if b < 0.05 {
+                    continue;
+                }
+                let (ox, oy) = (h2(x, y, 0x3e3) - 0.5, h2(x, y, 0x3e4) - 0.5);
+                let (sx, sy) = self.scr_h(x as f32 + ox, y as f32 + oy, self.map.surface(x, y));
+                if sx < -8.0 || sx > self.w + 8.0 || sy < -8.0 || sy > self.h + 8.0 {
+                    continue;
+                }
+                let w = (4.0 + 6.0 * h2(x, y, 0x3e5)) * z;
+                c.fill(with_a(0xc8d8ffff, 0.75 * b));
+                c.rect(sx - w, sy, w * 2.0, pw);
+                c.fill(with_a(0xffffffff, 0.6 * b));
+                c.rect(sx - w * 0.35, sy, w * 0.7, pw);
+                // and a shorter one on the next swell
+                c.fill(with_a(0xc8d8ffff, 0.45 * b));
+                c.rect(sx - w * 0.5 + 2.0 * z, sy + 3.0 * z, w, pw);
+            }
+        }
+        c.additive(false);
+    }
+
     /// Note where a roof just drawn (from command `from` on) lies on the
     /// screen, for the night to keep dark and the lights to pass over: but
     /// not one opened see-through about the player (what shows through it
