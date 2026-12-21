@@ -1894,6 +1894,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     let lp = f as f32 / n.max(1) as f32;
     let sit = a == Anim::Look && kind == Body::Cat;
     let graze = a == Anim::Look && matches!(kind, Body::Dog | Body::Cow | Body::Pig | Body::Sheep);
+    // (a camel's Look is couching, its head up: see below)
     let hoof = 0x2a2420ff;
     // body length, shoulder height, body radii, leg radius, neck length, head radius
     let (len, hgt, rb, rf, lr, neck, hr) = match kind {
@@ -1929,6 +1930,13 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         // haunches on the ground, forelegs straight, the body raised
         hip = [-len * 0.3, 0.0, rb * 1.05];
         sho = [len * 0.3, 0.0, hgt * 1.25];
+    }
+    // a camel at rest couches: down on its folded legs, neck up
+    let couch = a == Anim::Look && kind == Body::Camel;
+    if couch {
+        let breathe = 0.01 * (lp * tau).sin();
+        hip = [-len * 0.42, 0.0, rb * 0.95 + breathe];
+        sho = [len * 0.42, 0.0, rb * 1.05 + breathe];
     }
     if graze && kind == Body::Pig {
         // rooting: the forequarters drop
