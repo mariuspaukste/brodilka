@@ -643,7 +643,7 @@ impl Game {
                     ("🗝️", "Strongboxes in the Undercroft and buried chests are locked: lockpicks from the provisioner, and Lockpicking, open them."),
                     ("🪕", "A lute or a drum from the barkeep: play it to soothe the creatures about thee, or for coins at the pub."),
                     ("🔥", "Out of doors, Kindle logs from thy pack for a campfire: light by night, and a fire to cook over."),
-                    ("🌙", "The night does not lift on its own: it lasts until thou sleepest. Take a room from an innkeeper or a barkeep from dusk, sleep in thine own house, or lie down by a campfire in the open (Z) where it is not too cold, and risk what comes to the fire. Out of the towns by night come wolves, brigands on the roads, the walking dead, cutpurses, the cold and worse: a lantern, a fire and hiding each help."),
+                    ("🌙", "The deep of the night is long, and its hours crawl till first light; sleep and it is gone. Take a room from an innkeeper or a barkeep from dusk, sleep in thine own house, or lie down by a campfire in the open (Z) where it is not too cold, and risk what comes to the fire. Out of the towns by night come wolves, brigands on the roads, the walking dead, cutpurses, the cold and worse: a lantern, a fire and hiding each help."),
                     ("🧪", "Spiders and scorpions may poison thee: a cure potion, or the Cure spell, draws it out. A poison potion coats thy blade."),
                     ("✨", "The fiercer foes, and buried and locked chests, may hold magic arms: a longsword of might, platemail of fortification…"),
                     ("🔨", "Smelt ore at the forge, craft arms at the anvil (needs a smith's hammer)."),

@@ -1,11 +1,12 @@
 //! The night, and where to spend it.
 //!
-//! The day turns as it always has until the deep of the night, and there it
-//! stops: the night does not lift on its own. It lasts until the player
-//! sleeps, and then they wake at first light. So a traveller watches the sky,
-//! makes for an inn by dusk, and pays for a room; or is caught out on the
-//! road, and must choose between pressing on through the dark to the next
-//! town and lying down by a fire in the open.
+//! The night passes on its own, but slowly: from the deep of the night till
+//! first light the hours crawl (`NIGHT_SLOW`), so that a night lived through
+//! awake is long, and full of what comes in the dark. Sleep and it is gone:
+//! the sleeper wakes at first light. So a traveller watches the sky, makes
+//! for an inn by dusk and pays for a room; or is caught out on the road, and
+//! chooses between pressing on through the long dark, keeping a fire till
+//! morning, and lying down beside it and risking what comes to it.
 //!
 //! - An inn (an innkeeper, or any barkeep: the pubs let rooms above) sells a
 //!   room for the night: safe, and the player wakes whole.
@@ -23,7 +24,8 @@
 use super::*;
 use crate::sim::DAY;
 
-/// The hour (a fraction of the day) at which the night stops turning.
+/// The deep of the night (a fraction of the day): from here till first
+/// light the hours crawl.
 pub const HOLD: f32 = 0.75;
 /// The hour one wakes at: first light.
 pub const WAKE: f32 = 0.97;
@@ -35,6 +37,9 @@ const DUSK: f32 = 0.55;
 /// evening) than the calendar's `DAY` would have it: the day is long, the
 /// evening and the night as they were.
 pub const DAY_SLOW: f32 = 3.0;
+/// How many times slower the clock turns in the deep of the night (from
+/// `HOLD` till first light) for one awake: some five minutes of dark.
+pub const NIGHT_SLOW: f32 = 3.0;
 /// A room at an inn, in gold.
 pub const ROOM: i64 = 20;
 /// Seconds asleep (the screen dark) before the morning, or the waking.
@@ -75,14 +80,19 @@ impl Game {
         (self.time / DAY).fract()
     }
 
-    /// Is the night held, waiting for the player to sleep?
-    pub fn night_held(&self) -> bool {
-        (self.hour() - HOLD).abs() < 1e-4
+    /// The deep of the night: from `HOLD` till first light.
+    pub fn deep_night(&self) -> bool {
+        let h = self.hour();
+        (HOLD..WAKE).contains(&h)
     }
 
-    /// How fast the day's clock turns now: slower by day (`DAY_SLOW`).
+    /// How fast the day's clock turns now: slower by day (`DAY_SLOW`), as it
+    /// is by the calendar through the evening, and slower again in the deep
+    /// of the night (`NIGHT_SLOW`).
     pub fn day_pace(&self) -> f32 {
-        if self.evening() {
+        if self.deep_night() {
+            1.0 / NIGHT_SLOW
+        } else if self.evening() {
             1.0
         } else {
             1.0 / DAY_SLOW
@@ -95,12 +105,13 @@ impl Game {
         h >= EVENING && h < WAKE
     }
 
-    /// After the day's time has moved on from `before`: stop it at the
-    /// deep of the night, and warn of the dusk and the dark.
-    pub(super) fn hold_night(&mut self, before: f32) {
+    /// After the day's time has moved on from `before`: warn of the dusk and
+    /// the dark, and greet the dawn of a night lived through awake.
+    pub(super) fn night_signs(&mut self, before: f32) {
         let start = (before / DAY).floor() * DAY;
         let dusk = start + DUSK * DAY;
         let hold = start + HOLD * DAY;
+        let dawn = start + WAKE * DAY;
         if before < dusk && self.time >= dusk && self.time < hold {
             if self.blood_moon_day() {
                 self.blood_dusk();
@@ -111,15 +122,17 @@ impl Game {
                 );
             }
         }
-        if before <= hold && self.time > hold {
-            if before < hold {
-                self.msg(
-                    "Night has fallen, and it will not lift until thou hast slept: at an inn, or by a fire if thou darest.",
-                    C_LORE,
-                );
-            }
-            self.night_wait += self.time - hold;
-            self.time = hold;
+        if before < hold && self.time >= hold {
+            self.msg(
+                "Night has fallen. The hours will crawl till first light: sleep them away at an inn, or by a fire if thou darest.",
+                C_LORE,
+            );
+        }
+        if before < dawn && self.time >= dawn && self.sleep.is_none() {
+            self.msg(
+                "The sky pales in the east. Thou hast lived through the night.",
+                C_GOOD,
+            );
         }
     }
 
@@ -882,17 +895,39 @@ mod tests {
     }
 
     #[test]
-    fn the_night_waits_for_the_sleeper() {
+    fn the_long_night_passes_even_for_one_awake() {
         let mut g = out_in_the_wild();
         g.dev.god = true;
-        at_hour(&mut g, 0.7);
-        let day = crate::sim::Sim::day(g.time);
-        for _ in 0..3000 {
+        // the deep of the night crawls
+        at_hour(&mut g, HOLD + 0.01);
+        let t0 = g.time;
+        for _ in 0..60 {
             g.update(0.1);
         }
-        assert!(g.night_held(), "held at {}", g.hour());
-        assert_eq!(crate::sim::Sim::day(g.time), day, "no dawn without sleep");
-        assert!(g.night_wait > 200.0);
+        assert!(
+            ((g.time - t0) - 6.0 / NIGHT_SLOW).abs() < 0.01,
+            "by night: {}",
+            g.time - t0
+        );
+        // but it passes: from the evening, dawn comes without sleep, after
+        // some minutes of dark
+        at_hour(&mut g, 0.7);
+        let day = crate::sim::Sim::day(g.time);
+        let mut secs = 0.0;
+        while g.hour() < WAKE && crate::sim::Sim::day(g.time) == day && secs < 1000.0 {
+            g.update(0.1);
+            secs += 0.1;
+        }
+        assert!(g.hour() >= WAKE, "dawn, at {} after {secs} s", g.hour());
+        let deep = (WAKE - HOLD) * DAY * NIGHT_SLOW;
+        assert!(
+            secs > deep && secs < deep + 0.05 * DAY + 5.0,
+            "{secs} s of night"
+        );
+        assert!(g
+            .journal
+            .iter()
+            .any(|j| j.1.contains("lived through the night")));
     }
 
     #[test]
@@ -970,7 +1005,9 @@ mod tests {
             });
             g.sleep_tick(SLEEP_T + 0.1);
             assert!(g.sleep.is_none());
-            if g.night_held() {
+            if g.hour() < WAKE - 0.01 {
+                // woken in the dark, the night still to get through
+                assert!(g.deep_night());
                 wakings += 1;
             } else {
                 assert!(g.hour() >= WAKE - 0.01);

@@ -65,7 +65,7 @@ impl Game {
         let d = (l - SPACING * (CARS - 1) as f32).max(1.0);
         let t_run = d / SPEED;
         let cycle = 2.0 * (DWELL + t_run);
-        let p = (self.time + self.night_wait).rem_euclid(cycle);
+        let p = self.time.rem_euclid(cycle);
         // gathering speed and slowing again: an easing over the run
         let ease = |u: f32| u * u * (3.0 - 2.0 * u);
         Some(if p < DWELL {

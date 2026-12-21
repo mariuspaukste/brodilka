@@ -1743,12 +1743,15 @@ is spent on each fire that does; two may burn at once.
 
 ## The night, and sleeping
 
-The day turns until the deep of the night, and there it stops: the night
-does not lift on its own (`src/game/night.rs`). From first light till
-evening the clock turns three times slower (`DAY_SLOW`), so a day of play
-lasts about thirteen minutes before the evening comes on. It lasts until you sleep,
-and you wake at first light. As the light goes the journal warns you to
-find an inn; when night falls it tells you it will not lift.
+The night passes on its own, but slowly (`src/game/night.rs`). From first
+light till evening the clock turns three times slower (`DAY_SLOW`), so a
+day of play lasts about thirteen minutes before the evening comes on; the
+evening passes as the calendar has it; and in the deep of the night the
+hours crawl again (`NIGHT_SLOW`), some five minutes of dark for one who
+stays awake, with something befalling them every minute or so out of
+doors. Sleep and the night is gone: you wake at first light. As the light
+goes the journal warns you to find an inn; when night falls it tells you
+the hours will crawl; and if you see the dawn awake, it says so.
 
 - **An inn.** From dusk, every barkeep and every inn's provisioner lets a
   room (20 gold, *A room* when you talk to them). Safe, and you wake whole.

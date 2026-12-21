@@ -980,9 +980,6 @@ pub struct Game {
     pub journal: VecDeque<(u32, String, u32)>,
     pub jid: u32,
     pub time: f32,
-    /// seconds the night has stood still, waiting for the player to sleep
-    /// (`game/night.rs`); the train keeps running through them
-    pub night_wait: f32,
     /// seconds until the next peril of the night, out of doors
     pub night_t: f32,
     /// the creatures the night has sent, to go back into it at dawn
@@ -1133,7 +1130,6 @@ impl Game {
             journal: VecDeque::new(),
             jid: 0,
             time: 60.0,
-            night_wait: 0.0,
             night_t: 20.0,
             night_folk: vec![],
             nemesis: None,
@@ -1810,7 +1806,7 @@ impl Game {
         // by day the hour itself turns slower, so the day is long; raids,
         // caravans and the like keep their pace (`night.rs`)
         self.time += wdt * self.day_pace();
-        self.hold_night(before);
+        self.night_signs(before);
         self.map.tick(dt);
         self.world_tick(wdt);
         self.sleep_tick(dt);
