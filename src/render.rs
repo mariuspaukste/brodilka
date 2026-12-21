@@ -9414,9 +9414,8 @@ impl Game {
         let full = |c: &mut Canvas| c.rect(-10.0, -10.0, self.w + 20.0, self.h + 20.0);
         // does a light of reach `rr` at (x, y) touch the screen?
         let (sw, sh) = (self.w, self.h);
-        let on_screen = move |x: f32, y: f32, rr: f32| {
-            x > -rr && x < sw + rr && y > -rr && y < sh + rr * 1.5
-        };
+        let on_screen =
+            move |x: f32, y: f32, rr: f32| x > -rr && x < sw + rr && y > -rr && y < sh + rr * 1.5;
         c.outline(0, 0.0);
         c.chunk_begin(id, aw, ah);
         c.outline(0, 0.0);
