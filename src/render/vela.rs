@@ -139,13 +139,19 @@ impl Game {
             c.glow(gx, gy, 10.0 * z, 0xffa040ff);
             c.alpha(1.0);
             lights.push((gx, gy, 22.0, 0xffa050ff));
+            // a window on the ground floor (a shopfront most of all) spills
+            // onto the pavement before it
+            if h < st {
+                let (ox, oy) = out(s, 0.0, 0.7);
+                lights.push((ox, oy - 4.0 * z, 36.0, 0xffa050ff));
+            }
         };
         for k in 0..storeys {
             let base = k as f32 * st;
             if door && k == 0 {
                 continue;
             }
-            let lit = night && (x * 5 + y * 3 + k as i32 * 7).rem_euclid(5) < 3;
+            let lit = night && self.window_lit(x, y, k as usize, 0.6);
             match style {
                 WALL_VILLA | WALL_VPALACE => {
                     // a tall window to the floor (an arched one in the palace)
@@ -1166,26 +1172,32 @@ impl Game {
             c.alpha(0.5);
             c.glow(lx, ly, 26.0 * z, 0xfff0c0ff);
             c.alpha(1.0);
+            // (shafts in the dark air: added over the night, which would
+            // otherwise all but put them out, `night_layer`; a core inside
+            // a wider, fainter sheath, so each has a soft edge)
             for k in 0..2 {
                 let a = t * 0.7 + k as f32 * std::f32::consts::PI;
-                let (ca, sa) = (a.cos(), a.sin());
-                let far = 260.0 * z;
-                let spread = 0.12;
-                let p1 = (
-                    lx + (a - spread).cos() * far,
-                    ly + (a - spread).sin() * far * 0.5,
-                );
-                let p2 = (
-                    lx + (a + spread).cos() * far,
-                    ly + (a + spread).sin() * far * 0.5,
-                );
+                let sa = a.sin();
                 // fainter when pointing away from the eye
                 let k2 = 0.2 + 0.25 * (0.5 + 0.5 * sa);
-                c.alpha(k2);
-                c.fill(0xfff0c0ff);
-                c.poly(&[(lx, ly), p1, p2]);
-                c.alpha(1.0);
-                let _ = ca;
+                for (spread, far, share) in [
+                    (0.13, 300.0, 0.25),
+                    (0.08, 280.0, 0.3),
+                    (0.035, 260.0, 0.45),
+                ] {
+                    let far = far * z;
+                    let p1 = (
+                        lx + (a - spread).cos() * far,
+                        ly + (a - spread).sin() * far * 0.5,
+                    );
+                    let p2 = (
+                        lx + (a + spread).cos() * far,
+                        ly + (a + spread).sin() * far * 0.5,
+                    );
+                    self.rays
+                        .borrow_mut()
+                        .push((vec![(lx, ly), p1, p2], 0xfff0c0ff, k2 * share));
+                }
             }
             lights.push((lx, ly, 220.0, 0xffe0a0ff));
         }

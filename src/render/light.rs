@@ -119,6 +119,43 @@ impl Game {
         }
     }
 
+    /// Is the window on storey `k` of the wall at (x, y) lit? Of the town's
+    /// windows about `share` burn through the evening, coming on one by
+    /// one as the light goes; in the deep of the night most go dark, a
+    /// third or so still lit; and before the dawn the early risers light
+    /// theirs again. Each window keeps its own hour, so a house goes to bed
+    /// a window at a time.
+    pub(crate) fn window_lit(&self, x: i32, y: i32, k: usize, share: f32) -> bool {
+        let (dark, _) = self.daylight();
+        if dark <= 0.18 {
+            return false;
+        }
+        let f = (self.time / crate::sim::DAY).fract();
+        let ease = |a: f32| {
+            let a = a.clamp(0.0, 1.0);
+            a * a * (3.0 - 2.0 * a)
+        };
+        // how many of them are lit, of those that may be
+        let up = if (0.5..0.75).contains(&f) {
+            // lighting up as the dusk deepens
+            ease((dark - 0.18) / 0.2)
+        } else {
+            1.0
+        };
+        let awake = if f < 0.75 && f >= 0.5 {
+            1.0
+        } else if (0.75..0.84).contains(&f) {
+            1.0 - 0.68 * ease((f - 0.75) / 0.09)
+        } else if (0.84..0.88).contains(&f) {
+            0.32
+        } else {
+            // (till the dawn puts out the need, a little after 0.93)
+            0.32 + 0.25 * ease((f - 0.88) / 0.04)
+        };
+        let k = k as i32;
+        h2(x * 3 + k * 17, y * 5 - k * 11, 0x77) < share * up * awake
+    }
+
     /// Note where a roof just drawn (from command `from` on) lies on the
     /// screen, for the night to keep dark and the lights to pass over: but
     /// not one opened see-through about the player (what shows through it
@@ -580,5 +617,43 @@ mod shade_tests {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod window_tests {
+    use crate::game::Game;
+    use crate::sim::DAY;
+
+    #[test]
+    fn the_windows_go_dark_one_by_one_as_the_night_wears_on() {
+        let mut g = Game::new(1997);
+        g.create("Owl", false, 0, "warrior", [0, 0, 0]);
+        let day = (g.time / DAY).floor() + 1.0;
+        let share = |g: &mut Game, h: f32| {
+            g.time = (day + h) * DAY;
+            let mut n = 0;
+            for x in 0..60 {
+                for y in 0..60 {
+                    n += g.window_lit(x, y, (x + y) as usize % 3, 0.75) as i32;
+                }
+            }
+            n as f32 / 3600.0
+        };
+        assert_eq!(share(&mut g, 0.3), 0.0, "none by day");
+        let evening = share(&mut g, 0.7);
+        let deep = share(&mut g, 0.86);
+        let early = share(&mut g, 0.92);
+        assert!((evening - 0.75).abs() < 0.05, "evening {evening}");
+        assert!((deep - 0.24).abs() < 0.05, "deep {deep}");
+        assert!(early > deep + 0.08, "early risers {early} vs {deep}");
+        // and the ones lit in the deep of the night were lit all evening
+        g.time = (day + 0.86) * DAY;
+        let late: Vec<(i32, i32)> = (0..60)
+            .flat_map(|x| (0..60).map(move |y| (x, y)))
+            .filter(|&(x, y)| g.window_lit(x, y, 0, 0.75))
+            .collect();
+        g.time = (day + 0.7) * DAY;
+        assert!(late.iter().all(|&(x, y)| g.window_lit(x, y, 0, 0.75)));
     }
 }

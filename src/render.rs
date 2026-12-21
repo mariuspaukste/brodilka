@@ -3288,6 +3288,8 @@ impl Game {
         let pools = self.shadows(c, s0, s1, d0, d1, z, t);
         self.smoke.borrow_mut().clear();
         self.roof_shade.borrow_mut().clear();
+        self.beams.borrow_mut().clear();
+        self.rays.borrow_mut().clear();
 
         // ---- entity buckets
         let mut order: Vec<(i32, usize)> = self
@@ -4450,7 +4452,7 @@ impl Game {
         };
         let ink = self.pix.max(z);
         let house = style == 2 || style == 3;
-        let lit = self.daylight().0 > 0.18 && (x * 5 + y * 3 + k as i32) % 4 != 0;
+        let lit = self.window_lit(x, y, k as usize, 0.75);
         let h2v = h2(x, y, 71);
         c.outline(INK, ink);
         // shutters, folded back
@@ -4520,6 +4522,11 @@ impl Game {
             c.glow(gx, gy, 10.0 * z, 0xffa040ff);
             c.alpha(1.0);
             lights.push((gx, gy, 20.0, 0xffa050ff));
+            // a window on the ground floor spills onto the street before it
+            if k == 0 {
+                let (fx, fy) = at(16.0, 0.0);
+                lights.push((fx, fy + 4.0 * z, 34.0, 0xffa050ff));
+            }
         }
         c.outline(INK, ink);
     }
@@ -9453,6 +9460,14 @@ impl Game {
         for (n, &l) in lights.iter().enumerate() {
             cut(c, n, l);
         }
+        // the carriages' headlamps: each a fan of bands along the road
+        let beams = self.beams.borrow();
+        for (bands, _) in beams.iter() {
+            for (poly, a) in bands {
+                c.fill(with_a(0xffffffff, *a));
+                c.poly(poly);
+            }
+        }
         let on_ground = ground_lights(lights.len());
         // the player's lantern, its pool falling off like the others'; a
         // ghost carries none, nor does one without a lantern or oil, and
@@ -9517,6 +9532,14 @@ impl Game {
             for l in &lights[..on_ground] {
                 tint(c, l);
             }
+            // (a headlamp's beam tints the road it falls on, deepest near)
+            for (bands, col) in beams.iter() {
+                c.alpha(1.0);
+                for (poly, _) in bands {
+                    c.fill(with_a(*col, 0.09 * k));
+                    c.poly(poly);
+                }
+            }
             if let Some((lx, ly)) = lantern {
                 c.alpha(k * 0.8);
                 let col = if self.pl.starlamp {
@@ -9570,6 +9593,16 @@ impl Game {
         for &(lx, ly, r, col) in &lights[on_ground..] {
             c.alpha((dark * 0.8).min(0.42) * haze);
             c.glow(lx, ly + 4.0 * z, r * z * 1.15, col);
+        }
+        // shafts of light through the dark air, added over it all
+        let rays = self.rays.borrow();
+        if !rays.is_empty() {
+            c.additive(true);
+            for (poly, col, a) in rays.iter() {
+                c.fill(with_a(*col, (a * dark / 0.52).min(1.0)));
+                c.poly(poly);
+            }
+            c.additive(false);
         }
         c.alpha(1.0);
     }

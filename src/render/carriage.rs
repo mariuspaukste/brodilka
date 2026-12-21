@@ -278,8 +278,10 @@ impl Game {
         if let Some((cx, cy, w, hh, ax, ay)) = self.car_cell(car.model, bc::frame(h, ph, true)) {
             c.sprite_src(id, cx, cy, w, hh, ax, ay, x0, y0, z, 0);
         }
-        // its lamps lit at night, and the fire glowing at the firebox door
-        if self.lamps_lit() {
+        // its lamps lit at night when it is driven or under way (one left
+        // standing has them out), and the fire glowing at the firebox door
+        let running = !car.asleep || self.pl.driving == Some(car.id);
+        if self.lamps_lit() && running {
             for (u, v, up) in bc::lamps(car.model) {
                 let (lx, ly) = car.point(u, v);
                 let (lsx, lsy) = self.scr_h(lx, ly, car.z);
@@ -290,10 +292,47 @@ impl Game {
                 c.fill(0xfff4c8ff);
                 c.ell(lsx, lsy, 1.6 * z, 1.6 * z);
             }
-            // the lamps throw their light on the road ahead
-            let (ax, ay) = car.point(car.spec().hl + 1.6, 0.0);
+            // the lamps throw their light on the road ahead: a spill about
+            // the nose, and a beam fanning out along the road, brightest
+            // near and dying away ahead (cut out of the night in bands)
+            let (ax, ay) = car.point(car.spec().hl + 0.8, 0.0);
             let (asx, asy) = self.scr_h(ax, ay, car.z);
-            lights.push((asx, asy, 60.0, 0xffd890ff));
+            lights.push((asx, asy, 38.0, 0xffd890ff));
+            if !car.air && car.lost.is_none() {
+                let front = car.spec().hl + 0.1;
+                let (reach, spread) = (7.5, 0.36);
+                let n = 8;
+                let cuts = crate::render::pool_bands(n, 0.3);
+                let mut bands = vec![];
+                for (k, &a) in cuts.iter().enumerate() {
+                    let d = reach * (1.0 - k as f32 / n as f32);
+                    // from the two lamps out to an arc `d` ahead
+                    let mut poly = vec![];
+                    for (u, v) in [(front, 0.55), (front, -0.55)] {
+                        let (wx, wy) = car.point(u, v);
+                        poly.push(self.scr_h(wx, wy, car.z));
+                    }
+                    // (round the rim from the second lamp's side to the
+                    // first's, so the fan's outline never crosses itself)
+                    for i in 0..=6 {
+                        let t = spread - 2.0 * spread * i as f32 / 6.0;
+                        let (wx, wy) = car.point(front + d * t.cos(), -d * t.sin());
+                        poly.push(self.scr_h(wx, wy, car.z));
+                    }
+                    bands.push((poly, a));
+                }
+                self.beams.borrow_mut().push((bands, 0xffd8a0ff));
+            }
+            // and a red lamp at the tail
+            let (rx, ry) = car.point(-car.spec().hl, 0.0);
+            let (rsx, rsy) = self.scr_h(rx, ry, car.z);
+            let rsy = rsy - up_px(0.5) * z - rumble;
+            c.alpha(0.5);
+            c.glow(rsx, rsy, 7.0 * z, 0xff3020ff);
+            c.alpha(1.0);
+            c.fill(0xff5a40ff);
+            c.ell(rsx, rsy, 1.2 * z, 1.2 * z);
+            lights.push((rsx, rsy + 6.0 * z, 16.0, 0xff4030ff));
             let back = if car.model == bc::TRACTION {
                 -0.4
             } else {

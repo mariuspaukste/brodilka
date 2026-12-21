@@ -973,6 +973,13 @@ pub struct Game {
     /// the outlines on screen of the roofs drawn this frame: a lamp or a
     /// fire on the ground below lights none of them (`render/light.rs`)
     pub roof_shade: std::cell::RefCell<Vec<Vec<(f32, f32)>>>,
+    /// the carriages' headlamp beams drawn this frame: each a fan of nested
+    /// bands on the screen (outline, how much of the dark it thins) and its
+    /// colour (`render/carriage.rs`, `night_layer`)
+    pub beams: std::cell::RefCell<Vec<(Vec<(Vec<(f32, f32)>, f32)>, u32)>>,
+    /// shafts of light in the dark air this frame (the lighthouse's turning
+    /// beams): outline, colour, strength; added over the night
+    pub rays: std::cell::RefCell<Vec<(Vec<(f32, f32)>, u32, f32)>>,
     pub smoke: std::cell::RefCell<Vec<(f32, f32, f32, u8)>>,
     /// the isle of the Void the player was last told they came to
     pub isle_seen: Option<usize>,
@@ -1128,6 +1135,8 @@ impl Game {
             forest_view: 0.0,
             smoke: Default::default(),
             roof_shade: Default::default(),
+            beams: Default::default(),
+            rays: Default::default(),
             isle_seen: None,
             gate_seen: false,
             weather_seen: u8::MAX,

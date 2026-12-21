@@ -472,7 +472,7 @@ impl Game {
         let up = k as f32 * STOREY_PX;
         let at = |u: f32, h: f32| p.at(u - 32.0, u * 0.5 - h - up);
         let ink = self.pix.max(z);
-        let lit = self.daylight().0 > 0.18 && (x * 5 + y * 3 + k as i32) % 3 != 0;
+        let lit = self.window_lit(x, y, k as usize, 0.67);
         let frame = if style == WALL_HAVELI {
             0xb07a3aff
         } else {
@@ -530,6 +530,11 @@ impl Game {
             c.glow(gx, gy, 10.0 * z, 0xffa040ff);
             c.alpha(1.0);
             lights.push((gx, gy, 20.0, 0xffa050ff));
+            // a window on the ground floor spills onto the street before it
+            if k == 0 {
+                let (fx, fy) = at(16.0, 0.0);
+                lights.push((fx, fy + 4.0 * z, 34.0, 0xffa050ff));
+            }
         }
         c.outline(INK, ink);
     }
