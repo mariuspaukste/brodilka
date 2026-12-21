@@ -209,11 +209,35 @@ impl Game {
                 p(a1, b0, top),
             ]);
             c.outline(0, 0.0);
-            // stone: the nosing worn pale along the tread's edge
-            if kind == SK_STONE {
-                c.stroke(0xffffff30, ink);
-                let (l, r) = (p(a0, b0 + 0.04, top), p(a0, b1 - 0.04, top));
-                c.line(l.0, l.1, r.0, r.1);
+            // the nosing worn pale along the tread's edge, and the shadow
+            // the step above casts at its back
+            c.stroke(
+                if kind == SK_STONE {
+                    0xffffff30
+                } else {
+                    0xffe0b028
+                },
+                ink,
+            );
+            let (l, r) = (p(a0, b0 + 0.04, top), p(a0, b1 - 0.04, top));
+            c.line(l.0, l.1, r.0, r.1);
+            if k + 1 < k1 {
+                c.fill(0x00000030);
+                let back = a0 + (a1 - a0) * 0.7;
+                c.poly(&[
+                    p(back, b0, top),
+                    p(back, b1, top),
+                    p(a1, b1, top),
+                    p(a1, b0, top),
+                ]);
+            }
+            // timber: a nail head at either end of the board
+            if !solid && kind != SK_RED {
+                c.fill(0x2a1a10c0);
+                for b in [b0 + 0.08, b1 - 0.08] {
+                    let q = p((a0 + a1) * 0.5, b, top);
+                    c.rect(q.0 - 0.5 * ink, q.1 - 0.5 * ink, ink, ink);
+                }
             }
         }
         // the stringer's underside, timber: the board the steps sit on,
@@ -304,8 +328,8 @@ impl Game {
             let (sx, sy) = self.to_screen(cx + r * th.cos(), cy + r * th.sin());
             (sx, sy - h * LH * self.zoom)
         };
-        let n = 11;
-        let sweep = std::f32::consts::TAU * 0.86;
+        let n = 13;
+        let sweep = std::f32::consts::TAU * 0.88;
         let dth = sweep / n as f32;
         // the first step faces the room (+x +y), and they climb round
         // anticlockwise as the eye sees them
@@ -386,6 +410,17 @@ impl Game {
                 pt(r_in, tb, h),
             ]);
             c.outline(0, 0.0);
+            // its leading edge catches the light
+            c.stroke(
+                if kind == SK_IRON {
+                    0xc8d0d040
+                } else {
+                    0xffffff2a
+                },
+                ink,
+            );
+            let (l, r) = (pt(r_in + 0.04, ta, h), pt(r_out - 0.02, ta, h));
+            c.line(l.0, l.1, r.0, r.1);
             // iron: a baluster from each step's outer corner, and the
             // handrail over it to the next
             if kind == SK_IRON {

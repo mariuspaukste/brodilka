@@ -29,26 +29,83 @@ impl Game {
         // shows over it
         let hgt = STOREY_PX * z * 0.5;
         let th = 0.09;
+        let timber = matches!(bs, 1 | 2 | 3 | 4 | WALL_CHINA | WALL_PAGODA);
         if o == O_ARCH {
-            // the threshold
+            // the threshold, worn, and the jambs either side of the opening
             c.outline(0, 0.0);
-            c.fill(0x00000030);
+            let sill = if timber { 0x5a3a22ff } else { 0x7a746aff };
             let q = if along_x {
                 [
-                    at(-0.5, -th, 0.0),
-                    at(0.5, -th, 0.0),
-                    at(0.5, th, 0.0),
-                    at(-0.5, th, 0.0),
+                    at(-0.42, -th, 0.0),
+                    at(0.42, -th, 0.0),
+                    at(0.42, th, 0.0),
+                    at(-0.42, th, 0.0),
                 ]
             } else {
                 [
-                    at(-th, -0.5, 0.0),
-                    at(th, -0.5, 0.0),
-                    at(th, 0.5, 0.0),
-                    at(-th, 0.5, 0.0),
+                    at(-th, -0.42, 0.0),
+                    at(th, -0.42, 0.0),
+                    at(th, 0.42, 0.0),
+                    at(-th, 0.42, 0.0),
                 ]
             };
+            c.fill(sill);
             c.poly(&q);
+            c.fill(0x00000030);
+            let q2 = if along_x {
+                [
+                    at(-0.42, 0.0, 0.0),
+                    at(0.42, 0.0, 0.0),
+                    at(0.42, th, 0.0),
+                    at(-0.42, th, 0.0),
+                ]
+            } else {
+                [
+                    at(0.0, -0.42, 0.0),
+                    at(th, -0.42, 0.0),
+                    at(th, 0.42, 0.0),
+                    at(0.0, 0.42, 0.0),
+                ]
+            };
+            c.poly(&q2);
+            let (post, post_dk, post_lt) = if timber {
+                (0x5a3a22ffu32, 0x3a2414ffu32, 0x7a5434ffu32)
+            } else {
+                (0x8a8478ff, 0x5e5a52ff, 0xa8a294ff)
+            };
+            let pw = 0.07;
+            let ph = hgt * 1.12;
+            // the far jamb first, then the near
+            for s0 in [-0.5f32, 0.5 - 2.0 * pw] {
+                let (u0, u1, v0, v1) = if along_x {
+                    (s0, s0 + 2.0 * pw, -th - 0.01, th + 0.01)
+                } else {
+                    (-th - 0.01, th + 0.01, s0, s0 + 2.0 * pw)
+                };
+                c.outline(INK, ink);
+                c.fill(post);
+                c.poly(&[
+                    at(u0, v1, 0.0),
+                    at(u1, v1, 0.0),
+                    at(u1, v1, ph),
+                    at(u0, v1, ph),
+                ]);
+                c.fill(post_dk);
+                c.poly(&[
+                    at(u1, v1, 0.0),
+                    at(u1, v0, 0.0),
+                    at(u1, v0, ph),
+                    at(u1, v1, ph),
+                ]);
+                c.fill(post_lt);
+                c.poly(&[
+                    at(u0, v0, ph),
+                    at(u1, v0, ph),
+                    at(u1, v1, ph),
+                    at(u0, v1, ph),
+                ]);
+                c.outline(0, 0.0);
+            }
             return;
         }
         // which neighbour along the wall is more of it
@@ -136,7 +193,6 @@ impl Game {
             c.poly(&cap);
         }
         // the cap: a beam in a timber house, a coping of stone elsewhere
-        let timber = matches!(bs, 1 | 2 | 3 | 4 | WALL_CHINA | WALL_PAGODA);
         let cap_c = if timber { 0x4a2e1aff } else { 0x8a8478ff };
         let e = 0.02;
         c.outline(INK, ink);
