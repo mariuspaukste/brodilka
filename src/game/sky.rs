@@ -138,8 +138,8 @@ impl Game {
                 (b - f) / (b - m)
             }
         };
-        let evening = tri(f, 0.4, 0.5, 0.58);
-        let morning = tri((f + 0.5).fract(), 0.42, 0.5, 0.56);
+        let evening = tri(f, 0.38, 0.5, 0.6);
+        let morning = tri((f + 0.5).fract(), 0.42, 0.5, 0.57);
         let (w, k) = self.weather();
         let cloud = match w {
             Weather::Clear => 0.0,

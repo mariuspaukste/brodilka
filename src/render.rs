@@ -9740,8 +9740,22 @@ impl Game {
             layer
         };
         if gold > 0.01 {
-            c.fill(with_a(0xe09038ff, 0.11 * gold));
-            full(c);
+            if house.is_empty() {
+                // low sun: what it lights goes warm and the blues and
+                // greens sink, so the shadows deepen as the light yellows;
+                // and a breath of gold haze in the air
+                c.multiply(true);
+                c.fill(with_a(0xffc890ff, 0.55 * gold));
+                full(c);
+                c.multiply(false);
+                c.fill(with_a(0xe8922eff, 0.05 * gold));
+                full(c);
+            } else {
+                // (seen from a room, the street beyond is drawn in a layer
+                // of its own, where nothing lies beneath to tint)
+                c.fill(with_a(0xe8922eff, 0.14 * gold));
+                full(c);
+            }
         }
         if layer {
             self.outdoors_end(c, &house);
