@@ -330,7 +330,14 @@ impl Game {
     /// faint in broad day, stronger as the light goes and under a grey sky
     /// (at night the night layer also cuts the dark away round them), haloed wide in
     /// fog and guttering in wind and rain; and a room dimmer than the street.
-    pub(super) fn light_pools(&self, c: &mut Canvas, lights: &[Light], z: f32, t: f32) {
+    pub(super) fn light_pools(
+        &self,
+        c: &mut Canvas,
+        lights: &[Light],
+        air: &[Light],
+        z: f32,
+        t: f32,
+    ) {
         let indoors = self.player_indoors();
         let (dark, _) = self.view_light();
         let (w, wk) = self.weather();
@@ -373,21 +380,29 @@ impl Game {
         };
         // (on the ground and what stands on it: the roofs above aside)
         let roofs = self.roof_shade.borrow();
-        let layer = !roofs.is_empty() && self.unroofed_begin(c);
-        for (n, &(lx, ly, r, col)) in lights.iter().enumerate() {
+        let pool = |c: &mut Canvas, n: usize, &(lx, ly, r, col): &Light| {
             if lx < -r * z || lx > self.w + r * z || ly < -r * z || ly > self.h + r * z {
-                continue;
+                return;
             }
             let fl = 1.0
                 + (t * 9.0 + n as f32 * 1.7).sin() * 0.04 * gust
                 + (t * 23.0 + n as f32 * 4.1).sin() * 0.03 * gust;
             c.alpha(k);
             c.glow(lx, ly + 8.0 * z, r * z * 0.55 * fl * wide, col);
+        };
+        let layer = !roofs.is_empty() && self.unroofed_begin(c);
+        for (n, l) in lights.iter().enumerate() {
+            pool(c, n, l);
         }
         c.alpha(1.0);
         if layer {
             self.unroofed_end(c, &roofs);
         }
+        // (what is up in the air lights the roofs under it as well)
+        for (n, l) in air.iter().enumerate() {
+            pool(c, lights.len() + n, l);
+        }
+        c.alpha(1.0);
     }
 }
 

@@ -271,6 +271,15 @@ pub(crate) fn pool_bands(n: usize, keep: f32) -> Vec<f32> {
 thread_local! {
     /// the host canvas of the layer `unroofed_begin` opens
     static UNROOFED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    /// this frame's lights from this one on are up in the air (spells,
+    /// bolts, blasts, flames), not down among the houses: they light roofs
+    pub(crate) static AIR_FROM: std::cell::Cell<usize> = const { std::cell::Cell::new(usize::MAX) };
+}
+
+/// Of this frame's lights, how many are on the ground (the rest up in the
+/// air: `AIR_FROM`).
+pub(crate) fn ground_lights(n: usize) -> usize {
+    AIR_FROM.with(|a| a.get()).min(n)
 }
 /// rows below the last one drawn from which a house's roof (with its walls
 /// beneath, a tower or a spire) may still reach up into view
@@ -3463,7 +3472,9 @@ impl Game {
             oi += 1;
         }
 
-        // ---- effects
+        // ---- effects (their lights, from here on, are up in the air: a
+        // fireball over a roof lights it; `night_layer`, `light_pools`)
+        AIR_FROM.with(|a| a.set(lights.len()));
         for f in self.fx.iter() {
             if !self.seen(f.x0.round() as i32, f.y0.round() as i32) {
                 continue;
@@ -3483,13 +3494,14 @@ impl Game {
         // (the shadow pass found the lamps and fires that stand; to them go
         // the lights that move or come and go: spells, fires burning, blasts,
         // carriages, the train, what the night layer also cuts the dark for)
+        let on_ground = ground_lights(lights.len());
         let mut all = pools;
-        for l in &lights {
+        for l in &lights[..on_ground] {
             if !all.contains(l) {
                 all.push(*l);
             }
         }
-        self.light_pools(c, &all, z, t);
+        self.light_pools(c, &all, &lights[on_ground..], z, t);
 
         // ---- Pagan-style perpetual twilight: violet haze and a dark vignette
         // (no mist or ash drifts about under a roof)
@@ -7175,6 +7187,20 @@ impl Game {
                 _ => None,
             };
             if let Some((frame, x, y, glow)) = pick {
+                // and they light the night about them: the fireball as it
+                // flies, a blast or a strike of flame in a burst that
+                // swells and dies, a healing a soft gold
+                let burst = (k * 4.0).min(1.0) * (1.0 - k).powf(0.6);
+                let lit = match f.kind {
+                    FX_FIREBALL => Some((70.0, 0xff8030ff)),
+                    FX_EXPLOSION => Some((80.0 + 120.0 * burst, 0xff8a30ff)),
+                    FX_FLAMESTRIKE => Some((70.0 + 100.0 * burst, 0xff6a20ff)),
+                    FX_HEAL | FX_RES => Some((90.0 * (1.0 - k * 0.6), 0xffe090ff)),
+                    _ => None,
+                };
+                if let Some((r, col)) = lit {
+                    lights.push((x, y - 20.0 * z, r, col));
+                }
                 c.outline(0, 0.0);
                 c.alpha(0.45 * (1.0 - k * 0.7));
                 c.glow(x, y - 20.0 * z, 34.0 * z, glow);
@@ -9407,10 +9433,10 @@ impl Game {
         // the lights: many fine rings, each cutting the dark a little
         // further, so it thins gradually from the pool's edge to the flame
         // (small lights, a window or a candle, take fewer)
-        for (n, &(lx, ly, r, _)) in lights.iter().enumerate() {
+        let cut = |c: &mut Canvas, n: usize, (lx, ly, r, _): (f32, f32, f32, u32)| {
             let rr = r * z * 0.95 * (1.0 + (t * 9.0 + n as f32 * 1.7).sin() * 0.03);
             if lx < -rr || lx > self.w + rr || ly < -rr || ly > self.h + rr * 1.5 {
-                continue;
+                return;
             }
             // even steps (fewer for a window or a candle), each a flat band:
             // lamplight falling off in clean bands, as a pixel artist paints
@@ -9423,7 +9449,11 @@ impl Game {
                 c.fill(with_a(0xffffffff, a));
                 c.ell(lx, ly + 8.0 * z, rr * f, rr * f * 0.8);
             }
+        };
+        for (n, &l) in lights.iter().enumerate() {
+            cut(c, n, l);
         }
+        let on_ground = ground_lights(lights.len());
         // the player's lantern, its pool falling off like the others'; a
         // ghost carries none, nor does one without a lantern or oil, and
         // they see only as far as eyes grown used to the dark
@@ -9458,6 +9488,13 @@ impl Game {
             c.fill(night_fill);
             c.poly(h);
         }
+        // but what is up in the air lights the roofs below it too
+        if !roofs.is_empty() && on_ground < lights.len() {
+            c.erase(true);
+            for (n, &l) in lights.iter().enumerate().skip(on_ground) {
+                cut(c, n, l);
+            }
+        }
         c.erase(false);
         c.chunk_end();
         c.chunk_draw(id, 0.0, 0.0);
@@ -9470,12 +9507,15 @@ impl Game {
             // (a room the player is in is lit from within already: its own
             // candles and hearths tint it less)
             let k = (dark * 1.6).min(0.8);
-            for &(lx, ly, r, col) in lights {
+            let tint = |c: &mut Canvas, &(lx, ly, r, col): &(f32, f32, f32, u32)| {
                 let within = house.iter().any(|p| inside_poly(p, lx, ly + 4.0 * z));
                 c.alpha(if within { k * 0.5 } else { k });
                 let col = mix(col, 0xffffffff, 0.1);
                 c.glow(lx, ly + 4.0 * z, r * z * 1.1, col);
                 c.glow(lx, ly + 4.0 * z, r * z * 0.8, col);
+            };
+            for l in &lights[..on_ground] {
+                tint(c, l);
             }
             if let Some((lx, ly)) = lantern {
                 c.alpha(k * 0.8);
@@ -9493,6 +9533,14 @@ impl Game {
                 c.glow(sx, sy - 10.0 * z, 85.0 * z, 0x8a9ac8ff);
             }
             self.unroofed_put(c, &roofs, true);
+            // (the lights up in the air tint the roofs under them too)
+            if on_ground < lights.len() {
+                c.multiply(true);
+                for l in &lights[on_ground..] {
+                    tint(c, l);
+                }
+                c.multiply(false);
+            }
         }
         // (under the ground there is no air full of light to glow in: beyond
         // the walls is only the dark, and a glow there is a fog)
@@ -9502,7 +9550,7 @@ impl Game {
         // wider than the pool, so the pool is warm right out to where the
         // dark takes it)
         let layer = !roofs.is_empty() && self.unroofed_begin(c);
-        for &(lx, ly, r, col) in lights {
+        for &(lx, ly, r, col) in &lights[..on_ground] {
             c.alpha((dark * 0.8).min(0.42) * haze);
             c.glow(lx, ly + 4.0 * z, r * z * 1.15, col);
         }
@@ -9519,6 +9567,11 @@ impl Game {
         if layer {
             self.unroofed_end(c, &roofs);
         }
+        for &(lx, ly, r, col) in &lights[on_ground..] {
+            c.alpha((dark * 0.8).min(0.42) * haze);
+            c.glow(lx, ly + 4.0 * z, r * z * 1.15, col);
+        }
+        c.alpha(1.0);
     }
 
     /// How hard the wind blows where the player is: how far the trees lean
@@ -9790,10 +9843,15 @@ impl Game {
         // a light behind or under a roof (a window on a house's far side) is
         // hidden by it: no halo in the mist, no glint in the rain
         let roofs = self.roof_shade.borrow();
+        // (what is up in the air is hidden by nothing)
+        let on_ground = ground_lights(lights.len());
         let shown: Vec<(f32, f32, f32, u32)> = lights
             .iter()
-            .copied()
-            .filter(|&(lx, ly, _, _)| !roofs.iter().any(|h| inside_poly(h, lx, ly)))
+            .enumerate()
+            .filter(|&(n, &(lx, ly, _, _))| {
+                n >= on_ground || !roofs.iter().any(|h| inside_poly(h, lx, ly))
+            })
+            .map(|(_, &l)| l)
             .collect();
         drop(roofs);
         let lights = &shown[..];
