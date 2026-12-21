@@ -1323,9 +1323,13 @@ anyone who bothers them.
 
 ## Light and weather
 
-A day runs through six periods (`src/game/sky.rs`). Dusk reddens and darkens
+A day runs through six periods (`src/game/sky.rs`). The afternoon ends in a
+golden hour, a warm light low over the land; dusk turns it red and darkens
 into night, when only lamps, hearths, fires and magic give light, and dawn
-brings it back. The weather turns twice a day and follows the season: showers
+brings it back through blue and rose to a golden morning. The light's
+colour is eased from key to key all the way, so it never jumps. Every
+light casts its warm pool on the ground, the ones that move or come and go
+(spells, blazes, blasts, carriage lamps) as much as the lamps that stand. The weather turns twice a day and follows the season: showers
 and thunderstorms with lightning in spring and autumn, fewer in summer, fog,
 and snow in winter. It fades in and out, shows beside the hour in the HUD, and
 the journal says when it turns. Indoors the house you are in is cut out of

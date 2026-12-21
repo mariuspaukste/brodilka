@@ -3409,7 +3409,16 @@ impl Game {
 
         // ---- the fires' light pooling on the ground and on folk near them
         c.outline(0, 0.0);
-        self.light_pools(c, if pools.is_empty() { &lights } else { &pools }, z, t);
+        // (the shadow pass found the lamps and fires that stand; to them go
+        // the lights that move or come and go: spells, fires burning, blasts,
+        // carriages, the train, what the night layer also cuts the dark for)
+        let mut all = pools;
+        for l in &lights {
+            if !all.contains(l) {
+                all.push(*l);
+            }
+        }
+        self.light_pools(c, &all, z, t);
 
         // ---- Pagan-style perpetual twilight: violet haze and a dark vignette
         // (no mist or ash drifts about under a roof)
@@ -9560,6 +9569,22 @@ impl Game {
                 mix(0x9a9a96ff, 0x262a32ff, night),
                 (0.18 + 0.06 * night) * k,
             ));
+            full(c);
+        }
+        // the golden hour: a warm light low over the land (out of doors, and
+        // only under the open sky)
+        let gold = if self.below() || self.in_void() {
+            0.0
+        } else {
+            self.golden_hour()
+        };
+        let layer = if gold > 0.01 && !layer {
+            self.outdoors_begin(c, &house)
+        } else {
+            layer
+        };
+        if gold > 0.01 {
+            c.fill(with_a(0xe09038ff, 0.11 * gold));
             full(c);
         }
         if layer {

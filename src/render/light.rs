@@ -80,7 +80,8 @@ impl Game {
     fn sun(&self) -> (f32, f32, f32) {
         let (dark, _) = self.view_light();
         let day = (1.0 - dark / 0.52).clamp(0.0, 1.0);
-        if day <= 0.0 || self.in_void() {
+        // (no sun under the ground, nor in the Void)
+        if day <= 0.0 || self.in_void() || self.below() {
             return (0.0, SUN.0, SUN.1);
         }
         // how far across the lit part of the day (dawn at 5/6, dusk ends at 2/3)

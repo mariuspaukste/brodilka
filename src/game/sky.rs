@@ -69,42 +69,84 @@ impl Game {
         } else {
             0x0a1230ff
         };
+        // the light's colour through dusk and dawn, eased from key to key so
+        // it never jumps: gold, then red, then the blue of the night (or,
+        // under the red moon, old blood); and back through blue to rose
+        let keys = |a: f32, k: &[(f32, u32)]| -> u32 {
+            let a = a.clamp(0.0, 1.0);
+            for w in k.windows(2) {
+                let ((a0, c0), (a1, c1)) = (w[0], w[1]);
+                if a <= a1 {
+                    return crate::render::mix(c0, c1, ease((a - a0) / (a1 - a0)));
+                }
+            }
+            k[k.len() - 1].1
+        };
         match f {
             // morning, midday, afternoon
             f if f < 0.5 => (0.0, 0),
             // dusk: the light reddens, then goes
             f if f < 4.0 / 6.0 => {
                 let a = (f - 0.5) * 6.0;
+                let late = if red { 0x3a0a14ff } else { 0x101830ff };
                 (
                     NIGHT * ease(a),
-                    if a < 0.5 {
-                        0xa04018ff
-                    } else if red {
-                        0x3a0a14ff
-                    } else {
-                        0x101830ff
-                    },
+                    keys(
+                        a,
+                        &[
+                            (0.0, 0xc0702aff),
+                            (0.35, 0xa04018ff),
+                            (0.7, late),
+                            (1.0, night),
+                        ],
+                    ),
                 )
             }
             // night
             f if f < 5.0 / 6.0 => (NIGHT, night),
-            // dawn: rosy, then day
+            // dawn: blue, then rosy, then day
             f => {
                 let a = (f - 5.0 / 6.0) * 6.0;
+                let early = if red { 0x2a0c18ff } else { 0x182040ff };
                 (
                     NIGHT * (1.0 - ease(a)),
-                    if a < 0.5 {
-                        if red {
-                            0x2a0c18ff
-                        } else {
-                            0x182040ff
-                        }
-                    } else {
-                        0xc06048ff
-                    },
+                    keys(
+                        a,
+                        &[
+                            (0.0, night),
+                            (0.3, early),
+                            (0.7, 0xc06048ff),
+                            (1.0, 0xd09058ff),
+                        ],
+                    ),
                 )
             }
         }
+    }
+
+    /// The golden hour: a warm light low across the land at the end of the
+    /// afternoon (easing into the dusk) and in the first of the morning
+    /// (easing out of the dawn), 0..1; less under cloud.
+    pub fn golden_hour(&self) -> f32 {
+        let f = (self.time / DAY).fract();
+        let tri = |f: f32, a: f32, m: f32, b: f32| {
+            if f <= a || f >= b {
+                0.0
+            } else if f < m {
+                (f - a) / (m - a)
+            } else {
+                (b - f) / (b - m)
+            }
+        };
+        let evening = tri(f, 0.4, 0.5, 0.58);
+        let morning = tri((f + 0.5).fract(), 0.42, 0.5, 0.56);
+        let (w, k) = self.weather();
+        let cloud = match w {
+            Weather::Clear => 0.0,
+            Weather::Snow | Weather::Rain => 0.6,
+            Weather::Fog | Weather::Storm => 0.85,
+        } * k;
+        evening.max(morning) * (1.0 - cloud)
     }
 
     fn weather_of(&self, slot: i64) -> Weather {
@@ -257,5 +299,60 @@ impl Game {
         } else {
             ""
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The light over the screen at an hour, as the night layer lays it:
+    /// its colour times how thickly (`render::night_layer`), plus how dark.
+    fn wash(g: &Game) -> [f32; 4] {
+        let (dark, tint) = g.daylight();
+        let a = if g.blood_moon_day() {
+            (dark * 1.5).min(0.72)
+        } else {
+            dark * 0.35
+        };
+        let ch = |s: u32| ((tint >> s) & 255) as f32 * a;
+        [ch(24), ch(16), ch(8), dark * 255.0]
+    }
+
+    #[test]
+    fn the_light_never_jumps_through_dusk_and_dawn() {
+        let mut g = Game::new(1997);
+        g.create("Lumen", false, 0, "warrior", [0, 0, 0]);
+        let day = Sim::day(g.time);
+        let red = day + (bloodmoon::BLOOD_EVERY - 1 - day.rem_euclid(bloodmoon::BLOOD_EVERY));
+        for d in [red - 1, red] {
+            let mut last: Option<[f32; 4]> = None;
+            for k in 0..=4000 {
+                g.time = d as f32 * DAY + k as f32 / 4000.0 * DAY * 0.9999;
+                let w = wash(&g);
+                if let Some(l) = last {
+                    for c in 0..4 {
+                        assert!(
+                            (w[c] - l[c]).abs() < 2.0,
+                            "day {d} (red {}), hour {:.4}: {l:?} -> {w:?}",
+                            d == red,
+                            k as f32 / 4000.0
+                        );
+                    }
+                }
+                last = Some(w);
+            }
+        }
+        // still the night's own colour at the dead of the night
+        g.time = red as f32 * DAY + 0.75 * DAY;
+        assert_eq!(g.daylight().1, bloodmoon::BLOOD_NIGHT);
+        // and the golden hour comes before the dusk and after the dawn
+        g.force_weather = Some(Weather::Clear);
+        g.time = (red + 1) as f32 * DAY + 0.48 * DAY;
+        assert!(g.golden_hour() > 0.5);
+        g.time = (red + 1) as f32 * DAY + 0.01 * DAY;
+        assert!(g.golden_hour() > 0.5);
+        g.time = (red + 1) as f32 * DAY + 0.25 * DAY;
+        assert_eq!(g.golden_hour(), 0.0);
     }
 }
