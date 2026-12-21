@@ -214,6 +214,10 @@ thread_local! {
     /// the houses whose roofs a frame drew (`roof` called), for the tests
     static ROOFS_DRAWN: std::cell::RefCell<Vec<(i32, i32)>> = const { std::cell::RefCell::new(vec![]) };
 }
+thread_local! {
+    /// the host canvas of the layer `unroofed_begin` opens
+    static UNROOFED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
 /// rows below the last one drawn from which a house's roof (with its walls
 /// beneath, a tower or a spire) may still reach up into view
 const ROOF_REACH: i32 = 14;
@@ -610,6 +614,12 @@ impl Canvas {
     pub fn erase(&mut self, on: bool) {
         self.cmd.push(20);
         self.cmd.push(on as u32);
+    }
+    /// What is drawn from here on adds its light to what lies beneath (as
+    /// the glows do), or, off, lays over it as usual.
+    pub fn additive(&mut self, on: bool) {
+        self.cmd.push(20);
+        self.cmd.push(if on { 2 } else { 0 });
     }
     /// a sprite's shadow: the frame `sp` (as `sprite` wrote it) drawn as a
     /// flat silhouette from its feet, each unit of height laid `shx`, `shy`
@@ -3208,6 +3218,7 @@ impl Game {
         // is gathered again as the fires are drawn below)
         let pools = self.shadows(c, s0, s1, d0, d1, z, t);
         self.smoke.borrow_mut().clear();
+        self.roof_shade.borrow_mut().clear();
 
         // ---- entity buckets
         let mut order: Vec<(i32, usize)> = self
@@ -5711,6 +5722,8 @@ impl Game {
             self.roof_generic(c, b, z, seen.is_none(), true);
         }
         self.veil(c, from, front, seen.as_ref(), z);
+        // its outline, for the night to keep dark (`render/light.rs`)
+        self.shade_roof(c, b, from, front, seen.as_ref(), z);
     }
 
     /// Put a common pitched roof down from the cache, drawing it into the
@@ -9291,15 +9304,13 @@ impl Game {
         c.erase(false);
         // under the red moon the dark itself is red, and a little thinner
         let red = self.blood_moon_day() && !self.below() && !self.in_void();
+        let tint_a = if red {
+            (dark * 1.5).min(0.72)
+        } else {
+            dark * 0.35
+        };
         if tint != 0 {
-            c.fill(with_a(
-                tint,
-                if red {
-                    (dark * 1.5).min(0.72)
-                } else {
-                    dark * 0.35
-                },
-            ));
+            c.fill(with_a(tint, tint_a));
             full(c);
         }
         // the hour's darkness (up to `NIGHT`), deepened: the open night is
@@ -9369,11 +9380,29 @@ impl Game {
                 c.ell(sx, sy - 10.0 * z, 50.0 * z * f, 40.0 * z * f);
             }
         }
+        // the roofs stand above it all: what burns in the street below
+        // lights none of them, so each is put back into the plain dark of
+        // the hour (cleared, then darkened as the whole was)
+        let roofs = self.roof_shade.borrow();
+        for h in roofs.iter() {
+            c.erase(true);
+            c.fill(0xffffffff);
+            c.poly(h);
+            c.erase(false);
+            if tint != 0 {
+                c.fill(with_a(tint, tint_a));
+                c.poly(h);
+            }
+            c.fill(with_a(0x03040bff, deep));
+            c.poly(h);
+        }
         c.erase(false);
         c.chunk_end();
         c.chunk_draw(id, 0.0, 0.0);
         // and the fires' warm glow over what they light, the lantern's too
-        // (as wide as the pool, so its edge is warm too, not a grey ring)
+        // (as wide as the pool, so its edge is warm too, not a grey ring),
+        // the roofs aside
+        let layer = !roofs.is_empty() && self.unroofed_begin(c);
         for &(lx, ly, r, col) in lights {
             c.alpha((dark * 0.8).min(0.42));
             c.glow(lx, ly + 4.0 * z, r * z * 0.95, col);
@@ -9388,6 +9417,9 @@ impl Game {
             c.glow(lx, ly + 8.0 * z, LANTERN_R * z * 0.9, col);
         }
         c.alpha(1.0);
+        if layer {
+            self.unroofed_end(c, &roofs);
+        }
     }
 
     /// How hard the wind blows where the player is: how far the trees lean
@@ -9465,6 +9497,41 @@ impl Game {
         c.rect(-10.0, -10.0, self.w + 20.0, self.h + 20.0);
         c.erase(false);
         true
+    }
+    /// A layer for light that falls on the ground and on what stands on
+    /// it, not on the roofs above: drawn into, then put down with this
+    /// frame's roofs cut out of it (`unroofed_end`).
+    pub(super) fn unroofed_begin(&self, c: &mut Canvas) -> bool {
+        static LAYER: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+        let id = *LAYER.get_or_init(chunk_id);
+        let pix = self.pix.max(0.01);
+        let (aw, ah) = ((self.w / pix).ceil() as u32, (self.h / pix).ceil() as u32);
+        if aw == 0 || ah == 0 {
+            return false;
+        }
+        UNROOFED.with(|u| u.set(id));
+        c.outline(0, 0.0);
+        c.chunk_begin(id, aw, ah);
+        c.outline(0, 0.0);
+        c.erase(true);
+        c.fill(0xffffffff);
+        c.rect(-10.0, -10.0, self.w + 20.0, self.h + 20.0);
+        c.erase(false);
+        true
+    }
+    pub(super) fn unroofed_end(&self, c: &mut Canvas, roofs: &[Vec<(f32, f32)>]) {
+        c.alpha(1.0);
+        c.erase(true);
+        c.fill(0xffffffff);
+        for h in roofs {
+            c.poly(h);
+        }
+        c.erase(false);
+        c.chunk_end();
+        // (its glows add their light, as they would have drawn straight)
+        c.additive(true);
+        c.chunk_draw(UNROOFED.with(|u| u.get()), 0.0, 0.0);
+        c.additive(false);
     }
     fn outdoors_id(&self) -> u32 {
         static LAYER: std::sync::OnceLock<u32> = std::sync::OnceLock::new();

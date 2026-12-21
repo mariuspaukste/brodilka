@@ -119,6 +119,50 @@ impl Game {
         }
     }
 
+    /// Note where a roof just drawn (from command `from` on) lies on the
+    /// screen, for the night to keep dark and the lights to pass over: but
+    /// not one opened see-through about the player (what shows through it
+    /// is theirs to light), nor one burning (its own fire lights it).
+    pub(super) fn shade_roof(
+        &self,
+        c: &Canvas,
+        b: &crate::world::Building,
+        from: usize,
+        front: bool,
+        seen: Option<&super::see::Seen>,
+        z: f32,
+    ) {
+        let hull = match seen {
+            Some(s) => s.hull.clone(),
+            None => super::see::hull(&c.cmd[from.min(c.cmd.len())..]),
+        };
+        if hull.len() < 3 {
+            return;
+        }
+        if front {
+            let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+            for &(x, y) in &hull {
+                x0 = x0.min(x);
+                y0 = y0.min(y);
+                x1 = x1.max(x);
+                y1 = y1.max(y);
+            }
+            if self.reaches_circle((x0, y0, x1, y1), z) {
+                return;
+            }
+        }
+        if !self.blaze.burning.is_empty()
+            && self
+                .blaze
+                .burning
+                .iter()
+                .any(|f| f.x >= b.x && f.x < b.x + b.w && f.y >= b.y && f.y < b.y + b.h)
+        {
+            return;
+        }
+        self.roof_shade.borrow_mut().push(hull);
+    }
+
     /// Cast the shadows of everything standing in view onto the ground, and
     /// say where the lights are. Drawn straight after the ground.
     #[allow(clippy::too_many_arguments)]
@@ -322,6 +366,9 @@ impl Game {
         } else {
             1.0
         };
+        // (on the ground and what stands on it: the roofs above aside)
+        let roofs = self.roof_shade.borrow();
+        let layer = !roofs.is_empty() && self.unroofed_begin(c);
         for (n, &(lx, ly, r, col)) in lights.iter().enumerate() {
             if lx < -r * z || lx > self.w + r * z || ly < -r * z || ly > self.h + r * z {
                 continue;
@@ -333,6 +380,9 @@ impl Game {
             c.glow(lx, ly + 8.0 * z, r * z * 0.55 * fl * wide, col);
         }
         c.alpha(1.0);
+        if layer {
+            self.unroofed_end(c, &roofs);
+        }
     }
 }
 
