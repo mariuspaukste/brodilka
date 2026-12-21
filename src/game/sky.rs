@@ -140,13 +140,32 @@ impl Game {
         };
         let evening = tri(f, 0.38, 0.5, 0.6);
         let morning = tri((f + 0.5).fract(), 0.42, 0.5, 0.57);
+        evening.max(morning) * (1.0 - self.sun_veil())
+    }
+
+    /// The rose of the dawn: a pink light before the gold of the morning,
+    /// 0..1; less under cloud.
+    pub fn dawn_rose(&self) -> f32 {
+        let f = (self.time / DAY).fract();
+        let k = if f <= 0.88 || f >= 0.985 {
+            0.0
+        } else if f < 0.935 {
+            (f - 0.88) / 0.055
+        } else {
+            (0.985 - f) / 0.05
+        };
+        k * (1.0 - self.sun_veil())
+    }
+
+    /// How much the weather hides the low sun's colour, 0..1.
+    fn sun_veil(&self) -> f32 {
         let (w, k) = self.weather();
-        let cloud = match w {
+        let veil = match w {
             Weather::Clear => 0.0,
             Weather::Snow | Weather::Rain => 0.6,
             Weather::Fog | Weather::Storm => 0.85,
-        } * k;
-        evening.max(morning) * (1.0 - cloud)
+        };
+        veil * k
     }
 
     fn weather_of(&self, slot: i64) -> Weather {
@@ -354,5 +373,10 @@ mod tests {
         assert!(g.golden_hour() > 0.5);
         g.time = (red + 1) as f32 * DAY + 0.25 * DAY;
         assert_eq!(g.golden_hour(), 0.0);
+        // and the rose before the gold of the morning
+        g.time = (red + 1) as f32 * DAY + 0.935 * DAY;
+        assert!(g.dawn_rose() > 0.9);
+        g.time = (red + 1) as f32 * DAY + 0.5 * DAY;
+        assert_eq!(g.dawn_rose(), 0.0);
     }
 }

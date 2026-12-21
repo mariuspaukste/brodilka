@@ -1327,9 +1327,25 @@ A day runs through six periods (`src/game/sky.rs`). The afternoon ends in a
 golden hour, a warm light low over the land; dusk turns it red and darkens
 into night, when only lamps, hearths, fires and magic give light, and dawn
 brings it back through blue and rose to a golden morning. The light's
-colour is eased from key to key all the way, so it never jumps. Every
-light casts its warm pool on the ground, the ones that move or come and go
-(spells, blazes, blasts, carriage lamps) as much as the lamps that stand. The weather turns twice a day and follows the season: showers
+colour is eased from key to key all the way, so it never jumps. The rose of the dawn
+and the golden hour are low sunlight: the scene multiplied warm, so what is
+lit glows and the shadows deepen, dulled under cloud.
+
+At night every light cuts its pool out of the dark in stepped bands, as a
+pixel artist paints lamplight, eased along a soft curve so it rises out of
+the night with no hard ring; and it colours what it falls on (a multiply of
+its own colour), so snow, plaster and faces go warm in a torch's light. The
+lamps, braziers and windows in the street light the ground and what stands
+on it, never the roofs above them: each roof keeps the plain dark of the
+hour, and a light hidden under one (a window on a house's far side) hangs no
+halo in the mist over it. What is up in the air (a fireball, a bolt, a
+blast, flames) lights the roofs under it too. The big spells light the night
+as they fly and burst. Under the ground there is no air full of light to
+glow in: each torch lights its stretch of wall and floor, and the dark
+between stays dark (`src/render/light.rs`, `night_layer` in
+`src/render.rs`).
+
+The weather turns twice a day and follows the season: showers
 and thunderstorms with lightning in spring and autumn, fewer in summer, fog,
 and snow in winter. It fades in and out, shows beside the hour in the HUD, and
 the journal says when it turns. Indoors the house you are in is cut out of

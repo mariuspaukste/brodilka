@@ -9801,12 +9801,12 @@ impl Game {
         }
         // the golden hour: a warm light low over the land (out of doors, and
         // only under the open sky)
-        let gold = if self.below() || self.in_void() {
-            0.0
+        let (gold, rose) = if self.below() || self.in_void() {
+            (0.0, 0.0)
         } else {
-            self.golden_hour()
+            (self.golden_hour(), self.dawn_rose())
         };
-        let layer = if gold > 0.01 && !layer {
+        let layer = if (gold > 0.01 || rose > 0.01) && !layer {
             self.outdoors_begin(c, &house)
         } else {
             layer
@@ -9826,6 +9826,20 @@ impl Game {
                 // (seen from a room, the street beyond is drawn in a layer
                 // of its own, where nothing lies beneath to tint)
                 c.fill(with_a(0xe8922eff, 0.14 * gold));
+                full(c);
+            }
+        }
+        // the dawn: rose light before the gold, the same way
+        if rose > 0.01 {
+            if house.is_empty() {
+                c.multiply(true);
+                c.fill(with_a(0xffb4b0ff, 0.5 * rose));
+                full(c);
+                c.multiply(false);
+                c.fill(with_a(0xf08a90ff, 0.06 * rose));
+                full(c);
+            } else {
+                c.fill(with_a(0xf08a90ff, 0.12 * rose));
                 full(c);
             }
         }
