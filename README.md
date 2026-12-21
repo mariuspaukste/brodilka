@@ -1348,7 +1348,12 @@ by one at dusk, most burn through the evening, most go dark in the deep of
 the night, and the early risers light theirs before dawn; a window on the
 ground floor spills onto the street. A carriage under way throws a beam of
 light along the road from its lamps, with a red lamp at its tail, and the
-lighthouse's turning beams are shafts of light over the harbour. Under the ground there is no air full of light to
+lighthouse's turning beams are shafts of light over the harbour. A lamp at
+the water's edge lies broken in the water below it, wavering. The watch, the
+bone-peddler and Greyveil's monks carry lanterns after dark that light their
+way. In a storm the lightning draws the night back for an instant, and the
+whole street shows in a cold blue light. On warm nights fireflies blink over
+the grass. Under the ground there is no air full of light to
 glow in: each torch lights its stretch of wall and floor, and the dark
 between stays dark (`src/render/light.rs`, `night_layer` in
 `src/render.rs`).

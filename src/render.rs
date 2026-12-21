@@ -3292,6 +3292,7 @@ impl Game {
         self.roof_shade.borrow_mut().clear();
         self.beams.borrow_mut().clear();
         self.rays.borrow_mut().clear();
+        self.glints.borrow_mut().clear();
 
         // ---- entity buckets
         let mut order: Vec<(i32, usize)> = self
@@ -4981,6 +4982,17 @@ impl Game {
                     // smokeless; the old ones in the Sunken Ward burn green,
                     // and gutter
                     O_LAMP if lamps && self.map.in_vela(x, y) => {
+                        self.glint_by(
+                            x,
+                            y,
+                            33.0,
+                            z,
+                            if self.map.in_sunken(x, y) {
+                                0x60ff90ff
+                            } else {
+                                0xffc070ff
+                            },
+                        );
                         if self.map.in_sunken(x, y) {
                             let fl = 0.38 + (t * 3.1 + x as f32 * 1.7).sin() * 0.16;
                             glow(c, 33.0, 20.0, 0x60ff90ff, fl);
@@ -4991,10 +5003,12 @@ impl Game {
                         }
                     }
                     O_LAMP if lamps && self.map.chinese(x, y) => {
+                        self.glint_by(x, y, 28.0, z, 0xff5030ff);
                         glow(c, 28.0, 18.0, 0xff4020ff, 0.55);
                         lights.push((sx, sy - 28.0 * z, 140.0, 0xff7040ff));
                     }
                     O_LAMP if lamps => {
+                        self.glint_by(x, y, 31.0, z, 0xffa050ff);
                         glow(c, 31.0, 22.0, 0xff8030ff, 0.5);
                         lights.push((sx, sy - 31.0 * z, 150.0, 0xffa050ff));
                         self.smoke_from(x, y, sx, sy - 36.0 * z, 0.45, SMOKE_FIRE);
@@ -9623,6 +9637,27 @@ impl Game {
         for &(lx, ly, r, col) in &lights[on_ground..] {
             c.alpha((dark * 0.8).min(0.42) * haze);
             c.glow(lx, ly + 4.0 * z, r * z * 1.15, col);
+        }
+        // lamplight broken in the water below the lamps at its edge: short
+        // bright dashes down the surface, wavering, thinner and fainter
+        // further down, as a canal at night shows a lamp
+        let glints = self.glints.borrow();
+        if !glints.is_empty() {
+            c.additive(true);
+            let pw = self.pix.max(z);
+            for (n, &(gx, gy, len, col)) in glints.iter().enumerate() {
+                let steps = (len / 3.0).max(3.0) as i32;
+                for k in 0..steps {
+                    let f = k as f32 / steps as f32;
+                    let ph = t * 2.3 + n as f32 * 1.9 + k as f32 * 0.9;
+                    let w = (7.0 - 4.5 * f) * z * (0.6 + 0.4 * ph.sin().abs());
+                    let x = gx + (ph * 1.3).sin() * 1.5 * z * (0.4 + f);
+                    let y = gy + f * len * z;
+                    c.fill(with_a(col, 0.8 * (1.0 - f * 0.85) * (dark / 0.52).min(1.0)));
+                    c.rect(x - w, y, w * 2.0, pw);
+                }
+            }
+            c.additive(false);
         }
         // shafts of light through the dark air, added over it all
         let rays = self.rays.borrow();

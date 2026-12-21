@@ -980,6 +980,10 @@ pub struct Game {
     /// shafts of light in the dark air this frame (the lighthouse's turning
     /// beams): outline, colour, strength; added over the night
     pub rays: std::cell::RefCell<Vec<(Vec<(f32, f32)>, u32, f32)>>,
+    /// lamps standing at the water's edge this frame, their light broken in
+    /// the water: screen x, y where it meets the water, how far down it
+    /// reaches, colour
+    pub glints: std::cell::RefCell<Vec<(f32, f32, f32, u32)>>,
     pub smoke: std::cell::RefCell<Vec<(f32, f32, f32, u8)>>,
     /// the isle of the Void the player was last told they came to
     pub isle_seen: Option<usize>,
@@ -1137,6 +1141,7 @@ impl Game {
             roof_shade: Default::default(),
             beams: Default::default(),
             rays: Default::default(),
+            glints: Default::default(),
             isle_seen: None,
             gate_seen: false,
             weather_seen: u8::MAX,

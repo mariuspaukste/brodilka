@@ -250,6 +250,33 @@ impl Game {
         }
     }
 
+    /// A lamp at (x, y) whose flame stands `up` pixels high: if water lies
+    /// beside it on the near side, its light is broken in the water there
+    /// (`night_layer` draws it).
+    pub(super) fn glint_by(&self, x: i32, y: i32, up: f32, z: f32, col: u32) {
+        // (on the near side, as the eye looks: a step or two out)
+        let near = [(1, 0), (0, 1), (1, 1), (2, 0), (0, 2), (2, 1), (1, 2)];
+        let Some(&(dx, dy)) = near
+            .iter()
+            .find(|&&(dx, dy)| self.map.tile(x + dx, y + dy) == T_WATER)
+        else {
+            return;
+        };
+        let (wx, wy) = self.scr_h(
+            (x + dx) as f32,
+            (y + dy) as f32,
+            self.map.surface(x + dx, y + dy),
+        );
+        // (the reflection reaches as far below the water's edge as the
+        // flame stands above it, in perspective a little less)
+        // (the shadow pass draws the lamps too: note each once)
+        let g = (wx, wy - 4.0 * z, up * 1.3, col);
+        let mut gs = self.glints.borrow_mut();
+        if !gs.contains(&g) {
+            gs.push(g);
+        }
+    }
+
     /// Note where a roof just drawn (from command `from` on) lies on the
     /// screen, for the night to keep dark and the lights to pass over: but
     /// not one opened see-through about the player (what shows through it
