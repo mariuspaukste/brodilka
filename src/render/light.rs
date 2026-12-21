@@ -514,3 +514,22 @@ mod tests {
         assert_eq!(f32::from_bits(s[1][8]), 2.0);
     }
 }
+
+#[cfg(test)]
+mod pool_tests {
+    use super::super::pool_bands;
+
+    #[test]
+    fn a_pool_has_no_hard_rim_and_keeps_its_heart() {
+        for (n, keep) in [(12, 0.2), (5, 0.32), (6, 0.8)] {
+            let b = pool_bands(n, keep);
+            assert_eq!(b.len(), n);
+            // the first band, at the rim, barely thins the dark
+            assert!(b[0] < 0.03, "{n} {keep}: {b:?}");
+            // and all of them together leave the heart at about `keep`
+            let left: f32 = b.iter().map(|a| 1.0 - a).product();
+            assert!((left - keep).abs() < 0.03, "{n} {keep}: {left}");
+            assert!(b.iter().all(|&a| (0.0..1.0).contains(&a)));
+        }
+    }
+}

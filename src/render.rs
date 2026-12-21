@@ -214,6 +214,44 @@ thread_local! {
     /// the houses whose roofs a frame drew (`roof` called), for the tests
     static ROOFS_DRAWN: std::cell::RefCell<Vec<(i32, i32)>> = const { std::cell::RefCell::new(vec![]) };
 }
+/// Is (x, y) inside the polygon `p` (its corners in order round it)?
+fn inside_poly(p: &[(f32, f32)], x: f32, y: f32) -> bool {
+    let mut odd = false;
+    let n = p.len();
+    for i in 0..n {
+        let (a, b) = (p[i], p[(i + n - 1) % n]);
+        if (a.1 > y) != (b.1 > y) && x < (b.0 - a.0) * (y - a.1) / (b.1 - a.1) + a.0 {
+            odd = !odd;
+        }
+    }
+    odd
+}
+
+/// How strongly each of `n` bands of a light's pool cuts the dark, from
+/// the rim inward (each band an ellipse inside the last, cutting what it
+/// covers by its share): the dark left over the pool eases from all of it
+/// at the rim down to `keep` at the heart along a soft curve, so no step,
+/// least of all the first, stands out as a ring.
+pub(crate) fn pool_bands(n: usize, keep: f32) -> Vec<f32> {
+    // (a smoothstep: flat at the rim, so the light comes up out of the
+    // dark without an edge, and flat at the heart)
+    let left = |f: f32| {
+        let f = f.clamp(0.0, 1.0);
+        keep + (1.0 - keep) * f * f * (3.0 - 2.0 * f)
+    };
+    let mut prev = 1.0;
+    (0..n)
+        .map(|k| {
+            // the dark left in band k: at the middle of the band
+            let f = 1.0 - (k as f32 + 0.5) / n as f32;
+            let now = left(f);
+            let a = 1.0 - now / prev;
+            prev = now;
+            a
+        })
+        .collect()
+}
+
 thread_local! {
     /// the host canvas of the layer `unroofed_begin` opens
     static UNROOFED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
@@ -620,6 +658,12 @@ impl Canvas {
     pub fn additive(&mut self, on: bool) {
         self.cmd.push(20);
         self.cmd.push(if on { 2 } else { 0 });
+    }
+    /// What is drawn from here on tints what lies beneath with its colour
+    /// (multiplies), or, off, lays over it as usual.
+    pub fn multiply(&mut self, on: bool) {
+        self.cmd.push(20);
+        self.cmd.push(if on { 3 } else { 0 });
     }
     /// a sprite's shadow: the frame `sp` (as `sprite` wrote it) drawn as a
     /// flat silhouette from its feet, each unit of height laid `shx`, `shy`
@@ -9345,17 +9389,15 @@ impl Game {
             if lx < -rr || lx > self.w + rr || ly < -rr || ly > self.h + rr * 1.5 {
                 continue;
             }
-            // the outer rings barely thin the dark, the inner ones more and
-            // more, so the light dies away softly into the night
-            // six even steps (four for a window or a candle), each a flat
-            // band: lamplight falling off in clean bands, as a pixel artist
-            // paints it, not a smooth fade the palette can only dither
-            let rings = if r >= 40.0 { 6 } else { 4 };
-            let cut = if r >= 40.0 { 0.56 } else { 0.6 };
-            for k in 0..rings {
-                let s = k as f32 / rings as f32;
-                c.fill(with_a(0xffffffff, 0.08 + cut * s * s));
-                let f = 1.0 - s;
+            // even steps (fewer for a window or a candle), each a flat band:
+            // lamplight falling off in clean bands, as a pixel artist paints
+            // it, not a smooth fade the palette can only dither; and the
+            // bands follow a soft curve (`pool_bands`), so the light dies
+            // away into the night with no hard ring at its edge
+            let (rings, keep) = if r >= 40.0 { (12, 0.2) } else { (5, 0.32) };
+            for (k, a) in pool_bands(rings, keep).into_iter().enumerate() {
+                let f = 1.0 - k as f32 / rings as f32;
+                c.fill(with_a(0xffffffff, a));
                 c.ell(lx, ly + 8.0 * z, rr * f, rr * f * 0.8);
             }
         }
@@ -9374,10 +9416,11 @@ impl Game {
             }
         } else {
             let (sx, sy) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
-            c.fill(with_a(0xffffffff, 0.08));
-            for k in 0..4 {
-                let f = 1.0 - k as f32 / 4.0;
-                c.ell(sx, sy - 10.0 * z, 50.0 * z * f, 40.0 * z * f);
+            // (wide and faint: eyes used to the dark, not a lamp)
+            for (k, a) in pool_bands(6, 0.8).into_iter().enumerate() {
+                let f = 1.0 - k as f32 / 6.0;
+                c.fill(with_a(0xffffffff, a));
+                c.ell(sx, sy - 10.0 * z, 80.0 * z * f, 60.0 * z * f);
             }
         }
         // the roofs stand above it all: what burns in the street below
@@ -9399,13 +9442,47 @@ impl Game {
         c.erase(false);
         c.chunk_end();
         c.chunk_draw(id, 0.0, 0.0);
-        // and the fires' warm glow over what they light, the lantern's too
-        // (as wide as the pool, so its edge is warm too, not a grey ring),
-        // the roofs aside
+        // what a light falls on takes its colour: snow and plaster go warm
+        // in a torch's pool rather than showing their own cold white (and,
+        // as ever, the roofs above stay out of it)
+        if self.unroofed_begin(c) {
+            // (a glow is at most half strength at its heart: twice over,
+            // so the heart of a pool is well tinted and its rim barely)
+            // (a room the player is in is lit from within already: its own
+            // candles and hearths tint it less)
+            let k = (dark * 1.6).min(0.8);
+            for &(lx, ly, r, col) in lights {
+                let within = house.iter().any(|p| inside_poly(p, lx, ly + 4.0 * z));
+                c.alpha(if within { k * 0.5 } else { k });
+                let col = mix(col, 0xffffffff, 0.1);
+                c.glow(lx, ly + 4.0 * z, r * z * 1.1, col);
+                c.glow(lx, ly + 4.0 * z, r * z * 0.8, col);
+            }
+            if let Some((lx, ly)) = lantern {
+                c.alpha(k * 0.8);
+                let col = if self.pl.starlamp {
+                    0xa8c8ffff
+                } else {
+                    0xffb868ff
+                };
+                c.glow(lx, ly + 8.0 * z, LANTERN_R * z, col);
+                c.glow(lx, ly + 8.0 * z, LANTERN_R * z * 0.7, col);
+            } else {
+                // what eyes make out in the dark is cold and grey
+                let (sx, sy) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
+                c.alpha(k * 0.7);
+                c.glow(sx, sy - 10.0 * z, 85.0 * z, 0x8a9ac8ff);
+            }
+            self.unroofed_put(c, &roofs, true);
+        }
+        // and the fires' warm glow over what they light, the lantern's too,
+        // the roofs aside (a glow fades to nothing at its rim: a little
+        // wider than the pool, so the pool is warm right out to where the
+        // dark takes it)
         let layer = !roofs.is_empty() && self.unroofed_begin(c);
         for &(lx, ly, r, col) in lights {
             c.alpha((dark * 0.8).min(0.42));
-            c.glow(lx, ly + 4.0 * z, r * z * 0.95, col);
+            c.glow(lx, ly + 4.0 * z, r * z * 1.15, col);
         }
         if let Some((lx, ly)) = lantern {
             c.alpha((dark * 0.8).min(0.4));
@@ -9520,6 +9597,11 @@ impl Game {
         true
     }
     pub(super) fn unroofed_end(&self, c: &mut Canvas, roofs: &[Vec<(f32, f32)>]) {
+        self.unroofed_put(c, roofs, false);
+    }
+    /// As `unroofed_end`, the layer laid down to add its light (`tint`
+    /// false: glows) or to tint what is beneath with its colours (true).
+    pub(super) fn unroofed_put(&self, c: &mut Canvas, roofs: &[Vec<(f32, f32)>], tint: bool) {
         c.alpha(1.0);
         c.erase(true);
         c.fill(0xffffffff);
@@ -9529,7 +9611,11 @@ impl Game {
         c.erase(false);
         c.chunk_end();
         // (its glows add their light, as they would have drawn straight)
-        c.additive(true);
+        if tint {
+            c.multiply(true);
+        } else {
+            c.additive(true);
+        }
         c.chunk_draw(UNROOFED.with(|u| u.get()), 0.0, 0.0);
         c.additive(false);
     }

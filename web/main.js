@@ -331,8 +331,9 @@ function replay(ctx, U, F, S, texts) {
         ctx.globalAlpha = ga;
         break;
       }
-      // 0 lays over, 1 erases, 2 adds light (`Canvas::erase`, `additive`)
-      case 20: { const m = U[i++]; ctx.globalCompositeOperation = m === 1 ? 'destination-out' : m === 2 ? 'lighter' : 'source-over'; break; }
+      // 0 lays over, 1 erases, 2 adds light, 3 tints (`Canvas::erase`,
+      // `additive`, `multiply`)
+      case 20: { const m = U[i++]; ctx.globalCompositeOperation = m === 1 ? 'destination-out' : m === 2 ? 'lighter' : m === 3 ? 'multiply' : 'source-over'; break; }
       case 23: {
         // a soft-edged ellipse: a circle's radial fade, stretched
         const x = F[i], y = F[i + 1], rx = F[i + 2], ry = F[i + 3], c = U[i + 4];
