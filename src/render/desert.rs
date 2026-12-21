@@ -225,6 +225,10 @@ impl Game {
         run(c, (x0 + th, y1 - th), (x1 - th, y1 - th), 1.0);
         // a rug or two put out to air over the front parapet
         self.roof_rugs(c, b, (x0, y0, x1, y1), eave + ph, &sp, z);
+        // and kites wheeling high over the tallest
+        if b.storeys() >= 4 {
+            self.kites(c, b, eave, &sp, z);
+        }
         // a horn at each corner: a little white pinnacle
         for (u, v) in [
             (x0 + th, y0 + th),
@@ -440,6 +444,29 @@ impl Game {
                 }
             }
         }
+        // a brazier of clay in a corner, its coals glowing: coffee on the
+        // boil, or frankincense, its smoke going up
+        if hv(25) < 0.4 {
+            let (bx_, by_) = (ax1 - 0.2, ay1 - 0.15 - hv(26) * 0.8);
+            let (px, py) = sp(bx_, by_, eave);
+            c.outline(INK, ink);
+            c.fill(0x5a3a26ff);
+            c.poly(&[
+                (px - 5.0 * z, py - 7.0 * z),
+                (px + 5.0 * z, py - 7.0 * z),
+                (px + 3.0 * z, py),
+                (px - 3.0 * z, py),
+            ]);
+            c.outline(0, 0.0);
+            let glow = 0.75 + 0.25 * (t * 7.0 + b.x as f32).sin();
+            c.fill(with_a(0xff7a20ff, glow));
+            c.ell(px, py - 7.0 * z, 4.0 * z, 1.6 * z);
+            c.fill(with_a(0xffd060ff, glow));
+            c.ell(px, py - 7.3 * z, 2.0 * z, 0.8 * z);
+            self.smoke
+                .borrow_mut()
+                .push((px, py - 8.0 * z, 0.55, super::light::SMOKE_TORCH));
+        }
         // a pigeon loft, whitewashed, its birds on its roof
         if hv(9) > 0.6 {
             let (lx, ly) = (ax1 - 0.6, ay1 - 0.5);
@@ -560,6 +587,43 @@ impl Game {
                     }
                 }
             }
+        }
+    }
+
+    /// Kites wheeling high over a tower: two dark birds on the wing,
+    /// circling, now and then a wingbeat.
+    fn kites(
+        &self,
+        c: &mut Canvas,
+        b: &Building,
+        top: f32,
+        sp: &dyn Fn(f32, f32, f32) -> (f32, f32),
+        z: f32,
+    ) {
+        if h2(b.x, b.y, 31) > 0.3 {
+            return;
+        }
+        let t = self.clock;
+        let (cx, cy) = (b.x as f32 + b.w as f32 * 0.5, b.y as f32 + b.h as f32 * 0.5);
+        for k in 0..2 {
+            let a = t * (0.35 + 0.07 * k as f32) + k as f32 * 2.6 + h2(b.x, b.y, 32) * 6.0;
+            let r = 2.2 + k as f32 * 0.9;
+            let (u, v) = (cx + a.cos() * r, cy + a.sin() * r * 0.8);
+            let (px, py) = sp(u, v, top + (70.0 + 12.0 * k as f32) * z);
+            let beat = ((t * 9.0 + k as f32).sin() * 0.5 + 0.5)
+                * if (t * 0.4 + k as f32).sin() > 0.6 {
+                    1.0
+                } else {
+                    0.25
+                };
+            let span = 7.0 * z;
+            let lift = (1.5 + 3.0 * beat) * z;
+            c.outline(0, 0.0);
+            c.stroke(0x1a120cff, 1.6 * self.pix.max(z));
+            c.line(px - span, py - lift, px - span * 0.35, py);
+            c.line(px - span * 0.35, py, px, py + 0.8 * z);
+            c.line(px, py + 0.8 * z, px + span * 0.35, py);
+            c.line(px + span * 0.35, py, px + span, py - lift);
         }
     }
 
