@@ -4706,7 +4706,13 @@ impl Game {
         if let Some(pid) = self.sprites.props {
             let flip_v = sh & 4 != 0;
             let anim4 = ((t * 9.0) as usize + (x * 3 + y) as usize) % 4;
-            let lamps = self.lamps_lit();
+            // a street lamp is lit when the lamplighter has been by: each
+            // its own moment in the dusk, out again each its own at dawn
+            let lamps = if o == O_LAMP {
+                self.view_light().0 > 0.1 + 0.1 * h2(x, y, 0x1a7)
+            } else {
+                self.lamps_lit()
+            };
             let pick = match o {
                 // the desert's date palms; any other tree there is a dead
                 // thorn
