@@ -100,7 +100,7 @@ impl Game {
                         self.ents[i].talk(say, C_BEAST);
                     }
                     // a cow won't be hurried, nor a capybara
-                    self.ents[i].running = !matches!(d.id, "cow" | "capybara");
+                    self.ents[i].running = !matches!(d.id, "cow" | "capybara" | "camel");
                     if let Some(s) = self.street_step(i, px, py, true) {
                         self.ents[i].path.push(s);
                     }
@@ -122,6 +122,8 @@ impl Game {
                 // cows amble, sheep drift, pigs and hens bustle
                 let (pause, go) = match d.id {
                     "cow" => (4.0, 0.45),
+                    // a camel stands about chewing, and goes when it will
+                    "camel" => (7.0, 0.3),
                     "capybara" => (5.0, 0.35),
                     "sheep" => (3.0, 0.5),
                     "hen" => (1.2, 0.7),
@@ -130,6 +132,9 @@ impl Game {
                 if self.potter(i, pause, go, 2) && pd < 9.0 && self.rng.chance(0.12) {
                     let say = match d.id {
                         "cow" => "*moo*",
+                        "camel" => *self
+                            .rng
+                            .pick(&["*groans*", "*gurgles*", "*spits*", "*chews*"]),
                         "sheep" => *self.rng.pick(&["*baa*", "*maa*"]),
                         "hen" => *self.rng.pick(&["*cluck*", "*bok bok*", "*clucks*"]),
                         "capybara" => *self.rng.pick(&["*chirrups*", "*munches*", "*sighs*"]),

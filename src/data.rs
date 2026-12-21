@@ -2444,6 +2444,22 @@ static MONS_DEF: &[MonDef] = &[
         drops: &["bandage", "healpotion"],
         ..MB
     },
+    // the camels of the desert: Shabwa's caravans couched by the gates and
+    // led through the streets
+    MonDef {
+        id: "camel",
+        name: "a camel",
+        hp: 70,
+        dmg: (2, 7),
+        skill: 20,
+        mv: 1.4,
+        passive: true,
+        size: 1.45,
+        color: 0xc49a64ff,
+        karma: 40,
+        domestic: true,
+        ..MB
+    },
 ];
 
 /// The things of the deep: Cthulhu and what serves him. They belong to no

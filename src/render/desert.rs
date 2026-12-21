@@ -219,8 +219,12 @@ impl Game {
         };
         run(c, (x0 + th, y0 + th), (x1 - th, y0 + th), 0.72);
         run(c, (x0 + th, y0 + th), (x0 + th, y1 - th), 0.86);
+        // the life of the roof, between its back walls and its front
+        self.roof_life(c, b, (x0, y0, x1, y1), eave, &sp, z);
         run(c, (x1 - th, y0 + th), (x1 - th, y1 - th), 0.66);
         run(c, (x0 + th, y1 - th), (x1 - th, y1 - th), 1.0);
+        // a rug or two put out to air over the front parapet
+        self.roof_rugs(c, b, (x0, y0, x1, y1), eave + ph, &sp, z);
         // a horn at each corner: a little white pinnacle
         for (u, v) in [
             (x0 + th, y0 + th),
@@ -244,5 +248,341 @@ impl Game {
         }
         c.outline(INK, ink);
         true
+    }
+
+    /// What goes on on a tower house's roof, where the household lives
+    /// half the day: washing on a line between two poles, flapping; water
+    /// jars in a huddle; dates or chillies drying on a mat; pots of basil
+    /// along the parapet; a pigeon loft, its birds about it. Each house has
+    /// its own few.
+    #[allow(clippy::too_many_arguments)]
+    fn roof_life(
+        &self,
+        c: &mut Canvas,
+        b: &Building,
+        (x0, y0, x1, y1): (f32, f32, f32, f32),
+        eave: f32,
+        sp: &dyn Fn(f32, f32, f32) -> (f32, f32),
+        z: f32,
+    ) {
+        let ink = self.pix.max(z);
+        let hv = |k: i32| h2(b.x, b.y, k);
+        let t = self.clock;
+        // the deck's free part: east of the stair head, or south of it
+        let (ax0, ay0, ax1, ay1) = (x0 + 0.45, y0 + 0.45, x1 - 0.45, y1 - 0.45);
+        // a mat of dates (brown) or chillies (red) drying in the sun
+        if hv(1) < 0.7 {
+            let (mx, my) = (ax0 + 0.3 + hv(2) * 0.8, ay1 - 0.9);
+            let col = if hv(3) < 0.5 { 0x6a2a14ff } else { 0xb8281aff };
+            c.outline(INK, ink);
+            c.fill(0xb89a62ff);
+            c.poly(&[
+                sp(mx, my, eave),
+                sp(mx + 1.1, my, eave),
+                sp(mx + 1.1, my + 0.7, eave),
+                sp(mx, my + 0.7, eave),
+            ]);
+            c.outline(0, 0.0);
+            c.fill(col);
+            for i in 0..14 {
+                let (u, v) = (
+                    mx + 0.1 + h2(b.x + i, b.y, 5) * 0.9,
+                    my + 0.1 + h2(b.x, b.y + i, 6) * 0.5,
+                );
+                let (px, py) = sp(u, v, eave + 0.5 * z);
+                c.rect(px - ink, py - ink, 2.0 * ink, 1.5 * ink);
+            }
+        }
+        // water jars, in a huddle by the back wall
+        if hv(4) < 0.75 {
+            let (jx, jy) = (ax1 - 0.3 - hv(5) * 1.5, ay0 + 0.15);
+            for k in 0..(2 + (hv(6) * 3.0) as i32) {
+                let (u, v) = (jx - k as f32 * 0.4, jy + (k % 2) as f32 * 0.3);
+                let (px, py) = sp(u, v, eave);
+                let r = (6.0 + h2(b.x + k, b.y, 8) * 2.0) * z;
+                c.outline(INK, ink);
+                c.fill(0x9a5a34ff);
+                c.ell(px, py - r * 1.2, r, r * 1.25);
+                c.fill(0x7a4426ff);
+                c.rect(px - r * 0.45, py - r * 2.6, r * 0.9, r * 0.5);
+                c.outline(0, 0.0);
+                c.fill(0xffffff28);
+                c.ell(px - r * 0.35, py - r * 1.5, r * 0.3, r * 0.5);
+            }
+        }
+        // pots of basil along the side
+        if hv(7) < 0.65 {
+            for k in 0..3 {
+                let (u, v) = (ax0 + 0.05, ay0 + 1.5 + k as f32 * 0.45);
+                if v > ay1 {
+                    break;
+                }
+                let (px, py) = sp(u, v, eave);
+                c.outline(INK, ink);
+                c.fill(0xa8603aff);
+                c.rect(px - 2.5 * z, py - 5.0 * z, 5.0 * z, 5.0 * z);
+                c.fill(0x3a6a2aff);
+                c.ell(px, py - 7.0 * z, 4.0 * z, 3.0 * z);
+                c.outline(0, 0.0);
+            }
+        }
+        // the sitting place: a rug laid out with cushions round it, a brass
+        // tray and the coffee pot on it, where the family takes the cool of
+        // the evening
+        if hv(16) < 0.7 {
+            let (rx, ry) = (ax0 + 1.5 + hv(17) * (ax1 - ax0 - 3.2).max(0.0), ay0 + 1.3);
+            let (rw, rh) = (1.3, 1.0);
+            let rug = [0x8a1c14ffu32, 0x2a2a5aff, 0x6a2a4aff][(hv(18) * 3.0) as usize % 3];
+            c.outline(INK, ink);
+            c.fill(0xd8a838ff);
+            c.poly(&[
+                sp(rx, ry, eave),
+                sp(rx + rw, ry, eave),
+                sp(rx + rw, ry + rh, eave),
+                sp(rx, ry + rh, eave),
+            ]);
+            c.outline(0, 0.0);
+            c.fill(rug);
+            c.poly(&[
+                sp(rx + 0.08, ry + 0.08, eave),
+                sp(rx + rw - 0.08, ry + 0.08, eave),
+                sp(rx + rw - 0.08, ry + rh - 0.08, eave),
+                sp(rx + 0.08, ry + rh - 0.08, eave),
+            ]);
+            // the cushions, along its back and its left
+            let cush = [0x2a6a4aff, 0xb8382aff, 0xd8a838ff, 0x2a3a7aff];
+            let mut k = 0;
+            for (u, v) in [
+                (rx + 0.25, ry + 0.12),
+                (rx + 0.65, ry + 0.12),
+                (rx + 1.05, ry + 0.12),
+                (rx + 0.12, ry + 0.5),
+                (rx + 0.12, ry + 0.85),
+            ] {
+                let (px, py) = sp(u, v, eave);
+                c.outline(INK, ink);
+                c.fill(cush[(k + (hv(19) * 4.0) as usize) % 4]);
+                c.ell(px, py - 3.0 * z, 6.0 * z, 3.5 * z);
+                c.outline(0, 0.0);
+                k += 1;
+            }
+            // the tray and the pot
+            let (px, py) = sp(rx + rw * 0.55, ry + rh * 0.55, eave);
+            c.outline(INK, ink);
+            c.fill(0xc89a48ff);
+            c.ell(px, py - 2.0 * z, 7.0 * z, 3.5 * z);
+            c.fill(0xb8863aff);
+            c.ell(px + 1.0 * z, py - 6.0 * z, 2.5 * z, 3.5 * z);
+            c.poly(&[
+                (px + 3.0 * z, py - 7.0 * z),
+                (px + 6.0 * z, py - 10.0 * z),
+                (px + 4.0 * z, py - 6.0 * z),
+            ]);
+            c.outline(0, 0.0);
+            for j in 0..3 {
+                c.fill(0xe8e0c8ff);
+                c.rect(
+                    px - 5.0 * z + j as f32 * 2.5 * z,
+                    py - 4.0 * z,
+                    1.6 * z,
+                    1.6 * z,
+                );
+            }
+            // and over it, as often as not, an awning on four poles
+            if hv(20) < 0.6 {
+                let hh = 30.0 * z;
+                let (cx0, cy0, cx1, cy1) = (rx - 0.05, ry - 0.05, rx + rw + 0.05, ry + rh + 0.05);
+                let sag = (t * 1.7 + b.x as f32).sin() * 1.0 * z;
+                let corners = [(cx0, cy0), (cx1, cy0), (cx1, cy1), (cx0, cy1)];
+                for &(u, v) in &corners[..2] {
+                    c.ink_line(sp(u, v, eave), sp(u, v, eave + hh), 0x5a3a22ff, 1.3 * ink);
+                }
+                let (ca, cb) = [
+                    (0xe8e0ccffu32, 0x2a6a4aff),
+                    (0xe8e0ccff, 0xa82a1eff),
+                    (0xd8a838ff, 0x2a3a7aff),
+                ][(hv(21) * 3.0) as usize % 3];
+                let stripes = 6;
+                for k in 0..stripes {
+                    let (f0, f1) = (k as f32 / stripes as f32, (k + 1) as f32 / stripes as f32);
+                    let u = |f: f32| cx0 + (cx1 - cx0) * f;
+                    let q = [
+                        sp(u(f0), cy0, eave + hh),
+                        sp(u(f1), cy0, eave + hh),
+                        sp(u(f1), cy1, eave + hh - 3.0 * z),
+                        sp(u(f0), cy1, eave + hh - 3.0 * z),
+                    ];
+                    let q = [q[0], q[1], (q[2].0, q[2].1 + sag), (q[3].0, q[3].1 + sag)];
+                    c.outline(if k == 0 || k == stripes - 1 { INK } else { 0 }, ink);
+                    c.fill(if k % 2 == 0 { ca } else { cb });
+                    c.poly(&q);
+                }
+                c.outline(0, 0.0);
+                // the valance along its front
+                c.fill(cb);
+                let (a, e) = (
+                    sp(cx0, cy1, eave + hh - 3.0 * z),
+                    sp(cx1, cy1, eave + hh - 3.0 * z),
+                );
+                c.poly(&[
+                    (a.0, a.1 + sag),
+                    (e.0, e.1 + sag),
+                    (e.0, e.1 + sag + 4.0 * z),
+                    (a.0, a.1 + sag + 4.0 * z),
+                ]);
+                for &(u, v) in &corners[2..] {
+                    c.ink_line(
+                        sp(u, v, eave),
+                        sp(u, v, eave + hh - 3.0 * z),
+                        0x5a3a22ff,
+                        1.3 * ink,
+                    );
+                }
+            }
+        }
+        // a pigeon loft, whitewashed, its birds on its roof
+        if hv(9) > 0.6 {
+            let (lx, ly) = (ax1 - 0.6, ay1 - 0.5);
+            let hh = 10.0 * z;
+            c.outline(INK, ink);
+            c.fill(0xd8d0c0ff);
+            c.poly(&[
+                sp(lx - 0.35, ly + 0.3, eave),
+                sp(lx + 0.35, ly + 0.3, eave),
+                sp(lx + 0.35, ly + 0.3, eave + hh),
+                sp(lx - 0.35, ly + 0.3, eave + hh),
+            ]);
+            c.fill(0xb8b0a0ff);
+            c.poly(&[
+                sp(lx + 0.35, ly - 0.3, eave),
+                sp(lx + 0.35, ly + 0.3, eave),
+                sp(lx + 0.35, ly + 0.3, eave + hh),
+                sp(lx + 0.35, ly - 0.3, eave + hh),
+            ]);
+            c.fill(0xece6d8ff);
+            c.poly(&[
+                sp(lx - 0.35, ly - 0.3, eave + hh),
+                sp(lx + 0.35, ly - 0.3, eave + hh),
+                sp(lx + 0.35, ly + 0.3, eave + hh),
+                sp(lx - 0.35, ly + 0.3, eave + hh),
+            ]);
+            c.outline(0, 0.0);
+            c.fill(0x1a1410ff);
+            for k in 0..3 {
+                let (px, py) = sp(lx - 0.22 + k as f32 * 0.22, ly + 0.3, eave + hh * 0.55);
+                c.rect(px - 1.2 * z, py - 1.5 * z, 2.4 * z, 2.4 * z);
+            }
+            for k in 0..3 {
+                let bob = ((t * 3.0 + k as f32 * 1.7).sin() * 0.8).max(0.0) * z;
+                let (px, py) = sp(lx - 0.2 + k as f32 * 0.2, ly, eave + hh);
+                c.fill(0x8a8c98ff);
+                c.ell(px, py - 2.0 * z - bob, 2.2 * z, 1.6 * z);
+                c.fill(0x6a6c78ff);
+                c.ell(px + 1.6 * z, py - 3.2 * z - bob, 1.1 * z, 1.1 * z);
+            }
+        }
+        // washing on a line between two poles, flapping in the wind
+        if hv(11) < 0.7 {
+            let vy = ay0 + 1.0 + hv(12) * (ay1 - ay0 - 1.4).max(0.0);
+            let (u0, u1) = (ax0 + 1.3, ax1);
+            if u1 - u0 > 1.0 {
+                let ph = 34.0 * z;
+                c.outline(INK, ink);
+                for u in [u0, u1] {
+                    let (a, e) = (sp(u, vy, eave), sp(u, vy, eave + ph));
+                    c.ink_line(a, e, 0x5a3a22ff, 1.4 * ink);
+                }
+                let (a, e) = (
+                    sp(u0, vy, eave + ph - 2.0 * z),
+                    sp(u1, vy, eave + ph - 2.0 * z),
+                );
+                c.outline(0, 0.0);
+                c.stroke(0x2a2018ff, 0.8 * ink);
+                c.line(a.0, a.1, e.0, e.1);
+                let cloths = [
+                    0xe8e4dcffu32,
+                    0x2a3a7aff,
+                    0xa82a1eff,
+                    0xd8a838ff,
+                    0x2a6a4aff,
+                    0xe8e4dcff,
+                ];
+                let n = ((u1 - u0) / 0.6) as i32;
+                for k in 0..n {
+                    let f = (k as f32 + 0.5) / n as f32;
+                    let u = u0 + (u1 - u0) * f;
+                    let w = 0.2 + h2(b.x + k, b.y, 13) * 0.12;
+                    let len = (13.0 + h2(b.x, b.y + k, 14) * 13.0) * z;
+                    let flap = (t * 2.3 + k as f32).sin() * 2.5 * z;
+                    let top = eave + ph - 2.0 * z;
+                    let (p0, p1) = (sp(u - w, vy, top), sp(u + w, vy, top));
+                    c.outline(INK, ink);
+                    c.fill(cloths[(h2(b.x + k, b.y + 3, 15) * 6.0) as usize % 6]);
+                    c.poly(&[p0, p1, (p1.0 + flap, p1.1 + len), (p0.0 + flap, p0.1 + len)]);
+                    c.outline(0, 0.0);
+                }
+            }
+        }
+    }
+
+    /// A rug or two put out to air over a tower house's front parapet,
+    /// hanging down its face.
+    #[allow(clippy::too_many_arguments)]
+    fn roof_rugs(
+        &self,
+        c: &mut Canvas,
+        b: &Building,
+        (x0, _y0, x1, y1): (f32, f32, f32, f32),
+        top: f32,
+        sp: &dyn Fn(f32, f32, f32) -> (f32, f32),
+        z: f32,
+    ) {
+        if h2(b.x, b.y, 21) > 0.55 {
+            return;
+        }
+        let ink = self.pix.max(z);
+        let rugs = [
+            (0x8a1c14ffu32, 0x2a2a5aff, 0xe8b040ff),
+            (0x2a2a5aff, 0xa83a1aff, 0xe8d8b0ff),
+            (0xc87a2aff, 0x5a1a1aff, 0x2a3a6aff),
+        ];
+        let n = 1 + (h2(b.x, b.y, 22) * 2.0) as i32;
+        for k in 0..n {
+            let (f, bo, m) = rugs[(h2(b.x + k, b.y, 23) * 3.0) as usize % 3];
+            let u = x0
+                + 1.0
+                + (x1 - x0 - 2.2) * (k as f32 + 0.5 + h2(b.x, b.y + k, 24) * 0.3) / n as f32;
+            let (w, d) = (0.38, 26.0 * z);
+            let yy = y1 + 0.02;
+            let q = |a: f32, h: f32| sp(u + a, yy, top - h);
+            c.outline(INK, ink);
+            c.fill(bo);
+            c.poly(&[q(-w, 0.0), q(w, 0.0), q(w, d), q(-w, d)]);
+            c.outline(0, 0.0);
+            c.fill(f);
+            c.poly(&[
+                q(-w + 0.06, 2.5 * z),
+                q(w - 0.06, 2.5 * z),
+                q(w - 0.06, d - 2.5 * z),
+                q(-w + 0.06, d - 2.5 * z),
+            ]);
+            c.fill(m);
+            for j in 0..3 {
+                let hh = d * (0.25 + 0.25 * j as f32);
+                c.poly(&[
+                    q(0.0, hh - 3.0 * z),
+                    q(0.1, hh),
+                    q(0.0, hh + 3.0 * z),
+                    q(-0.1, hh),
+                ]);
+            }
+            // the fringe
+            c.stroke(m, 0.8 * ink);
+            for j in 0..6 {
+                let a = -w + 0.05 + j as f32 * (2.0 * w - 0.1) / 5.0;
+                let (p0, p1) = (q(a, d), q(a, d + 3.0 * z));
+                c.line(p0.0, p0.1, p1.0, p1.1);
+            }
+        }
     }
 }

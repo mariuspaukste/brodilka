@@ -93,17 +93,23 @@ impl Game {
                 return;
             }
         }
+        // the stalls of their own market (Duskhold's, or the souq)
+        let (hx, hy) = self.ents[i].home;
+        let Some((x0, y0, x1, y1)) = self.map.market_at(hx, hy) else {
+            return;
+        };
         let target = if self.rng.chance(0.8) {
             let free: Vec<(i32, i32)> = self
                 .map
                 .stalls
                 .iter()
                 .copied()
-                .filter(|&s| !self.taken(s, i))
+                .filter(|&(sx, sy)| {
+                    sx >= x0 - 1 && sy >= y0 - 1 && sx <= x1 && sy <= y1 && !self.taken((sx, sy), i)
+                })
                 .collect();
             (!free.is_empty()).then(|| *self.rng.pick(&free))
         } else {
-            let (x0, y0, x1, y1) = self.map.market;
             Some((self.rng.range(x0, x1 - 1), self.rng.range(y0, y1 - 1)))
         };
         let Some((tx, ty)) = target else {

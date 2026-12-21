@@ -573,6 +573,9 @@ pub struct Map {
     pub rugs: Vec<Rug>,
     /// Duskhold's market square, x0, y0, x1, y1 (exclusive)
     pub market: (i32, i32, i32, i32),
+    /// Shabwa's souq round the cistern, x0, y0, x1, y1 (exclusive): a
+    /// market too, with its stalls and shoppers
+    pub souq: (i32, i32, i32, i32),
     /// where a shopper stands to look over a stall: the tile before each
     /// stall tile
     pub stalls: Vec<(i32, i32)>,
@@ -1247,8 +1250,13 @@ impl Map {
     /// Inside the village hedge.
     /// inside Duskhold's market square
     pub fn in_market(&self, x: i32, y: i32) -> bool {
-        let (x0, y0, x1, y1) = self.market;
-        x >= x0 && y >= y0 && x < x1 && y < y1
+        self.market_at(x, y).is_some()
+    }
+    /// The market (Duskhold's, or Shabwa's souq) a tile is in: x0, y0, x1, y1.
+    pub fn market_at(&self, x: i32, y: i32) -> Option<(i32, i32, i32, i32)> {
+        [self.market, self.souq]
+            .into_iter()
+            .find(|&(x0, y0, x1, y1)| x >= x0 && y >= y0 && x < x1 && y < y1)
     }
     /// what the stall on this tile sells, if there is one
     pub fn stall_kind(&self, x: i32, y: i32) -> Option<usize> {
@@ -2384,6 +2392,7 @@ pub fn generate(seed: u32) -> Map {
         doors: vec![],
         guests: vec![],
         market: (0, 0, 0, 0),
+        souq: (0, 0, 0, 0),
         stalls: vec![],
         tropic_line: vec![],
         desert_line: vec![],
@@ -3126,6 +3135,25 @@ fn street_beasts(m: &Map, town_c: (i32, i32)) -> Vec<(&'static str, i32, i32, i3
             v.push(("pig", x, y, 6, 1));
             v.push(("hen", x, y, 5, 2));
         }
+    }
+    // Shabwa: pigeons on the souq, cats about the wells and the yards, a
+    // dog or two at the gates, hens and fat-tailed sheep kept in the yards,
+    // and camels: a caravan couched inside the east gate, and more by the
+    // caravanserai
+    let (sx0, sy0, sx1, _) = m.shabwa;
+    if sx1 > sx0 {
+        v.push(("pigeon", sx0 + 22, sy0 + 18, 4, 8));
+        v.push(("pigeon", sx0 + 21, sy0 + 8, 3, 4));
+        for (dx, dy) in [(9, 8), (33, 8), (12, 24), (30, 21)] {
+            v.push(("cat", sx0 + dx, sy0 + dy, 4, 1));
+        }
+        v.push(("dog", sx0 + 21, sy0 + 3, 4, 1));
+        v.push(("dog", sx0 + 38, sy0 + 18, 4, 1));
+        v.push(("hen", sx0 + 5, sy0 + 21, 3, 3));
+        v.push(("hen", sx0 + 36, sy0 + 28, 3, 3));
+        v.push(("sheep", sx0 + 39, sy0 + 25, 3, 2));
+        v.push(("camel", sx0 + 39, sy0 + 21, 3, 3));
+        v.push(("camel", sx0 + 6, sy0 + 29, 3, 2));
     }
     // troops of monkeys about the temples, Suryagarh's square and
     // Kanakpur's bazaar

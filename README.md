@@ -822,8 +822,21 @@ fanlight of coloured glass (a qamariya) in the arch above, lit warm at
 night. The roofs are flat, behind white parapets stepped along the top and
 rising to a horn at each corner. The Qayl's tower, the tallest of all, stands
 at the head of the city, the caravanserai and the moneychanger beside it.
-In the middle are the square with its cistern and the souq set out round it,
-with date palms in the yards. The people go in long white robes with a
+In the middle are the square with its cistern and the souq round it: six
+stalls under striped awnings (spices and herbs, bread, cloth, the
+apothecary's simples), each keeper crying the wares from the end of the
+counter while the townsfolk go from stall to stall, sacks and jars of
+goods between them and a cart unloading. Lanterns hang along the streets,
+the women go to the wells in the yards, date palms grow there, and the
+streets have their beasts: pigeons on the souq, cats about the wells, a
+dog at each gate, hens and fat-tailed sheep in the yards, and camels, a
+caravan's string standing inside the east gate and more by the
+caravanserai, chewing and groaning. Half the household's life is on the
+roofs: washing flapping on lines between poles, water jars in a huddle,
+dates and chillies drying on mats, pots of basil along the parapet, a
+pigeon loft with its birds, a rug and cushions laid out round a brass tray
+and the coffee pot, often under a striped awning, and rugs put out to air
+over the front parapet. The people go in long white robes with a
 headcloth wound about the head, the women in black veiled to the eyes, and
 the Qayl's guard in indigo. They have their own names and talk of towers,
 caravans and frankincense. The desert is a realm of its own: moongates lead

@@ -2580,7 +2580,7 @@ impl Game {
                         return Some(l);
                     }
                     "pigeon" | "dog" | "cat" | "cow" | "pig" | "monkey" | "sheep" | "hen"
-                    | "parrot" | "capybara" => return street_look(d.id, e.look),
+                    | "parrot" | "capybara" | "camel" => return street_look(d.id, e.look),
                     "panda" => return Some(panda_look()),
                     "elephant" => {
                         // the Raja's tuskers and the player's wear his war-cloth
@@ -3053,7 +3053,7 @@ impl Game {
                 "pigeon" | "parrot" => Some((0.2, 0.45, 1.5)),
                 "capybara" => Some((0.07, 0.65, 0.6)),
                 "cat" => Some((0.035, 0.6, 0.4)),
-                "cow" => Some((0.04, 0.6, 0.6)),
+                "cow" | "camel" => Some((0.04, 0.6, 0.6)),
                 "sheep" => Some((0.05, 0.7, 0.7)),
                 "hen" => Some((0.18, 0.5, 1.4)),
                 "pig" => Some((0.08, 0.5, 1.0)),
@@ -6671,7 +6671,7 @@ impl Game {
                         self.quad(c, e, sx, sy, z * s, col, d.id, wk, t)
                     }
                     // until their figures are baked
-                    "tiger" | "dog" | "cow" | "pig" | "sheep" | "jackal" | "capybara" => {
+                    "tiger" | "dog" | "cow" | "pig" | "sheep" | "jackal" | "capybara" | "camel" => {
                         self.quad(c, e, sx, sy, z * s, col, "wolf", wk, t)
                     }
                     "cat" | "pigeon" | "monkey" | "hen" | "parrot" => {
@@ -10824,6 +10824,14 @@ pub fn street_look(id: &str, seed: u32) -> Option<Look> {
             l.body = w;
             l.legs = n;
             l.horns = 0xc8281eff;
+            l
+        }
+        "camel" => {
+            // sand, pale, dun, dark brown; every other one in its
+            // saddle-cloth
+            const COATS: [u32; 4] = [0xc49a64ff, 0xd8c09aff, 0xa87c4eff, 0x7a5636ff];
+            let mut l = Look::creature(Body::Camel, COATS[k % 4], 100);
+            l.tack = (k % 2) as u8;
             l
         }
         "sheep" => {

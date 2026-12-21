@@ -342,26 +342,55 @@ impl Map {
         self.building(x0 + 33, y0 + 22, WALL_TOWERHOUSE, V_BANKER);
         self.add_floors(x0 + 33, y0 + 22, &[STORE, LIVING, MAFRAJ]);
 
-        // the souq: wares set out round the square
+        // the souq: six stalls round the square under striped awnings,
+        // each keeper at the end of the counter (spices, bread, cloth and
+        // the apothecary's simples), sacks and jars of wares between them,
+        // a cart unloading
+        self.souq = (x0 + 11, y0 + 15, x0 + 37, y0 + 22);
+        for (k, (dx, dy)) in [(13, 16), (16, 16), (27, 16), (13, 20), (28, 20), (31, 20)]
+            .into_iter()
+            .enumerate()
+        {
+            let kind = [0u8, 1, 3, 5, 0, 3][k];
+            for sx in [dx, dx + 1] {
+                let i = idx(x0 + sx, y0 + dy);
+                self.o[i] = O_STALL;
+                self.style[i] = kind;
+                self.road[i] = false;
+                self.stalls.push((x0 + sx, y0 + dy + 1));
+            }
+            self.npcs.push((V_STALL, x0 + dx - 1, y0 + dy));
+        }
         for (dx, dy, o) in [
-            (13, 16, O_JARS),
-            (14, 16, O_SACKS),
-            (16, 16, O_CRATE),
-            (26, 16, O_SACKS),
-            (27, 16, O_JARS),
-            (29, 16, O_CRATE),
-            (13, 20, O_SACKS),
-            (15, 20, O_JARS),
-            (28, 20, O_SACKS),
-            (30, 20, O_JARS),
-            (35, 18, O_CRATE),
-            (37, 18, O_SACKS),
+            (30, 16, O_SACKS),
+            (31, 16, O_JARS),
+            (18, 21, O_JARS),
+            (26, 21, O_SACKS),
+            (36, 16, O_CRATE),
+            (37, 20, O_SACKS),
+            (38, 20, O_JARS),
         ] {
             self.set_o(x0 + dx, y0 + dy, o);
         }
-        self.place(x0 + 31, y0 + 20, O_CART, true);
-        for (dx, dy) in [(ng - x0 - 1, 8), (ng - x0 + 2, 8), (40, 15)] {
+        self.place(x0 + 35, y0 + 21, O_CART, true);
+        for (dx, dy) in [
+            (ng - x0 - 1, 8),
+            (ng - x0 + 2, 8),
+            (40, 15),
+            (11, 17),
+            (11, 20),
+            (33, 21),
+            (21, 28),
+            (24, 28),
+            (8, 21),
+        ] {
             self.set_o(x0 + dx, y0 + dy, O_LAMP);
+        }
+        // wells in the yards, where the women come for water
+        for (dx, dy) in [(9, 8), (33, 8), (12, 24)] {
+            if self.o[idx(x0 + dx, y0 + dy)] == O_NONE {
+                self.set_o(x0 + dx, y0 + dy, O_WELL);
+            }
         }
         // date palms in the yards
         for _ in 0..60 {
@@ -387,14 +416,27 @@ impl Map {
         ] {
             self.npcs.push((V_GUARD, x0 + dx, y0 + dy));
         }
+        // the city's people: shoppers in the souq, and folk about the
+        // streets, the wells and the yards
         for (dx, dy) in [
             (15, 17),
             (18, 20),
             (26, 17),
             (28, 19),
+            (21, 18),
+            (24, 18),
+            (32, 18),
+            (14, 19),
             (36, 17),
             (21, 12),
             (9, 18),
+            (10, 9),
+            (32, 9),
+            (13, 25),
+            (5, 21),
+            (38, 21),
+            (21, 4),
+            (30, 29),
         ] {
             self.npcs.push((V_FOLK, x0 + dx, y0 + dy));
         }

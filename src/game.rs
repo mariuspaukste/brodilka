@@ -1223,11 +1223,13 @@ impl Game {
             let nm = if v == V_STALL {
                 // named for what their stall sells
                 let k = g.map.stall_kind(x + 1, y).unwrap_or(0);
-                format!(
-                    "{} {}",
-                    g.rng.pick(vd.names),
-                    crate::pack::t(STALL_TITLES[k])
-                )
+                // (in the souq, with the names of the desert)
+                let names = if g.map.in_shabwa(x, y) {
+                    desert_folk(V_FOLK).0
+                } else {
+                    vd.names
+                };
+                format!("{} {}", g.rng.pick(names), crate::pack::t(STALL_TITLES[k]))
             } else if g.map.in_hold(x, y) && !dwarf_folk(v).0.is_empty() {
                 // the dwarves of the hold
                 let (names, title, _) = dwarf_folk(v);
@@ -1304,8 +1306,15 @@ impl Game {
             });
         }
         for si in 0..g.spawners.len() {
+            // Shabwa's beasts are drawn from a chance of their own, so the
+            // rest of the world comes out as it did before they came
+            let (sx, sy) = (g.spawners[si].x, g.spawners[si].y);
+            let saved = g.map.in_shabwa(sx, sy).then(|| g.rng.clone());
             for _ in 0..g.spawn_cap(si) {
                 g.spawn(si);
+            }
+            if let Some(r) = saved {
+                g.rng = r;
             }
         }
         g.raise_pilkhana();
@@ -7032,19 +7041,21 @@ region = "dark"
         assert!(g.market_open());
         let m = &g.map;
         let (x0, y0, x1, y1) = m.market;
+        // (Duskhold's: Shabwa's souq is a market too, beyond a moongate)
+        let dusk = move |x: i32, y: i32| x >= x0 - 1 && y >= y0 - 1 && x <= x1 && y <= y1;
         let tiles = (y0..y1)
             .flat_map(|y| (x0..x1).map(move |x| (x, y)))
             .filter(|&(x, y)| m.obj(x, y) == O_STALL)
             .count();
         assert_eq!(tiles, 12, "six stalls of two tiles");
-        assert_eq!(m.stalls.len(), 12);
+        assert_eq!(m.stalls.iter().filter(|s| dusk(s.0, s.1)).count(), 12);
         assert!(m.pois.iter().any(|p| p.0 == "Market"));
         // a keeper beside every stall, selling its own wares under its own title
         // (Duskhold's: Velaquara's Saltmarket keeps its own)
         let keepers: Vec<usize> = (0..g.ents.len())
             .filter(|&i| {
                 let (hx, hy) = g.ents[i].home;
-                g.ents[i].k == EK::Npc(V_STALL) && g.map.in_market(hx + 1, hy)
+                g.ents[i].k == EK::Npc(V_STALL) && g.map.in_market(hx + 1, hy) && dusk(hx, hy)
             })
             .collect();
         assert_eq!(keepers.len(), 6);
@@ -7071,7 +7082,7 @@ region = "dark"
         assert!(g.wares(fish).contains(&"fish") && !g.wares(fish).contains(&"bread"));
         // every stall can be reached from the town by people
         let (sx, sy) = g.map.start;
-        for &(tx, ty) in &g.map.stalls.clone() {
+        for &(tx, ty) in g.map.stalls.clone().iter().filter(|s| dusk(s.0, s.1)) {
             assert!(
                 g.map.find_path_as(sx, sy, tx, ty, 0, PERSON).is_some(),
                 "{tx},{ty}"
@@ -7081,7 +7092,9 @@ region = "dark"
         let shoppers: Vec<usize> = (0..g.ents.len())
             .filter(|&i| {
                 let e = &g.ents[i];
-                e.k == EK::Npc(V_FOLK) && g.map.in_market(e.home.0, e.home.1)
+                e.k == EK::Npc(V_FOLK)
+                    && g.map.in_market(e.home.0, e.home.1)
+                    && dusk(e.home.0, e.home.1)
             })
             .collect();
         assert!(shoppers.len() >= 14, "{} shoppers", shoppers.len());

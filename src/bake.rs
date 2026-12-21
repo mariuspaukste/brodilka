@@ -177,6 +177,7 @@ pub fn anims(look: &Look) -> &'static [(Anim, usize)] {
         Body::Dog
         | Body::Cat
         | Body::Cow
+        | Body::Camel
         | Body::Pig
         | Body::Sheep
         | Body::Monkey
@@ -296,6 +297,8 @@ pub enum Body {
     Tree,
     /// an elephant of the southern lowlands (`bake/elephant.rs`)
     Elephant,
+    /// a camel of the desert: long-legged, one hump, a long neck curving up
+    Camel,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -467,6 +470,7 @@ impl Look {
             Body::Bat => (1.2, 1.0),
             Body::Spider => (1.35, 1.0),
             Body::Cow => (1.5, 1.4),
+            Body::Camel => (1.6, 1.75),
             Body::Cthulhu => (1.3, 0.85),
             Body::Serpent => (1.5, 0.9),
             Body::Pig => (1.1, 1.2),
@@ -1901,6 +1905,8 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         // long and low, heavy in the shoulder, on thick legs
         Body::Tiger => (0.8, 0.36, 0.15, 0.175, 0.056, 0.12, 0.125),
         Body::Cow => (0.95, 0.92, 0.26, 0.28, 0.05, 0.36, 0.15),
+        // long in the leg, deep in the chest, a long neck and a small head
+        Body::Camel => (0.86, 1.1, 0.25, 0.26, 0.046, 0.62, 0.11),
         Body::Pig => (0.7, 0.36, 0.21, 0.19, 0.042, 0.07, 0.13),
         Body::Sheep => (0.58, 0.4, 0.2, 0.19, 0.028, 0.12, 0.08),
         _ => (0.62, 0.42, 0.15, 0.16, 0.045, 0.18, 0.11),
@@ -2041,6 +2047,73 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
                 let r = rb + (rf - rb) * t;
                 let p = add(c, [0.0, side * r * 0.72 * (1.0 - up * 0.5), r * 0.72 * up]);
                 prim(&mut v, p, p, r * 0.48, r * 0.48, look.patch, Mat::Matte);
+            }
+        }
+        // the camel's one hump, high in the middle of its back, and the
+        // fringe of darker wool on its throat and forearms
+        Body::Camel => {
+            let h = add(lerp3(hip, sho, 0.5), [0.0, 0.0, rb * 1.0]);
+            prim(
+                &mut v,
+                add(h, [-0.17, 0.0, -0.05]),
+                add(h, [0.13, 0.0, -0.03]),
+                0.2,
+                0.18,
+                col,
+                Mat::Matte,
+            );
+            prim(
+                &mut v,
+                add(h, [-0.04, 0.0, 0.08]),
+                add(h, [-0.02, 0.0, 0.16]),
+                0.17,
+                0.09,
+                shade_col(col, 1.05),
+                Mat::Matte,
+            );
+            // the shaggy throat and the hollow before the hump
+            prim(
+                &mut v,
+                add(sho, [0.08, 0.0, -0.02]),
+                add(sho, [0.18, 0.0, 0.12]),
+                0.12,
+                0.08,
+                shade_col(col, 0.88),
+                Mat::Hair,
+            );
+            if look.tack != 0 {
+                // a saddle-cloth over the hump, striped, with tassels
+                let cl = add(h, [-0.02, 0.0, 0.02]);
+                prim(
+                    &mut v,
+                    add(cl, [-0.2, 0.0, 0.0]),
+                    add(cl, [0.16, 0.0, 0.0]),
+                    0.2,
+                    0.18,
+                    0x8a1c14ff,
+                    Mat::Cloth,
+                );
+                prim(
+                    &mut v,
+                    add(cl, [-0.04, 0.0, 0.03]),
+                    add(cl, [0.0, 0.0, 0.03]),
+                    0.205,
+                    0.19,
+                    0xd8a838ff,
+                    Mat::Cloth,
+                );
+                for sd in [-1.0f32, 1.0] {
+                    let t = add(cl, [0.0, sd * 0.2, -0.22]);
+                    prim(
+                        &mut v,
+                        t,
+                        add(t, [0.0, 0.0, -0.06]),
+                        0.02,
+                        0.012,
+                        0x2a3a7aff,
+                        Mat::Cloth,
+                    );
+                }
             }
         }
         // the zebu's hump over the shoulders (the cattle of the north have none)
@@ -2192,6 +2265,11 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     let mut pitch = 0.0f32;
     match kind {
         Body::Cow if a != Anim::Die => np = 0.55 + 0.04 * (ph * 0.5).sin(),
+        // the neck carried forward and up, the head held high and level
+        Body::Camel if a != Anim::Die => {
+            np = 0.72 + 0.05 * (ph * 0.5).sin();
+            pitch = -0.6;
+        }
         Body::Pig if a != Anim::Die => np = 0.15,
         Body::Dog if matches!(a, Anim::Idle | Anim::Walk) => np = 0.85 + 0.05 * (ph * 0.5).sin(),
         // a cat carries its head low, level with its shoulders, and stalks
@@ -2209,6 +2287,7 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         let chew = (lp * tau).sin();
         (np, pitch) = match kind {
             Body::Cow => (-0.95 + 0.05 * chew, -0.95),
+            Body::Camel => (-0.55 + 0.05 * chew, -1.0),
             Body::Pig => (-0.6, -0.75 + 0.15 * chew),
             _ => (-0.7 + 0.08 * chew, -0.6),
         };
@@ -2302,11 +2381,13 @@ fn quad(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
         Body::Cat => (0.025, 0.03),
         Body::Tiger => (0.05, 0.062),
         Body::Cow => (0.19, 0.085),
+        Body::Camel => (0.17, 0.05),
         Body::Pig => (0.08, 0.07),
         _ => (0.14, 0.05),
     };
     let muzzle = match kind {
         Body::Cow => 0x5a5250ff,
+        Body::Camel => shade_col(col, 0.85),
         Body::Sheep => headc,
         Body::Dog if look.patch != 0 => look.patch,
         Body::Tiger => TIGER_PALE,
