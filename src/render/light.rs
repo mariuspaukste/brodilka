@@ -277,6 +277,67 @@ impl Game {
         }
     }
 
+    /// The shadows of clouds drifting over the land on a fair day: soft dark
+    /// patches some six to twelve tiles across, a cloud in about every other
+    /// stretch of sky, carried along by the wind and fixed to the ground
+    /// beneath them (not to the eye); none on a grey day or a day without
+    /// cloud, none at night, under the ground or in the Void. Each a few
+    /// soft blobs on the screen: (x, y, rx, ry, strength).
+    pub(super) fn cloud_shadows(&self, z: f32, t: f32) -> Vec<(f32, f32, f32, f32, f32)> {
+        use crate::game::sky::Weather;
+        let mut out = vec![];
+        let (w, k) = self.weather();
+        if self.below() || self.in_void() || (w != Weather::Clear && k > 0.2) {
+            return out;
+        }
+        let (dark, _) = self.view_light();
+        let sun = (1.0 - dark / 0.3).clamp(0.0, 1.0);
+        // some days have a few clouds sailing over, some none
+        let day = crate::sim::Sim::day(self.time);
+        let fair = h2(day as i32, 3, 0x6c1);
+        if sun <= 0.0 || fair < 0.35 {
+            return out;
+        }
+        let strength = sun * ((fair - 0.35) / 0.3).min(1.0);
+        // the wind carries them, a slow walk
+        let (wx, wy) = self.wind_way();
+        let (dx, dy) = (wx * t * 0.35, wy * t * 0.35);
+        const CELL: f32 = 14.0;
+        let (px, py) = (self.ents[0].x - dx, self.ents[0].y - dy);
+        let (cx0, cy0) = ((px / CELL).floor() as i32, (py / CELL).floor() as i32);
+        let base = self
+            .map
+            .surface(self.ents[0].tile().0, self.ents[0].tile().1);
+        for cy in cy0 - 3..=cy0 + 3 {
+            for cx in cx0 - 3..=cx0 + 3 {
+                if h2(cx, cy, 0x6c2) > 0.55 {
+                    continue;
+                }
+                let ox = (cx as f32 + h2(cx, cy, 0x6c3)) * CELL + dx;
+                let oy = (cy as f32 + h2(cx, cy, 0x6c4)) * CELL + dy;
+                let r = 3.0 + 3.0 * h2(cx, cy, 0x6c5);
+                // a cloud is a few lumps
+                for j in 0..3 {
+                    let a = h2(cx * 3 + j, cy, 0x6c6) * std::f32::consts::TAU;
+                    let d = r * 0.5 * h2(cx, cy * 3 + j, 0x6c7);
+                    let (gx, gy) = (ox + a.cos() * d, oy + a.sin() * d);
+                    let rr = r * (0.6 + 0.4 * h2(cx + j, cy - j, 0x6c8));
+                    let (sx, sy) = self.scr_h(gx, gy, base);
+                    // a circle on the ground, as the screen shows it
+                    let (ex, _) = self.scr_h(gx + rr, gy - rr, base);
+                    let (_, ey) = self.scr_h(gx + rr, gy + rr, base);
+                    let (rx, ry) = ((ex - sx).abs(), (ey - sy).abs());
+                    if sx + rx < 0.0 || sx - rx > self.w || sy + ry < 0.0 || sy - ry > self.h {
+                        continue;
+                    }
+                    out.push((sx, sy, rx, ry, 0.26 * strength));
+                }
+            }
+        }
+        let _ = z;
+        out
+    }
+
     /// Note where a roof just drawn (from command `from` on) lies on the
     /// screen, for the night to keep dark and the lights to pass over: but
     /// not one opened see-through about the player (what shows through it

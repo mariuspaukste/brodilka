@@ -9881,6 +9881,17 @@ impl Game {
             }
             c.alpha(1.0);
         }
+        // the shadows of clouds passing over on a fair day (out of doors)
+        let shades = self.cloud_shadows(z, t);
+        if !shades.is_empty() {
+            let layer = self.outdoors_begin(c, &house);
+            for &(x, y, rx, ry, a) in &shades {
+                c.haze(x, y, rx, ry, with_a(0x141a2aff, a));
+            }
+            if layer {
+                self.outdoors_end(c, &house);
+            }
+        }
         // grey skies
         let grey = match w {
             Weather::Rain => 0.14,
