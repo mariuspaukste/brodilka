@@ -120,12 +120,12 @@ fn kit(u: Use, land: Land) -> (Vec<u8>, Vec<u8>) {
             vec![O_CANDLES, O_CHEST, O_ORRERY, O_PLANT, O_SHELF],
         ),
         Use::Work => (
-            vec![O_SPINWHEEL, O_WORKTABLE],
+            vec![O_LOOM, O_SPINWHEEL, O_WORKTABLE],
             vec![O_CHEST, O_JARS, O_SACKS, O_STOOL, O_SHELF],
         ),
         Use::Nursery => (
-            vec![O_BED, O_CHEST],
-            vec![O_PLANT, O_CANDLES, O_WARDROBE, O_STOOL],
+            vec![O_CRADLE, O_BED, O_CHEST],
+            vec![O_PLANT, O_CANDLES, O_WARDROBE, O_STOOL, O_CRADLE],
         ),
         Use::Hall => (
             vec![O_CUPBOARD, O_SHELF],
@@ -149,6 +149,9 @@ fn kit(u: Use, land: Land) -> (Vec<u8>, Vec<u8>) {
                 swap(&mut walls, O_STOVE, O_HEARTH);
             }
             extra.push(O_PAINT_LAND);
+            if matches!(u, Use::Sitting | Use::Hall | Use::Bed | Use::Guest) {
+                walls.push(O_TAPESTRY);
+            }
         }
         Rome => {
             // no armchairs: couches and stools, jars of oil and wine, an urn
@@ -157,6 +160,10 @@ fn kit(u: Use, land: Land) -> (Vec<u8>, Vec<u8>) {
             swap(&mut walls, O_STOVE, O_HEARTH);
             swap(&mut extra, O_DRESSER, O_JARS);
             extra.push(O_URN);
+            if u == Use::Bed {
+                extra.insert(0, O_TUB);
+            }
+            swap(&mut walls, O_LOOM, O_SPINWHEEL);
         }
         China => {
             swap(&mut walls, O_ARMCHAIR, O_STOOL);
@@ -164,6 +171,9 @@ fn kit(u: Use, land: Land) -> (Vec<u8>, Vec<u8>) {
             swap(&mut walls, O_STOVE, O_HEARTH);
             swap(&mut extra, O_DRESSER, O_JARS);
             extra.push(O_PLANT);
+            if matches!(u, Use::Bed | Use::Sitting | Use::Guest) {
+                extra.insert(0, O_SCREEN);
+            }
         }
         Desert => {
             // low seats about the walls, store jars, no cupboards
@@ -181,6 +191,12 @@ fn kit(u: Use, land: Land) -> (Vec<u8>, Vec<u8>) {
             }
             extra.push(O_URN);
             extra.push(O_PAINT_SHIP);
+            match u {
+                Use::Sitting | Use::Hall => extra.insert(0, O_CLOCK),
+                Use::Bed => extra.insert(1, O_TUB),
+                _ => {}
+            }
+            swap(&mut walls, O_LOOM, O_SPINWHEEL);
         }
     }
     (walls, extra)
@@ -255,6 +271,40 @@ impl Map {
             if self.composed_whole(b, f, &put) {
                 for (x, y, o, s) in put {
                     self.st_set(b, f, x, y, o, s);
+                }
+                // a rug in the rooms people sit and sleep in, under what
+                // stands there
+                for r in &rooms {
+                    let want = match r.use_ {
+                        Use::Sitting | Use::Hall | Use::Bed | Use::Guest | Use::Study => 0.75,
+                        Use::Nursery => 0.6,
+                        _ => 0.15,
+                    };
+                    let (x0, y0, x1, y1) = (r.x0 + 1, r.y0 + 1, r.x1, r.y1);
+                    if x1 - x0 < 1 || y1 - y0 < 1 || !rng.chance(want) {
+                        continue;
+                    }
+                    // a little short of the walls now and then
+                    let (x0, x1) = if x1 - x0 >= 3 && rng.chance(0.5) {
+                        (x0 + 1, x1)
+                    } else {
+                        (x0, x1)
+                    };
+                    let (y0, y1) = if y1 - y0 >= 3 && rng.chance(0.5) {
+                        (y0, y1 - 1)
+                    } else {
+                        (y0, y1)
+                    };
+                    let pal = land as u8 * 3 + rng.range(0, 2) as u8;
+                    self.rugs.push(Rug {
+                        b,
+                        fl: f as u8,
+                        x0: bx + x0,
+                        y0: by + y0,
+                        x1: bx + x1,
+                        y1: by + y1,
+                        pal,
+                    });
                 }
                 return;
             }
@@ -640,6 +690,23 @@ mod tests {
             }
         }
         assert!(split >= 60, "storeys split into rooms: {split}");
+        // rugs laid, each within its house and on a storey it has
+        assert!(m.rugs.len() >= 80, "rugs: {}", m.rugs.len());
+        for r in &m.rugs {
+            let bd = &m.buildings[r.b];
+            assert!(r.fl as usize <= bd.floors.len());
+            assert!(bd.contains(r.x0, r.y0) && bd.contains(r.x1, r.y1));
+        }
+        // the new things are about
+        for o in [O_CRADLE, O_TUB, O_LOOM, O_SCREEN, O_CLOCK, O_TAPESTRY] {
+            let any = m.buildings.iter().any(|bd| {
+                (0..=bd.floors.len()).any(|f| {
+                    (0..bd.h)
+                        .any(|y| (0..bd.w).any(|x| m.obj_on(bd.x + x, bd.y + y, f as u8).0 == o))
+                })
+            });
+            assert!(any, "no {o} in any house");
+        }
         assert!(lands.len() >= 4, "split rooms in {lands:?}");
         // hardly two alike
         assert!(

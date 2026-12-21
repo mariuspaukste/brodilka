@@ -1594,14 +1594,24 @@ impl Game {
                 }
             }
         }
-        // ---- rugs on the ground floors of houses and halls
-        for b in &self.map.buildings {
+        // ---- rugs on the ground floors of houses and halls: the hall's
+        // great rug, or the rugs laid in a house's own rooms
+        for (bi, b) in self.map.buildings.iter().enumerate() {
             let (bs0, bs1) = (b.x + b.y, b.x + b.y + b.w + b.h);
             let (bd0, bd1) = (b.x - b.y - b.h, b.x - b.y + b.w);
             if bs1 < s0 || bs0 > s1 || bd1 < d0 || bd0 > d1 || !self.seen(b.x, b.y) {
                 continue;
             }
-            self.rug(c, b, z);
+            let mut own = false;
+            for r in self.map.rugs.iter().filter(|r| r.b == bi && r.fl == 0) {
+                own = true;
+                let lift = self.map.level(r.x0, r.y0) as f32 * LH * z;
+                let all = (-1e6, -1e6, 1e6, 1e6);
+                self.house_rug(c, r, all, lift, z);
+            }
+            if !own {
+                self.rug(c, b, z);
+            }
             self.footing(c, b, z);
         }
         // ---- foam where the water meets the land, on the water's own edge: a
@@ -3330,6 +3340,10 @@ impl Game {
             .filter(|(_, c)| self.seen(c.x.round() as i32, c.y.round() as i32))
             .collect();
         // ---- pass 2: objects + entities in depth order
+        let defer = self.roof_holds(s0, s1, d0, d1);
+        let nb = self.map.buildings.len();
+        let mut held_tiles: Vec<Vec<(i32, i32, bool)>> = vec![vec![]; nb];
+        let mut held_ents: Vec<Vec<usize>> = vec![vec![]; nb];
         for s in s0..=s1 {
             for d in d0..=d1 {
                 if (s + d) & 1 != 0 {
@@ -3359,8 +3373,9 @@ impl Game {
                 self.thin_walls_at(c, x, y, in_front, false, 0, z, t, &mut lights);
                 if let Some((b, f)) = upstairs {
                     if self.map.buildings[b].room(x, y) {
+                        // (its back walls drawn in it, after its floor and
+                        // before what stands against them)
                         self.upper_tile(c, x, y, f, z, t, &mut lights);
-                        self.thin_walls_at(c, x, y, false, true, f, z, t, &mut lights);
                         continue;
                     }
                 }
@@ -3380,40 +3395,13 @@ impl Game {
                     }
                 }
                 if o != O_NONE {
-                    // walls and anything tall in front of the player turn
-                    // see-through inside the circle about them (`render/see.rs`)
-                    let occl = match o {
-                        O_PART => false,
-                        O_WALL => in_front,
-                        _ => in_front && size(o).1 >= 1.4,
-                    };
-                    c.outline(INK, self.pix.max(z));
-                    let from = c.cmd.len();
-                    let lit = lights.len();
-                    self.object(
-                        c,
-                        o,
-                        x,
-                        y,
-                        sx,
-                        sy,
-                        self.map.shade[i],
-                        self.map.style[i],
-                        z,
-                        t,
-                        &mut lights,
-                    );
-                    // a candle or hearth under a closed roof lights only
-                    // its room: none of it shows outside but at the windows
-                    if self.shut_in(x, y) {
-                        lights.truncate(lit);
+                    // what stands just east or south of a house waits for
+                    // its roof, which it stands in front of
+                    if let Some(&bi) = defer.get(&(x, y)) {
+                        held_tiles[bi].push((x, y, in_front));
+                    } else {
+                        self.pass_object(c, x, y, in_front, z, t, &mut lights);
                     }
-                    c.outline(0, 0.0);
-                    // the storeys above a doorway are wall
-                    if o == O_DOOR {
-                        self.over_door(c, x, y, sx, sy, z, t, &mut lights);
-                    }
-                    self.veil(c, from, occl, None, z);
                 }
             }
             // the train's cars standing on this row
@@ -3445,30 +3433,10 @@ impl Game {
                     oi += 1;
                     continue;
                 }
-                let e = &self.ents[order[oi].1];
-                let (sx, sy) = self.scr_h(e.x, e.y, e.anim.vz);
-                if sx > -150.0 && sx < self.w + 150.0 && sy > -150.0 && sy < self.h + 250.0 {
-                    // the Bane of Dolgrim burns: a red light about it in the dark
-                    // a lantern carried after dark lights the way (a monk of
-                    // Greyveil's now and then, the bone-peddler always, the
-                    // watch on its rounds)
-                    if matches!(e.k, EK::Npc(V_MONK | V_PEDDLER | V_GUARD))
-                        && self.lamps_lit()
-                        && self.look_for_ent(e).is_some_and(|l| l.lantern)
-                    {
-                        lights.push((sx + 5.0 * z, sy - 10.0 * z, 85.0, 0xffb050ff));
-                    }
-                    if matches!(e.k, EK::Mon(m) if MONS[m].id == "deepbane") && !e.dead {
-                        let fl = 0.85 + (t * 9.0).sin() * 0.1 + (t * 21.0).sin() * 0.05;
-                        c.outline(0, 0.0);
-                        c.alpha(0.22);
-                        c.glow(sx, sy - 60.0 * z, 70.0 * z * fl, 0xff4a10ff);
-                        c.alpha(1.0);
-                        lights.push((sx, sy - 20.0 * z, 200.0 * fl, 0xb03010ff));
-                    }
-                    c.outline(INK, self.pix.max(z));
-                    self.entity(c, e, sx, sy, z, t);
-                    c.outline(0, 0.0);
+                let k = order[oi].1;
+                match defer.get(&self.ents[k].tile()) {
+                    Some(&bi) => held_ents[bi].push(k),
+                    None => self.pass_ent(c, k, z, t, &mut lights),
                 }
                 oi += 1;
             }
@@ -3476,11 +3444,20 @@ impl Game {
             // reached; one whose front corner lies below the last row drawn
             // may still reach up into view, over the bottom of the screen,
             // and is put down with that row (it is in front of all of it)
-            for b in self.map.buildings.iter() {
+            for (bi, b) in self.map.buildings.iter().enumerate() {
                 let front = b.x + b.w - 1 + b.y + b.h - 1;
                 let below = s == s1 && front > s1 && b.x + b.y <= s1 + ROOF_REACH;
                 if (front == s || below) && self.seen(b.x, b.y) {
                     self.roof(c, b, z);
+                }
+                if front == s || below || s == s1 {
+                    // and then what stood before it, waiting
+                    for (x, y, f) in std::mem::take(&mut held_tiles[bi]) {
+                        self.pass_object(c, x, y, f, z, t, &mut lights);
+                    }
+                    for k in std::mem::take(&mut held_ents[bi]) {
+                        self.pass_ent(c, k, z, t, &mut lights);
+                    }
                 }
             }
         }
@@ -4891,6 +4868,12 @@ impl Game {
                 O_WORKTABLE => Some((bake::P_WORKTABLE, style & FACE_S != 0)),
                 O_BIGBED => Some((bake::P_BIGBED, style & FACE_S != 0)),
                 O_WASHSTAND => Some((bake::P_WASHSTAND, style & FACE_S != 0)),
+                O_CRADLE => Some((bake::P_CRADLE, style & FACE_S != 0)),
+                O_TUB => Some((bake::P_TUB, style & FACE_S != 0)),
+                O_LOOM => Some((bake::P_LOOM, style & FACE_S != 0)),
+                O_SCREEN => Some((bake::P_SCREEN, style & FACE_S != 0)),
+                O_CLOCK => Some((bake::P_CLOCK, style & FACE_S != 0)),
+                O_TAPESTRY => Some((bake::P_TAPESTRY, style & FACE_S != 0)),
                 O_ROSES => Some((bake::P_ROSES, style & FACE_S != 0)),
                 O_CABBAGES => Some((bake::P_CABBAGES, flip_v)),
                 O_PUMPKINS => Some((bake::P_PUMPKINS, flip_v)),
@@ -5778,6 +5761,162 @@ impl Game {
             let (d, col) = (e.x + e.y - sd, e.x - e.y - sc);
             d > 0.4 && d < 3.2 && col.abs() < 1.2
         })
+    }
+
+    /// Draw the object on tile (x, y) in pass 2 (`in_front`: in front of the
+    /// player, so see-through inside the circle about them).
+    #[allow(clippy::too_many_arguments)]
+    fn pass_object(
+        &self,
+        c: &mut Canvas,
+        x: i32,
+        y: i32,
+        in_front: bool,
+        z: f32,
+        t: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
+        let i = idx(x, y);
+        let o = self.map.o[i];
+        let (sx, sy) = self.scr_h(x as f32, y as f32, self.map.surface(x, y));
+        // walls and anything tall in front of the player turn
+        // see-through inside the circle about them (`render/see.rs`)
+        let occl = match o {
+            O_PART => false,
+            O_WALL => in_front,
+            _ => in_front && size(o).1 >= 1.4,
+        };
+        c.outline(INK, self.pix.max(z));
+        let from = c.cmd.len();
+        let lit = lights.len();
+        self.object(
+            c,
+            o,
+            x,
+            y,
+            sx,
+            sy,
+            self.map.shade[i],
+            self.map.style[i],
+            z,
+            t,
+            lights,
+        );
+        // a candle or hearth under a closed roof lights only
+        // its room: none of it shows outside but at the windows
+        if self.shut_in(x, y) {
+            lights.truncate(lit);
+        }
+        c.outline(0, 0.0);
+        // the storeys above a doorway are wall
+        if o == O_DOOR {
+            self.over_door(c, x, y, sx, sy, z, t, lights);
+        }
+        self.veil(c, from, occl, None, z);
+    }
+
+    /// Draw entity `k` in pass 2.
+    fn pass_ent(
+        &self,
+        c: &mut Canvas,
+        k: usize,
+        z: f32,
+        t: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
+        let e = &self.ents[k];
+        let (sx, sy) = self.scr_h(e.x, e.y, e.anim.vz);
+        if sx > -150.0 && sx < self.w + 150.0 && sy > -150.0 && sy < self.h + 250.0 {
+            // a lantern carried after dark lights the way (a monk of
+            // Greyveil's now and then, the bone-peddler always, the watch on
+            // its rounds)
+            if matches!(e.k, EK::Npc(V_MONK | V_PEDDLER | V_GUARD))
+                && self.lamps_lit()
+                && self.look_for_ent(e).is_some_and(|l| l.lantern)
+            {
+                lights.push((sx + 5.0 * z, sy - 10.0 * z, 85.0, 0xffb050ff));
+            }
+            // the Bane of Dolgrim burns: a red light about it in the dark
+            if matches!(e.k, EK::Mon(m) if MONS[m].id == "deepbane") && !e.dead {
+                let fl = 0.85 + (t * 9.0).sin() * 0.1 + (t * 21.0).sin() * 0.05;
+                c.outline(0, 0.0);
+                c.alpha(0.22);
+                c.glow(sx, sy - 60.0 * z, 70.0 * z * fl, 0xff4a10ff);
+                c.alpha(1.0);
+                lights.push((sx, sy - 20.0 * z, 200.0 * fl, 0xb03010ff));
+            }
+            c.outline(INK, self.pix.max(z));
+            self.entity(c, e, sx, sy, z, t);
+            c.outline(0, 0.0);
+        }
+    }
+
+    /// The tiles whose things are drawn after a house's roof rather than
+    /// in their row: those just east and south of it, in front of it, that
+    /// come before its front corner (which is where its roof is put down),
+    /// so a tree or a passer-by beside a house is not hidden by its roof.
+    /// Each waits for the latest roof it is in front of, unless that would
+    /// put it over a roof it stands behind.
+    fn roof_holds(
+        &self,
+        s0: i32,
+        s1: i32,
+        d0: i32,
+        d1: i32,
+    ) -> std::collections::HashMap<(i32, i32), usize> {
+        const R: i32 = 3;
+        let mut held: std::collections::HashMap<(i32, i32), usize> = Default::default();
+        let front = |b: &Building| b.x + b.w - 1 + b.y + b.h - 1;
+        let near = |b: &Building| {
+            let f = front(b);
+            f >= s0 - 1 && b.x + b.y <= s1 + ROOF_REACH && {
+                let (dl, dr) = (b.x - b.y - b.h - R, b.x - b.y + b.w + R);
+                dr >= d0 && dl <= d1
+            }
+        };
+        let bs = &self.map.buildings;
+        for (bi, b) in bs.iter().enumerate() {
+            if !near(b) {
+                continue;
+            }
+            let f = front(b);
+            let mut claim = |x: i32, y: i32| {
+                if x + y > f || !inb(x, y) || self.map.building_at(x, y).is_some() {
+                    return;
+                }
+                match held.get(&(x, y)) {
+                    Some(&o) if front(&bs[o]) >= f => {}
+                    _ => {
+                        held.insert((x, y), bi);
+                    }
+                }
+            };
+            for x in b.x + b.w..b.x + b.w + R {
+                for y in b.y - 1..b.y + b.h {
+                    claim(x, y);
+                }
+            }
+            for y in b.y + b.h..b.y + b.h + R {
+                for x in b.x - 1..b.x + b.w {
+                    claim(x, y);
+                }
+            }
+        }
+        // none held past a roof it stands behind (north or west of a house
+        // whose roof comes down before the one it waits for)
+        held.retain(|&(x, y), bi| {
+            let until = front(&bs[*bi]);
+            !bs.iter().any(|c| {
+                let fc = front(c);
+                fc >= x + y
+                    && fc < until
+                    && x < c.x + c.w
+                    && y < c.y + c.h
+                    && x >= c.x - R
+                    && y >= c.y - R
+            })
+        });
+        held
     }
 
     /// A hipped roof over a building: lifted away while the player is inside,
@@ -7708,12 +7847,16 @@ impl Game {
         if hole {
             // the stairwell: the flight up from the floor below
             self.stairs(c, uo, x, y, e - STOREY, us, z);
+            self.thin_walls_at(c, x, y, false, true, f, z, t, lights);
             return;
         }
         self.pat(c, tex_of(T_FLOOR), e * lz);
         c.poly(&self.diamond(gx, gy, &[e; 4]));
         c.fill(0x0000002a);
         c.poly(&self.diamond(gx, gy, &[e; 4]));
+        self.rugs_on_tile(c, x, y, f, e * lz, z);
+        // the back walls, before what stands against them
+        self.thin_walls_at(c, x, y, false, true, f, z, t, lights);
         if matches!(uo, O_STAIRS | O_FLIGHT) {
             self.stairs(c, uo, x, y, e, us, z);
         } else if uo != O_NONE && uo != O_WALL && uo != O_PART {

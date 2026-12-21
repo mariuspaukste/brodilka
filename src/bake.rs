@@ -18,6 +18,7 @@ mod home;
 pub mod icons;
 mod monkey;
 mod panda;
+mod rooms;
 pub mod treefolk;
 mod trees;
 mod tropic;
@@ -4104,7 +4105,14 @@ pub const P_FLAMETREE: usize = 199; // in bloom 2, in leaf
 pub const P_BOUGAIN: usize = 202; // magenta, coral
 pub const P_VLAMP: usize = 204;
 pub const P_VLAMP_OUT: usize = 205;
-pub const N_PROPS: usize = 206;
+// the rooms' (`bake/rooms.rs`)
+pub const P_CRADLE: usize = 206;
+pub const P_TUB: usize = 207;
+pub const P_LOOM: usize = 208;
+pub const P_SCREEN: usize = 209;
+pub const P_CLOCK: usize = 210;
+pub const P_TAPESTRY: usize = 211;
+pub const N_PROPS: usize = 212;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4168,6 +4176,7 @@ fn prop(kind: usize) -> Figure {
         || abbey::build(kind, &mut p, &mut b)
         || empire::build(kind, &mut p, &mut b)
         || vela::build(kind, &mut p, &mut b)
+        || rooms::build(kind, &mut p, &mut b)
     {
         return Figure {
             prims: p,

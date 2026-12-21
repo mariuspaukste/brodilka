@@ -220,6 +220,27 @@ pub const O_FLIGHT: u8 = 100;
 pub const O_PARTWALL: u8 = 101;
 /// an open doorway in an inner wall
 pub const O_ARCH: u8 = 102;
+// what sets one room apart from another (`bake/rooms.rs`)
+pub const O_CRADLE: u8 = 103;
+pub const O_TUB: u8 = 104;
+pub const O_LOOM: u8 = 105;
+pub const O_SCREEN: u8 = 106;
+pub const O_CLOCK: u8 = 107;
+/// a hanging on the wall
+pub const O_TAPESTRY: u8 = 108;
+
+/// A rug laid on a storey of a house (under whatever stands on it):
+/// tiles x0..=x1, y0..=y1, its colours `pal` (`render/rooms.rs`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rug {
+    pub b: usize,
+    pub fl: u8,
+    pub x0: i32,
+    pub y0: i32,
+    pub x1: i32,
+    pub y1: i32,
+    pub pal: u8,
+}
 pub use rooms::{
     room_kind, PART_X, ROOM_FLAT, ROOM_LODGE, ROOM_STORE, R_FLAT, R_HOME, R_LODGE, R_STORE,
 };
@@ -227,7 +248,13 @@ pub use rooms::{
 pub fn on_wall(o: u8) -> bool {
     matches!(
         o,
-        O_PAINT_SHIP | O_PAINT_LAND | O_PAINT_FACE | O_PAINT_STILL | O_TIGERHEAD | O_ANTLERS
+        O_PAINT_SHIP
+            | O_PAINT_LAND
+            | O_PAINT_FACE
+            | O_PAINT_STILL
+            | O_TIGERHEAD
+            | O_ANTLERS
+            | O_TAPESTRY
     )
 }
 /// O_RUIN styles: R'lyeh's monolith, door and jumble (0–2), the idol in
@@ -334,6 +361,10 @@ pub fn size(o: u8) -> (i32, f32) {
         O_CRYSTAL => (1, 1.2),
         O_GAMEBOARD => (1, 0.9),
         O_EASEL => (1, 1.9),
+        O_CRADLE | O_TUB => (1, 0.7),
+        O_LOOM => (1, 1.9),
+        O_SCREEN => (1, 1.7),
+        O_CLOCK => (1, 2.2),
         O_BAMBOO => (1, 3.4),
         O_WARDROBE => (1, 2.0),
         O_DRESSER => (1, 1.95),
@@ -538,6 +569,8 @@ pub struct Map {
     /// storeys to be furnished each their own way once the walls are
     /// thinned: (building, storey, what it is for); see `world/rooms.rs`
     pub compose: Vec<(usize, u8, u8)>,
+    /// the rugs laid in the houses' rooms
+    pub rugs: Vec<Rug>,
     /// Duskhold's market square, x0, y0, x1, y1 (exclusive)
     pub market: (i32, i32, i32, i32),
     /// where a shopper stands to look over a stall: the tile before each
@@ -2332,6 +2365,7 @@ pub fn generate(seed: u32) -> Map {
         start: (80, 79),
         npcs: vec![],
         compose: vec![],
+        rugs: vec![],
         spawns: vec![],
         ankhs: vec![],
         buildings: vec![],
