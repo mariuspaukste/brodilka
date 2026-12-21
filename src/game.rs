@@ -3572,7 +3572,9 @@ impl Game {
         let vela = self.map.realm(hx, hy) == R_VELA;
         let r = match v {
             V_GUARD => 4,
-            V_FOLK if vela => 10,
+            // (Shabwa's folk go about the whole quarter: to the wells, the
+            // souq, a neighbour's door)
+            V_FOLK if vela || self.map.in_shabwa(hx, hy) => 10,
             V_FOLK | V_VILLAGER | V_ELF => 6,
             // the monks pace the cloister; the drunk ones lurch about it
             V_MONK => 3,
