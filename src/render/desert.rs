@@ -294,7 +294,7 @@ impl Game {
             }
         }
         // water jars, in a huddle by the back wall
-        if hv(4) < 0.75 {
+        if hv(4) < 0.9 {
             let (jx, jy) = (ax1 - 0.3 - hv(5) * 1.5, ay0 + 0.15);
             for k in 0..(2 + (hv(6) * 3.0) as i32) {
                 let (u, v) = (jx - k as f32 * 0.4, jy + (k % 2) as f32 * 0.3);
@@ -329,7 +329,7 @@ impl Game {
         // the sitting place: a rug laid out with cushions round it, a brass
         // tray and the coffee pot on it, where the family takes the cool of
         // the evening
-        if hv(16) < 0.7 {
+        if hv(16) < 0.8 {
             let (rx, ry) = (ax0 + 1.5 + hv(17) * (ax1 - ax0 - 3.2).max(0.0), ay0 + 1.3);
             let (rw, rh) = (1.3, 1.0);
             let rug = [0x8a1c14ffu32, 0x2a2a5aff, 0x6a2a4aff][(hv(18) * 3.0) as usize % 3];
@@ -482,7 +482,7 @@ impl Game {
             }
         }
         // washing on a line between two poles, flapping in the wind
-        if hv(11) < 0.7 {
+        if hv(11) < 0.85 {
             let vy = ay0 + 1.0 + hv(12) * (ay1 - ay0 - 1.4).max(0.0);
             let (u0, u1) = (ax0 + 1.3, ax1);
             if u1 - u0 > 1.0 {
@@ -516,10 +516,48 @@ impl Game {
                     let flap = (t * 2.3 + k as f32).sin() * 2.5 * z;
                     let top = eave + ph - 2.0 * z;
                     let (p0, p1) = (sp(u - w, vy, top), sp(u + w, vy, top));
+                    let col = cloths[(h2(b.x + k, b.y + 3, 15) * 6.0) as usize % 6];
+                    let lo = |p: (f32, f32), dx: f32, f: f32| (p.0 + flap * f + dx, p.1 + len * f);
                     c.outline(INK, ink);
-                    c.fill(cloths[(h2(b.x + k, b.y + 3, 15) * 6.0) as usize % 6]);
-                    c.poly(&[p0, p1, (p1.0 + flap, p1.1 + len), (p0.0 + flap, p0.1 + len)]);
+                    c.fill(col);
+                    match (h2(b.x + k, b.y, 16) * 3.0) as i32 {
+                        // a robe, long, flaring to its hem
+                        0 => c.poly(&[p0, p1, lo(p1, 2.0 * z, 1.25), lo(p0, -2.0 * z, 1.25)]),
+                        // a shirt, its sleeves out to either side
+                        1 => {
+                            c.poly(&[p0, p1, lo(p1, 0.0, 0.8), lo(p0, 0.0, 0.8)]);
+                            c.poly(&[
+                                p0,
+                                lo(p0, -4.0 * z, 0.15),
+                                lo(p0, -4.0 * z, 0.4),
+                                lo(p0, 0.0, 0.35),
+                            ]);
+                            c.poly(&[
+                                p1,
+                                lo(p1, 4.0 * z, 0.15),
+                                lo(p1, 4.0 * z, 0.4),
+                                lo(p1, 0.0, 0.35),
+                            ]);
+                        }
+                        // a cloth, folded over the line, a stripe across it
+                        _ => {
+                            c.poly(&[p0, p1, lo(p1, 0.0, 0.6), lo(p0, 0.0, 0.6)]);
+                            c.outline(0, 0.0);
+                            c.fill(shade(col, 0.6));
+                            c.poly(&[
+                                lo(p0, 0.0, 0.35),
+                                lo(p1, 0.0, 0.35),
+                                lo(p1, 0.0, 0.45),
+                                lo(p0, 0.0, 0.45),
+                            ]);
+                        }
+                    }
                     c.outline(0, 0.0);
+                    // the pegs
+                    c.fill(0x3a2a1aff);
+                    for p in [p0, p1] {
+                        c.rect(p.0 - 0.6 * ink, p.1 - 1.5 * ink, 1.2 * ink, 2.2 * ink);
+                    }
                 }
             }
         }
