@@ -733,3 +733,24 @@ mod window_tests {
         assert!(late.iter().all(|&(x, y)| g.window_lit(x, y, 0, 0.75)));
     }
 }
+
+#[cfg(test)]
+mod watch_tests {
+    use crate::data::V_GUARD;
+    use crate::game::{Game, EK};
+    use crate::sim::DAY;
+
+    #[test]
+    fn the_watch_carries_a_lantern_after_dark() {
+        let mut g = Game::new(1997);
+        g.create("Bell", false, 0, "warrior", [0, 0, 0]);
+        let i = (0..g.ents.len())
+            .find(|&i| matches!(g.ents[i].k, EK::Npc(V_GUARD)))
+            .expect("a guard");
+        let day = (g.time / DAY).floor() + 1.0;
+        g.time = (day + 0.3) * DAY;
+        assert!(!g.look_for_ent(&g.ents[i]).unwrap().lantern, "by day");
+        g.time = (day + 0.72) * DAY;
+        assert!(g.look_for_ent(&g.ents[i]).unwrap().lantern, "by night");
+    }
+}

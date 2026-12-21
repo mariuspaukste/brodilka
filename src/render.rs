@@ -1913,6 +1913,8 @@ impl Game {
                         l.female = false;
                         l.long_hair = false;
                         l.scale = 102;
+                        // the watch goes about with a lantern after dark
+                        l.lantern = self.lamps_lit();
                     }
                     V_MAGE => {
                         l.robe = true;
@@ -3445,8 +3447,9 @@ impl Game {
                 if sx > -150.0 && sx < self.w + 150.0 && sy > -150.0 && sy < self.h + 250.0 {
                     // the Bane of Dolgrim burns: a red light about it in the dark
                     // a lantern carried after dark lights the way (a monk of
-                    // Greyveil's now and then, the bone-peddler always)
-                    if matches!(e.k, EK::Npc(V_MONK | V_PEDDLER))
+                    // Greyveil's now and then, the bone-peddler always, the
+                    // watch on its rounds)
+                    if matches!(e.k, EK::Npc(V_MONK | V_PEDDLER | V_GUARD))
                         && self.lamps_lit()
                         && self.look_for_ent(e).is_some_and(|l| l.lantern)
                     {
