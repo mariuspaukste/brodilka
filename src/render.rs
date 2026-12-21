@@ -17,6 +17,7 @@ mod empire;
 mod farms;
 mod gothic;
 mod light;
+mod rooms;
 mod see;
 use light::{SMOKE_FIRE, SMOKE_FORGE, SMOKE_TORCH};
 pub use see::{see, set_see, SEE_SIZES};
@@ -1377,9 +1378,9 @@ impl Game {
             return;
         }
         // no rug across a wall that splits the room, nor under a bear skin
-        if (iy0..=iy1)
-            .any(|y| (ix0..=ix1).any(|x| matches!(self.map.obj(x, y), O_WALL | O_BEARRUG)))
-        {
+        if (iy0..=iy1).any(|y| {
+            (ix0..=ix1).any(|x| matches!(self.map.obj(x, y), O_WALL | O_BEARRUG | O_PARTWALL))
+        }) {
             return;
         }
         let hv = h2(b.x, b.y, 81);
@@ -4672,6 +4673,8 @@ impl Game {
             O_FLAGPOLE => return self.flagpole(c, x, y, sx, sy, z, t),
             // the Proving Ground's kickers and bank (`render/carriage.rs`)
             O_KICKER => return self.kicker_tile(c, x, y, z),
+            // a house's inner walls (`render/rooms.rs`)
+            O_PARTWALL | O_ARCH => return self.inner_wall(c, o, x, y, sx, sy, style, z),
             _ => {}
         }
         // the hatch in Gloamhold's keep

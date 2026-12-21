@@ -233,7 +233,7 @@ impl Map {
     /// Tiles of building `b` that must stay clear of stairs on storey `f`:
     /// its doorways and the steps just inside them (and the doors into the
     /// rooms built onto it), and where its folk stand.
-    fn keep_clear(&self, b: usize, f: usize) -> Vec<(i32, i32)> {
+    pub(super) fn keep_clear(&self, b: usize, f: usize) -> Vec<(i32, i32)> {
         let bd = &self.buildings[b];
         let (bx, by) = (bd.x, bd.y);
         let mut v = vec![];

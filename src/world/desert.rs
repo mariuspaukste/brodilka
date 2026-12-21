@@ -31,25 +31,9 @@ pub const OASIS: (i32, i32) = (112, 360);
 pub const PALM: u8 = 3;
 
 /// an upper storey of a tower house: its store room
-const STORE: &[(i32, i32, bool, u8)] = &[
-    (2, 1, true, O_SACKS),
-    (3, 1, true, O_JARS),
-    (4, 1, true, O_SACKS),
-    (1, 3, false, O_CRATE),
-    (1, 4, false, O_BARREL),
-    (5, 4, false, O_JARS),
-    (6, 3, false, O_CRATE),
-];
+const STORE: &[(i32, i32, bool, u8)] = ROOM_STORE;
 /// a family's rooms
-const LIVING: &[(i32, i32, bool, u8)] = &[
-    (2, 1, true, O_CHEST),
-    (3, 1, true, O_WARDROBE),
-    (1, 3, false, O_BED),
-    (1, 4, false, O_BED),
-    (5, 3, false, O_TABLE),
-    (5, 4, true, O_STOOL),
-    (6, 4, false, O_JARS),
-];
+const LIVING: &[(i32, i32, bool, u8)] = ROOM_FLAT;
 /// the mafraj at the top of the house: the room for guests and the view,
 /// low seats round the walls, a water pipe on its stand, a lamp
 const MAFRAJ: &[(i32, i32, bool, u8)] = &[
@@ -276,6 +260,7 @@ impl Map {
             part_of: None,
         });
         self.npcs.push((V_FOLK, bx + 3, by + 2));
+        self.compose_ground(bx, by, R_HOME);
     }
 
     /// Shabwa: the stone city of the desert.

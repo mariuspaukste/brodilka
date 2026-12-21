@@ -171,16 +171,7 @@ const HOME8: &[(i32, i32, bool, u8)] = &[
     (1, 4, false, O_PLANT),
 ];
 /// a flat upstairs (8×6)
-const FLAT8: &[(i32, i32, bool, u8)] = &[
-    (2, 1, true, O_WARDROBE),
-    (3, 1, true, O_DRESSER),
-    (4, 1, true, O_WASHSTAND),
-    (1, 3, false, O_BED),
-    (1, 4, false, O_BED),
-    (5, 3, false, O_TABLE),
-    (5, 4, true, O_CHAIR),
-    (6, 4, false, O_PLANT),
-];
+const FLAT8: &[(i32, i32, bool, u8)] = ROOM_FLAT;
 /// a villa's ground floor (10×7): the salon
 const VILLA_DOWN: &[(i32, i32, bool, u8)] = &[
     (2, 1, true, O_SHELF),
@@ -196,16 +187,7 @@ const VILLA_DOWN: &[(i32, i32, bool, u8)] = &[
     (8, 5, false, O_PLANT),
 ];
 /// and upstairs, the bedrooms
-const VILLA_UP: &[(i32, i32, bool, u8)] = &[
-    (2, 1, true, O_WARDROBE),
-    (4, 1, true, O_BIGBED),
-    (6, 1, true, O_WASHSTAND),
-    (7, 1, true, O_DRESSER),
-    (1, 4, false, O_PLANT),
-    (8, 4, false, O_ARMCHAIR),
-    (4, 4, false, O_TABLE),
-    (6, 4, false, O_BED),
-];
+const VILLA_UP: &[(i32, i32, bool, u8)] = ROOM_FLAT;
 
 impl Map {
     /// In Velaquara's realm (sea and all).
@@ -574,6 +556,9 @@ impl Map {
         });
         if folk {
             self.npcs.push((V_FOLK, bx + dx, by + h - 2));
+        }
+        if folk && !down.is_empty() {
+            self.compose_ground(bx, by, R_HOME);
         }
         if !ups.is_empty() {
             self.add_floors(bx, by, ups);

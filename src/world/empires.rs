@@ -68,15 +68,7 @@ pub const OLIVE: u8 = 4;
 pub const CYPRESS: u8 = 5;
 
 /// a Roman family's rooms upstairs
-const CENACULA: &[(i32, i32, bool, u8)] = &[
-    (2, 1, true, O_CHEST),
-    (3, 1, true, O_WARDROBE),
-    (1, 3, false, O_BED),
-    (1, 4, false, O_BED),
-    (5, 3, false, O_TABLE),
-    (5, 4, true, O_STOOL),
-    (6, 4, false, O_JARS),
-];
+const CENACULA: &[(i32, i32, bool, u8)] = ROOM_FLAT;
 /// the shrine storeys of the pagoda: the image at the back between candles
 const SHRINE: &[(i32, i32, bool, u8)] = &[
     (3, 1, true, O_STATUE),
@@ -454,6 +446,7 @@ impl Map {
             part_of: None,
         });
         self.npcs.push((V_FOLK, bx + 3, by + 2));
+        self.compose_ground(bx, by, R_HOME);
         if up > 0 {
             let rooms = vec![CENACULA; up];
             self.add_floors(bx, by, &rooms);

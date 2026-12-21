@@ -1,0 +1,651 @@
+//! Rooms: the homes, the flats upstairs and the inns' rooms are furnished
+//! each its own way, once the walls are thinned (`thin_walls_from`), from
+//! what their kind of storey wants and the land they stand in.
+//!
+//! A storey may be split by an inner wall (`O_PARTWALL`, a low cut-away
+//! wall through the middle of its tiles, drawn in `render/rooms.rs`) with
+//! an open doorway in it (`O_ARCH`): a kitchen behind the hall, a bedroom
+//! off the sitting room, two guest rooms side by side. Each room is then
+//! furnished from its own kit, along its back wall and its left (the walls
+//! the eye sees from the room), with a table and its chairs, or a bed, set
+//! out in it; a skin or a pelt on the floor in the North. Every free tile is
+//! still reached from the door (or, upstairs, from the rest of the storey),
+//! or the house is tried again another way.
+//!
+//! A storey is marked to be furnished so by its furniture list being a
+//! `room_kind` marker (`ROOM_FLAT` and the rest) instead of a list of
+//! things, and a ground floor by `compose_ground`.
+use super::*;
+
+/// what a storey is for
+pub const R_HOME: u8 = 1;
+pub const R_FLAT: u8 = 2;
+pub const R_LODGE: u8 = 3;
+pub const R_STORE: u8 = 4;
+
+/// Markers to hand `add_floors` in place of a storey's furniture list: the
+/// storey is furnished when the house is finished, each its own way.
+pub const ROOM_FLAT: &[(i32, i32, bool, u8)] = &[(-1, R_FLAT as i32, false, 0)];
+pub const ROOM_LODGE: &[(i32, i32, bool, u8)] = &[(-1, R_LODGE as i32, false, 0)];
+pub const ROOM_STORE: &[(i32, i32, bool, u8)] = &[(-1, R_STORE as i32, false, 0)];
+
+/// The kind of storey a furniture list marks, if it is a marker.
+pub fn room_kind(list: &[(i32, i32, bool, u8)]) -> Option<u8> {
+    match list {
+        [(-1, k, _, _)] => Some(*k as u8),
+        _ => None,
+    }
+}
+
+/// an inner wall's style: it runs along x (else along y)
+pub const PART_X: u8 = 1;
+
+/// The ways of the lands, for what goes in a room.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Land {
+    North,
+    Rome,
+    China,
+    Desert,
+    Vela,
+}
+
+fn land_of(style: u8) -> Land {
+    match style & 0x7f {
+        WALL_ROMAN | WALL_MARBLE => Land::Rome,
+        WALL_CHINA | WALL_CHPALACE | WALL_PAGODA => Land::China,
+        WALL_TOWERHOUSE | WALL_HAVELI | WALL_MUDWALL => Land::Desert,
+        WALL_VILLA | WALL_SHOP | WALL_VTOWER | WALL_VPALACE => Land::Vela,
+        _ => Land::North,
+    }
+}
+
+/// what one room is
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Use {
+    Bed,
+    Sitting,
+    Kitchen,
+    Store,
+    Guest,
+    Study,
+    Work,
+    Nursery,
+    Hall,
+}
+
+/// A room to furnish, in local tiles: what may be set along its walls and
+/// in it (x0..=x1, y0..=y1), and whether its back and left are the house's
+/// own walls (where pictures hang).
+#[derive(Clone, Copy, Debug)]
+struct Room {
+    x0: i32,
+    y0: i32,
+    x1: i32,
+    y1: i32,
+    back_wall: bool,
+    left_wall: bool,
+    use_: Use,
+}
+
+/// What goes along a room's walls (most wanted first), and the piece set
+/// out in it.
+fn kit(u: Use, land: Land) -> (Vec<u8>, Vec<u8>) {
+    use Land::*;
+    let (mut walls, mut extra): (Vec<u8>, Vec<u8>) = match u {
+        Use::Bed => (
+            vec![O_BED, O_WARDROBE, O_CHEST],
+            vec![O_WASHSTAND, O_DRESSER, O_CANDLES, O_PLANT, O_BED],
+        ),
+        Use::Sitting => (
+            vec![O_SHELF, O_ARMCHAIR],
+            vec![
+                O_CUPBOARD, O_PLANT, O_CANDLES, O_DRESSER, O_ARMCHAIR, O_DESK,
+            ],
+        ),
+        Use::Kitchen => (
+            vec![O_STOVE, O_CUPBOARD, O_JARS],
+            vec![O_BARREL, O_SACKS, O_HERBS, O_DRESSER, O_JARS],
+        ),
+        Use::Store => (
+            vec![O_SACKS, O_CRATE, O_BARREL],
+            vec![O_JARS, O_CHEST, O_SACKS, O_CRATE, O_SHELF],
+        ),
+        Use::Guest => (
+            vec![O_BED, O_CHEST],
+            vec![O_STOOL, O_CANDLES, O_BED, O_WARDROBE],
+        ),
+        Use::Study => (
+            vec![O_DESK, O_SHELF, O_SHELF],
+            vec![O_CANDLES, O_CHEST, O_ORRERY, O_PLANT, O_SHELF],
+        ),
+        Use::Work => (
+            vec![O_SPINWHEEL, O_WORKTABLE],
+            vec![O_CHEST, O_JARS, O_SACKS, O_STOOL, O_SHELF],
+        ),
+        Use::Nursery => (
+            vec![O_BED, O_CHEST],
+            vec![O_PLANT, O_CANDLES, O_WARDROBE, O_STOOL],
+        ),
+        Use::Hall => (
+            vec![O_CUPBOARD, O_SHELF],
+            vec![O_PLANT, O_CHEST, O_BARREL, O_CANDLES, O_ARMCHAIR],
+        ),
+    };
+    // each land its own
+    let swap = |v: &mut Vec<u8>, a: u8, b: u8| {
+        for o in v.iter_mut() {
+            if *o == a {
+                *o = b;
+            }
+        }
+    };
+    match land {
+        North => {
+            if u == Use::Sitting || u == Use::Hall {
+                walls.insert(0, O_HEARTH);
+            }
+            if u == Use::Kitchen {
+                swap(&mut walls, O_STOVE, O_HEARTH);
+            }
+            extra.push(O_PAINT_LAND);
+        }
+        Rome => {
+            // no armchairs: couches and stools, jars of oil and wine, an urn
+            swap(&mut walls, O_ARMCHAIR, O_BED);
+            swap(&mut extra, O_ARMCHAIR, O_STOOL);
+            swap(&mut walls, O_STOVE, O_HEARTH);
+            swap(&mut extra, O_DRESSER, O_JARS);
+            extra.push(O_URN);
+        }
+        China => {
+            swap(&mut walls, O_ARMCHAIR, O_STOOL);
+            swap(&mut extra, O_ARMCHAIR, O_STOOL);
+            swap(&mut walls, O_STOVE, O_HEARTH);
+            swap(&mut extra, O_DRESSER, O_JARS);
+            extra.push(O_PLANT);
+        }
+        Desert => {
+            // low seats about the walls, store jars, no cupboards
+            swap(&mut walls, O_ARMCHAIR, O_STOOL);
+            swap(&mut extra, O_ARMCHAIR, O_STOOL);
+            swap(&mut walls, O_STOVE, O_HEARTH);
+            swap(&mut walls, O_CUPBOARD, O_JARS);
+            swap(&mut extra, O_CUPBOARD, O_JARS);
+            swap(&mut extra, O_DRESSER, O_SACKS);
+            swap(&mut extra, O_WASHSTAND, O_JARS);
+        }
+        Vela => {
+            if u == Use::Bed {
+                swap(&mut walls, O_BED, O_BIGBED);
+            }
+            extra.push(O_URN);
+            extra.push(O_PAINT_SHIP);
+        }
+    }
+    (walls, extra)
+}
+
+/// what is set out in a room: a table with its chairs, a worktable, or
+/// nothing but floor
+fn set_out(u: Use, land: Land) -> &'static [u8] {
+    let seat = if matches!(land, Land::North | Land::Vela) {
+        O_CHAIR
+    } else {
+        O_STOOL
+    };
+    match (u, seat) {
+        (Use::Sitting | Use::Hall, O_CHAIR) => &[O_TABLE, O_CHAIR, O_CHAIR],
+        (Use::Sitting | Use::Hall, _) => &[O_TABLE, O_STOOL, O_STOOL],
+        (Use::Kitchen, _) => &[O_WORKTABLE, O_STOOL],
+        (Use::Study, O_CHAIR) => &[O_TABLE, O_CHAIR],
+        (Use::Study, _) => &[O_TABLE, O_STOOL],
+        (Use::Guest, _) => &[O_TABLE, O_STOOL],
+        (Use::Bed, _) | (Use::Nursery, _) => &[],
+        _ => &[],
+    }
+}
+
+impl Map {
+    /// Furnish the ground floor of the house at (bx, by) each its own way
+    /// when it is finished (what was set out there goes).
+    pub(super) fn compose_ground(&mut self, bx: i32, by: i32, kind: u8) {
+        if let Some(b) = self.buildings.iter().position(|b| b.x == bx && b.y == by) {
+            self.compose.push((b, 0, kind));
+        }
+    }
+
+    /// Furnish every storey marked for it, of every house.
+    pub(super) fn compose_rooms(&mut self) {
+        let todo = std::mem::take(&mut self.compose);
+        for (b, f, kind) in todo {
+            self.compose_storey(b, f as usize, kind);
+        }
+    }
+
+    fn compose_storey(&mut self, b: usize, f: usize, kind: u8) {
+        let (bx, by, w, h, style) = {
+            let bd = &self.buildings[b];
+            (bd.x, bd.y, bd.w, bd.h, bd.style)
+        };
+        // what stood there before goes (a ground floor's old furniture)
+        let (lo, _, _) = self.st_span(b);
+        let clear: Vec<(i32, i32)> = (lo..h - lo)
+            .flat_map(|y| (lo..w - lo).map(move |x| (x, y)))
+            .collect();
+        for &(x, y) in &clear {
+            let (o, _) = self.st_get(b, f, x, y);
+            if movable(o) || matches!(o, O_HEARTH | O_LONGTABLE | O_PART) {
+                self.st_set(b, f, x, y, O_NONE, style);
+            }
+        }
+        let land = land_of(style);
+        for attempt in 0..12u64 {
+            let mut rng = crate::rng::Rng::new(
+                (bx as u64) << 40 ^ (by as u64) << 20 ^ (f as u64) << 8 ^ attempt ^ 0x5eed_0f_b0,
+            );
+            // a few tries with a wall, then without, then barer
+            let split = attempt < 8;
+            let sparse = attempt >= 10;
+            let mut put: Vec<(i32, i32, u8, u8)> = vec![];
+            let rooms = self.plan(b, f, kind, land, split, &mut rng, &mut put);
+            for r in &rooms {
+                self.furnish(b, f, r, land, sparse, &mut rng, &mut put);
+            }
+            if self.composed_whole(b, f, &put) {
+                for (x, y, o, s) in put {
+                    self.st_set(b, f, x, y, o, s);
+                }
+                return;
+            }
+        }
+    }
+
+    /// The room's span on storey `f` of building `b`, as stairs keep it.
+    fn st_span(&self, b: usize) -> (i32, i32, i32) {
+        let bd = &self.buildings[b];
+        let lo = if bd.thin() { 0 } else { 1 };
+        (lo, bd.w - 1 - lo, bd.h - 1 - lo)
+    }
+    fn st_get(&self, b: usize, f: usize, x: i32, y: i32) -> (u8, u8) {
+        let bd = &self.buildings[b];
+        if f == 0 {
+            let i = idx(bd.x + x, bd.y + y);
+            (self.o[i], self.style[i])
+        } else {
+            let k = (y * bd.w + x) as usize;
+            (bd.floors[f - 1].o[k], bd.floors[f - 1].style[k])
+        }
+    }
+    fn st_set(&mut self, b: usize, f: usize, x: i32, y: i32, o: u8, s: u8) {
+        let (bx, by, w) = {
+            let bd = &self.buildings[b];
+            (bd.x, bd.y, bd.w)
+        };
+        if f == 0 {
+            let i = idx(bx + x, by + y);
+            self.o[i] = o;
+            self.style[i] = s;
+        } else {
+            let k = (y * w + x) as usize;
+            let fl = &mut self.buildings[b].floors[f - 1];
+            fl.o[k] = o;
+            fl.style[k] = s;
+        }
+    }
+
+    /// Where storey `f` is to be split, if it is, and its rooms: the inner
+    /// wall and its doorway go into `put`.
+    #[allow(clippy::too_many_arguments)]
+    fn plan(
+        &self,
+        b: usize,
+        f: usize,
+        kind: u8,
+        land: Land,
+        split: bool,
+        rng: &mut crate::rng::Rng,
+        put: &mut Vec<(i32, i32, u8, u8)>,
+    ) -> Vec<Room> {
+        let (lo, xhi, yhi) = self.st_span(b);
+        // things are set no further east than a step in from the east wall
+        // (which hides what stands against it), nor in the front row
+        let (fx, fy) = (xhi - 1, yhi - 1);
+        let whole = |u: Use| Room {
+            x0: lo,
+            y0: lo,
+            x1: fx,
+            y1: fy,
+            back_wall: true,
+            left_wall: true,
+            use_: u,
+        };
+        let w = xhi - lo + 1;
+        let hgt = yhi - lo + 1;
+        let one: Use = match kind {
+            R_HOME => *rng.pick(&[Use::Hall, Use::Sitting]),
+            R_FLAT => Use::Bed,
+            R_LODGE => Use::Guest,
+            _ => Use::Store,
+        };
+        if !split || rng.chance(0.22) {
+            return vec![whole(one)];
+        }
+        // across (a room behind and one before), or down (side by side;
+        // never on a ground floor, where the doors are in the front wall's
+        // middle)
+        let can_across = hgt >= 6;
+        let can_down = f > 0 && w >= 7;
+        let across = match (can_across, can_down) {
+            (true, true) => rng.chance(0.5),
+            (true, false) => true,
+            (false, true) => false,
+            _ => return vec![whole(one)],
+        };
+        let (back_use, front_use) = match kind {
+            R_HOME => (
+                *rng.pick(&[Use::Kitchen, Use::Kitchen, Use::Bed, Use::Work, Use::Store]),
+                *rng.pick(&[Use::Hall, Use::Sitting]),
+            ),
+            R_FLAT => {
+                let other = match land {
+                    Land::Vela | Land::Rome => {
+                        *rng.pick(&[Use::Sitting, Use::Bed, Use::Study, Use::Nursery])
+                    }
+                    _ => *rng.pick(&[Use::Sitting, Use::Bed, Use::Nursery, Use::Work]),
+                };
+                if rng.chance(0.5) {
+                    (Use::Bed, other)
+                } else {
+                    (other, Use::Bed)
+                }
+            }
+            R_LODGE => (
+                Use::Guest,
+                *rng.pick(&[Use::Guest, Use::Guest, Use::Sitting]),
+            ),
+            _ => (Use::Store, *rng.pick(&[Use::Work, Use::Store])),
+        };
+        if across {
+            // the wall along row r: a room of rows lo..r-1 behind
+            let r = lo + 2 + (rng.range(0, (hgt - 6).max(0)));
+            let door = rng.range(lo + 1, xhi - 2);
+            for x in lo..=xhi {
+                let o = if x == door { O_ARCH } else { O_PARTWALL };
+                put.push((x, r, o, PART_X));
+            }
+            vec![
+                Room {
+                    x0: lo,
+                    y0: lo,
+                    x1: fx,
+                    y1: r - 1,
+                    back_wall: true,
+                    left_wall: true,
+                    use_: back_use,
+                },
+                Room {
+                    x0: lo,
+                    y0: r + 1,
+                    x1: fx,
+                    y1: fy,
+                    back_wall: false,
+                    left_wall: true,
+                    use_: front_use,
+                },
+            ]
+        } else {
+            // the wall down column c
+            let c = lo + 3 + rng.range(0, (w - 7).max(0));
+            let door = rng.range(lo + 1, yhi - 2);
+            for y in lo..=yhi {
+                let o = if y == door { O_ARCH } else { O_PARTWALL };
+                put.push((c, y, o, 0));
+            }
+            vec![
+                Room {
+                    x0: lo,
+                    y0: lo,
+                    x1: c - 1,
+                    y1: fy,
+                    back_wall: true,
+                    left_wall: true,
+                    use_: back_use,
+                },
+                Room {
+                    x0: c + 1,
+                    y0: lo,
+                    x1: fx,
+                    y1: fy,
+                    back_wall: true,
+                    left_wall: false,
+                    use_: front_use,
+                },
+            ]
+        }
+    }
+
+    /// Set out room `r` into `put`.
+    #[allow(clippy::too_many_arguments)]
+    fn furnish(
+        &self,
+        b: usize,
+        f: usize,
+        r: &Room,
+        land: Land,
+        sparse: bool,
+        rng: &mut crate::rng::Rng,
+        put: &mut Vec<(i32, i32, u8, u8)>,
+    ) {
+        let style = self.buildings[b].style;
+        let keep = self.keep_clear(b, f);
+        let taken = |put: &Vec<(i32, i32, u8, u8)>, x: i32, y: i32| {
+            put.iter().any(|p| (p.0, p.1) == (x, y)) || self.st_get(b, f, x, y).0 != O_NONE
+        };
+        // not before a doorway in an inner wall
+        let by_arch = |put: &Vec<(i32, i32, u8, u8)>, x: i32, y: i32| {
+            put.iter()
+                .any(|p| p.2 == O_ARCH && (p.0 - x).abs() + (p.1 - y).abs() <= 1)
+        };
+        let free = |put: &Vec<(i32, i32, u8, u8)>, x: i32, y: i32| {
+            !taken(put, x, y) && !keep.contains(&(x, y)) && !by_arch(put, x, y)
+        };
+        // the walls: the back row, then the left column
+        let mut slots: Vec<(i32, i32, bool)> = (r.x0..=r.x1).map(|x| (x, r.y0, true)).collect();
+        slots.extend((r.y0 + 1..=r.y1).map(|y| (r.x0, y, false)));
+        // the corners first now and then, else anywhere along
+        let mut order: Vec<usize> = (0..slots.len()).collect();
+        for i in (1..order.len()).rev() {
+            let j = rng.range(0, i as i32) as usize;
+            order.swap(i, j);
+        }
+        let (want, extra) = kit(r.use_, land);
+        let mut pieces = want.clone();
+        let mut extra = extra;
+        for i in (1..extra.len()).rev() {
+            let j = rng.range(0, i as i32) as usize;
+            extra.swap(i, j);
+        }
+        pieces.extend(extra.iter().copied());
+        // and round again, for a long wall
+        extra.reverse();
+        pieces.extend(extra);
+        let share = if sparse { 0.35 } else { 0.65 + rng.f() * 0.25 };
+        let n = ((slots.len() as f32 * share).round() as usize).max(1);
+        let mut placed = 0;
+        let mut k = 0;
+        for &si in &order {
+            if placed >= n || k >= pieces.len() {
+                break;
+            }
+            let (x, y, back) = slots[si];
+            if !free(put, x, y) {
+                continue;
+            }
+            let o = pieces[k];
+            // pictures hang only on the house's own walls
+            if on_wall(o) && !(if back { r.back_wall } else { r.left_wall }) {
+                k += 1;
+                continue;
+            }
+            let s = if back {
+                style | FACE_S
+            } else {
+                style & !FACE_S
+            };
+            put.push((x, y, o, s));
+            placed += 1;
+            k += 1;
+        }
+        // set out in the room: a table and its seats, a worktable
+        let group = set_out(r.use_, land);
+        if !group.is_empty() && !sparse {
+            let mut spots: Vec<(i32, i32)> = (r.y0 + 1..=r.y1)
+                .flat_map(|y| (r.x0 + 1..=r.x1).map(move |x| (x, y)))
+                .collect();
+            for i in (1..spots.len()).rev() {
+                let j = rng.range(0, i as i32) as usize;
+                spots.swap(i, j);
+            }
+            for (x, y) in spots {
+                // the table, a seat before it, another beside it
+                let seats = [(x, y + 1), (x + 1, y), (x - 1, y)];
+                let mut want: Vec<(i32, i32)> = vec![(x, y)];
+                for (q, &s) in seats.iter().enumerate().take(group.len() - 1) {
+                    let _ = q;
+                    want.push(s);
+                }
+                let fits = want.iter().all(|&(px, py)| {
+                    px >= r.x0 && px <= r.x1 && py >= r.y0 && py <= r.y1 + 1 && free(put, px, py)
+                });
+                // and room to walk round it
+                let ring_free = [(x - 1, y - 1), (x + 1, y - 1), (x, y - 1)]
+                    .iter()
+                    .filter(|&&(px, py)| free(put, px, py))
+                    .count()
+                    >= 1;
+                if fits && ring_free {
+                    for (q, &(px, py)) in want.iter().enumerate() {
+                        let o = group[q];
+                        let s = if q == 0 {
+                            style & !FACE_S
+                        } else {
+                            style | FACE_S
+                        };
+                        put.push((px, py, o, s));
+                    }
+                    break;
+                }
+            }
+        }
+        // a skin on the floor, in the North
+        if land == Land::North && rng.chance(0.45) && !sparse {
+            for _ in 0..6 {
+                let x = rng.range(r.x0 + 1, r.x1);
+                let y = rng.range(r.y0 + 1, r.y1);
+                if free(put, x, y) {
+                    let o = if rng.chance(0.3) { O_BEARRUG } else { O_PELT };
+                    put.push((x, y, o, style | FACE_S));
+                    break;
+                }
+            }
+        }
+    }
+
+    /// Would storey `f` with `put` laid on it be whole: every free tile
+    /// reached from the doors (on the ground) or from any free tile?
+    fn composed_whole(&self, b: usize, f: usize, put: &[(i32, i32, u8, u8)]) -> bool {
+        let (lo, xhi, yhi) = self.st_span(b);
+        let bd = &self.buildings[b];
+        let obj = |x: i32, y: i32| {
+            put.iter()
+                .rev()
+                .find(|p| (p.0, p.1) == (x, y))
+                .map(|p| p.2)
+                .unwrap_or_else(|| self.st_get(b, f, x, y).0)
+        };
+        let open =
+            |x: i32, y: i32| x >= lo && y >= lo && x <= xhi && y <= yhi && !blocks(obj(x, y));
+        let mut seeds = vec![];
+        for y in lo..=yhi {
+            for x in lo..=xhi {
+                if !open(x, y) {
+                    continue;
+                }
+                let start = if f == 0 {
+                    [(0, 0), (0, 1), (0, -1), (1, 0), (-1, 0)]
+                        .iter()
+                        .any(|&(dx, dy)| self.obj(bd.x + x + dx, bd.y + y + dy) == O_DOOR)
+                } else {
+                    seeds.is_empty()
+                };
+                if start {
+                    seeds.push((x, y));
+                }
+            }
+        }
+        if seeds.is_empty() {
+            return false;
+        }
+        let mut seen = vec![false; (bd.w * bd.h) as usize];
+        for &(x, y) in &seeds {
+            seen[(y * bd.w + x) as usize] = true;
+        }
+        let mut todo = seeds;
+        while let Some((x, y)) = todo.pop() {
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let (nx, ny) = (x + dx, y + dy);
+                if open(nx, ny) && !seen[(ny * bd.w + nx) as usize] {
+                    seen[(ny * bd.w + nx) as usize] = true;
+                    todo.push((nx, ny));
+                }
+            }
+        }
+        // whole, and with room left for the stairs: a free tile along the
+        // back wall or the left with a free one before it
+        let whole =
+            (lo..=yhi).all(|y| (lo..=xhi).all(|x| !open(x, y) || seen[(y * bd.w + x) as usize]));
+        let stair_room = (lo..xhi).any(|x| open(x, lo) && open(x, lo + 1))
+            || (lo + 1..yhi).any(|y| open(lo, y) && open(lo + 1, y));
+        whole && (stair_room || bd.floors.is_empty() && f == 0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn homes_are_furnished_each_their_own_way() {
+        let m = generate(1997);
+        let mut layouts = std::collections::HashSet::new();
+        let (mut composed, mut split) = (0, 0);
+        let mut lands = std::collections::HashSet::new();
+        for bd in &m.buildings {
+            for f in 0..=bd.floors.len() {
+                let grid: Vec<u8> = (0..bd.h)
+                    .flat_map(|y| (0..bd.w).map(move |x| (x, y)))
+                    .map(|(x, y)| m.obj_on(bd.x + x, bd.y + y, f as u8).0)
+                    .collect();
+                if grid.contains(&O_PARTWALL) {
+                    split += 1;
+                    lands.insert(format!("{:?}", land_of(bd.style)));
+                    // the doorway in it, and the wall straight through
+                    assert!(grid.contains(&O_ARCH));
+                }
+                if bd.vendor == V_FOLK || f > 0 {
+                    composed += 1;
+                    layouts.insert(grid);
+                }
+            }
+        }
+        assert!(split >= 60, "storeys split into rooms: {split}");
+        assert!(lands.len() >= 4, "split rooms in {lands:?}");
+        // hardly two alike
+        assert!(
+            layouts.len() * 10 >= composed * 9,
+            "{} layouts among {composed} storeys",
+            layouts.len()
+        );
+    }
+}

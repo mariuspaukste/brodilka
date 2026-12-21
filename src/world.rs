@@ -215,6 +215,14 @@ pub const O_EASEL: u8 = 99;
 /// foot (`O_STAIRS`, `STAIR_LONG`) is in front of it; not stood on, on
 /// either storey (its style is the foot's)
 pub const O_FLIGHT: u8 = 100;
+/// an inner wall dividing a storey into rooms: a low cut-away wall through
+/// the middle of its tile, along x if its style has `PART_X` (`world/rooms.rs`)
+pub const O_PARTWALL: u8 = 101;
+/// an open doorway in an inner wall
+pub const O_ARCH: u8 = 102;
+pub use rooms::{
+    room_kind, PART_X, ROOM_FLAT, ROOM_LODGE, ROOM_STORE, R_FLAT, R_HOME, R_LODGE, R_STORE,
+};
 /// hung on a wall rather than standing on the floor: walked under
 pub fn on_wall(o: u8) -> bool {
     matches!(
@@ -527,6 +535,9 @@ pub struct Map {
     pub doors: Vec<usize>,
     /// townsfolk who live upstairs: (vendor kind, x, y, storey)
     pub guests: Vec<(usize, i32, i32, u8)>,
+    /// storeys to be furnished each their own way once the walls are
+    /// thinned: (building, storey, what it is for); see `world/rooms.rs`
+    pub compose: Vec<(usize, u8, u8)>,
     /// Duskhold's market square, x0, y0, x1, y1 (exclusive)
     pub market: (i32, i32, i32, i32),
     /// where a shopper stands to look over a stall: the tile before each
@@ -730,7 +741,10 @@ fn fbm(x: f32, y: f32, seed: u32) -> f32 {
 /// Furniture that may be set back against a wall: one tile big, and not a
 /// stair, a door or part of something longer.
 fn movable(o: u8) -> bool {
-    !matches!(o, O_NONE | O_STAIRS | O_FLIGHT | O_DOOR | O_WALL | O_PART) && size(o).0 == 1
+    !matches!(
+        o,
+        O_NONE | O_STAIRS | O_FLIGHT | O_DOOR | O_WALL | O_PART | O_PARTWALL | O_ARCH
+    ) && size(o).0 == 1
 }
 
 /// How deep into a range the mountains keep rising.
@@ -780,6 +794,7 @@ pub fn blocks(o: u8) -> bool {
             | O_BONES
             | O_SKULLS
             | O_STAIRS
+            | O_ARCH
             | O_MOONGATE
             | O_BAMBOO
             | O_TREE
@@ -1714,7 +1729,8 @@ impl Map {
                 }
             }
         }
-        // and now the rooms stand as they will, their flights
+        // and now the rooms stand as they will: furnished, and their flights
+        self.compose_rooms();
         for k in first..self.buildings.len() {
             self.place_stairs(k);
         }
@@ -1839,6 +1855,11 @@ impl Map {
             (b.w, b.h, b.style)
         };
         for room in rooms.iter() {
+            if let Some(kind) = room_kind(room) {
+                let k = self.buildings[b].floors.len() as u8 + 1;
+                self.compose.push((b, k, kind));
+            }
+            let room: &[(i32, i32, bool, u8)] = if room_kind(room).is_some() { &[] } else { room };
             let mut f = Floor {
                 o: vec![O_NONE; (w * h) as usize],
                 style: vec![style; (w * h) as usize],
@@ -2205,19 +2226,7 @@ impl Map {
 
 // Upper storeys' furniture: (x, y, faces south, object) from the building's
 // corner. Stairs go in the back corners, (6, 1) and (1, 1): keep them clear.
-const INN_ROOMS: &[(i32, i32, bool, u8)] = &[
-    (1, 1, true, O_CHEST),
-    (1, 2, false, O_BED),
-    (1, 3, false, O_BED),
-    (1, 4, false, O_BED),
-    (4, 1, true, O_HEARTH),
-    (6, 3, true, O_BED),
-    (6, 4, true, O_BED),
-    (3, 3, false, O_TABLE),
-    (3, 4, true, O_CHAIR),
-    (2, 1, true, O_WARDROBE),
-    (5, 1, true, O_STOOL),
-];
+const INN_ROOMS: &[(i32, i32, bool, u8)] = ROOM_LODGE;
 const WARD: &[(i32, i32, bool, u8)] = &[
     (1, 1, true, O_SHELF),
     (1, 2, false, O_BED),
@@ -2283,6 +2292,7 @@ pub mod monastery;
 mod morvaine;
 pub mod railway;
 mod realms;
+mod rooms;
 mod south;
 pub mod stairs;
 mod treefolk;
@@ -2321,6 +2331,7 @@ pub fn generate(seed: u32) -> Map {
         posts: vec![],
         start: (80, 79),
         npcs: vec![],
+        compose: vec![],
         spawns: vec![],
         ankhs: vec![],
         buildings: vec![],
