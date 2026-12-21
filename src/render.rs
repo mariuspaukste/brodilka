@@ -214,6 +214,22 @@ thread_local! {
     /// the houses whose roofs a frame drew (`roof` called), for the tests
     static ROOFS_DRAWN: std::cell::RefCell<Vec<(i32, i32)>> = const { std::cell::RefCell::new(vec![]) };
 }
+/// The colour `tint` at strength `ta` with the night's near-black at
+/// `deep` over it, as one colour and strength: what the two give laid one
+/// on the other.
+pub(crate) fn night_shade(tint: u32, ta: f32, deep: f32) -> u32 {
+    let ch = |c: u32, s: u32| ((c >> s) & 255) as f32;
+    let a = 1.0 - (1.0 - ta) * (1.0 - deep);
+    if a <= 0.0 {
+        return 0;
+    }
+    let k = |s: u32| {
+        let v = (ch(0x03040bff, s) * deep + ch(tint, s) * ta * (1.0 - deep)) / a;
+        (v.round().clamp(0.0, 255.0) as u32) << s
+    };
+    k(24) | k(16) | k(8) | ((a * 255.0).round().clamp(0.0, 255.0) as u32)
+}
+
 /// Is (x, y) inside the polygon `p` (its corners in order round it)?
 fn inside_poly(p: &[(f32, f32)], x: f32, y: f32) -> bool {
     let mut odd = false;
@@ -9353,10 +9369,6 @@ impl Game {
         } else {
             dark * 0.35
         };
-        if tint != 0 {
-            c.fill(with_a(tint, tint_a));
-            full(c);
-        }
         // the hour's darkness (up to `NIGHT`), deepened: the open night is
         // nearly black away from the lights
         let mut deep = (dark * 1.62).min(if red { 0.6 } else { 0.85 });
@@ -9368,7 +9380,18 @@ impl Game {
             (self.pl.nightsight / 20.0).min(1.0)
         };
         deep *= 1.0 - 0.55 * ns;
-        c.fill(with_a(0x03040bff, deep));
+        // the hour's colour and its dark laid as one: the same over the
+        // open night as the colour and then the dark over it, but where a
+        // light thins it, it thins as a whole, so a pool's edge fades
+        // through the dark colour rather than showing the colour bright
+        // over what the light shows (a ring of vivid red round every pool
+        // under the Blood Moon)
+        let night_fill = if tint != 0 {
+            night_shade(tint, tint_a, deep)
+        } else {
+            with_a(0x03040bff, deep)
+        };
+        c.fill(night_fill);
         full(c);
         c.erase(true);
         // the house the player is in, lit from within
@@ -9432,11 +9455,7 @@ impl Game {
             c.fill(0xffffffff);
             c.poly(h);
             c.erase(false);
-            if tint != 0 {
-                c.fill(with_a(tint, tint_a));
-                c.poly(h);
-            }
-            c.fill(with_a(0x03040bff, deep));
+            c.fill(night_fill);
             c.poly(h);
         }
         c.erase(false);

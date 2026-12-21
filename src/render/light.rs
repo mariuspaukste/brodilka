@@ -538,3 +538,31 @@ mod pool_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod shade_tests {
+    use super::super::night_shade;
+
+    /// Laid over a colour, the one fill gives what the two did.
+    #[test]
+    fn the_night_as_one_fill_is_the_colour_then_the_dark() {
+        let over = |dst: [f32; 3], c: u32, a: f32| {
+            let ch = |s: u32| ((c >> s) & 255) as f32;
+            [
+                dst[0] * (1.0 - a) + ch(24) * a,
+                dst[1] * (1.0 - a) + ch(16) * a,
+                dst[2] * (1.0 - a) + ch(8) * a,
+            ]
+        };
+        for (tint, ta, deep) in [(0x6a0c18ffu32, 0.72, 0.6), (0x0a1230ff, 0.18, 0.84)] {
+            for dst in [[200.0, 180.0, 150.0], [20.0, 30.0, 40.0]] {
+                let two = over(over(dst, tint, ta), 0x03040bff, deep);
+                let f = night_shade(tint, ta, deep);
+                let one = over(dst, f, (f & 255) as f32 / 255.0);
+                for k in 0..3 {
+                    assert!((two[k] - one[k]).abs() < 1.5, "{two:?} {one:?}");
+                }
+            }
+        }
+    }
+}
