@@ -9412,6 +9412,11 @@ impl Game {
             return;
         }
         let full = |c: &mut Canvas| c.rect(-10.0, -10.0, self.w + 20.0, self.h + 20.0);
+        // does a light of reach `rr` at (x, y) touch the screen?
+        let (sw, sh) = (self.w, self.h);
+        let on_screen = move |x: f32, y: f32, rr: f32| {
+            x > -rr && x < sw + rr && y > -rr && y < sh + rr * 1.5
+        };
         c.outline(0, 0.0);
         c.chunk_begin(id, aw, ah);
         c.outline(0, 0.0);
@@ -9567,6 +9572,9 @@ impl Game {
             // candles and hearths tint it less)
             let k = (dark * 1.6).min(0.8);
             let tint = |c: &mut Canvas, &(lx, ly, r, col): &(f32, f32, f32, u32)| {
+                if !on_screen(lx, ly, r * z * 1.1) {
+                    return;
+                }
                 let within = house.iter().any(|p| inside_poly(p, lx, ly + 4.0 * z));
                 c.alpha(if within { k * 0.5 } else { k });
                 let col = mix(col, 0xffffffff, 0.1);
@@ -9618,6 +9626,9 @@ impl Game {
         // dark takes it)
         let layer = !roofs.is_empty() && self.unroofed_begin(c);
         for &(lx, ly, r, col) in &lights[..on_ground] {
+            if !on_screen(lx, ly, r * z * 1.15) {
+                continue;
+            }
             c.alpha((dark * 0.8).min(0.42) * haze);
             c.glow(lx, ly + 4.0 * z, r * z * 1.15, col);
         }
@@ -9635,6 +9646,9 @@ impl Game {
             self.unroofed_end(c, &roofs);
         }
         for &(lx, ly, r, col) in &lights[on_ground..] {
+            if !on_screen(lx, ly, r * z * 1.15) {
+                continue;
+            }
             c.alpha((dark * 0.8).min(0.42) * haze);
             c.glow(lx, ly + 4.0 * z, r * z * 1.15, col);
         }
