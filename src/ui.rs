@@ -1256,6 +1256,12 @@ impl Game {
                 w.foot("Leave the table", "close");
                 w
             }
+            // the host puts the library's pictures up for this one (web/library)
+            Win::Library => {
+                let mut w = WinJ::new("library", "The Library of Velaquara");
+                w.foot("Leave the library", "close");
+                w
+            }
             Win::Shrine => {
                 let mut w = WinJ::new("shrine", "The Shrine");
                 let (head, foot) = self.shrine_lines();

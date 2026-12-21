@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Library of Velaquara</title>
+<style>
+  /* The Library of Velaquara's pictures (catalog.json), each painted in
+     code (tools/art/) in the game's own 256 colours. A page of its own,
+     put up over the world by the game (web/main.js) as Lines 98 is; it can
+     be opened by itself too. Pictures are shown in whole device pixels per
+     art pixel, so they stay as crisp as the world. */
+  :root { --panel: #2a1d14; --frame: #8a6a2a; --accent: #e8b84a; --muted: #b8a48a; --text: #f0e4cc; --bg: #120c08; --p: 1; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: var(--bg) var(--lpanel, none) repeat; background-size: calc(var(--p) * 64px);
+    color: var(--text); font-family: Palatino, "Palatino Linotype", Georgia, serif;
+    display: flex; flex-direction: column; align-items: center; padding: 14px 8px 20px;
+    -webkit-tap-highlight-color: transparent; user-select: none; }
+  h1 { margin: 0; font-size: 20px; letter-spacing: .06em; color: var(--accent); text-align: center;
+    text-shadow: 0 2px 0 #000; font-variant: small-caps; }
+  .sub { color: var(--muted); font-size: 12px; margin: 2px 0 12px; letter-spacing: .08em; }
+  .frame { position: relative; padding: 6px; background: #0c0806;
+    border: 6px solid var(--frame); border-image: var(--lframe, none) 4 / 6px stretch;
+    box-shadow: 0 10px 28px rgba(0,0,0,.7), inset 0 0 0 2px #000; touch-action: pan-y; }
+  .frame img { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .plate { margin-top: 12px; width: 100%; max-width: 560px; text-align: center; }
+  .plate h2 { margin: 0; font-size: 17px; color: var(--text); font-weight: normal; font-style: italic; }
+  .plate .no { color: var(--muted); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; margin: 4px 0 6px; }
+  .plate p { margin: 0 auto; font-size: 13px; line-height: 1.5; color: var(--muted); max-width: 46ch; }
+  .controls { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }
+  button { font: inherit; font-size: 14px; color: var(--text); cursor: pointer; padding: 7px 14px;
+    background: var(--panel) var(--lpanel, none) repeat; background-size: calc(var(--p) * 64px);
+    border: 3px solid var(--frame); border-image: var(--lframe, none) 4 / 3px stretch; border-radius: 0;
+    box-shadow: 0 3px 10px rgba(0,0,0,.5); }
+  button:hover { filter: brightness(1.2); }
+  button:disabled { opacity: .4; cursor: default; filter: none; }
+  .shelf { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; justify-content: center; max-width: 560px; }
+  .shelf img { width: 64px; height: 40px; object-fit: cover; image-rendering: pixelated; cursor: pointer;
+    border: 2px solid #3a2a1c; opacity: .65; }
+  .shelf img.on { border-color: var(--accent); opacity: 1; }
+  .empty { color: var(--muted); margin-top: 40px; }
+</style>
+</head>
+<body>
+  <h1>The Library of Velaquara</h1>
+  <div class="sub">pictures of the realm</div>
+  <div class="frame" id="frame"><img id="pic" alt=""></div>
+  <div class="plate">
+    <h2 id="title"></h2>
+    <div class="no" id="no"></div>
+    <p id="about"></p>
+  </div>
+  <div class="controls" id="controls">
+    <button id="prev">&lt; Previous</button>
+    <button id="next">Next &gt;</button>
+  </div>
+  <div class="shelf" id="shelf"></div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const pic = $('pic');
+  let books = [], at = 0;
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'];
+  // as large as fits, in whole device pixels per art pixel
+  function fit() {
+    if (!pic.naturalWidth) return;
+    const dpr = window.devicePixelRatio || 1;
+    const availW = Math.min(window.innerWidth - 40, 900), availH = window.innerHeight * 0.62;
+    const k = Math.max(1, Math.floor(Math.min(availW * dpr / pic.naturalWidth, availH * dpr / pic.naturalHeight)));
+    pic.style.width = (pic.naturalWidth * k / dpr) + 'px';
+    pic.style.height = (pic.naturalHeight * k / dpr) + 'px';
+  }
+  function show(k) {
+    if (!books.length) return;
+    at = (k + books.length) % books.length;
+    const b = books[at];
+    pic.src = b.file;
+    pic.alt = b.title;
+    $('title').textContent = b.title;
+    $('no').textContent = `Plate ${ROMAN[at] || at + 1} of ${ROMAN[books.length - 1] || books.length}` + (b.made ? ` \u00b7 ${b.made}` : '');
+    $('about').textContent = b.about || '';
+    $('prev').disabled = $('next').disabled = books.length < 2;
+    [...$('shelf').children].forEach((t, i) => t.classList.toggle('on', i === at));
+  }
+  pic.addEventListener('load', fit);
+  window.addEventListener('resize', fit);
+  $('prev').onclick = () => show(at - 1);
+  $('next').onclick = () => show(at + 1);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') show(at - 1);
+    else if (e.key === 'ArrowRight') show(at + 1);
+  });
+  // a swipe across the picture turns to the next
+  let tx = null;
+  $('frame').addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  $('frame').addEventListener('touchend', (e) => {
+    if (tx === null) return;
+    const dx = e.changedTouches[0].clientX - tx;
+    tx = null;
+    if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1));
+  });
+  fetch('catalog.json', { cache: 'no-cache' })
+    .then((r) => r.json())
+    .then((list) => {
+      books = list;
+      if (books.length > 1) books.forEach((b, i) => {
+        const t = document.createElement('img');
+        t.src = b.file; t.alt = b.title; t.title = b.title;
+        t.onclick = () => show(i);
+        $('shelf').appendChild(t);
+      });
+      show(0);
+    })
+    .catch(() => {
+      $('frame').style.display = 'none';
+      $('title').textContent = 'The shelves are bare.';
+    });
+  window.libraryFit = fit;
+})();
+</script>
+</body>
+</html>

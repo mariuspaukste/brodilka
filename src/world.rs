@@ -203,6 +203,10 @@ pub const O_FLAGPOLE: u8 = 97;
 /// the Proving Ground's (`world/course.rs`): ground raised by a kicker of
 /// timber or the banked turn, driven over but not walked
 pub const O_KICKER: u8 = 98;
+/// an easel in the Library of Velaquara with one of its pictures on it:
+/// tap it and the host puts the library's pictures up over the world
+/// (web/library, `game/library.rs`)
+pub const O_EASEL: u8 = 99;
 /// hung on a wall rather than standing on the floor: walked under
 pub fn on_wall(o: u8) -> bool {
     matches!(
@@ -313,6 +317,7 @@ pub fn size(o: u8) -> (i32, f32) {
         O_MOONGATE => (1, 3.0),
         O_CRYSTAL => (1, 1.2),
         O_GAMEBOARD => (1, 0.9),
+        O_EASEL => (1, 1.9),
         O_BAMBOO => (1, 3.4),
         O_WARDROBE => (1, 2.0),
         O_DRESSER => (1, 1.95),

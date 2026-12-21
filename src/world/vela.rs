@@ -731,6 +731,11 @@ impl Map {
                 self.v_put(x + 1, by + 6, O_URN, 0);
             } else {
                 self.v_shop(x, by, WALL_SHOP, v, up);
+                if v == V_LIBRARIAN {
+                    // its pictures: one on an easel before the librarian
+                    self.set_o(x + 3, by + 3, O_EASEL);
+                    self.pois.push(("Library of Velaquara", x + 4, by + 3));
+                }
             }
             x += 9;
         }
@@ -772,7 +777,8 @@ impl Map {
             let trades: &[usize] = match c {
                 2 => &[V_PROV, V_FOLK],
                 3 => &[V_BARKEEP, V_FOLK],
-                6 => &[V_MAGE, V_FOLK],
+                // the mage's, and the Library of Velaquara (`game/library.rs`)
+                6 => &[V_MAGE, V_LIBRARIAN],
                 7 => &[V_FOLK, V_BARKEEP],
                 8 => &[V_SMITH, V_FOLK],
                 _ => &[V_FOLK, V_FOLK],

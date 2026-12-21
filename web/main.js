@@ -1399,6 +1399,9 @@ function renderUI(u) {
   // at a pub's Lines table the game itself goes up over the world
   showLines(!!w && w.id === 'lines');
   if (w && w.id === 'lines') { win.classList.add('hidden'); lastWinKey = ''; return; }
+  // before the easel in the Library of Velaquara, its pictures
+  showLibrary(!!w && w.id === 'library');
+  if (w && w.id === 'library') { win.classList.add('hidden'); lastWinKey = ''; return; }
   if (!w) { win.classList.add('hidden'); lastWinKey = ''; return; }
   const scrollKey = w.id + w.title;
   const oldRows = win.querySelector('.rows');
@@ -1691,6 +1694,45 @@ function showLines(on) {
     if (!linesFrame.getAttribute('src')) linesFrame.src = 'lines98/index.html';
     else hookLines();
     linesFrame.focus();
+  }
+}
+
+// ------------------------------------------------------------------ the Library of Velaquara
+// Its pictures (web/library: a page of its own, reading catalog.json), put
+// up over the world like Lines: dressed in the leather panel and bronze
+// frame the game paints for its windows, and given a way out.
+const libraryBox = $('library'), libraryFrame = $('libraryFrame');
+function hookLibrary() {
+  let d;
+  try { d = libraryFrame.contentDocument; } catch (e) { return; }
+  if (!d || !d.body || d.body.classList.contains('in-game')) return;
+  d.body.classList.add('in-game');
+  const root = d.documentElement.style, top = document.documentElement.style;
+  const win = libraryFrame.contentWindow;
+  root.setProperty('--p', String(pubScale(win)));
+  for (const [k, v] of [['--lpanel', '--panel'], ['--lframe', '--frame']]) {
+    const u = top.getPropertyValue(v);
+    if (u) root.setProperty(k, u);
+  }
+  const leave = d.createElement('button');
+  leave.textContent = 'Leave the library';
+  leave.addEventListener('click', () => cmd('close'));
+  const ctl = d.getElementById('controls');
+  if (ctl) ctl.appendChild(leave);
+  d.addEventListener('keydown', (e) => { if (e.key === 'Escape') cmd('close'); });
+}
+libraryFrame.addEventListener('load', hookLibrary);
+function showLibrary(on) {
+  if (on === !libraryBox.classList.contains('hidden')) return;
+  libraryBox.classList.toggle('hidden', !on);
+  if (on) {
+    if (!libraryFrame.getAttribute('src')) libraryFrame.src = 'library/index.html';
+    else {
+      hookLibrary();
+      const w = libraryFrame.contentWindow;
+      if (w && w.libraryFit) w.libraryFit();
+    }
+    libraryFrame.focus();
   }
 }
 

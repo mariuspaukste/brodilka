@@ -118,6 +118,10 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   park full of parrots, monkeys and capybaras, a beach, a harbour, and the
   drowned Sunken Ward, where a bell tolls under the water at night (see
   Velaquara).
+- **The Library of Velaquara**, on Lantern Quay beside the mage's: an
+  easel before the librarian, and behind it the library's pictures,
+  paintings made in code in the game's own colours (see The Library of
+  Velaquara).
 - **The Powder Yard**, Velaquara's proving ground for black powder, with
   physics: light a powder keg or throw the purple and watch kegs, bottles,
   bricks and logs fly, tumble, bounce, roll and float, and test walls of
@@ -742,6 +746,31 @@ game's own file stays a plain copy: to update it, copy the repository's
 there. The pub chalks your best score on its board (kept in the save), and
 each time you beat it the barkeep, who has money on the regulars, stands you
 a fifth of the new score in gold, up to 300 (`src/game/lines.rs`).
+
+## The Library of Velaquara
+
+On Lantern Quay, by the Grand Canal and beside the mage's, stands the
+**Library of Velaquara** (on the map). Its shelves are full, and before the
+librarian stands an easel with one of its pictures on it. Tap the easel and
+the library's pictures go up over the world, as Lines does at the pub:
+`web/library/index.html`, a page of its own that reads
+`web/library/catalog.json`, dressed by `web/main.js` in the leather panel
+and bronze frame of the game's windows. Turn through them with the buttons,
+the arrow keys or a swipe; each is shown in whole device pixels per art
+pixel, so it stays as crisp as the world (`src/game/library.rs`).
+
+The pictures are **digital paintings made in code**, a script each in
+`tools/art/`, painted at three times the size, brought down to art pixels
+and put into the game's own 256 colours (`src/tex.rs`) with a light ordered
+dither, so they hang in the same world as everything else:
+
+- **I. The Dragon of the Crag** (`tools/art/dragon.py`): a wyrm on a crag
+  of black rock at moonrise, roaring fire out over the southern sea, the
+  blood-red moon glowing through the skin of its wings.
+
+To add a picture: write its painter in `tools/art/` (dragon.py shows the
+way: shapes, two lights, then the palette), run it to write its PNG into
+`web/library/art/`, and add it to `catalog.json` (file, title, about).
 
 ## Talking, and the faces of the tellers
 

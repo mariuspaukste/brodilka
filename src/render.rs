@@ -5028,6 +5028,7 @@ impl Game {
             O_MOONGATE => self.moongate(c, x, y, sx, sy, z, t, lights),
             O_CRYSTAL => self.crystal(c, x, y, sx, sy, style, z, t, lights),
             O_GAMEBOARD => self.gameboard(c, x, y, sx, sy, z),
+            O_EASEL => self.easel(c, sx, sy, z),
             O_BAMBOO => self.bamboo(c, x, y, sx, sy, sh, z, t),
             O_TREE => {
                 let depleted = self.map.res[idx(x, y)] == 0;
@@ -9117,6 +9118,74 @@ impl Game {
             c.fill(col);
             c.ell(bx, by - 0.8 * z, 1.4 * z, 1.2 * z);
         }
+        c.outline(INK, ink);
+    }
+
+    /// An easel in the Library of Velaquara with its first picture on it,
+    /// in small: a dragon breathing fire against a blood-red moon.
+    fn easel(&self, c: &mut Canvas, sx: f32, sy: f32, z: f32) {
+        let ink = self.pix.max(z);
+        c.fill(0x00000040);
+        c.outline(0, 0.0);
+        c.ell(sx, sy, 12.0 * z, 5.0 * z);
+        // three legs: two splayed in front, one leaning back
+        c.outline(INK, ink);
+        c.stroke(0x5a3a22ff, 2.2 * z);
+        c.line(sx + 2.0 * z, sy - 34.0 * z, sx + 9.0 * z, sy + 1.0 * z);
+        c.stroke(0x6a4a2eff, 2.4 * z);
+        c.line(sx - 2.0 * z, sy - 36.0 * z, sx - 9.0 * z, sy + 2.0 * z);
+        c.line(sx + 1.0 * z, sy - 36.0 * z, sx + 6.0 * z, sy + 3.0 * z);
+        // the ledge the picture stands on
+        c.fill(0x7a5634ff);
+        c.rect(sx - 13.0 * z, sy - 12.0 * z, 26.0 * z, 2.5 * z);
+        // the picture in its frame
+        let (x0, y0, w, h) = (sx - 12.0 * z, sy - 29.0 * z, 24.0 * z, 17.0 * z);
+        c.fill(0x8a6a2aff);
+        c.rect(x0 - 1.5 * z, y0 - 1.5 * z, w + 3.0 * z, h + 3.0 * z);
+        c.outline(0, 0.0);
+        c.fill(0x150d1aff);
+        c.rect(x0, y0, w, h * 0.55);
+        c.fill(0x3a1622ff);
+        c.rect(x0, y0 + h * 0.55, w, h * 0.45);
+        // the moon behind it, the sea under it
+        c.fill(0xc8603aff);
+        c.ell(x0 + w * 0.68, y0 + h * 0.36, 4.2 * z, 4.2 * z);
+        c.fill(0x0a0810ff);
+        c.rect(x0, y0 + h * 0.74, w, h * 0.26);
+        // the crag, the dragon on it with its wings up, and its fire
+        c.fill(0x08060aff);
+        c.poly(&[
+            (x0 + w * 0.15, y0 + h),
+            (x0 + w * 0.32, y0 + h * 0.72),
+            (x0 + w * 0.55, y0 + h * 0.7),
+            (x0 + w * 0.7, y0 + h),
+        ]);
+        c.ell(x0 + w * 0.42, y0 + h * 0.62, 3.6 * z, 1.8 * z);
+        c.poly(&[
+            (x0 + w * 0.44, y0 + h * 0.58),
+            (x0 + w * 0.92, y0 + h * 0.08),
+            (x0 + w * 0.82, y0 + h * 0.5),
+        ]);
+        c.poly(&[
+            (x0 + w * 0.4, y0 + h * 0.58),
+            (x0 + w * 0.2, y0 + h * 0.06),
+            (x0 + w * 0.3, y0 + h * 0.5),
+        ]);
+        c.stroke(0x08060aff, 1.3 * z);
+        c.line(x0 + w * 0.48, y0 + h * 0.6, x0 + w * 0.5, y0 + h * 0.3);
+        c.line(x0 + w * 0.5, y0 + h * 0.3, x0 + w * 0.42, y0 + h * 0.26);
+        c.fill(0xffa02aff);
+        c.poly(&[
+            (x0 + w * 0.4, y0 + h * 0.27),
+            (x0 + w * 0.04, y0 + h * 0.3),
+            (x0 + w * 0.06, y0 + h * 0.46),
+        ]);
+        c.fill(0xffe070ff);
+        c.poly(&[
+            (x0 + w * 0.4, y0 + h * 0.28),
+            (x0 + w * 0.14, y0 + h * 0.33),
+            (x0 + w * 0.16, y0 + h * 0.4),
+        ]);
         c.outline(INK, ink);
     }
 

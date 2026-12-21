@@ -31,6 +31,7 @@ pub mod house;
 pub mod karma;
 pub mod lamp;
 pub mod leap;
+pub mod library;
 pub mod lines;
 pub mod locks;
 pub mod magic;
@@ -536,6 +537,9 @@ pub enum Win {
     Ctx(u32),
     /// at a pub's Lines table: the host shows the game itself
     Lines,
+    /// before the easel in the Library of Velaquara: the host shows its
+    /// pictures (web/library)
+    Library,
 }
 
 pub struct Corpse {
@@ -4516,6 +4520,8 @@ impl Game {
             Pending::Station(o, _, _) => {
                 if o == O_GAMEBOARD {
                     self.sit_to_lines();
+                } else if o == O_EASEL {
+                    self.open_library();
                 } else if o == O_HATCH {
                     self.open_hatch();
                 } else if o == O_DEEPDOOR {
@@ -5672,7 +5678,7 @@ impl Game {
                 o == O_RUIN && self.map.style[idx(x, y)] == RUIN_IDOL && self.quests.idol == 1;
             if matches!(
                 o,
-                O_ANVIL | O_FORGE | O_ANKH | O_GAMEBOARD | O_HATCH | O_DEEPDOOR
+                O_ANVIL | O_FORGE | O_ANKH | O_GAMEBOARD | O_EASEL | O_HATCH | O_DEEPDOOR
             ) || own_box
                 || idol
             {
