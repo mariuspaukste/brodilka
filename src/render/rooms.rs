@@ -213,7 +213,11 @@ fn clip(poly: &[(f32, f32)], (x0, y0, x1, y1): (f32, f32, f32, f32)) -> Vec<(f32
 
 impl Game {
     /// The part of a house's rug inside `area` (world tiles), on a floor
-    /// `lift` pixels up.
+    /// `lift` pixels up. Each land weaves its own: the North a medallion in
+    /// a field bordered with lozenges, Rome a key border about a roundel,
+    /// China a gold key border and a flower in a round medallion, the
+    /// desert's kilims bands of zigzags, Velaquara's pastel cottons a
+    /// scatter of little flowers.
     pub(super) fn house_rug(
         &self,
         c: &mut Canvas,
@@ -223,13 +227,14 @@ impl Game {
         z: f32,
     ) {
         let (field, border, motif) = RUG_PAL[r.pal as usize % RUG_PAL.len()];
+        let land = r.pal / 3;
+        let _ = z;
         let (xa, xb, ya, yb) = (
             r.x0 as f32 - 0.42,
             r.x1 as f32 + 0.42,
             r.y0 as f32 - 0.42,
             r.y1 as f32 + 0.42,
         );
-        let ink = self.pix.max(z);
         let draw = |c: &mut Canvas, poly: &[(f32, f32)]| {
             let q = clip(poly, area);
             if q.len() >= 3 {
@@ -243,68 +248,226 @@ impl Game {
                 c.poly(&pts);
             }
         };
-        // drawn as pieces that do not overlap (each colour once), so a rug
-        // drawn tile by tile upstairs meets itself without a seam
         let rect = |x0: f32, x1: f32, y0: f32, y1: f32| [(x0, y0), (x1, y0), (x1, y1), (x0, y1)];
-        let _ = ink;
-        c.outline(0, 0.0);
-        // its shadow, beside it to the south and east
-        c.fill(0x00000038);
-        draw(c, &rect(xb, xb + 0.07, ya + 0.06, yb + 0.07));
-        draw(c, &rect(xa + 0.06, xb, yb, yb + 0.07));
-        // the border, and a thin line of the motif's colour inside it
-        let frame = |c: &mut Canvas, o: f32, i: f32| {
-            draw(c, &rect(xa + o, xb - o, ya + o, ya + i));
-            draw(c, &rect(xa + o, xb - o, yb - i, yb - o));
-            draw(c, &rect(xa + o, xa + i, ya + i, yb - i));
-            draw(c, &rect(xb - i, xb - o, ya + i, yb - i));
+        let dia = |cx: f32, cy: f32, rx: f32, ry: f32| {
+            [(cx - rx, cy), (cx, cy - ry), (cx + rx, cy), (cx, cy + ry)]
         };
+        let oct = |cx: f32, cy: f32, rr: f32| -> Vec<(f32, f32)> {
+            (0..8)
+                .map(|k| {
+                    let a = (k as f32 + 0.5) * std::f32::consts::TAU / 8.0;
+                    (cx + a.cos() * rr, cy + a.sin() * rr)
+                })
+                .collect()
+        };
+        c.outline(0, 0.0);
+        // its shadow, the border, the field
+        c.fill(0x00000038);
+        draw(c, &rect(xa + 0.05, xb + 0.07, ya + 0.05, yb + 0.07));
         c.fill(border);
-        frame(c, 0.0, 0.1);
-        frame(c, 0.13, 0.16);
-        c.fill(mix_col(border, motif, 0.55));
-        frame(c, 0.1, 0.13);
-        // the field about the medallion, a quarter at a time
-        let (fx0, fx1, fy0, fy1) = (xa + 0.16, xb - 0.16, ya + 0.16, yb - 0.16);
-        let (mx, my) = ((xa + xb) / 2.0, (ya + yb) / 2.0);
-        let (rx, ry) = (((xb - xa) * 0.3).min(1.2), ((yb - ya) * 0.3).min(1.2));
+        draw(c, &rect(xa, xb, ya, yb));
+        let bw = 0.17;
+        let (fx0, fx1, fy0, fy1) = (xa + bw, xb - bw, ya + bw, yb - bw);
         c.fill(field);
-        for (sx, sy) in [(1.0f32, 1.0f32), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)] {
-            let (ex, ey) = (
-                if sx > 0.0 { fx1 } else { fx0 },
-                if sy > 0.0 { fy1 } else { fy0 },
-            );
-            draw(
-                c,
-                &[
-                    (mx + sx * rx, my),
-                    (ex, my),
-                    (ex, ey),
-                    (mx, ey),
-                    (mx, my + sy * ry),
-                ],
-            );
-        }
-        // the medallion: rings of diamonds, a quarter at a time
-        let ring = |c: &mut Canvas, k0: f32, k1: f32| {
-            for (sx, sy) in [(1.0f32, 1.0f32), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)] {
-                draw(
-                    c,
-                    &[
-                        (mx + sx * rx * k0, my),
-                        (mx + sx * rx * k1, my),
-                        (mx, my + sy * ry * k1),
-                        (mx, my + sy * ry * k0),
-                    ],
-                );
+        draw(c, &rect(fx0, fx1, fy0, fy1));
+        let (mx, my) = ((xa + xb) / 2.0, (ya + yb) / 2.0);
+        let (lx, ly) = (fx1 - fx0, fy1 - fy0);
+        // a run of little things round the border, every `step`
+        let round_border = |c: &mut Canvas, step: f32, f: &dyn Fn(&mut Canvas, f32, f32)| {
+            let m = bw * 0.5;
+            let nx = ((xb - xa - 2.0 * m) / step).round().max(1.0) as i32;
+            let ny = ((yb - ya - 2.0 * m) / step).round().max(1.0) as i32;
+            for k in 0..=nx {
+                let u = xa + m + (xb - xa - 2.0 * m) * k as f32 / nx as f32;
+                f(c, u, ya + m);
+                f(c, u, yb - m);
+            }
+            for k in 1..ny {
+                let v = ya + m + (yb - ya - 2.0 * m) * k as f32 / ny as f32;
+                f(c, xa + m, v);
+                f(c, xb - m, v);
             }
         };
-        c.fill(motif);
-        ring(c, 0.6, 1.0);
-        c.fill(border);
-        ring(c, 0.28, 0.6);
-        c.fill(field);
-        ring(c, 0.0, 0.28);
+        match land {
+            // the North: lozenges round the border, a stepped medallion,
+            // the field's corners picked out
+            0 => {
+                c.fill(motif);
+                round_border(c, 0.3, &|c, u, v| draw(c, &dia(u, v, 0.06, 0.06)));
+                let (rx, ry) = ((lx * 0.32).min(1.2), (ly * 0.32).min(1.2));
+                c.fill(motif);
+                draw(c, &dia(mx, my, rx, ry));
+                c.fill(border);
+                draw(c, &dia(mx, my, rx * 0.68, ry * 0.68));
+                c.fill(field);
+                draw(c, &dia(mx, my, rx * 0.42, ry * 0.42));
+                c.fill(motif);
+                draw(c, &dia(mx, my, rx * 0.16, ry * 0.16));
+                // a hook either side of the medallion along the rug
+                for s in [-1.0f32, 1.0] {
+                    if lx >= ly {
+                        draw(c, &dia(mx + s * (rx + 0.2), my, 0.12, 0.12));
+                    } else {
+                        draw(c, &dia(mx, my + s * (ry + 0.2), 0.12, 0.12));
+                    }
+                }
+                c.fill(border);
+                for (cx, cy, sx, sy) in [
+                    (fx0, fy0, 1.0, 1.0),
+                    (fx1, fy0, -1.0, 1.0),
+                    (fx0, fy1, 1.0, -1.0),
+                    (fx1, fy1, -1.0, -1.0),
+                ] {
+                    draw(c, &[(cx, cy), (cx + sx * 0.4, cy), (cx, cy + sy * 0.4)]);
+                }
+            }
+            // Rome: a key border, black on the pale, about a roundel
+            1 => {
+                c.fill(motif);
+                round_border(c, 0.22, &|c, u, v| {
+                    draw(c, &rect(u - 0.05, u + 0.05, v - 0.05, v + 0.05))
+                });
+                c.fill(border);
+                round_border(c, 0.22, &|c, u, v| {
+                    draw(c, &rect(u - 0.02, u + 0.05, v - 0.05, v - 0.01))
+                });
+                let rr = (lx.min(ly) * 0.36).min(1.1);
+                c.fill(motif);
+                draw(c, &oct(mx, my, rr));
+                c.fill(border);
+                draw(c, &oct(mx, my, rr * 0.8));
+                c.fill(field);
+                draw(c, &oct(mx, my, rr * 0.62));
+                // a rosette of four
+                c.fill(motif);
+                for (dx, dy) in [(1.0f32, 0.0f32), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
+                    draw(
+                        c,
+                        &dia(
+                            mx + dx * rr * 0.28,
+                            my + dy * rr * 0.28,
+                            rr * 0.16,
+                            rr * 0.16,
+                        ),
+                    );
+                }
+                draw(c, &oct(mx, my, rr * 0.1));
+            }
+            // China: gold key border, the round medallion and a flower in it,
+            // clouds at the corners
+            2 => {
+                c.fill(motif);
+                round_border(c, 0.26, &|c, u, v| {
+                    draw(c, &rect(u - 0.06, u + 0.06, v - 0.015, v + 0.015));
+                    draw(c, &rect(u - 0.015, u + 0.015, v - 0.06, v + 0.06));
+                });
+                let rr = (lx.min(ly) * 0.38).min(1.15);
+                c.fill(border);
+                draw(c, &oct(mx, my, rr));
+                c.fill(field);
+                draw(c, &oct(mx, my, rr * 0.86));
+                c.fill(motif);
+                for k in 0..5 {
+                    let a = k as f32 / 5.0 * std::f32::consts::TAU - 1.57;
+                    let (px, py) = (mx + a.cos() * rr * 0.4, my + a.sin() * rr * 0.4);
+                    draw(c, &oct(px, py, rr * 0.22));
+                }
+                c.fill(border);
+                draw(c, &oct(mx, my, rr * 0.18));
+                c.fill(with_a(motif, 0.8));
+                for (cx, cy) in [
+                    (fx0 + 0.25, fy0 + 0.25),
+                    (fx1 - 0.25, fy0 + 0.25),
+                    (fx0 + 0.25, fy1 - 0.25),
+                    (fx1 - 0.25, fy1 - 0.25),
+                ] {
+                    draw(c, &oct(cx, cy, 0.1));
+                    draw(c, &oct(cx + 0.1, cy + 0.04, 0.07));
+                }
+            }
+            // the desert's kilim: bands of zigzags across it
+            3 => {
+                let along_x = lx >= ly;
+                let (len, wid) = if along_x { (lx, ly) } else { (ly, lx) };
+                let bands = ((len / 0.7).round() as i32).max(2);
+                for k in 0..bands {
+                    let t0 = (k as f32 + 0.3) / bands as f32;
+                    let t1 = (k as f32 + 0.7) / bands as f32;
+                    c.fill(if k % 2 == 0 { motif } else { border });
+                    // a band of triangles, points along the rug
+                    let teeth = ((wid / 0.3).round() as i32).max(2);
+                    for q in 0..teeth {
+                        let w0 = q as f32 / teeth as f32;
+                        let w1 = (q as f32 + 1.0) / teeth as f32;
+                        let wm = (w0 + w1) * 0.5;
+                        let pt = |t: f32, w: f32| {
+                            if along_x {
+                                (fx0 + t * lx, fy0 + w * ly)
+                            } else {
+                                (fx0 + w * lx, fy0 + t * ly)
+                            }
+                        };
+                        draw(c, &[pt(t0, w0), pt(t1, wm), pt(t0, w1)]);
+                    }
+                }
+                // a row of hooks down the border
+                c.fill(motif);
+                round_border(c, 0.34, &|c, u, v| draw(c, &dia(u, v, 0.05, 0.05)));
+            }
+            // Velaquara: a thin pale border and little flowers about the field
+            _ => {
+                c.fill(with_a(motif, 0.9));
+                let n = ((lx / 0.45).round() as i32).max(1);
+                let m = ((ly / 0.45).round() as i32).max(1);
+                for i in 0..n {
+                    for j in 0..m {
+                        let u = fx0 + lx * (i as f32 + 0.5) / n as f32;
+                        let v = fy0 + ly * (j as f32 + 0.5) / m as f32;
+                        if (i + j) % 2 == 0 {
+                            for (dx, dy) in
+                                [(0.06f32, 0.0f32), (-0.06, 0.0), (0.0, 0.06), (0.0, -0.06)]
+                            {
+                                draw(c, &oct(u + dx, v + dy, 0.045));
+                            }
+                        } else {
+                            draw(c, &oct(u, v, 0.03));
+                        }
+                    }
+                }
+                c.fill(border);
+                draw(c, &oct(mx, my, 0.05));
+            }
+        }
+        // a pale line just inside the border
+        c.fill(with_a(motif, 0.5));
+        for (x0, x1, y0, y1) in [
+            (xa + 0.13, xb - 0.13, ya + 0.13, ya + 0.155),
+            (xa + 0.13, xb - 0.13, yb - 0.155, yb - 0.13),
+            (xa + 0.13, xa + 0.155, ya + 0.155, yb - 0.155),
+            (xb - 0.155, xb - 0.13, ya + 0.155, yb - 0.155),
+        ] {
+            draw(c, &rect(x0, x1, y0, y1));
+        }
+    }
+
+    /// The rug on storey `f` over tile (x, y) of the house the player is
+    /// up in, if it can be laid whole (no stairwell opens in it).
+    pub(super) fn whole_rug(&self, x: i32, y: i32, f: u8) -> Option<&crate::world::Rug> {
+        let b = self.map.building_at(x, y)?;
+        self.map.rugs.iter().find(|r| {
+            r.b == b
+                && r.fl == f
+                && x >= r.x0
+                && x <= r.x1
+                && y >= r.y0
+                && y <= r.y1
+                && (r.y0..=r.y1).all(|ry| {
+                    (r.x0..=r.x1).all(|rx| {
+                        let (o, s) = self.map.obj_on(rx, ry, f);
+                        !(matches!(o, O_STAIRS | O_FLIGHT) && s & STAIR_DOWN != 0)
+                    })
+                })
+        })
     }
 
     /// The rugs on storey `f` of the house about tile (x, y), the part on
@@ -314,7 +477,14 @@ impl Game {
             return;
         };
         for r in self.map.rugs.iter() {
-            if r.b == b && r.fl == f && x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1 {
+            if self.whole_rug(x, y, f).is_none()
+                && r.b == b
+                && r.fl == f
+                && x >= r.x0
+                && x <= r.x1
+                && y >= r.y0
+                && y <= r.y1
+            {
                 // a hair over the tile's edges, so the next tile's piece
                 // closes over the seam its floor leaves
                 let e = 0.52;
@@ -325,6 +495,7 @@ impl Game {
     }
 }
 
+#[allow(dead_code)]
 /// a mix of two colours, t of the way from a to b
 fn mix_col(a: u32, b: u32, t: f32) -> u32 {
     let ch = |s: u32| {

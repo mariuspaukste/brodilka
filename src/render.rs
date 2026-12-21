@@ -7827,22 +7827,43 @@ impl Game {
         let (uo, us) = self.map.obj_on(x, y, f);
         let hole = matches!(uo, O_STAIRS | O_FLIGHT) && us & STAIR_DOWN != 0;
         let solid = if hole { e - STOREY } else { e };
+        // a rug's floor is laid all at once, with the rug, at its back
+        // corner; its other tiles leave their floor (and the faces under
+        // it, toward the rug's own tiles) be
+        let rug = if hole { None } else { self.whole_rug(x, y, f) };
+        let first = rug.is_some_and(|r| (r.x0, r.y0) == (x, y));
+        // a face under the floor shows only toward what is not floor of
+        // this storey (outside the house, or down a stairwell): toward a
+        // floor it would be covered by that floor, which may already be
+        // down (a rug's)
+        let bi = self.map.building_at(x, y);
+        let floored = |px: i32, py: i32| {
+            bi.is_some_and(|b| self.map.buildings[b].room(px, py)) && {
+                let (o, s) = self.map.obj_on(px, py, f);
+                !(matches!(o, O_STAIRS | O_FLIGHT) && s & STAIR_DOWN != 0)
+            }
+        };
+        let on_rug = |px: i32, py: i32| floored(px, py);
         if solid > lvl {
             c.outline(0, 0.0);
-            c.fill(0x23170fff);
-            c.poly(&[
-                (gx - hw, gy - lvl * lz),
-                (gx, gy + hh - lvl * lz),
-                (gx, gy + hh - solid * lz),
-                (gx - hw, gy - solid * lz),
-            ]);
-            c.fill(0x2e1f14ff);
-            c.poly(&[
-                (gx, gy + hh - lvl * lz),
-                (gx + hw, gy - lvl * lz),
-                (gx + hw, gy - solid * lz),
-                (gx, gy + hh - solid * lz),
-            ]);
+            if !on_rug(x, y + 1) {
+                c.fill(0x23170fff);
+                c.poly(&[
+                    (gx - hw, gy - lvl * lz),
+                    (gx, gy + hh - lvl * lz),
+                    (gx, gy + hh - solid * lz),
+                    (gx - hw, gy - solid * lz),
+                ]);
+            }
+            if !on_rug(x + 1, y) {
+                c.fill(0x2e1f14ff);
+                c.poly(&[
+                    (gx, gy + hh - lvl * lz),
+                    (gx + hw, gy - lvl * lz),
+                    (gx + hw, gy - solid * lz),
+                    (gx, gy + hh - solid * lz),
+                ]);
+            }
         }
         if hole {
             // the stairwell: the flight up from the floor below
@@ -7850,11 +7871,28 @@ impl Game {
             self.thin_walls_at(c, x, y, false, true, f, z, t, lights);
             return;
         }
-        self.pat(c, tex_of(T_FLOOR), e * lz);
-        c.poly(&self.diamond(gx, gy, &[e; 4]));
-        c.fill(0x0000002a);
-        c.poly(&self.diamond(gx, gy, &[e; 4]));
-        self.rugs_on_tile(c, x, y, f, e * lz, z);
+        match rug {
+            Some(r) if first => {
+                for ry in r.y0..=r.y1 {
+                    for rx in r.x0..=r.x1 {
+                        let (ax, ay) = self.to_screen(rx as f32, ry as f32);
+                        self.pat(c, tex_of(T_FLOOR), e * lz);
+                        c.poly(&self.diamond(ax, ay, &[e; 4]));
+                        c.fill(0x0000002a);
+                        c.poly(&self.diamond(ax, ay, &[e; 4]));
+                    }
+                }
+                self.house_rug(c, r, (-1e6, -1e6, 1e6, 1e6), e * lz, z);
+            }
+            Some(_) => {}
+            None => {
+                self.pat(c, tex_of(T_FLOOR), e * lz);
+                c.poly(&self.diamond(gx, gy, &[e; 4]));
+                c.fill(0x0000002a);
+                c.poly(&self.diamond(gx, gy, &[e; 4]));
+                self.rugs_on_tile(c, x, y, f, e * lz, z);
+            }
+        }
         // the back walls, before what stands against them
         self.thin_walls_at(c, x, y, false, true, f, z, t, lights);
         if matches!(uo, O_STAIRS | O_FLIGHT) {
