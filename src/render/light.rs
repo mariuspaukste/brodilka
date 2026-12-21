@@ -156,6 +156,82 @@ impl Game {
         h2(x * 3 + k * 17, y * 5 - k * 11, 0x77) < share * up * awake
     }
 
+    /// Fireflies on a warm night: over the grass and the woods about the
+    /// player in the North's summer, and all the year in the warm lands
+    /// (not the desert), a few in every hundred tiles of open grass, each
+    /// hovering about its own spot, rising and dipping, blinking on its own
+    /// beat; none in rain or a storm, nor in a town, under the ground or in
+    /// the Void.
+    pub(super) fn fireflies(
+        &self,
+        c: &mut Canvas,
+        z: f32,
+        t: f32,
+        night: f32,
+        w: crate::game::sky::Weather,
+        wk: f32,
+    ) {
+        use crate::game::sky::Weather;
+        if night < 0.5 || self.below() || self.in_void() {
+            return;
+        }
+        if matches!(w, Weather::Rain | Weather::Storm | Weather::Snow) && wk > 0.3 {
+            return;
+        }
+        let (px, py) = self.ents[0].tile();
+        let warm = match self.season_at(px, py) {
+            Some(s) => s == 1,
+            None => !self.map.in_desert(px, py),
+        };
+        if !warm || self.map.in_town(px, py) {
+            return;
+        }
+        let strength = ((night - 0.5) * 2.0).min(1.0);
+        c.outline(0, 0.0);
+        c.additive(true);
+        for y in py - 14..py + 14 {
+            for x in px - 14..px + 14 {
+                if !crate::world::inb(x, y) || h2(x, y, 0x5f1) > 0.045 {
+                    continue;
+                }
+                let i = crate::world::idx(x, y);
+                if self.map.t[i] != T_GRASS
+                    || self.map.road[i]
+                    || self.map.building_at(x, y).is_some()
+                    || !self.seen(x, y)
+                {
+                    continue;
+                }
+                let ph = h2(x, y, 0x5f2) * 40.0;
+                let dx = (t * 0.45 + ph).sin() * 0.55 + (t * 0.23 + ph * 1.7).sin() * 0.3;
+                let dy = (t * 0.37 + ph * 0.6).cos() * 0.55;
+                let up = 14.0 + 10.0 * (t * 0.8 + ph).sin();
+                let (sx, sy) = self.scr_h(x as f32 + dx, y as f32 + dy, self.map.surface(x, y));
+                let sy = sy - up * z;
+                if sx < -10.0 || sx > self.w + 10.0 || sy < -10.0 || sy > self.h + 10.0 {
+                    continue;
+                }
+                // a blink: long dark, a slow swell and fade
+                let b = ((t * 0.9 + ph).sin() * 0.5 + 0.5).powf(6.0) * strength;
+                if b < 0.03 {
+                    continue;
+                }
+                c.alpha(b * 0.55);
+                c.glow(sx, sy, 7.0 * z, 0xc8ff60ff);
+                c.alpha(b);
+                c.fill(0xf0ffb0ff);
+                c.rect(
+                    sx - 0.5 * z,
+                    sy - 0.5 * z,
+                    1.2 * z.max(0.8),
+                    1.2 * z.max(0.8),
+                );
+            }
+        }
+        c.alpha(1.0);
+        c.additive(false);
+    }
+
     /// Note where a roof just drawn (from command `from` on) lies on the
     /// screen, for the night to keep dark and the lights to pass over: but
     /// not one opened see-through about the player (what shows through it

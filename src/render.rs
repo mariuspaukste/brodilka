@@ -9900,6 +9900,7 @@ impl Game {
         // night: dark, the lamps and fires shining through it
         if dark > 0.01 {
             self.night_layer(c, z, t, dark, tint, lights);
+            self.fireflies(c, z, t, night, w, k);
         }
         if k <= 0.0 {
             return;
