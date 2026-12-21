@@ -9475,17 +9475,20 @@ impl Game {
             }
             self.unroofed_put(c, &roofs, true);
         }
+        // (under the ground there is no air full of light to glow in: beyond
+        // the walls is only the dark, and a glow there is a fog)
+        let haze = if self.below() { 0.45 } else { 1.0 };
         // and the fires' warm glow over what they light, the lantern's too,
         // the roofs aside (a glow fades to nothing at its rim: a little
         // wider than the pool, so the pool is warm right out to where the
         // dark takes it)
         let layer = !roofs.is_empty() && self.unroofed_begin(c);
         for &(lx, ly, r, col) in lights {
-            c.alpha((dark * 0.8).min(0.42));
+            c.alpha((dark * 0.8).min(0.42) * haze);
             c.glow(lx, ly + 4.0 * z, r * z * 1.15, col);
         }
         if let Some((lx, ly)) = lantern {
-            c.alpha((dark * 0.8).min(0.4));
+            c.alpha((dark * 0.8).min(0.4) * haze);
             let col = if self.pl.starlamp {
                 0x9cc0ffff
             } else {

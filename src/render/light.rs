@@ -352,6 +352,11 @@ impl Game {
             base
         } else {
             base * (1.0 - 0.55 * night * night)
+        } * if self.below() {
+            // (no glowing air under the ground: see `night_layer`)
+            0.35
+        } else {
+            1.0
         };
         if k <= 0.02 {
             return;
