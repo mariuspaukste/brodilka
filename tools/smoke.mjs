@@ -141,8 +141,23 @@ if (baked === 0) fail('no sprites baked');
   const b = enc.encode('plan 1\nrow 5 5 2.0.0.1.0.9.0\nnonsense\n');
   new Uint8Array(ex.memory.buffer, ex.pack_buf(b.length), b.length).set(b);
   if (!out(ex.studio_load(b.length, 1)).includes('nonsense')) fail('studio plan');
+  // a quest in Lua is kept, checked and played; one with a mistake says so
+  const pack = (t) => { const e = enc.encode(t); new Uint8Array(ex.memory.buffer, ex.pack_buf(e.length), e.length).set(e); return e.length; };
+  if (JSON.parse(out(ex.studio_items())).length < 50) fail('studio items');
+  if (!out(ex.studio_check(pack('local x = 1\ngve(x)'), 0)).startsWith('line 2')) fail('quest check');
+  if (!ex.studio_take(pack('quest 1 A Trial\nlua journal("Begun by " .. player().name)\nlua every(0.2, function() stage(stage() + 1) end)'))) fail('quest kept');
+  if (!out(ex.studio_quest(1)).includes('lua every')) fail('quest text');
   cmd('st:leave');
   if (st().on) fail('studio does not shut');
+  for (let i = 0; i < 40; i++) ex.frame(0.05);
+  if (!/A Trial: under way, stage \d/.test(con('quest'))) fail('quest played: ' + con('quest'));
+  if (con('lua return ("a,b"):gsub(",", ";"), 2^10') !== 'a;b\n1024') fail('lua: ' + con('lua return ("a,b"):gsub(",", ";"), 2^10'));
+  // (the page's stack is small: what goes too deep must be told of, not trap)
+  if (!out(ex.studio_check(pack('return ' + '('.repeat(5000) + '1'), 0)).includes('too deep')) fail('lua nested');
+  if (!con('lua local t = {} setmetatable(t, {__index = function(t, k) return t[k .. "x"] end}) return t.a').includes('calls within calls')) fail('lua in itself');
+  if (!con('lua return (("a"):rep(400)):find(("(a"):rep(150) .. (")"):rep(150) .. "b")').length) fail('lua pattern');
+  if (!con('lua while true do end').includes('ran too long')) fail('lua without end');
+  con('quest reset');
 }
 console.log(`atlases baked: ${baked}`);
 console.log('SMOKE OK');

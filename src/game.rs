@@ -51,6 +51,7 @@ pub mod rebuild;
 pub mod rot;
 pub mod runes;
 pub mod scribe;
+pub mod script;
 pub mod serpents;
 pub mod sfx;
 pub mod tailoring;
@@ -1089,6 +1090,8 @@ pub struct Game {
     pub scars: rebuild::Scars,
     /// the build studio, and the plan it has made (`game/studio.rs`)
     pub studio: studio::Studio,
+    /// the quests made in it (`game/script.rs`)
+    pub tales: script::Tales,
 }
 
 const PLAYER_SPEED: f32 = 3.6;
@@ -1279,6 +1282,7 @@ impl Game {
             quakes: Default::default(),
             scars: Default::default(),
             studio: Default::default(),
+            tales: Default::default(),
             map,
         };
         let (sx, sy) = g.map.start;
@@ -1657,6 +1661,7 @@ impl Game {
         }
         self.pl = pl;
         self.quests = quests::Quests::default();
+        self.tale_load(&[]);
         self.ents.retain(|e| e.tame() != 1);
         // auto-equip best starting gear
         let mut k = 0;
@@ -1890,6 +1895,7 @@ impl Game {
         self.step_tick();
         self.train_tick();
         self.quest_tick(dt);
+        self.tales_tick(dt);
         let n = self.ents.len();
         // only the realm the player is in lives: the others, beyond the
         // moongates, wait as they were until the player comes through
@@ -3313,6 +3319,7 @@ impl Game {
             self.count_slain_now(by_player);
         }
         items.extend(self.quest_slain(i));
+        self.tale_slain(i, by_player);
         items.extend(self.elephant_spoils(i));
         if self.ents[i].spawner > quests::HOLLOW_DEAD {
             items.extend(self.treasure_drop(mi));
@@ -3581,7 +3588,11 @@ impl Game {
             let south = south_folk(v).2;
             let dwarf = dwarf_folk(v).2;
             let desert = desert_folk(v).2;
-            let line = rumour.unwrap_or_else(|| {
+            let own = self.info(i).map_or(vec![], |f| f.says.clone());
+            let line = rumour.filter(|_| own.is_empty()).unwrap_or_else(|| {
+                if !own.is_empty() {
+                    return unquote(self.rng.pick(&own)).to_string();
+                }
                 if self.sim.awake > 0.0 && self.map.in_raj(hx, hy) && self.rng.chance(0.6) {
                     crate::pack::t(self.rng.pick(&deep::CRIES))
                 } else if self.map.in_hold(hx, hy) && !dwarf.is_empty() {
@@ -3600,18 +3611,24 @@ impl Game {
             });
             self.ents[i].talk(&line, 0xffffffff);
         }
-        let (hx, hy) = self.ents[i].home;
-        if v == V_STALL {
+        // someone with a day of their own is where they are to be by now
+        let post = self.post(i);
+        if post.is_some_and(|at| self.to_post(i, at)) {
+            return;
+        }
+        let (hx, hy) = post.unwrap_or(self.ents[i].home);
+        if post.is_none() && v == V_STALL {
             self.keeper_tick(i, pd);
             return;
         }
-        if v == V_FOLK && self.map.in_market(hx, hy) && self.market_open() {
+        if post.is_none() && v == V_FOLK && self.map.in_market(hx, hy) && self.market_open() {
             self.shopper_tick(i, pd);
             return;
         }
         // wander a little around home (Velaquara's folk stroll further)
         let vela = self.map.realm(hx, hy) == R_VELA;
         let r = match v {
+            _ if post.is_some() => 1,
             V_GUARD => 4,
             // (Shabwa's folk go about the whole quarter: to the wells, the
             // souq, a neighbour's door)
@@ -4555,17 +4572,22 @@ impl Game {
                             // (where to go, how many yet), not of the weather:
                             // the window's own words are not shown to the living
                             let (tale, _) = self.quest_talk(i, v);
+                            let own = self.info(i).map_or(vec![], |f| f.says.clone());
                             if self.reciting(id) {
                                 // a verse is not broken off to say good day
                             } else if !self.pl.ghost && !tale.is_empty() {
                                 let line = tale.join(" ");
                                 self.ents[i].talk(unquote(&line), 0xf0ead8ff);
+                            } else if !self.pl.ghost && !own.is_empty() {
+                                let line = &own[(self.clock as usize / 4) % own.len()];
+                                self.ents[i].talk(unquote(line), 0xf0ead8ff);
                             } else if !self.pl.ghost && !ch.is_empty() {
                                 let line = ch[(self.clock as usize / 4) % ch.len()];
                                 self.ents[i].talk(line, 0xf0ead8ff);
                             }
                         }
                         self.win = Win::Ctx(id);
+                        self.tale_greet(i);
                         self.touch_ui();
                     }
                 }

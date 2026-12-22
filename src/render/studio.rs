@@ -193,9 +193,48 @@ impl Game {
         c.poly_s(&q);
     }
 
+    /// What a quest has laid down to be found: a glint in the grass.
+    pub(super) fn quest_glints(&self, c: &mut Canvas, z: f32, t: f32) {
+        const GOLD: u32 = 0xffe08aff;
+        for (x, y) in self.tales.lying() {
+            if !self.seen(x, y) {
+                continue;
+            }
+            let (sx, sy) = self.scr_h(x as f32, y as f32, self.map.surface(x, y));
+            let k = (t * 2.2 + (x * 3 + y) as f32).sin() * 0.5 + 0.5;
+            c.outline(0, 0.0);
+            c.alpha(0.25 + 0.35 * k);
+            c.glow(sx, sy - 3.0 * z, 20.0 * z, GOLD);
+            c.alpha(1.0);
+            // a star of four points, turning in its light
+            let r = (2.5 + 4.0 * k) * z;
+            let w = 1.1 * self.pix.max(z);
+            let y0 = sy - 4.0 * z;
+            c.fill(GOLD);
+            c.poly(&[(sx, y0 - r), (sx + w, y0), (sx, y0 + r), (sx - w, y0)]);
+            c.poly(&[(sx - r, y0), (sx, y0 - w), (sx + r, y0), (sx, y0 + w)]);
+        }
+    }
+
+    /// The names of those who have been given one, over their heads.
+    fn name_marks(&self, c: &mut Canvas, z: f32) {
+        for (n, ..) in self.people() {
+            let Some(e) = self.ents.iter().find(|e| e.name == n && !e.dead) else {
+                continue;
+            };
+            let (x, y) = e.tile();
+            if self.seen(x, y) {
+                let (sx, sy) = self.scr_h(e.x, e.y, e.anim.vz);
+                c.fill(0xffe8b0ff);
+                c.text(sx, sy - 46.0 * z, 11.0 * z, 0, &n, 0x000000ff);
+            }
+        }
+    }
+
     /// What the studio lays over the view.
     pub(super) fn studio_overlay(&self, c: &mut Canvas, z: f32, t: f32) {
         self.den_marks(c, z);
+        self.name_marks(c, z);
         let st = &self.studio;
         let at = match (st.drag, st.hover) {
             (Some(d), _) => d,

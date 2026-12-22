@@ -1152,6 +1152,9 @@ impl Game {
                 false,
             ));
         }
+        for (title, now, over) in self.tale_book() {
+            if over { &mut done } else { &mut on }.push((title, now, over));
+        }
         on.extend(done);
         on
     }
@@ -1248,6 +1251,7 @@ impl Game {
         if q.star == 1 && self.pl.count(item_idx("shroud")) >= SHROUDS {
             put("the starwright", npc(V_MAGE, true));
         }
+        m.extend(self.tale_places());
         m
     }
 

@@ -3681,6 +3681,7 @@ impl Game {
             );
             c.alpha(1.0);
         }
+        self.quest_glints(c, z, t);
         if self.studio.on {
             self.studio_overlay(c, z, t);
         }

@@ -71,6 +71,9 @@ impl Game {
         kv("spells", pl.spells.to_string());
         kv("ghost", (pl.ghost as u8).to_string());
         kv("quests", self.quests.save_line());
+        for l in self.tale_lines() {
+            kv("tale", l);
+        }
         kv("pets", self.pets_line());
         let emptied = self.emptied_under_chests();
         if !emptied.is_empty() {
@@ -211,6 +214,7 @@ impl Game {
         let mut ver = 1;
         let mut lamp = false;
         let mut quests = None;
+        let mut tales = vec![];
         let mut pets = String::new();
         let mut uchest: Vec<usize> = vec![];
         let mut nemesis = None;
@@ -258,6 +262,7 @@ impl Game {
                 "dice" => pl.dice_log = v != "0",
                 "spells" => pl.spells = v.parse().unwrap_or(0),
                 "ghost" => pl.ghost = v == "1",
+                "tale" => tales.push(v.to_string()),
                 "quests" => quests = Some(quests::Quests::load_line(v)),
                 "pets" => pets = v.to_string(),
                 "uchest" => uchest = v.split(',').filter_map(|x| x.parse().ok()).collect(),
@@ -440,6 +445,7 @@ impl Game {
         self.robbed = robbed;
         self.count_slain = count_slain;
         self.quests = quests.unwrap_or_default();
+        self.tale_load(&tales);
         self.empty_under_chests(&uchest);
         self.idol_fallen();
         let p = &mut self.ents[0];

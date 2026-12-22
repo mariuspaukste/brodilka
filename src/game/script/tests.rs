@@ -1,0 +1,475 @@
+use super::*;
+use crate::world::plan::{Info, Plan, PlanFolk};
+
+/// A world with Marta and Odo in it, near where the player begins, and
+/// these quests.
+fn game(quests: Vec<PlanQuest>) -> Game {
+    let g = Game::new(1997);
+    let (x, y) = g.map.start;
+    let at = |g: &Game, dx: i32| {
+        (0..12)
+            .find_map(|d| {
+                let p = (x + dx, y + d);
+                (g.map.passable(p.0, p.1) && g.map.building_at(p.0, p.1).is_none()).then_some(p)
+            })
+            .expect("somewhere to stand")
+    };
+    let (a, b) = (at(&g, 2), at(&g, -3));
+    let folk = |n: &str, (x, y): (i32, i32)| PlanFolk {
+        who: format!("npc:{V_FOLK}"),
+        x,
+        y,
+        fl: 0,
+        info: Info {
+            name: n.into(),
+            says: vec![format!("I am {n}.")],
+            day: vec![],
+        },
+    };
+    let p = Plan {
+        folk: vec![folk("Marta", a), folk("Odo", b)],
+        quests,
+        ..Plan::default()
+    };
+    studio::hand_plan(&p.text(), true);
+    let mut g = Game::new(1997);
+    studio::hand_plan("", true);
+    g.create("Tess", false, 0, "warrior", [0, 0, 0]);
+    g.spawners.clear();
+    g.ents
+        .retain(|e| !matches!(e.k, EK::Mon(_) | EK::Npc(V_GUARD)));
+    run(&mut g, 0.2);
+    g
+}
+fn lua(s: &str) -> Vec<PlanQuest> {
+    vec![PlanQuest {
+        id: 1,
+        title: "A Test".into(),
+        form: vec![],
+        lua: s.into(),
+    }]
+}
+fn form(l: &[&str]) -> Vec<PlanQuest> {
+    vec![PlanQuest {
+        id: 1,
+        title: "The Miller's Cat".into(),
+        form: l.iter().map(|s| s.to_string()).collect(),
+        lua: String::new(),
+    }]
+}
+fn run(g: &mut Game, secs: f32) {
+    for _ in 0..(secs / 0.05).ceil() as i32 {
+        g.ents[0].hp = g.ents[0].mhp;
+        g.update(0.05);
+    }
+}
+fn talk(g: &mut Game, name: &str) -> Vec<String> {
+    let i = g.person(name).unwrap();
+    let (x, y, id) = (g.ents[i].x, g.ents[i].y, g.ents[i].id);
+    (g.ents[0].x, g.ents[0].y) = (x + 1.0, y);
+    g.ents[0].path.clear();
+    g.arrive(Pending::Talk(id));
+    assert_eq!(g.win, Win::Ctx(id));
+    let i = g.person(name).unwrap();
+    g.tale_topics(i).into_iter().map(|t| t.0).collect()
+}
+/// Choose the answer that has these words; what is said then.
+fn say(g: &mut Game, words: &str) -> String {
+    let Win::Ctx(who) = g.win else {
+        panic!("no one is spoken to");
+    };
+    let i = g.find(who).unwrap();
+    let list = match g.tale_window(who) {
+        Some(w) => w.1,
+        None => g.tale_topics(i),
+    };
+    let c = list.iter().find(|l| l.0.contains(words));
+    let c = c
+        .unwrap_or_else(|| panic!("'{words}' is not among {list:?}"))
+        .1
+        .clone();
+    g.ui_cmd(&c);
+    g.tale_window(who).map_or(String::new(), |w| w.0.join("\n"))
+}
+#[track_caller]
+fn well(g: &Game) {
+    let wrong: Vec<_> = g.tales.log.iter().filter(|l| l.starts_with('!')).collect();
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+fn slay(g: &mut Game, name: &str) {
+    let i = (1..g.ents.len())
+        .find(|&i| g.ents[i].name == name && !g.ents[i].dead)
+        .unwrap_or_else(|| panic!("there is no {name}"));
+    g.damage(i, 9999, true);
+    run(g, 0.1);
+}
+fn again(g: &Game, quests: Vec<PlanQuest>) -> Game {
+    let mut h = game(quests);
+    assert!(h.load(&g.save()));
+    h.spawners.clear();
+    run(&mut h, 0.2);
+    h
+}
+
+#[test]
+fn a_conversation_goes_its_ways() {
+    let q = lua(r#"
+local marta = person "Marta"
+marta:topic("Ask of the cat", function()
+  say("My cat is gone, " .. player().name .. ".")
+  local n, words = choose("I'll find him", "Not today")
+  if n == 2 then say("So be it.") return end
+  journal "Find the cat."
+  stage(1)
+  keep.answer = words
+  say "Bless thee!"
+  if choose { "Where was he last?", "Farewell" } == 1 then
+    say "By the well."
+  end
+end)
+marta:topic(function() return stage() == 1 and "Of the cat again" end, function() say "Hast thou him?" end)
+"#);
+    let mut g = game(q.clone());
+    well(&g);
+    assert_eq!(talk(&mut g, "marta"), ["Ask of the cat"]);
+    assert_eq!(say(&mut g, "Ask"), "My cat is gone, Tess.");
+    assert_eq!(say(&mut g, "Not today"), "So be it.");
+    assert!(g.tale_book().is_empty());
+    say(&mut g, "something else");
+    say(&mut g, "Ask");
+    assert_eq!(say(&mut g, "find him"), "Bless thee!");
+    assert_eq!(say(&mut g, "Where"), "By the well.");
+    assert_eq!(
+        g.tale_book(),
+        [("A Test".into(), "Find the cat.".into(), false)]
+    );
+    assert!(g.tale_rows().iter().any(|r| r.0 == "A Test"));
+    say(&mut g, "Farewell");
+    assert_eq!(g.win, Win::None);
+    assert_eq!(talk(&mut g, "Marta").len(), 2);
+    well(&g);
+    // walking off in the midst of it ends it, and it can be begun again
+    say(&mut g, "cat again");
+    g.ents[0].x += 30.0;
+    run(&mut g, 0.2);
+    assert!(g.tales.talk.is_none());
+    // and it is all there after a save
+    let mut h = again(&g, q);
+    assert_eq!(h.tale_book(), g.tale_book());
+    assert_eq!(talk(&mut h, "Marta").len(), 2);
+    assert_eq!(h.lua_console("1 + 1"), "2");
+    let l = h.tales.list[0].lua.as_ref().unwrap();
+    let Value::Table(k) = l.globals.borrow().gets("keep") else {
+        panic!()
+    };
+    assert_eq!(k.borrow().gets("answer").show(), "I'll find him");
+}
+
+#[test]
+fn a_quest_is_played_from_its_form() {
+    // (away from the town: its guards would do the work)
+    let g0 = game(vec![]);
+    let (x, y) = g0.map.start;
+    let p = |d: i32| {
+        let p = g0.map.nearest_open(x + d, y + 45, 9).unwrap();
+        format!("{} {}", p.0, p.1)
+    };
+    let (camp, well_, end) = (p(6), p(-8), p(16));
+    let step = [
+        format!("step slay|orc|3|{camp}|Grak's band|"),
+        format!("step slay|orc|1|{camp}|Grak himself|"),
+        "step slay|rat|2||| ".to_string(),
+        format!("step find|Marta's locket|{well_}|"),
+        format!("step go|{end}|It is very quiet here.|Go to the \"quiet\" place."),
+        "step talk|Odo|\"I saw him too.\"|".to_string(),
+        "step bring|bread|2|Odo|\"I was hungry.\"|".to_string(),
+        "step bring|Marta's locket|1|||".to_string(),
+    ];
+    let mut l = vec![
+        "giver Marta",
+        "hello \"Help me!\"",
+        "accept Aye",
+        "refuse Nay",
+        "thanks \"My locket!\"",
+        "gold 120",
+        "fame 10",
+        "item healpotion 2",
+        "end Marta has her locket again.",
+    ];
+    l.extend(step.iter().map(|s| s.as_str()));
+    let q = form(&l);
+    let made = super::form::lua(&q[0].title, &q[0].form).unwrap();
+    assert_eq!(check(&made), "", "{made}");
+    let mut g = game(q.clone());
+    well(&g);
+    assert_eq!(talk(&mut g, "Odo"), [""; 0]);
+    assert_eq!(talk(&mut g, "Marta"), ["Ask what troubles Marta"]);
+    assert_eq!(say(&mut g, "Ask"), "\"Help me!\"");
+    say(&mut g, "Aye");
+    let now = |g: &Game| g.tale_book()[0].1.clone();
+    assert_eq!(now(&g), "Slay Grak's band.");
+    assert_eq!(g.tale_places().len(), 1);
+    let orc = MONS[mon_idx("orc")].name;
+    slay(&mut g, orc);
+    // two are left, after a save as well
+    let mut g = again(&g, q.clone());
+    assert_eq!(g.ents.iter().filter(|e| e.name == orc).count(), 2);
+    slay(&mut g, orc);
+    slay(&mut g, orc);
+    assert_eq!(now(&g), "Slay Grak himself.");
+    slay(&mut g, "Grak himself");
+    let rats = now(&g);
+    assert!(rats.starts_with("Slay 2 "), "{rats}");
+    for n in 0..2 {
+        assert_eq!(g.tales.kept[&1].stage, 3);
+        let i = g.ents[0].tile();
+        g.tale_mon_for_test("rat", i);
+        slay(&mut g, MONS[mon_idx("rat")].name);
+        if n == 0 {
+            assert!(now(&g).ends_with("(1 of 2)"), "{}", now(&g));
+        }
+    }
+    assert_eq!(now(&g), "Find Marta's locket.");
+    assert_eq!(g.tales.lying().count(), 1);
+    let put = |g: &mut Game, s: &str| {
+        let (x, y) = s.split_once(' ').unwrap();
+        (g.ents[0].x, g.ents[0].y) = (x.parse().unwrap(), y.parse().unwrap());
+        g.ents[0].path.clear();
+        run(g, 1.2);
+    };
+    put(&mut g, &well_);
+    assert_eq!(
+        g.tales.carried().next(),
+        Some(("Marta's locket", "The Miller's Cat"))
+    );
+    assert_eq!(now(&g), "Go to the \"quiet\" place.");
+    put(&mut g, &end);
+    assert_eq!(now(&g), "Speak with Odo.");
+    assert_eq!(talk(&mut g, "Odo"), ["The Miller's Cat"]);
+    assert_eq!(say(&mut g, "Cat"), "\"I saw him too.\"");
+    say(&mut g, "something else");
+    let had = g.pl.count(item_idx("bread"));
+    g.pl.take(item_idx("bread"), had);
+    assert!(say(&mut g, "Cat").contains("still want 2"));
+    g.pl.add(Item::new(item_idx("bread"), 2));
+    say(&mut g, "something else");
+    assert_eq!(say(&mut g, "Cat"), "\"I was hungry.\"");
+    assert_eq!(g.pl.count(item_idx("bread")), 0);
+    let gold = g.pl.gold;
+    assert_eq!(talk(&mut g, "Marta"), ["The Miller's Cat"]);
+    assert!(say(&mut g, "Cat").ends_with("\"My locket!\""));
+    assert_eq!(g.pl.gold, gold + 120);
+    assert!(g.pl.count(item_idx("healpotion")) >= 2);
+    assert_eq!(
+        g.tale_book()[0],
+        (
+            "The Miller's Cat".into(),
+            "Marta has her locket again.".into(),
+            true
+        )
+    );
+    assert_eq!(talk(&mut g, "Marta"), [""; 0]);
+    assert!(g.tales.carried().next().is_none());
+    well(&g);
+    let mut h = again(&g, q);
+    assert!(h.tale_book()[0].2);
+    assert_eq!(talk(&mut h, "Marta"), [""; 0]);
+}
+
+#[test]
+fn the_form_says_what_it_lacks() {
+    let f = |l: &[&str]| super::form::lua("X", &form(l)[0].form).unwrap_err();
+    assert!(f(&[]).contains("someone to give it"));
+    assert!(f(&["giver Marta"]).contains("a step"));
+    assert!(f(&["giver Marta", "step slay|nonsense|1||"]).contains("Step 1"));
+    assert!(f(&["giver Marta", "step slay|orc|1||", "step find|x||"]).contains("Step 2"));
+    assert!(f(&["giver Marta", "step go||"]).contains("where"));
+    let mut l = vec![
+        "giver Marta".to_string(),
+        "step talk|Odo|hi|".into(),
+        "step bring|bread|1|Odo||".into(),
+    ];
+    super::form::renamed(&mut l, "Odo", "Ned");
+    assert_eq!(l[1..], ["step talk|Ned|hi|", "step bring|bread|1|Ned||"]);
+}
+
+#[test]
+fn things_come_about() {
+    let mut g = game(lua(r#"
+local here = player()
+local far = spot(here.x + 6, here.y + 45)
+n = 0
+on.reach(far, 3, function() n = n + 1 tell("reached " .. n) end)
+after(1, function() tell "after" wait(1) tell "waited" end)
+every(0.5, function() keep.ticks = (keep.ticks or 0) + 1 end)
+on.hour(20, function() tell "eight" end)
+on.found("a key", function(w) tell("found " .. w) end)
+on.slain("The Beast", function(m, tag) tell(m .. "/" .. tag) end)
+foes("wolf", 1, far, "The Beast")
+lay("a key", spot(here.x - 5, here.y))
+if not begun() then give("gold", 5) end
+"#));
+    well(&g);
+    let said = |g: &Game, s: &str| g.journal.iter().filter(|j| j.1 == s).count();
+    run(&mut g, 1.2);
+    assert_eq!((said(&g, "after"), said(&g, "waited")), (1, 0));
+    run(&mut g, 1.2);
+    assert_eq!(said(&g, "waited"), 1);
+    let (x, y) = (g.ents[0].x, g.ents[0].y);
+    slay(&mut g, "The Beast");
+    assert_eq!(said(&g, "wolf/The Beast"), 1);
+    for k in 1..=2 {
+        (g.ents[0].x, g.ents[0].y) = (x + 6.0, y + 45.0);
+        run(&mut g, 0.3);
+        assert_eq!(said(&g, &format!("reached {k}")), 1);
+        (g.ents[0].x, g.ents[0].y) = (x - 5.0, y);
+        run(&mut g, 0.3);
+    }
+    assert_eq!(said(&g, "found a key"), 1);
+    g.time = crate::sim::DAY * (1.0 + 13.9 / 24.0);
+    run(&mut g, 0.1);
+    g.time = crate::sim::DAY * (1.0 + 14.2 / 24.0);
+    run(&mut g, 0.5);
+    assert_eq!((g.clock_hour() as i32, said(&g, "eight")), (20, 1));
+    well(&g);
+    assert!(
+        g.tale_lines()[0].contains("n,ticks,"),
+        "{:?}",
+        g.tale_lines()
+    );
+}
+
+#[test]
+fn a_faulty_quest_says_so_and_harms_nothing() {
+    let mut q = lua("local marta = person \"Marta\"\nmarta:topic(function() return nosuch.x end, function() end)\nmarta:topic(\"Loop\", function() while true do end end)\nmarta:topic(\"Fine\", function() say \"well\" end)\nevery(1, function() foes(\"dragonfly\", 1, spot(1, 1)) end)");
+    q.push(PlanQuest {
+        id: 2,
+        title: "Broken".into(),
+        form: vec![],
+        lua: "if then".into(),
+    });
+    q.push(PlanQuest {
+        id: 3,
+        title: "Nobody".into(),
+        form: vec![],
+        lua: "person 'Hugo'".into(),
+    });
+    let mut g = game(q);
+    let has = |g: &Game, s: &str| g.tales.log.iter().any(|l| l.contains(s));
+    assert!(has(&g, "Broken: line 1"));
+    assert!(has(&g, "no one called 'Hugo'"));
+    assert_eq!(talk(&mut g, "Marta"), ["Loop", "Fine"]);
+    assert!(has(&g, "line 2: 'nosuch' is nil"));
+    say(&mut g, "Loop");
+    assert!(has(&g, "line 3: it ran too long"));
+    talk(&mut g, "Marta");
+    assert_eq!(say(&mut g, "Fine"), "well");
+    run(&mut g, 2.5);
+    // told once, not each second
+    assert_eq!(
+        g.tales
+            .log
+            .iter()
+            .filter(|l| l.contains("dragonfly"))
+            .count(),
+        1
+    );
+    assert!(g.console("quest").contains("Broken: not begun"));
+    assert!(g.console("quest log").contains("Hugo"));
+    assert_eq!(
+        check("local x = 1\nsya(\"hi\")\nfoo = 2 print(foo)"),
+        "line 2: there is nothing called 'sya'"
+    );
+    assert!(check("if then").starts_with("line 1"));
+}
+
+#[test]
+fn folk_keep_their_day() {
+    let mut g = game(vec![]);
+    let i = g.person("Marta").unwrap();
+    let (x, y) = g.ents[i].tile();
+    let to = g.map.nearest_open(x + 7, y + 3, 4).unwrap();
+    let set = |g: &mut Game, day: Vec<(u8, i32, i32)>| {
+        g.studio_enter().unwrap();
+        let i = g.person("Marta").unwrap();
+        let id = g.ents[i].id;
+        let mut p = Plan::parse(&g.studio_text(false)).0;
+        p.folk.retain(|f| f.info.name == "Marta");
+        p.folk[0].info.day = day;
+        p.quests.clear();
+        let line = p
+            .text()
+            .lines()
+            .find(|l| l.starts_with("folk"))
+            .unwrap()
+            .to_string();
+        assert!(g.studio_take(&format!("person {id}\n{line}")));
+        g.studio_leave(false);
+    };
+    set(&mut g, vec![(8, x, y), (18, to.0, to.1)]);
+    // evening: she walks there, and is not taken off at once
+    g.time = crate::sim::DAY * (1.0 + 13.0 / 24.0);
+    let far = |g: &Game, p: (i32, i32)| {
+        let t = g.ents[g.person("Marta").unwrap()].tile();
+        (t.0 - p.0).abs().max((t.1 - p.1).abs())
+    };
+    run(&mut g, 0.3);
+    assert!(far(&g, to) > 2);
+    run(&mut g, 25.0);
+    assert!(far(&g, to) <= 3, "{}", far(&g, to));
+    // and by morning, the player being far off, is home again
+    let (px, py) = (g.ents[0].x, g.ents[0].y);
+    let away = g.map.nearest_open(x + 60, y + 60, 30).unwrap();
+    (g.ents[0].x, g.ents[0].y) = (away.0 as f32, away.1 as f32);
+    g.time = crate::sim::DAY * (2.0 + 4.0 / 24.0);
+    run(&mut g, 12.0);
+    assert!(far(&g, (x, y)) <= 3, "{}", far(&g, (x, y)));
+    (g.ents[0].x, g.ents[0].y) = (px, py);
+    // a quest may send her somewhere else
+    g.lua_console(&format!("person('Marta'):go({}, {})", to.0, to.1));
+    run(&mut g, 25.0);
+    assert!(far(&g, to) <= 3, "{}", far(&g, to));
+    // she says her own words, and the plan keeps all of it
+    let own: Vec<String> = (g.ents.iter())
+        .filter(|e| e.name == "Marta" && e.say.t > 0.0)
+        .map(|e| e.say.text.clone())
+        .collect();
+    assert!(own.iter().all(|s| s == "I am Marta."), "{own:?}");
+    assert!(g.studio_text(false).contains("| Marta | 8 "));
+}
+
+#[test]
+fn someone_of_the_lands_own_is_made_someone() {
+    let mut g = game(form(&["giver Marta", "step talk|Odo|hm|"]));
+    let i = (1..g.ents.len())
+        .find(|&i| g.ents[i].k == EK::Npc(V_HEALER) && g.ents[i].fl == 0)
+        .unwrap();
+    let ((x, y), id) = (g.ents[i].home, g.ents[i].id);
+    g.studio_enter().unwrap();
+    let n = g.ents.len();
+    let line = format!("person {id}\nfolk npc:{V_HEALER} {x} {y} 0 | Sister Agnes |  | \"Peace.\"");
+    assert!(g.studio_take(&line));
+    assert_eq!(g.ents.iter().filter(|e| !e.dead).count(), n);
+    let k = g.person("Sister Agnes").unwrap();
+    assert_eq!(g.ents[k].k, EK::Npc(V_HEALER));
+    // no two of a name; and a quest's form goes by the new one
+    let m = g.person("Marta").unwrap();
+    let (id, (x, y)) = (g.ents[m].id, g.ents[m].home);
+    assert!(!g.studio_take(&format!("person {id}\nfolk npc:0 {x} {y} 0 | Odo | ")));
+    assert!(g.studio_take(&format!("person {id}\nfolk npc:0 {x} {y} 0 | Old Marta | ")));
+    assert!(g.quest_text(1).contains("giver Old Marta"));
+    assert!(g.people().iter().any(|p| p.0 == "Sister Agnes"));
+    g.studio_cmd("undo");
+    g.studio_cmd("undo");
+    assert!(g.person("Sister Agnes").is_none() && g.person("Marta").is_some());
+    // quests are kept, taken away, and undone
+    assert!(g.studio_take("quest 7 Another\nlua print(1)"));
+    assert_eq!(g.quest_text(7), "quest 7 Another\nlua print(1)\n");
+    g.studio_cmd("unquest:7");
+    assert_eq!(g.quest_text(7), "");
+    g.studio_cmd("undo");
+    g.studio_leave(false);
+    run(&mut g, 0.2);
+    assert!(g.console("quest log").contains("Another: 1"));
+    well(&g);
+}

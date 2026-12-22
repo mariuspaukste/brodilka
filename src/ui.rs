@@ -493,6 +493,10 @@ impl Game {
                 if pl.pack.is_empty() {
                     w.head.push("Thy backpack is empty.".into());
                 }
+                // the things of the studio's quests
+                for (what, of) in self.tales.carried() {
+                    w.rows.push(Row::new("✨", what, of));
+                }
                 for (k, it) in pl.pack.iter().enumerate() {
                     let d = it.def();
                     let mut r = self.item_row(it);
@@ -815,6 +819,15 @@ impl Game {
                     }
                     return Some(w);
                 }
+                // in the midst of a quest's conversation (`game/script.rs`)
+                if let Some((lines, asks)) = self.tale_window(id) {
+                    w.id = "tale";
+                    w.head = lines;
+                    for (l, cmd) in asks {
+                        w.foot(&l, &cmd);
+                    }
+                    return Some(w);
+                }
                 let (hx, hy) = e.home;
                 let lines = if self.map.in_astra(hx, hy) && !star_folk(v).2.is_empty() {
                     star_folk(v).2
@@ -828,6 +841,9 @@ impl Game {
                 let (lines, asks) = self.quest_talk(i, v);
                 w.head.extend(lines);
                 for (l, cmd) in asks {
+                    w.foot(&l, &cmd);
+                }
+                for (l, cmd) in self.tale_topics(i) {
                     w.foot(&l, &cmd);
                 }
                 if !self.wares(i).is_empty() {
@@ -1462,6 +1478,10 @@ impl Game {
             "pet" if arg(2) == "name" => self.name_pet(num(1) as u32, arg(3)),
             "pet" => self.pet_cmd(num(1) as u32, arg(2)),
             "quest" => self.quest_cmd(arg(1)),
+            "tale" => {
+                let what = arg(1).to_string();
+                self.tale_cmd(&what, num(2) as usize, num(3) as usize);
+            }
             "drop" => {
                 let k = num(1) as usize;
                 if k < self.pl.pack.len() && !self.pl.pack[k].blessed {

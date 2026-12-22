@@ -168,7 +168,7 @@ const Studio = (() => {
   }
 
   const TOOLS = [
-    ['look', '✋', 'Look', 'Drag to look about (V)'],
+    ['look', '✋', 'Look', 'Drag to look about; tap someone to give them a name (V)'],
     ['item', '🔨', 'Build', 'Build with what is chosen below (B)'],
     ['erase', '🧽', 'Erase', 'Take things away (E)'],
     ['move', '✥', 'Move', 'Drag a thing, or someone, elsewhere (M)'],
@@ -220,10 +220,11 @@ const Studio = (() => {
     const it = s.item >= 0 ? cat[s.item] : null;
     const act = s.tool === 'item' ? it : null;
     const name = s.art >= 0 ? (s.arts.find((a) => a.id === s.art) || {}).name : it && it.name;
-    const HINT = { look: 'Drag to look about; pinch to zoom.', pick: 'Tap a thing to build with it.', move: 'Drag a thing, or someone, to where it is to be.', copy: 'Drag over what to copy; whole houses come too.', paste: 'Tap where to set it down.' };
+    const HINT = { look: 'Drag to look about. Tap someone to give them a name, words and a day.', spot: 'Tap the place.', pick: 'Tap a thing to build with it.', move: 'Drag a thing, or someone, to where it is to be.', copy: 'Drag over what to copy; whole houses come too.', paste: 'Tap where to set it down.' };
     if (s.tool === 'paste') {
       opts.append(btn('⟳ Turn it', () => st('turn'), '', 'Turn the piece (R)'), btn('Keep this piece', keepPiece, '', 'Keep it under Pieces, to use again'));
     }
+    if (s.tool === 'spot') opts.append(btn('Cancel', () => spotDone(null)));
     if (HINT[s.tool]) { opts.append(mk('i', '', HINT[s.tool])); return; }
     if (act && act.cat === 'Houses') opts.append(mk('i', '', 'Drag it out:'));
     else if (s.tool === 'item') opts.append(mk('b', 'stname', name || ''));
@@ -263,7 +264,7 @@ const Studio = (() => {
     box.addEventListener('focus', () => { tabs.dataset.typing = '1'; });
     box.addEventListener('blur', () => { if (box.isConnected) tabs.dataset.typing = ''; });
     tabs.append(box);
-    for (const c of ['Recent', ...cats, 'Pieces', 'Drawn']) {
+    for (const c of ['Recent', ...cats, 'Pieces', 'Drawn', 'Quests']) {
       if (c === 'Recent' && !recent.length) continue;
       const b = btn(c, () => { tab = c; find = ''; renderTabs(); renderItems(true); }, c === tab ? 'on' : '');
       b.setAttribute('aria-pressed', c === tab);
@@ -343,7 +344,7 @@ const Studio = (() => {
     lsSet(RECENT_KEY, JSON.stringify(recent));
   }
   function renderItems(force) {
-    const key = tab + find + (tab === 'Shops' ? s.shop : '') + (tab === 'Drawn' ? s.artn : '');
+    const key = tab + find + (tab === 'Shops' ? s.shop : '') + (tab === 'Drawn' ? s.artn : '') + (tab === 'Quests' ? JSON.stringify([s.quests, s.people]) : '');
     if (!force && key === shownTab) {
       [...items.children].forEach((b) => { const on = b.dataset.k === (s.art >= 0 ? 'a' + s.art : 'i' + s.item); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       return;
@@ -354,6 +355,17 @@ const Studio = (() => {
     if (!find && tab === 'Pieces') {
       for (const p of pieces) items.append(pieceCard(p));
       if (!pieces.length) items.append(mk('p', 'stempty', 'Copy a part of the world, then press “Keep this piece”, and it is here to use again.'));
+      return;
+    }
+    if (!find && tab === 'Quests') {
+      items.append(card('New quest', false, () => Scroll.quest(null), mk('div', 'pic plus', '+')));
+      for (const q of s.quests) {
+        const pic = mk('div', 'pic plus', '📜');
+        pic.append(mk('span', 'sttag', ['new', 'begun', 'done'][q.how]));
+        items.append(card(q.title, false, () => Scroll.quest(q), pic));
+      }
+      for (const [n, x, y] of s.people) items.append(card(n, false, () => { st('tool:look'); st(`look:${x}:${y}`); say(`Tap ${n} to change them.`); }, mk('div', 'pic plus', '🧍')));
+      if (!s.people.length) items.append(mk('p', 'stempty', 'A quest wants people: set someone down from Folk, then tap them with Look to give them a name.'));
       return;
     }
     if (!find && tab === 'Drawn') {
@@ -431,6 +443,7 @@ const Studio = (() => {
   }
   const menu = () => openSheet([
     ['Go to a place', 'a town, a realm, or one thou hast named (G)', goTo],
+    ['Quests', 'what the people of the world want done', () => { tab = 'Quests'; find = ''; renderTabs(); renderItems(true); }],
     ['Draw a picture', 'pixel art of thine own, to set down in the world', () => Easel.open(null)],
     ['Export the plan', 'everything built, as plan.txt', () => exportPlan().then((m) => say(m))],
     ['Import a plan', 'in place of the one here', importPlan],
@@ -469,6 +482,10 @@ const Studio = (() => {
     if (s.note[0] !== noteN) { noteN = s.note[0]; if (s.note[1]) say(s.note[1]); }
     if (s.ask) {
       const [what, x, y, now] = s.ask;
+      if (what === 'spot' || what === 'person') {
+        setTimeout(() => { st('unsaid'); if (what === 'spot') spotDone([x, y, now]); else Scroll.person(x, now); });
+        return;
+      }
       // (after this frame's work, not in the midst of it)
       setTimeout(() => {
         const a = window.prompt(what === 'sign' ? 'What does the sign say?' : 'What is this place called? (It is written on the map.)', now);
@@ -487,7 +504,8 @@ const Studio = (() => {
   window.addEventListener('resize', () => { if (s.on) cover(); });
 
   function key(e) {
-    if (Easel.on || e.altKey) return Easel.on;
+    if (Easel.on || Scroll.on) return true;
+    if (e.altKey) return false;
     const k = e.code;
     if (k === 'KeyZ') st(e.shiftKey ? 'redo' : 'undo');
     else if (k === 'KeyY') st('redo');
@@ -505,10 +523,22 @@ const Studio = (() => {
     else if (k === 'BracketRight') st('size:' + (s.size + 1));
     else if (k === 'PageUp') st('floor:up');
     else if (k === 'PageDown') st('floor:down');
-    else if (k === 'Escape') { if (sheet) closeSheet(); else st('tool:look'); }
+    else if (k === 'Escape') { if (s.tool === 'spot') spotDone(null); else if (sheet) closeSheet(); else st('tool:look'); }
     else return false;
     e.preventDefault();
     return true;
+  }
+
+  // a place chosen in the world, for what is being filled in
+  let spotFor = null;
+  function pickSpot(fn) { spotFor = fn; Scroll.hide(true); st('tool:spot'); say('Tap the place.'); }
+  function spotDone(at) {
+    const fn = spotFor;
+    spotFor = null;
+    st('tool:look');
+    if (!fn) return;
+    Scroll.hide(false);
+    if (at) fn(at);
   }
 
   // ---------------------------------------------------------------- drawing
@@ -808,6 +838,424 @@ const Studio = (() => {
       e.preventDefault();
     });
     return { open, close, get on() { return on; } };
+  })();
+
+  // ---------------------------------------------------------------- people and quests
+  // Someone in the world made a person of, and a quest filled in on a form
+  // or written in Lua (src/game/script.rs plays them; script/form.rs makes
+  // the form's Lua, so a form can be gone on with by hand).
+  const Scroll = (() => {
+    const E = $('scroll');
+    let on = false, itemList = null, checkT = 0;
+    const field = (label, el, hint) => {
+      const f = mk('div', 'scf'), id = 'sc' + (field.n = (field.n || 0) + 1);
+      const l = mk(el.id !== undefined && /INPUT|TEXTAREA|SELECT/.test(el.tagName) ? 'label' : 'span', '', label);
+      if (l.tagName === 'LABEL') { el.id = id; l.htmlFor = id; }
+      f.append(l, el);
+      if (hint) f.append(mk('small', '', hint));
+      return f;
+    };
+    // (a bar parts one field from the next in the plan)
+    const clean = (t) => t.replace(/[\r\n|]+/g, ' ').trim();
+    const input = (v, set, ph, max = 200) => {
+      const e = mk('input');
+      e.value = v || ''; e.placeholder = ph || ''; e.maxLength = max;
+      e.addEventListener('input', () => set(clean(e.value)));
+      return e;
+    };
+    const area = (v, set, ph, rows = 2) => {
+      const e = mk('textarea');
+      e.value = v || ''; e.placeholder = ph || ''; e.rows = rows; e.maxLength = 600;
+      e.addEventListener('input', () => set(clean(e.value)));
+      return e;
+    };
+    const count = (v, set, ph) => {
+      const e = input(v, set, ph, 6);
+      e.inputMode = 'numeric';
+      e.addEventListener('input', () => { const t = e.value.replace(/[^\d-]/g, ''); if (t !== e.value) e.value = t; set(t); });
+      return e;
+    };
+    const pick = (list, v, set, label) => choose(list, v, set, label);
+    const itemsAll = () => itemList || (itemList = JSON.parse(outStr(ex.studio_items())).sort((a, b) => a[1].localeCompare(b[1])));
+    const beasts = () => cat.filter((t) => t.cat === 'Beasts').map((t) => [t.id, t.name]).sort((a, b) => a[1].localeCompare(b[1]));
+    const trades = () => cat.filter((t) => t.cat === 'Folk').map((t) => [t.id, t.name]);
+
+    function show(title, body, foot, cls) {
+      on = true;
+      E.textContent = '';
+      const b = mk('div', 'scbody' + (cls ? ' ' + cls : ''));
+      b.append(...body);
+      const f = mk('div', 'scfoot');
+      f.append(...foot);
+      E.append(mk('h2', '', title), b, f);
+      E.classList.remove('hidden');
+    }
+    function close() { on = false; clearTimeout(checkT); E.classList.add('hidden'); E.textContent = ''; }
+    function hide(y) { if (E.textContent) { on = !y; E.classList.toggle('hidden', y); } }
+    // drawn again where it was scrolled to
+    const again = (draw) => { const b = E.querySelector('.scbody'), y = b ? b.scrollTop : 0; draw(); E.querySelector('.scbody').scrollTop = y; };
+    function placeBtn(at, set, draw, none) {
+      return btn(at ? `📍 ${at[2] || `${at[0]}, ${at[1]}`}` : none || '📍 Choose on the map', () => pickSpot((p) => { set(p); again(draw); }), at ? 'on' : '');
+    }
+
+    // ---- someone
+    function person(id, text) {
+      const line = text.split('\n').find((l) => l.startsWith('folk ')) || '';
+      const [head, name = '', day = '', ...says] = line.slice(5).split(' | ');
+      const [who, x, y, fl] = head.trim().split(' ');
+      const p = {
+        trade: +who.slice(4), name: name.trim(),
+        says: says.map((t) => t.trim()).filter(Boolean),
+        day: day.split(',').map((d) => d.trim().split(' ').map(Number)).filter((d) => d.length === 3),
+      };
+      const draw = () => {
+        const list = trades();
+        if (!list.some((t) => t[0] === p.trade)) list.unshift([p.trade, 'As they are']);
+        const words = mk('textarea');
+        words.rows = 4; words.value = p.says.join('\n'); words.placeholder = 'A line each. None: whatever their trade says.';
+        words.addEventListener('input', () => { p.says = words.value.split('\n').map(clean).filter(Boolean).slice(0, 12); });
+        const days = mk('div', 'scf');
+        p.day.sort((a, b) => a[0] - b[0]);
+        p.day.forEach((d, i) => {
+          const r = mk('div', 'scr');
+          r.append(pick([...Array(24).keys()].map((h) => [h, `From ${String(h).padStart(2, '0')}:00`]), d[0], (v) => { d[0] = +v; }, 'From which hour'),
+            placeBtn([d[1], d[2], d[3]], (at) => { [d[1], d[2], d[3]] = at; }, draw),
+            btn('✕', () => { p.day.splice(i, 1); again(draw); }, '', 'Take this out'));
+          days.append(r);
+        });
+        if (p.day.length < 8) {
+          days.append(btn(p.day.length ? '+ And then' : '+ Somewhere to be', () => pickSpot((at) => {
+            const used = new Set(p.day.map((d) => d[0]));
+            const h = [8, 18, 21, 12, 6, 15, 10, 20].find((h) => !used.has(h)) ?? 0;
+            p.day.push([h, ...at]);
+            again(draw);
+          })));
+        }
+        show(p.name || 'Someone', [
+          field('Name', input(p.name, (v) => { p.name = v; }, 'Marta', 40)),
+          field('Who they are', pick(list, p.trade, (v) => { p.trade = +v; }, 'Trade'), 'Their clothes, and what they buy and sell.'),
+          field('What they say', words),
+          field('Their day', days, p.day.length ? 'They walk from each place to the next at its hour. Only on the ground floor.' : 'With none, they stay about where they stand.'),
+        ], [
+          btn('Cancel', close),
+          btn('A quest from them', () => { if (keepIt()) quest(null, p.name); }),
+          btn('Keep it', () => { if (keepIt()) say(`${p.name || 'They'} will be so from now on.`); }, 'go'),
+        ]);
+      };
+      const keepIt = () => {
+        const line = `person ${id}\nfolk npc:${p.trade} ${x} ${y} ${fl} | ${p.name} | ${p.day.map((d) => d.slice(0, 3).join(' ')).join(', ')}${p.says.map((t) => ' | ' + t).join('')}\n`;
+        const ok = big('studio_take_', line);
+        refreshUI(true);
+        if (ok) close();
+        else noteHere();
+        return ok;
+      };
+      draw();
+    }
+    // what the game had to say about it, where it can be read
+    function noteHere(text) {
+      const t = text || (s.note && s.note[1]) || 'That could not be kept.';
+      let o = E.querySelector('.scsay');
+      if (!o) { o = mk('div', 'scsay'); E.insertBefore(o, E.querySelector('.scfoot')); }
+      o.className = 'scsay' + (t === OK ? '' : ' bad');
+      o.textContent = t;
+    }
+    const OK = 'Nothing wrong with it that can be seen from here.';
+
+    // ---- a quest
+    const KINDS = [
+      ['slay', 'Slay creatures'], ['find', 'Find a thing'], ['go', 'Go somewhere'],
+      ['talk', 'Speak with someone'], ['bring', 'Bring items'],
+    ];
+    const at2 = (t) => { const v = (t || '').trim().split(' ').map(Number); return v.length === 2 && v.every(Number.isFinite) && t.trim() ? v : null; };
+    function readQuest(text) {
+      const q = { id: 0, title: '', lua: '', isForm: false, form: {}, steps: [], items: [] };
+      for (const l of text.split('\n')) {
+        const [w] = l.split(' ', 1), rest = l.slice(w.length + 1);
+        if (w === 'quest') { q.id = +rest.split(' ')[0]; q.title = rest.replace(/^\d+ ?/, ''); }
+        else if (w === 'lua') q.lua += rest + '\n';
+        else if (w === 'form') {
+          q.isForm = true;
+          const [k] = rest.split(' ', 1), v = rest.slice(k.length + 1);
+          if (k === 'step') {
+            const [kind, ...f] = v.split('|').map((t) => t.trim());
+            const [a = '', b = '', c = '', d = '', e = ''] = f;
+            q.steps.push(kind === 'slay' ? { kind, what: a, n: b, at: at2(c), name: d, journal: e }
+              : kind === 'find' ? { kind, thing: a, at: at2(b), journal: c }
+              : kind === 'go' ? { kind, at: at2(a), words: b, journal: c }
+              : kind === 'talk' ? { kind, who: a, words: b, journal: c }
+              : { kind: 'bring', item: a, n: b, who: c, words: d, journal: e });
+          } else if (k === 'item') { const m = v.match(/^(.*) (\d+)$/); q.items.push(m ? [m[1], m[2]] : [v, '1']); } else q.form[k] = v;
+        }
+      }
+      return q;
+    }
+    function writeQuest(q) {
+      let o = `quest ${q.id} ${q.title || 'A quest'}\n`;
+      if (!q.isForm) return o + q.lua.replace(/\s+$/, '').split('\n').map((l) => `lua ${l}`.trimEnd() + '\n').join('');
+      for (const k of ['giver', 'hello', 'accept', 'refuse', 'meanwhile', 'thanks', 'end', 'gold', 'fame', 'karma']) if (q.form[k]) o += `form ${k} ${q.form[k]}\n`;
+      for (const [id, n] of q.items) if (id) o += `form item ${id} ${n || 1}\n`;
+      const at = (p) => p ? `${p[0]} ${p[1]}` : '';
+      for (const t of q.steps) {
+        const f = t.kind === 'slay' ? [t.what, t.n || 1, at(t.at), t.name, t.journal]
+          : t.kind === 'find' ? [t.thing, at(t.at), t.journal]
+          : t.kind === 'go' ? [at(t.at), t.words, t.journal]
+          : t.kind === 'talk' ? [t.who, t.words, t.journal]
+          : [t.item, t.n || 1, t.who, t.words, t.journal];
+        o += `form step ${t.kind}|${f.map((v) => v || '').join('|')}\n`;
+      }
+      // (a form with nothing in it is a form yet)
+      return o.includes('\nform ') ? o : o + 'form gold 0\n';
+    }
+
+    function quest(entry, giver) {
+      if (entry) {
+        const q = readQuest(outStr(ex.studio_quest(entry.id)));
+        q.how = entry.how; q.old = true;
+        return q.isForm ? formQuest(q) : luaQuest(q);
+      }
+      if (s.quests.length >= 200) { say('There is room for two hundred quests, and all are taken.', true); return; }
+      const id = Math.max(0, ...s.quests.map((q) => q.id)) + 1;
+      const start = (q) => ({ id, title: '', lua: '', isForm: true, form: { giver: giver || (s.people[0] || [''])[0] }, steps: [{ kind: 'slay' }], items: [], how: 0, ...q });
+      if (giver) return formQuest(start());
+      openSheet([
+        ['Fill in a form', 'someone asks for something, and gives a reward; no code', () => formQuest(start())],
+        ['Write it in Lua', 'whatever thou canst think of; begins with a small example', () => luaQuest(start({ isForm: false, title: 'A new quest', lua: example() }))],
+      ]);
+    }
+    const example = () => {
+      const who = (s.people[0] || ['Marta'])[0];
+      return `-- ${who} has lost a locket. Press "Help" for all there is.
+local friend = person ${JSON.stringify(who)}
+local place = friend:spot()   -- "Place" puts in one from the map
+
+friend:topic("Ask what is wrong", function()
+  if done() then
+    say "I shall never forget thy kindness."
+  elseif has "the locket" then
+    take "the locket"
+    say "My locket! Here, take this."
+    give("gold", 100)
+    finish "${who} has the locket again."
+  elseif begun() then
+    say "Hast thou found it?"
+  else
+    say "I have lost my locket, not far from here."
+    if choose("I will look for it", "I cannot help thee") == 1 then
+      journal "Find the locket."
+      lay("the locket", spot(place.x + 6, place.y))
+      mark("the locket", spot(place.x + 6, place.y))
+    end
+  end
+end)
+
+on.found("the locket", function()
+  journal "Take the locket back to ${who}."
+  mark(${JSON.stringify(who)}, friend:spot())
+end)
+`;
+    };
+
+    function footFor(q, draw, keepIt) {
+      const f = [btn('Cancel', close)];
+      if (q.old) {
+        f.push(btn('Delete', () => { if (confirm(`Delete ${q.title || 'this quest'}?`)) { st('unquest:' + q.id); close(); } }));
+        if (q.how) f.push(btn('Begin it again', () => { if (confirm('Forget how far thou art in it, so it can be played from the start?')) { st('afresh:' + q.id); q.how = 0; again(draw); } }));
+      }
+      f.push(btn('Keep it', keepIt, 'go'));
+      return f;
+    }
+    function keepQuest(q) {
+      const ok = big('studio_take_', writeQuest(q));
+      refreshUI(true);
+      if (!ok) { noteHere(); return; }
+      close();
+      tab = 'Quests'; find = ''; renderTabs(); renderItems(true);
+      say(`Kept. Press Done to play it.`);
+    }
+
+    function formQuest(q) {
+      const F = q.form;
+      const draw = () => {
+        const names = s.people.map(([n]) => [n, n]);
+        const people = (v, none) => { const l = [['', none], ...names]; if (v && !names.some((n) => n[0] === v)) l.push([v, v]); return l; };
+        const things = [['', 'Choose…'], ...q.steps.filter((t) => t.kind === 'find' && t.thing).map((t) => [t.thing, `${t.thing} (found)`]), ...itemsAll()];
+        const step = (t, i) => {
+          const box = mk('div', 'scstep'), head = mk('div', 'scr');
+          head.append(mk('b', '', `${i + 1}.`), pick(KINDS, t.kind, (v) => { q.steps[i] = { kind: v, at: t.at, journal: t.journal }; again(draw); }, 'What is to be done'));
+          if (i) head.append(btn('↑', () => { q.steps.splice(i - 1, 0, ...q.steps.splice(i, 1)); again(draw); }, '', 'Earlier'));
+          if (q.steps.length > 1) head.append(btn('✕', () => { q.steps.splice(i, 1); again(draw); }, '', 'Take this step out'));
+          box.append(head);
+          const row = (...e) => { const r = mk('div', 'scr'); r.append(...e); box.append(r); };
+          const small = (label, el) => { const f = field(label, el); f.classList.add('n'); return f; };
+          const where = (none) => placeBtn(t.at, (p) => { t.at = p; }, draw, none);
+          if (t.kind === 'slay') {
+            row(field('Which', pick([['', 'Choose…'], ...beasts()], t.what || '', (v) => { t.what = v; }, 'Which creature')), small('How many', count(t.n || '1', (v) => { t.n = v; })));
+            const f = field('Where', where('Anywhere · choose a place'), t.at ? 'They are there once this step begins, and not before.' : 'Choose a place, and a band of them will be there.');
+            box.append(f);
+            if (t.at) {
+              f.append(btn('Anywhere instead', () => { t.at = null; again(draw); }));
+              box.append(field('What they are called', input(t.name, (v) => { t.name = v; }, 'Grak the Cruel', 40), 'May be left empty.'));
+            }
+          } else if (t.kind === 'find') {
+            box.append(field('What', input(t.thing, (v) => { t.thing = v; }, 'Marta’s locket', 40)), field('Where it lies', where()));
+          } else if (t.kind === 'go') {
+            box.append(field('Where', where()), field('What is told on coming there', area(t.words, (v) => { t.words = v; }, 'It is very quiet here.')));
+          } else if (t.kind === 'talk') {
+            box.append(field('With whom', pick(people(t.who, 'Choose…'), t.who || '', (v) => { t.who = v; }, 'With whom')), field('What they say', area(t.words, (v) => { t.words = v; })));
+          } else {
+            row(field('What', pick(things, t.item || '', (v) => { t.item = v; }, 'Which item')), small('How many', count(t.n || '1', (v) => { t.n = v; })));
+            box.append(field('To whom', pick(people(t.who, 'Whoever gave the quest'), t.who || '', (v) => { t.who = v; }, 'To whom')), field('What they say', area(t.words, (v) => { t.words = v; })));
+          }
+          box.append(field('In the journal', input(t.journal, (v) => { t.journal = v; }, 'Left empty, it is written for thee')));
+          return box;
+        };
+        const steps = mk('div', 'scf');
+        steps.style.gap = '10px';
+        steps.append(...q.steps.map(step), btn('+ And then', () => { q.steps.push({ kind: 'go' }); again(draw); }));
+        const yes = mk('div', 'scr'), pay = mk('div', 'scr'), gifts = mk('div', 'scf');
+        yes.append(field('To agree', input(F.accept, (v) => { F.accept = v; }, 'I will see to it.', 60)), field('To refuse', input(F.refuse, (v) => { F.refuse = v; }, 'Not now.', 60)));
+        for (const [k, n] of [['gold', 'Gold'], ['fame', 'Fame'], ['karma', 'Karma']]) pay.append(field(n, count(F[k], (v) => { F[k] = v; }, '0')));
+        q.items.forEach((it, i) => {
+          const r = mk('div', 'scr');
+          const n = count(it[1], (v) => { it[1] = v; });
+          n.classList.add('n'); n.setAttribute('aria-label', 'How many');
+          r.append(pick([['', 'Choose…'], ...itemsAll()], it[0], (v) => { it[0] = v; }, 'Which item'), n, btn('✕', () => { q.items.splice(i, 1); again(draw); }, '', 'Take this out'));
+          gifts.append(r);
+        });
+        if (q.items.length < 6) gifts.append(btn('+ An item', () => { q.items.push(['', '1']); again(draw); }));
+        show(q.old ? q.title : 'A new quest', [
+          field('Its title', input(q.title, (v) => { q.title = v; }, 'The Miller’s Cat', 60)),
+          field('Who gives it', pick(people(F.giver, 'Choose…'), F.giver || '', (v) => { F.giver = v; }, 'Who gives it'),
+            names.length ? '' : 'No one has a name yet. Set someone down from Folk, tap them with Look, and name them.'),
+          field('What they ask', area(F.hello, (v) => { F.hello = v; }, '"My cat is gone, and the wolves are out…"', 3)),
+          yes,
+          field('What is to be done, in order', steps),
+          field('What they say while it is not', area(F.meanwhile, (v) => { F.meanwhile = v; }, '"Is it done? I count on thee."')),
+          field('What they say when it is', area(F.thanks, (v) => { F.thanks = v; }, '"I knew I could trust thee."')),
+          pay,
+          field('And gives', gifts),
+          field('The journal’s last word', input(F.end, (v) => { F.end = v; }, 'It is done, and thou hast thy reward.')),
+          btn('Go on with it in Lua', () => {
+            const code = big('studio_check', writeQuest(q), 2);
+            if (code.startsWith('-- It wants') || code.startsWith('-- Step')) { noteHere(code.slice(3)); return; }
+            if (confirm('This turns the form into a script, which can do much more, but cannot be made a form again. Go on?')) luaQuest({ ...q, isForm: false, lua: code });
+          }),
+        ], footFor(q, draw, () => {
+          const bad = big('studio_check', writeQuest(q), 1);
+          if (bad) { noteHere(bad); return; }
+          keepQuest(q);
+        }));
+      };
+      draw();
+    }
+
+    // ---- by hand
+    const SNIPS = [
+      ['A conversation', 'person("NAME"):topic("Ask about it", function()\n  say "Words."\n  if choose("Yes", "No") == 1 then\n    say "Good."\n  end\nend)\n'],
+      ['Creatures, and what follows', 'foes("orc", 5, spot(X, Y), "Grak\'s band")\non.slain("Grak\'s band", function()\n  if foes_left("Grak\'s band") == 0 then\n    journal "They are dead. Go back."\n  end\nend)\n'],
+      ['When the player comes near', 'on.reach(spot(X, Y), 4, function()\n  tell "It is cold here."\nend)\n'],
+      ['A thing to find', 'lay("a rusty key", spot(X, Y))\non.found("a rusty key", function()\n  journal "I wonder what it opens."\nend)\n'],
+      ['At an hour', 'on.hour(22, function()\n  sound "bell"\nend)\n'],
+      ['Again and again', 'every(10, function()\n  person("NAME"):say "Fresh bread!"\nend)\n'],
+      ['A scene, step by step', 'after(1, function()\n  local p = person "NAME"\n  p:say "Come with me."\n  p:go(spot(X, Y))\n  wait(5)\n  p:say "Here it is."\n  wait(3)\n  p:back()\nend)\n'],
+    ];
+    function luaQuest(q) {
+      const ta = mk('textarea'), nums = mk('div', 'scnum'), code = mk('div', 'sccode');
+      for (const [k, v] of [['autocapitalize', 'off'], ['autocorrect', 'off'], ['autocomplete', 'off'], ['spellcheck', 'false'], ['wrap', 'off'], ['aria-label', 'The script']]) ta.setAttribute(k, v);
+      ta.value = q.lua;
+      const number = () => { const n = ta.value.split('\n').length; if (nums.dataset.n !== String(n)) { nums.dataset.n = n; nums.style.whiteSpace = 'pre'; nums.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n') + '\n\n'; } nums.scrollTop = ta.scrollTop; };
+      const checked = () => { noteHere(big('studio_check', ta.value, 0) || OK); return E.querySelector('.scsay').textContent === OK; };
+      const changed = () => {
+        // (a phone's keyboard curls quotation marks, which Lua cannot read)
+        if (/[“”„‘’]/.test(ta.value)) { const a = ta.selectionStart; ta.value = ta.value.replace(/[“”„]/g, '"').replace(/[‘’]/g, "'"); ta.setSelectionRange(a, a); }
+        q.lua = ta.value;
+        number();
+        clearTimeout(checkT);
+        checkT = setTimeout(() => { if (on) checked(); }, 700);
+      };
+      const put = (t) => { const a = ta.selectionStart; ta.setRangeText(t, a, ta.selectionEnd, 'end'); changed(); ta.focus(); };
+      ta.addEventListener('input', changed);
+      ta.addEventListener('scroll', () => { nums.scrollTop = ta.scrollTop; });
+      ta.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); put('  '); }
+        if (e.key === 'Enter' && !e.isComposing) {
+          // the next line begins under this one, or further in after a `then`
+          const l = ta.value.slice(0, ta.selectionStart).split('\n').pop();
+          const more = /(\b(then|do|else|repeat)|\bfunction\b[^()]*\([^()]*\))\s*$/.test(l) ? '  ' : '';
+          e.preventDefault(); put('\n' + l.match(/^\s*/)[0] + more);
+        }
+      });
+      code.append(nums, ta);
+      const draw = () => {
+        const bar = mk('div', 'scr');
+        const snip = choose([['', '+ Insert…'], ...SNIPS.map(([n], i) => [i, n])], '', (v) => { if (v !== '') put(SNIPS[v][1].replace(/NAME/g, (s.people[0] || ['Marta'])[0])); snip.value = ''; }, 'Put in a piece to change');
+        bar.append(snip, btn('📍 Place', () => { const a = ta.selectionStart; pickSpot(([x, y]) => { ta.setSelectionRange(a, a); put(`spot(${x}, ${y})`); }); }, '', 'Put in a place from the map'), btn('Help', () => help(q)));
+        show(q.old ? q.title : 'A new quest', [input(q.title, (v) => { q.title = v; }, 'Its title', 60), bar, code], footFor(q, draw, () => {
+          if (!checked() && !confirm('Something is wrong with it, as is said below. Keep it even so?')) return;
+          keepQuest(q);
+        }), 'lua');
+        checked();
+        number();
+      };
+      draw();
+    }
+    const HELP = [
+      ['How it goes', [
+        ['', 'The whole script is run once when the world begins. In it, say what is to happen when. The words after a function may stand without brackets: say "Hello".'],
+        ['stage()  stage(2)', 'How far the quest is: a number, 0 at first, kept with the game. The second sets it.'],
+        ['keep.anything = 5', 'What is put in keep (numbers, words, true or false) is kept with the game too. Other variables begin afresh each time.'],
+      ]],
+      ['Talking', [
+        ['person("Marta"):topic("Ask of the cat", function() … end)', 'Adds something to speak of with her. In place of the words may stand a function that gives them, or nil when it is not to be spoken of.'],
+        ['say "Words."', 'What they say, in a conversation.'],
+        ['choose("Yes", "No")', 'Lets the player choose; gives 1, 2 … and the words chosen.'],
+        ['p:say "Hey!"   p:go(spot(x, y))   p:back()   p:spot()', 'Someone calls out, walks somewhere, goes back to their day; where they are. (p is a person.)'],
+      ]],
+      ['The quest', [
+        ['journal "Find the cat."', 'Begins it, and says in the journal what is to be done now.'],
+        ['mark("the well", spot(x, y))   unmark()', 'A mark on the map.'],
+        ['finish "The cat is home."', 'It is over, with the journal’s last word.'],
+        ['begun()   done()   done("Another quest")', 'Is it under way; is it over; is that one over.'],
+        ['again()', 'As if never heard of, to be done once more.'],
+      ]],
+      ['Things', [
+        ['give("gold", 50)   give("healpotion", 2)', 'Items by their name or id. A name the game does not know is a thing of the quest’s own: give "the locket".'],
+        ['has("bread")   has("bread", 3)   take("bread", 3)', 'How many the player has (false for none); as many as that?; take them, true if there were enough.'],
+        ['lay("the locket", spot(x, y))   on.found("the locket", function() … end)', 'Something to be found, that glints where it lies.'],
+        ['fame(20)   karma(-50)   heal()   hurt(10)   skill("swords")', 'What becomes of the player, and how good they are at something.'],
+      ]],
+      ['Creatures', [
+        ['foes("orc", 5, spot(x, y), "Grak’s band")', 'Sets them down, and minds how many are left. One alone bears the name given.'],
+        ['foes_left("Grak’s band")   befriend("Grak’s band")', 'How many are left; send them off.'],
+        ['on.slain("Grak’s band", function() … end)', 'When one is slain: by band, by kind ("orc"), or any at all with only the function.'],
+      ]],
+      ['Places and time', [
+        ['spot(141, 118)   place("Hollowmere")', 'A place by numbers, or by its name on the map.'],
+        ['player()', 'The player: .x .y .name .hp .fame .karma'],
+        ['near(place, 4)   on.reach(place, 4, function() … end)', 'Is the player within so many steps; when they come there.'],
+        ['hour()   night()   on.hour(22, function() … end)   on.morning(…)   on.dusk(…)', 'The clock, 0 to 24.'],
+        ['after(5, function() … end)   every(10, function() … end)   wait(3)', 'In so many seconds; again and again; stop here so long (not in a conversation).'],
+        ['tell "A cold wind."   sound "bell"   weather "storm"   teleport(place)', 'Words to the player; a sound (bell, coin, creak, groan, growl, roar, shriek, moan, shout, drum, lute, trumpet, whistle, boom, glass, thud, wind, spell); the weather; the player elsewhere.'],
+      ]],
+      ['When it goes wrong', [
+        ['', 'A mistake is told in the game with its line. In the console: quest shows how each stands, quest log what print("…") wrote, quest stage <title> <n> sets how far it is, quest reset <title> begins it again, and lua <code> runs a line at once.'],
+      ]],
+    ];
+    function help(q) {
+      const d = mk('div', 'schelp');
+      for (const [h, list] of HELP) {
+        d.append(mk('h3', '', h));
+        const dl = mk('dl');
+        dl.style.margin = '0';
+        for (const [c, t] of list) { if (c) { const dt = mk('dt'); dt.append(mk('code', '', c)); dl.append(dt); } dl.append(mk('dd', '', t)); }
+        d.append(dl);
+      }
+      show('What a quest can do', [d], [btn('Back to the script', () => luaQuest(q), 'go')]);
+    }
+
+    window.addEventListener('keydown', (e) => { if (on && e.code === 'Escape' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { close(); e.preventDefault(); } });
+    return { person, quest, hide, get on() { return on; } };
   })();
 
   return { load, refresh, key, keep, console: console_, get on() { return s.on; } };

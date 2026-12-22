@@ -16,6 +16,13 @@
 //! rug <x0> <y0> <x1> <y1> <storey> <colours>     and a rug in it
 //! folk <who> <x> <y> <storey>         someone set down (npc:<n>, mon:<id>, or
 //!                                     den:<how many>:<id>, which fills again)
+//!      ... | <name> | <hour> <x> <y>, ... | <words> | <words> ...
+//!                                     and, of a townsman, what they are called,
+//!                                     where they are from each hour on, and what
+//!                                     they say
+//! quest <id> <title>                  a quest (`game/script.rs`): as filled in
+//! form <key> <words>                  on the form it was made with, or as
+//! lua <a line of Lua>                 it was written
 //! gone <who> <x> <y> <storey>         someone of the land's own sent away
 //! sign <x> <y> <words>
 //! place <x> <y> <name>                a name on the map
@@ -101,12 +108,98 @@ impl PlanHouse {
 }
 
 /// Someone set down, or sent away: who (`npc:<n>` or `mon:<id>`), where.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct PlanFolk {
     pub who: String,
     pub x: i32,
     pub y: i32,
     pub fl: u8,
+    pub info: Info,
+}
+
+/// What makes a townsman someone: empty, they are as their trade has them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Info {
+    pub name: String,
+    pub says: Vec<String>,
+    /// from which hour (0 to 23) they are where, in order
+    pub day: Vec<(u8, i32, i32)>,
+}
+/// how much one may have to say, and how many places to be
+pub const SAYS_N: usize = 12;
+pub const DAY_N: usize = 8;
+
+impl Info {
+    fn text(&self) -> String {
+        if *self == Info::default() {
+            return String::new();
+        }
+        let day: Vec<String> = (self.day.iter())
+            .map(|(h, x, y)| format!("{h} {x} {y}"))
+            .collect();
+        let mut s = format!(" | {} | {}", words(&self.name, 40), day.join(", "));
+        for l in &self.says {
+            let _ = write!(s, " | {}", words(l, 200));
+        }
+        s
+    }
+    /// What comes after the first `|`.
+    fn parse(s: &str) -> Option<Info> {
+        let mut p = s.split('|').map(str::trim);
+        let name = words(p.next()?, 40);
+        let mut day = vec![];
+        for e in p
+            .next()
+            .unwrap_or("")
+            .split(',')
+            .filter(|e| !e.trim().is_empty())
+        {
+            let v: Vec<i32> = e.split_whitespace().map_while(|n| n.parse().ok()).collect();
+            let [h @ 0..=23, x, y] = v[..] else {
+                return None;
+            };
+            if !inb(x, y) {
+                return None;
+            }
+            day.push((h as u8, x, y));
+        }
+        day.sort();
+        day.dedup_by_key(|d| d.0);
+        day.truncate(DAY_N);
+        let says = p.filter(|l| !l.is_empty()).take(SAYS_N);
+        Some(Info {
+            name,
+            says: says.map(|l| words(l, 200)).collect(),
+            day,
+        })
+    }
+}
+
+/// A quest: a script, or a form filled in that one is made from.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PlanQuest {
+    pub id: u16,
+    /// empty: one of the world's own, taken away
+    pub title: String,
+    pub form: Vec<String>,
+    pub lua: String,
+}
+/// how many quests there may be, and how long one's text
+pub const QUEST_N: usize = 200;
+pub const QUEST_MAX: usize = 60_000;
+impl PlanQuest {
+    pub fn text(&self) -> String {
+        let mut s = format!("quest {} {}\n", self.id, words(&self.title, 60));
+        for l in &self.form {
+            let _ = writeln!(s, "form {}", l.replace(['\n', '\r'], " ").trim());
+        }
+        if self.form.is_empty() {
+            for l in self.lua.lines() {
+                let _ = writeln!(s, "lua {}", l.trim_end());
+            }
+        }
+        s
+    }
 }
 
 /// How a picture stands in the world.
@@ -151,6 +244,7 @@ pub struct Plan {
     pub signs: Vec<(i32, i32, String)>,
     pub places: Vec<(i32, i32, String)>,
     pub art: Vec<PlanArt>,
+    pub quests: Vec<PlanQuest>,
 }
 
 /// Things run-length coded: `a*3 b c*2`.
@@ -180,6 +274,14 @@ fn unruns(s: &str) -> Vec<(&str, usize)> {
             Some((a, n)) => (a, n.parse::<usize>().unwrap_or(1).min(N)),
             None => (w, 1),
         })
+        .collect()
+}
+/// Words that can stand between bars.
+fn words(s: &str, max: usize) -> String {
+    s.replace(['\n', '\r', '|'], " ")
+        .trim()
+        .chars()
+        .take(max)
         .collect()
 }
 fn one_line(s: &str) -> String {
@@ -345,7 +447,8 @@ impl Plan {
         }
         for (word, list) in [("folk", &self.folk), ("gone", &self.gone)] {
             for f in list {
-                let _ = writeln!(s, "{word} {} {} {} {}", f.who, f.x, f.y, f.fl);
+                let info = f.info.text();
+                let _ = writeln!(s, "{word} {} {} {} {}{info}", f.who, f.x, f.y, f.fl);
             }
         }
         for (word, list) in [("sign", &self.signs), ("place", &self.places)] {
@@ -356,6 +459,9 @@ impl Plan {
         for a in &self.art {
             s.push_str(&a.text());
         }
+        for q in &self.quests {
+            s.push_str(&q.text());
+        }
         s
     }
 
@@ -364,7 +470,12 @@ impl Plan {
         let mut p = Plan::default();
         let mut bad = vec![];
         for (ln, line) in text.lines().enumerate() {
-            let line = line.trim();
+            // (a script's lines keep the space before them)
+            let line = if line.starts_with("lua") {
+                line.trim_end()
+            } else {
+                line.trim()
+            };
             if line.is_empty() || line.starts_with('#') {
                 continue;
             }
@@ -496,11 +607,19 @@ impl Plan {
                 if !inb(x, y) || who_is(who).is_none() {
                     return false;
                 }
+                let info = match rest.split_once('|') {
+                    Some((_, s)) => match Info::parse(s) {
+                        Some(i) => i,
+                        None => return false,
+                    },
+                    None => Info::default(),
+                };
                 let f = PlanFolk {
                     who: who.to_string(),
                     x,
                     y,
                     fl: fl.clamp(0, 9) as u8,
+                    info,
                 };
                 if word == "folk" {
                     self.folk.push(f);
@@ -532,6 +651,36 @@ impl Plan {
                 }
                 None => false,
             },
+            "quest" => {
+                let Some(id) = v.first().and_then(|s| s.parse().ok()) else {
+                    return false;
+                };
+                if self.quests.len() >= QUEST_N {
+                    return false;
+                }
+                self.quests.retain(|q| q.id != id);
+                self.quests.push(PlanQuest {
+                    id,
+                    title: words(rest.split_once(' ').map_or("", |r| r.1), 60),
+                    ..PlanQuest::default()
+                });
+                true
+            }
+            "form" | "lua" => {
+                let Some(q) = self.quests.last_mut() else {
+                    return false;
+                };
+                if q.lua.len() + rest.len() > QUEST_MAX || q.form.len() > 200 {
+                    return false;
+                }
+                if word == "form" {
+                    q.form.push(rest.to_string());
+                } else {
+                    q.lua.push_str(rest);
+                    q.lua.push('\n');
+                }
+                true
+            }
             "px" => self.art.last_mut().is_some_and(|a| a.row(rest)),
             _ => false,
         }
@@ -577,6 +726,12 @@ impl Plan {
         for a in &top.art {
             self.art.retain(|o| o.id != a.id);
             self.art.push(a.clone());
+        }
+        for q in &top.quests {
+            self.quests.retain(|o| o.id != q.id);
+            if !q.title.is_empty() {
+                self.quests.push(q.clone());
+            }
         }
         self
     }
@@ -1057,12 +1212,14 @@ mod tests {
             x: 9,
             y: 9,
             fl: 0,
+            info: Info::default(),
         });
         p.gone.push(PlanFolk {
             who: format!("mon:{}", MONS[0].id),
             x: 8,
             y: 9,
             fl: 1,
+            info: Info::default(),
         });
         p.signs.push((4, 5, "The Broken Oar".into()));
         p.places.push((40, 50, "New Town".into()));
@@ -1095,6 +1252,30 @@ mod tests {
             x: 12,
             y: 9,
             fl: 0,
+            info: Info::default(),
+        });
+        p.folk.push(PlanFolk {
+            who: format!("npc:{V_FOLK}"),
+            x: 14,
+            y: 9,
+            fl: 0,
+            info: Info {
+                name: "Marta".into(),
+                says: vec!["\"Good morrow.\"".into(), "My cat, he's gone!".into()],
+                day: vec![(6, 14, 9), (20, 30, 31)],
+            },
+        });
+        p.quests.push(PlanQuest {
+            id: 2,
+            title: "The Miller's Cat".into(),
+            form: vec!["giver Marta".into(), "step go|1|2|x".into()],
+            lua: String::new(),
+        });
+        p.quests.push(PlanQuest {
+            id: 5,
+            title: "Told in Lua".into(),
+            form: vec![],
+            lua: "if a then\n  -- # b\n\n    c()\nend\n".into(),
         });
         p
     }

@@ -4,6 +4,7 @@
 pub mod bake;
 pub mod data;
 pub mod game;
+pub mod lua;
 pub mod pack;
 pub mod render;
 mod rng;
@@ -590,6 +591,22 @@ pub extern "C" fn studio_load(len: usize, mine: u32) -> usize {
 #[no_mangle]
 pub extern "C" fn studio_plan(all: u32) -> usize {
     out(g().studio_text(all != 0))
+}
+/// Every item there is, JSON in OUT.
+#[no_mangle]
+pub extern "C" fn studio_items() -> usize {
+    out(game::studio::items_json())
+}
+/// Quest `id` as the plan has it, text in OUT.
+#[no_mangle]
+pub extern "C" fn studio_quest(id: u32) -> usize {
+    out(g().quest_text(id as u16))
+}
+/// What is wrong with the script (`form` 0) or the form's text in the pack
+/// buffer, in OUT; with `form` 2, the script the form makes.
+#[no_mangle]
+pub extern "C" fn studio_check(len: usize, form: u32) -> usize {
+    out(game::script::form::look(&pack_text(len), form))
 }
 /// Picture `id` drawn in the studio, as text in OUT.
 #[no_mangle]

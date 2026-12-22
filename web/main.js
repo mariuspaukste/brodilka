@@ -1437,7 +1437,7 @@ function renderUI(u) {
   win.innerHTML = '';
   win.classList.remove('hidden');
   // conversations float over the world like Pagan's: no frame, replies as red keywords
-  win.classList.toggle('talk', w.id === 'ctx');
+  win.classList.toggle('talk', w.id === 'ctx' || w.id === 'tale');
   // the living hear the line spoken over the speaker's head; a ghost reads it here
   win.classList.toggle('spoken', w.id === 'ctx' && !isGhost);
   // a teller's portrait, framed, to the left of the replies, as in the old games
@@ -1885,13 +1885,14 @@ $('bsleep').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('sl
 $('btrack').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('track'); });
 document.querySelectorAll('.bjump').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('jump'); }));
 
+const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
 let keyBits = 0;
 const KEYMAP = { ArrowUp: 1, KeyW: 1, ArrowRight: 2, KeyD: 2, ArrowDown: 4, KeyS: 4, ArrowLeft: 8, KeyA: 8 };
 window.addEventListener('keydown', (e) => {
-  if (ex && created && e.code === 'Backquote' && e.target !== conIn && e.target.tagName !== 'INPUT') {
+  if (ex && created && e.code === 'Backquote' && e.target !== conIn && !typing(e)) {
     e.preventDefault(); conOpen(!conShown()); return;
   }
-  if (!ex || !created || e.target.tagName === 'INPUT') return;
+  if (!ex || !created || typing(e)) return;
   if (Studio.on && Studio.key(e)) return;
   if (bmOpen && e.code === 'Escape') { closeBigMap(); return; }
   if (KEYMAP[e.code]) { keyBits |= KEYMAP[e.code]; ex.keys(keyBits); e.preventDefault(); return; }

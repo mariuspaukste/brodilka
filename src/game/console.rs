@@ -115,6 +115,12 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("near", "[radius]", "list what stands near you"),
     ("seed", "", "the world's seed"),
     (
+        "quest",
+        "[log|reset [title]|stage <title> <n>]",
+        "the quests made in the studio: how each stands, what they printed, begin them again",
+    ),
+    ("lua", "<code>", "run a line of Lua as a quest would"),
+    (
         "studio",
         "[off|info|export|import|reset]",
         "the build studio: design towns and country in the world itself, set out houses and furniture, draw pixel art; export or import the plan",
@@ -662,6 +668,8 @@ impl Game {
             }
             "seed" => format!("seed {}", self.seed),
             "studio" | "build" => self.studio_console(a),
+            "quest" | "quests" => self.quest_console(a),
+            "lua" => self.lua_console(rest),
             _ => format!("! unknown command '{c}' (try: help)"),
         }
     }
@@ -680,7 +688,7 @@ impl Game {
 
     /// The named place whose name best fits `q`: an exact name, then one it
     /// starts, then one it is part of.
-    fn find_place(&self, q: &str) -> Option<(&'static str, i32, i32)> {
+    pub(super) fn find_place(&self, q: &str) -> Option<(&'static str, i32, i32)> {
         let q = q.to_lowercase();
         let pois = &self.map.pois;
         let by = |f: &dyn Fn(&str) -> bool| pois.iter().find(|p| f(&p.0.to_lowercase())).copied();
@@ -792,6 +800,7 @@ impl Game {
             ("studio" | "build", 1) => ["off", "info", "export", "import", "reset"]
                 .map(String::from)
                 .to_vec(),
+            ("quest" | "quests", 1) => ["log", "reset", "stage"].map(String::from).to_vec(),
             ("house", 1) => ["build", "go"].map(String::from).to_vec(),
             ("help", 1) => COMMANDS.iter().map(|c| c.0.to_string()).collect(),
             ("tp" | "goto" | "teleport" | "places", _) => {

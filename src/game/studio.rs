@@ -626,8 +626,14 @@ pub fn catalog_json() -> String {
         // (folk and beasts have no picture of their own to hand)
         let pic = !matches!(t.act, Act::Folk(_) | Act::Beast(_));
         s.push_str(&format!(
-            "{{\"cat\":{},\"name\":{},\"way\":{},\"turn\":{},\"pic\":{}}}",
+            "{{\"cat\":{},\"id\":{},\"name\":{},\"way\":{},\"turn\":{},\"pic\":{}}}",
             esc(t.cat),
+            // (what the plan and the quests call folk and beasts)
+            match t.act {
+                Act::Folk(v) => v.to_string(),
+                Act::Beast(m) => esc(MONS[m].id),
+                _ => "null".into(),
+            },
             esc(&t.name),
             t.act.way() as u8,
             t.act.turns(),
@@ -636,6 +642,14 @@ pub fn catalog_json() -> String {
     }
     s.push(']');
     s
+}
+
+/// Every item there is, for a quest to ask for or give: `[[id, name], ...]`.
+pub fn items_json() -> String {
+    let v: Vec<String> = (ITEMS.iter())
+        .map(|d| format!("[{},{}]", esc(d.id), esc(d.name)))
+        .collect();
+    format!("[{}]", v.join(","))
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -652,8 +666,11 @@ pub enum Tool {
     Paste,
     /// take a thing, or someone, elsewhere
     Move,
+    /// show a place, for a quest or someone's day
+    Spot,
 }
-const TOOLS: [(Tool, &str); 7] = [
+const TOOLS: [(Tool, &str); 8] = [
+    (Tool::Spot, "spot"),
     (Tool::Move, "move"),
     (Tool::Look, "look"),
     (Tool::Item, "item"),
@@ -695,6 +712,7 @@ struct Meta {
     gone: Vec<PlanFolk>,
     signs: Vec<(i32, i32, String)>,
     places: Vec<(i32, i32, String)>,
+    quests: Vec<PlanQuest>,
 }
 
 /// One change, to be undone: each tile before and after, and whether the
@@ -927,6 +945,18 @@ pub fn hand_plan(text: &str, mine: bool) -> String {
     bad.join("\n")
 }
 
+/// A townsman's day, its places moved; those that go nowhere are left out.
+fn day_at(i: &Info, to: impl Fn((i32, i32)) -> Option<(i32, i32)>) -> Info {
+    let day = i.day.iter().filter_map(|&(h, x, y)| {
+        let (x, y) = to((x, y)).filter(|&(x, y)| inb(x, y))?;
+        Some((h, x, y))
+    });
+    Info {
+        day: day.collect(),
+        ..i.clone()
+    }
+}
+
 /// Between two corners, however they lie: x0, y0, x1, y1, all inside.
 fn corners(a: (i32, i32), b: (i32, i32)) -> Rect {
     (a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1))
@@ -974,6 +1004,7 @@ impl Game {
             gone: mine.gone,
             signs: mine.signs,
             places: mine.places,
+            quests: mine.quests,
         };
         st.my_art = mine.art;
         st.base = base;
@@ -1033,6 +1064,7 @@ impl Game {
             gone: st.meta.gone.clone(),
             signs: st.meta.signs.clone(),
             places: st.meta.places.clone(),
+            quests: st.meta.quests.clone(),
             art: st.my_art.clone(),
         }
     }
@@ -1068,6 +1100,7 @@ impl Game {
                 gone: p.gone.clone(),
                 signs: p.signs.clone(),
                 places: p.places.clone(),
+                quests: p.quests.clone(),
                 ..Plan::default()
             };
             part(&st.base).with(&Plan {
@@ -1075,9 +1108,11 @@ impl Game {
                 gone: st.meta.gone.clone(),
                 signs: st.meta.signs.clone(),
                 places: st.meta.places.clone(),
+                quests: st.meta.quests.clone(),
                 ..Plan::default()
             })
         };
+        self.tales.hand(&whole.quests);
         // (names live as long as the game does: only new ones are leaked)
         let old = std::mem::take(&mut self.studio.signs);
         self.studio.signs = whole
@@ -1186,6 +1221,13 @@ impl Game {
         set.map(|s| &s.0).or_else(|| self.den_of(i)).cloned()
     }
 
+    /// What was said of townsman `i` when they were set down.
+    pub(super) fn info(&self, i: usize) -> Option<&Info> {
+        let id = self.ents[i].id;
+        let set = self.studio.set_down.iter().find(|s| s.1 == id)?;
+        Some(&set.0.info)
+    }
+
     /// What a plan calls townsman `i`, by trade and home.
     fn word_for(&self, i: usize) -> Option<PlanFolk> {
         let e = &self.ents[i];
@@ -1195,6 +1237,7 @@ impl Game {
                 x: e.home.0,
                 y: e.home.1,
                 fl: e.fl,
+                info: Info::default(),
             }),
             _ => None,
         }
@@ -1205,7 +1248,11 @@ impl Game {
         let id = self.nid();
         let mut e = match who {
             Who::Npc(v) => {
-                let n = self.name_folk(v, f.x, f.y);
+                let n = if f.info.name.is_empty() {
+                    self.name_folk(v, f.x, f.y)
+                } else {
+                    f.info.name.clone()
+                };
                 Ent::new(id, EK::Npc(v), n, f.x, f.y, 500)
             }
             Who::Mon(m) => {
@@ -1214,7 +1261,13 @@ impl Game {
             }
             Who::Den(..) => return None,
         };
-        e.look = self.rng.next_u32();
+        // (the same face each time the world is made)
+        e.look = match f.info.name.bytes().fold(0u32, |h, b| {
+            (h ^ b as u32).wrapping_mul(0x0100_0193).rotate_left(5)
+        }) {
+            0 => self.rng.next_u32(),
+            h => h,
+        };
         e.ai_t = self.rng.f() * 5.0;
         e.fl = f.fl;
         e.anim.vz = self.map.surface(f.x, f.y) + f.fl as f32 * crate::render::STOREY;
@@ -1450,6 +1503,12 @@ impl Game {
             return;
         };
         if self.studio.tool == Tool::Look {
+            // (a finger that trembles is a tap still)
+            let far = (x - d.scr.0).hypot(y - d.scr.1);
+            if !d.moved && far < 8.0 {
+                return;
+            }
+            d.moved = true;
             self.studio_pan(x - d.scr.0, y - d.scr.1);
             d.scr = (x, y);
             self.studio.drag = Some(d);
@@ -1487,7 +1546,12 @@ impl Game {
         let r = corners(d.from, d.at);
         let way = self.studio.way();
         let done = match self.studio.tool {
-            Tool::Look => return,
+            Tool::Look if d.moved => return,
+            Tool::Look => self.ask_who(d.at),
+            Tool::Spot => {
+                self.studio.ask = Some(("spot", d.at.0, d.at.1, self.place_named(d.at)));
+                Ok(())
+            }
             _ if way == Way::Brush && (d.moved || self.studio.tool == Tool::Item) => {
                 self.end_stroke();
                 Ok(())
@@ -2455,6 +2519,7 @@ impl Game {
                     x,
                     y,
                     fl: 0,
+                    info: Info::default(),
                 });
             }
             Ok(())
@@ -2652,6 +2717,7 @@ impl Game {
                                 x,
                                 y,
                                 fl: 0,
+                                info: Info::default(),
                             });
                         }
                         // (its sign and wares stand on the street)
@@ -2706,6 +2772,7 @@ impl Game {
                             x,
                             y,
                             fl: 0,
+                            info: Info::default(),
                         });
                     }
                 }
@@ -2769,7 +2836,13 @@ impl Game {
             }
             .into());
         }
-        let f = PlanFolk { who, x, y, fl };
+        let f = PlanFolk {
+            who,
+            x,
+            y,
+            fl,
+            info: Info::default(),
+        };
         self.change((x, y, x, y), |g| {
             g.studio
                 .meta
@@ -2812,10 +2885,10 @@ impl Game {
             return self.change(r, |g| {
                 g.send_away(i)?;
                 g.studio.meta.folk.push(PlanFolk {
-                    who: f.who,
                     x: to.0,
                     y: to.1,
                     fl: there,
+                    ..f
                 });
                 Ok(())
             });
@@ -2857,6 +2930,153 @@ impl Game {
         });
         self.studio.turned = turned;
         done
+    }
+
+    /// A tap while looking about: whoever stands there, to be made someone.
+    fn ask_who(&mut self, (x, y): (i32, i32)) -> Res {
+        let fl = self.view_fl(x, y);
+        // (a figure is taller than its tile: the one just below will do)
+        let who = [(0, 0), (1, 1), (1, 0), (0, 1)]
+            .iter()
+            .find_map(|(dx, dy)| {
+                (1..self.ents.len()).find(|&i| {
+                    let e = &self.ents[i];
+                    !e.dead
+                        && e.fl == fl
+                        && matches!(e.k, EK::Npc(_))
+                        && e.tile() == (x + dx, y + dy)
+                })
+            });
+        let Some(i) = who else {
+            return Ok(());
+        };
+        let Some(mut f) = self.planned(i).or_else(|| self.word_for(i)) else {
+            return Ok(());
+        };
+        if f.info.name.is_empty() {
+            f.info.name = self.ents[i].name.clone();
+        }
+        let p = Plan {
+            folk: vec![f],
+            ..Plan::default()
+        };
+        let id = self.ents[i].id as i32;
+        self.studio.ask = Some(("person", id, 0, p.text()));
+        Ok(())
+    }
+
+    /// Someone made over in the panel: `id <entity>`, then their line as
+    /// the plan has it.
+    fn keep_person(&mut self, text: &str) -> Res {
+        let (head, rest) = text.split_once('\n').unwrap_or((text, ""));
+        let id = head
+            .trim_start_matches("person ")
+            .trim()
+            .parse()
+            .unwrap_or(0);
+        let (p, bad) = Plan::parse(rest);
+        let (Some(f), true) = (p.folk.into_iter().next(), bad.is_empty()) else {
+            return Err("That could not be kept.".into());
+        };
+        let Some(i) = self.find(id) else {
+            return Err("They are no longer here.".into());
+        };
+        let name = &f.info.name;
+        let other = self
+            .studio
+            .set_down
+            .iter()
+            .find(|s| s.0.info.name == *name && s.1 != id);
+        if !name.is_empty() && other.is_some() {
+            return Err(format!("There is a {name} already."));
+        }
+        let was = self.ents[i].name.clone();
+        self.change((f.x, f.y, f.x, f.y), |g| {
+            g.send_away(i)?;
+            // the quests' forms go by the name
+            if !f.info.name.is_empty() && was != f.info.name {
+                for q in &mut g.studio.meta.quests {
+                    script::form::renamed(&mut q.form, &was, &f.info.name);
+                }
+            }
+            g.studio.meta.folk.push(f);
+            Ok(())
+        })
+    }
+
+    /// The name of the place by a tile, if it is near one.
+    fn place_named(&self, (x, y): (i32, i32)) -> String {
+        let near = (self.map.pois.iter())
+            .map(|p| ((p.1 - x).abs().max((p.2 - y).abs()), p.0))
+            .filter(|p| p.0 <= 6)
+            .min();
+        near.map_or(String::new(), |p| crate::pack::t(p.1).to_string())
+    }
+
+    /// The people there are to give a quest or have a part in one: those
+    /// with a name of their own from the studio first, then the land's.
+    pub fn people(&self) -> Vec<(String, i32, i32)> {
+        let mut v: Vec<_> = (self.studio.set_down.iter())
+            .filter(|s| !s.0.info.name.is_empty())
+            .map(|s| (s.0.info.name.clone(), s.0.x, s.0.y))
+            .collect();
+        v.sort();
+        v
+    }
+
+    /// Every quest there is, the world's own too; and whether it is one of
+    /// the player's.
+    fn quest_list(&self) -> Vec<(&PlanQuest, bool)> {
+        let mine = &self.studio.meta.quests;
+        let mut v: Vec<_> = (self.studio.base.quests.iter())
+            .filter(|q| !mine.iter().any(|m| m.id == q.id))
+            .map(|q| (q, false))
+            .chain(
+                mine.iter()
+                    .filter(|q| !q.title.is_empty())
+                    .map(|q| (q, true)),
+            )
+            .collect();
+        v.sort_by_key(|q| q.0.id);
+        v
+    }
+    /// Quest `id` as the plan writes it.
+    pub fn quest_text(&self, id: u16) -> String {
+        let q = self.quest_list().into_iter().find(|q| q.0.id == id);
+        q.map_or(String::new(), |q| q.0.text())
+    }
+
+    fn keep_quest(&mut self, text: &str) -> Res {
+        let (p, bad) = Plan::parse(text);
+        let (Some(mut q), true) = (p.quests.into_iter().next(), bad.is_empty()) else {
+            return Err("That quest could not be kept.".into());
+        };
+        if q.title.is_empty() {
+            q.title = "A quest".into();
+        }
+        if !self.quest_list().iter().any(|o| o.0.id == q.id) {
+            // (a number used before, by one thrown away)
+            self.tales.forget(q.id);
+        }
+        self.change((0, 0, 0, 0), |g| {
+            g.studio.meta.quests.retain(|o| o.id != q.id);
+            g.studio.meta.quests.push(q);
+            Ok(())
+        })
+    }
+    fn drop_quest(&mut self, id: u16) -> Res {
+        self.change((0, 0, 0, 0), |g| {
+            let base = g.studio.base.quests.iter().any(|q| q.id == id);
+            let m = &mut g.studio.meta.quests;
+            m.retain(|q| q.id != id);
+            if base {
+                m.push(PlanQuest {
+                    id,
+                    ..PlanQuest::default()
+                });
+            }
+            Ok(())
+        })
     }
 
     /// The piece copied, as a plan: for the host to keep, and hand back.
@@ -2984,6 +3204,7 @@ impl Game {
             .map(|f| PlanFolk {
                 x: f.y,
                 y: f.x,
+                info: day_at(&f.info, |(x, y)| Some((y, x))),
                 ..f
             })
             .collect();
@@ -3086,6 +3307,11 @@ impl Game {
             };
             if f.x >= r.0 && f.y >= r.1 && f.x <= r.2 && f.y <= r.3 {
                 (f.x, f.y) = shift((f.x, f.y));
+                // (of their day, what they do within the piece)
+                f.info = day_at(&f.info, |(x, y)| {
+                    let inside = x >= r.0 && y >= r.1 && x <= r.2 && y <= r.3;
+                    inside.then(|| shift((x, y)))
+                });
                 folk.push(f);
             }
         }
@@ -3218,7 +3444,13 @@ impl Game {
             }
             for f in &c.folk {
                 let (x, y) = shift((f.x, f.y));
-                g.studio.meta.folk.push(PlanFolk { x, y, ..f.clone() });
+                let info = day_at(&f.info, |p| Some(shift(p)));
+                g.studio.meta.folk.push(PlanFolk {
+                    x,
+                    y,
+                    info,
+                    ..f.clone()
+                });
             }
             Ok(())
         })
@@ -3304,6 +3536,21 @@ impl Game {
                 }
             }
             "unsaid" => st.ask = None,
+            "afresh" => {
+                self.tales.forget(n as u16);
+                self.studio_note("The quest is as if never heard of.");
+            }
+            "unquest" => {
+                if let Err(e) = self.drop_quest(n as u16) {
+                    self.studio_note(&e);
+                }
+            }
+            "look" => {
+                let v: Vec<i32> = rest.split(':').filter_map(|v| v.parse().ok()).collect();
+                if let [x, y] = v[..] {
+                    self.dev_tp(x, y);
+                }
+            }
             "draw" => {
                 let e = self.keep_art(rest);
                 if let Err(e) = e {
@@ -3346,14 +3593,19 @@ impl Game {
     /// Take what the host hands over: a piece to set down, or a picture
     /// just drawn.
     pub fn studio_take(&mut self, text: &str) -> bool {
-        if !text.starts_with("art ") {
+        let word = text.split(' ').next().unwrap_or("");
+        if !matches!(word, "art" | "person" | "quest") {
             return self.take_clip(text);
         }
         if !self.studio.on {
             return false;
         }
         self.studio_cancel();
-        let done = self.keep_art(text);
+        let done = match word {
+            "art" => self.keep_art(text),
+            "person" => self.keep_person(text),
+            _ => self.keep_quest(text),
+        };
         if let Err(e) = &done {
             self.studio_note(e);
         }
@@ -3388,6 +3640,20 @@ impl Game {
                 )
             })
             .collect();
+        let quests: Vec<String> = (self.quest_list().iter())
+            .map(|(q, mine)| {
+                format!(
+                    "{{\"id\":{},\"title\":{},\"mine\":{mine},\"form\":{},\"how\":{}}}",
+                    q.id,
+                    esc(&q.title),
+                    !q.form.is_empty(),
+                    self.tales.how(q.id)
+                )
+            })
+            .collect();
+        let people: Vec<String> = (self.people().iter())
+            .map(|(n, x, y)| format!("[{},{x},{y}]", esc(n)))
+            .collect();
         let styles: Vec<String> = HOUSE_STYLES
             .iter()
             .map(|(s, n)| format!("[{s},{}]", esc(n)))
@@ -3397,7 +3663,7 @@ impl Game {
             .map(|(s, n)| format!("[{s},{}]", esc(n)))
             .collect();
         format!(
-            "{{\"on\":true,\"saved\":{},\"tool\":{},\"item\":{item},\"art\":{art},\"turned\":{},\"size\":{},\"dens\":{},\"area\":{},\"roofs\":{},\"dusk\":{},\"up\":{},\"kind\":{},\"shop\":{},\"fl\":{},\"way\":{},\"undo\":{},\"redo\":{},\"clip\":{},\"den\":{},\"artn\":{},\"note\":[{},{}],\"ask\":{ask},\"arts\":[{}],\"styles\":[{}],\"kinds\":[{}]}}",
+            "{{\"on\":true,\"saved\":{},\"tool\":{},\"item\":{item},\"art\":{art},\"turned\":{},\"size\":{},\"dens\":{},\"area\":{},\"roofs\":{},\"dusk\":{},\"up\":{},\"kind\":{},\"shop\":{},\"fl\":{},\"way\":{},\"undo\":{},\"redo\":{},\"clip\":{},\"den\":{},\"artn\":{},\"note\":[{},{}],\"ask\":{ask},\"arts\":[{}],\"quests\":[{}],\"people\":[{}],\"styles\":[{}],\"kinds\":[{}]}}",
             st.saved,
             esc(tool),
             st.turned,
@@ -3419,6 +3685,8 @@ impl Game {
             st.note_n,
             esc(&st.note),
             arts.join(","),
+            quests.join(","),
+            people.join(","),
             styles.join(","),
             kinds.join(",")
         )
@@ -3892,6 +4160,37 @@ mod tests {
         // its door is in the wall it was turned to
         let east = bd.x + bd.w - 1;
         assert!((bd.y..bd.y + bd.h).any(|y| g.map.obj(east, y) == O_DOOR));
+    }
+
+    /// A tap while looking about asks who stands there; a drag does not.
+    #[test]
+    fn someone_tapped_is_asked_after() {
+        let mut g = open_studio();
+        let (x, y) = meadow(&g, 6);
+        look_at(&mut g, x, y);
+        act(&mut g, "Banker", (x + 2, y + 2), (x + 2, y + 2)).unwrap();
+        g.studio_cmd("tool:look");
+        let (sx, sy) = screen(&g, x + 2, y + 2);
+        g.studio_down(sx, sy);
+        g.studio_move(sx + 3.0, sy + 2.0);
+        g.studio_up(sx + 3.0, sy + 2.0);
+        let ask = g.studio.ask.clone().expect("someone is there");
+        assert_eq!(ask.0, "person");
+        assert!(
+            ask.3
+                .contains(&format!("folk npc:4 {} {} 0 | ", x + 2, y + 2)),
+            "{}",
+            ask.3
+        );
+        g.studio_cmd("unsaid");
+        g.studio_down(sx, sy);
+        g.studio_move(sx + 40.0, sy);
+        g.studio_up(sx + 40.0, sy);
+        assert!(g.studio.ask.is_none());
+        g.studio_cmd("tool:spot");
+        g.studio_down(sx, sy);
+        g.studio_up(sx, sy);
+        assert_eq!(g.studio.ask.as_ref().unwrap().0, "spot");
     }
 
     #[test]

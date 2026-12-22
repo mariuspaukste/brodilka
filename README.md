@@ -326,6 +326,8 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `house` · `house build` · `house go` (or `tp house`) | where your house stands; raise one where you stand, as a deed would, without the deed; go to its gate |
 | `bloodmoon` | tonight the moon rises red (toggle) |
 | `carriage [phaeton\|traction\|course]` | a steam carriage of your own set down beside you (in Velaquara); `course` sets the Proving Ground out again |
+| `quest` · `quest log` · `quest stage <title> <n>` · `quest reset [title]` | the studio's quests: how each stands, what went wrong, set or begin again |
+| `lua <code>` | run a line of Lua as a quest would |
 | `studio` · `studio export` · `studio import` · `studio reset` · `studio info` | the build studio: see below |
 | `seethrough <off\|small\|medium\|large> [n%]` | the circle of transparency about you: its size, and how much of what stands in front shows inside it (default medium, 30%) |
 | `fpscap auto` · `fpscap <n>` | draw about n frames a second: on a phone never more, on a computer never fewer, as its screen's refresh divides; on phones *auto* (60 while you move or fight, 30 at rest), 60 elsewhere; 0 for no cap: lower runs cooler |
@@ -357,8 +359,10 @@ works while it is open.
 | Folk, Beasts | townsfolk by trade, and any creature: one, or a den of up to twelve that fills again a minute or two after any are slain |
 | Pieces | parts of the world copied and kept, to set down again |
 | Drawn | pixel art of one's own |
+| Quests | what the people of the world want done, and those people |
 
-*Erase* takes things away (a tap: people too), *Move* drags a thing or a person
+*Look*, tapping someone, makes a person of them: a name, what they say, and a
+day of their own, a place for each hour. *Erase* takes things away (a tap: people too), *Move* drags a thing or a person
 elsewhere, *Pick* takes what is tapped as
 the thing to build with, *Copy* takes a piece of the world, whole houses and
 folk included, to set down elsewhere (turned, if wished; *Keep this piece*
@@ -376,6 +380,38 @@ touched, as plain text. It is kept in the browser, for every character there.
 repository as `web/studio/plan.txt` it is part of the world for everyone. A
 browser's own plan lies over that one.
 
+**Quests** are filled in on a form (who asks, steps to slay, find, go, speak or
+bring, a reward) or written in Lua; a form can be gone on with as Lua. They are
+part of the plan. How far each has come is saved with the character.
+
+```lua
+local marta = person "Marta"              -- someone given that name
+
+marta:topic("Ask of the cat", function()  -- something to speak of with her
+  if has "the cat" then
+    take "the cat"
+    say "My darling! Take this."
+    give("gold", 100)
+    finish "Marta has her cat again."
+  else
+    say "He is gone, and there are wolves about."
+    if choose("I will find him", "Not today") == 1 then
+      journal "Find the cat, and mind the wolves."
+      lay("the cat", spot(150, 122))
+      foes("wolf", 3, spot(150, 122))
+    end
+  end
+end)
+on.found("the cat", function() journal "Take the cat to Marta." end)
+```
+
+*Help* in the editor lists all a script can do. The Lua is the game's own
+(`src/lua.rs`: the language but `goto`, with `string`, `table`, `math` and
+`coroutine`; no files, no network, no clock), and each time a script is run it
+has so many steps and so much memory, so a faulty one is told of with its line
+and stops nothing else. In the console: `quest` (how each stands), `quest log`,
+`quest stage <title> <n>`, `quest reset [title]`, and `lua <code>`.
+
 **Pixel art.** The game's own art stays in code: small models baked to pixels
 as the game starts (`src/bake.rs`). For what is quicker drawn by hand the
 studio has an easel: up to 128 × 128 pixels in the game's own 256 colours,
@@ -387,7 +423,8 @@ exported and read in a diff with the rest (`src/bake/art.rs`).
 
 Not to be changed: the railway, the moongates and other ways between realms,
 and the player's own house (which goes with the character, not the plan). The
-code is `src/game/studio.rs`, `src/render/studio.rs` and `web/studio.js`.
+code is `src/game/studio.rs`, `src/render/studio.rs` and `web/studio.js`; the
+quests are `src/game/script.rs` and `src/game/script/form.rs`.
 
 ### Keeping it smooth (and the phone cool)
 
