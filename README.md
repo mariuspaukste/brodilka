@@ -406,7 +406,9 @@ on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
 *Help* in the editor lists all a script can do: creatures, people sent about,
-places reached or touched, hours, things built and cleared in the world. The Lua is the game's own
+places reached or touched, hours, things built and cleared in the world, and
+scenes, in which the camera and the people are the script's
+(`src/game/scene.rs`). The Lua is the game's own
 (`src/lua.rs`: the language but `goto`, with `string`, `table`, `math` and
 `coroutine`; no files, no network, no clock), and each time a script is run it
 has so many steps and so much memory, so a faulty one is told of with its line

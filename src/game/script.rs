@@ -15,6 +15,7 @@
 //!
 //! A script that fails says so once and in the console (`quest`), and the
 //! game goes on.
+use super::scene::Hold;
 use super::*;
 use crate::lua::{Args, Co, Host, Lua, Nobody, Oops, Out, Reply, Value, HOST};
 use crate::world::plan::{Cell, PlanQuest};
@@ -33,7 +34,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 44] = [
+const FUNCS: [&str; 51] = [
     "print",
     "say",
     "choose",
@@ -78,6 +79,13 @@ const FUNCS: [&str; 44] = [
     "build",
     "ground",
     "clear",
+    "scene",
+    "camera",
+    "fade",
+    "shake",
+    "_walk",
+    "_face",
+    "_act",
 ];
 
 const PRELUDE: &str = r#"
@@ -95,6 +103,13 @@ function Person:topic(label, f)
 end
 function Person:say(s) _say(self.name, s) end
 function Person:go(a, b) _go(self.name, a, b) end
+function Person:walk(a, b) _walk(self.name, a, b) end
+function Person:face(a, b)
+  if getmetatable(a) == Person then a = a:spot() end
+  _face(self.name, a, b)
+end
+function Person:act(what) _act(self.name, what) end
+hero = setmetatable({name = "@"}, Person)
 function Person:back() _back(self.name) end
 function Person:spot() return _at(self.name) end
 function Person:near(r) return near(self:spot(), r) end
@@ -242,6 +257,8 @@ pub struct Tales {
     foe_of: Vec<(u32, u16, String)>,
     /// what each topic with the one spoken to is called, by quest and hook
     topics: BTreeMap<(u16, usize), String>,
+    /// scenes that wait to begin, by their quests
+    pub(super) scenes: Vec<(u16, Value)>,
     /// the tiles quests have changed, as they were
     land: Vec<(usize, Cell)>,
 }
@@ -253,6 +270,13 @@ impl Tales {
             self.want = q.to_vec();
             self.stale = true;
         }
+    }
+    pub(super) fn at(&self, id: u16) -> Option<usize> {
+        self.list.iter().position(|t| t.id == id)
+    }
+    /// A function of quest `k` as a thread, to be run.
+    pub(super) fn thread(&self, k: usize, f: Value) -> Option<Co> {
+        Some(self.list.get(k)?.lua.as_ref()?.start(f))
     }
     /// Have them all begun again from what they have come to.
     pub(super) fn begin_anew(&mut self) {
@@ -465,12 +489,20 @@ fn num(v: f64) -> Vec<Value> {
     vec![Value::Num(v)]
 }
 
-/// The game as a script has hold of it: which quest it is, and whether this
-/// is a conversation.
+/// What a script is being run for.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Mode {
+    Plain,
+    Talk,
+    /// a scene (`scene.rs`)
+    Scene,
+}
+
+/// The game as a script has hold of it: which quest it is, and what for.
 struct Hand<'a> {
     g: &'a mut Game,
     k: usize,
-    talk: bool,
+    mode: Mode,
 }
 
 impl Hand<'_> {
@@ -524,6 +556,9 @@ impl Hand<'_> {
         }
     }
     fn who(&self, name: &str) -> Result<usize, Oops> {
+        if name == "@" {
+            return Ok(0);
+        }
         self.g
             .person(name)
             .ok_or_else(|| Oops::new(format!("there is no one called '{name}' here")))
@@ -533,6 +568,19 @@ impl Hand<'_> {
         t.borrow_mut().sets("x", Value::Num(x.round() as f64));
         t.borrow_mut().sets("y", Value::Num(y.round() as f64));
         vec![Value::Table(t)]
+    }
+
+    /// Stop the scene until this is over.
+    fn hold(&mut self, h: Hold) -> Result<Reply, Oops> {
+        if let Some(s) = &mut self.g.scene {
+            s.hold = h;
+        }
+        self.g.touch_ui();
+        Ok(Reply::Wait(vec![]))
+    }
+    fn words(&mut self, who: &str, s: String) -> Result<Reply, Oops> {
+        let t = 2.2 + s.chars().count() as f32 * 0.065;
+        self.hold(Hold::Words(who.into(), s, t))
     }
 
     /// May a quest change this tile?
@@ -650,9 +698,26 @@ impl Host for Hand<'_> {
                 let s = format!("{}: {}", self.g.tales.list[self.k].title, a.text(0)?);
                 self.g.tales.log(s);
             }
+            "say" if self.mode == Mode::Scene => {
+                let s = lua.show(self, &a.get(0))?;
+                return self.words("", s);
+            }
+            "_say" if self.mode == Mode::Scene => {
+                let i = self.who(&a.text(0)?)?;
+                let s = lua.show(self, &a.get(1))?;
+                let name = if i == 0 {
+                    self.g.pl.name.clone()
+                } else {
+                    self.g.ents[i].name.clone()
+                };
+                // (they are seen to talk; the words are below the view)
+                self.g.ents[i].talk(&s, 0xf0ead8ff);
+                self.g.ents[i].say.text.clear();
+                return self.words(&name, s);
+            }
             "say" => {
                 let s = lua.show(self, &a.get(0))?;
-                if !self.talk {
+                if self.mode != Mode::Talk {
                     return Err("'say' is for a conversation (in person:topic); elsewhere it is person:say, or tell".into());
                 }
                 if let Some(t) = &mut self.g.tales.talk {
@@ -660,8 +725,12 @@ impl Host for Hand<'_> {
                 }
             }
             "choose" => {
-                if !self.talk {
-                    return Err("'choose' is for a conversation (in person:topic)".into());
+                if self.mode != Mode::Talk {
+                    if self.mode != Mode::Scene {
+                        return Err(
+                            "'choose' is for a conversation (in person:topic), or a scene".into(),
+                        );
+                    }
                 }
                 let list = match a.get(0) {
                     Value::Table(t) => t.borrow().list().to_vec(),
@@ -671,19 +740,26 @@ impl Host for Hand<'_> {
                 if asks.is_empty() {
                     return Err("there is nothing to choose from".into());
                 }
+                if self.mode == Mode::Scene {
+                    return self.hold(Hold::Choice(asks));
+                }
                 if let Some(t) = &mut self.g.tales.talk {
                     t.asks = asks;
                 }
                 return Ok(Reply::Wait(vec![]));
             }
             "wait" => {
-                if self.talk {
+                if self.mode == Mode::Talk {
                     return Err(
                         "a conversation cannot 'wait'; use after(seconds, function() ... end)"
                             .into(),
                     );
                 }
-                return Ok(Reply::Wait(num(a.num(0)?.clamp(0.0, 1e6))));
+                let t = a.num(0)?.clamp(0.0, 1e6);
+                if self.mode == Mode::Scene {
+                    return self.hold(Hold::Time(t.min(60.0) as f32));
+                }
+                return Ok(Reply::Wait(num(t)));
             }
             "title" => out = vec![Value::str(&self.g.tales.list[self.k].title)],
             "stage" => {
@@ -1020,6 +1096,105 @@ impl Host for Hand<'_> {
                 let id = self.g.tales.list[self.k].id;
                 self.kept().foes.retain(|f| f.tag != tag);
                 self.g.foes_go(id, &tag);
+            }
+            "scene" => {
+                let f = a.func(0)?;
+                if self.mode == Mode::Scene {
+                    return Err("a scene cannot begin within another".into());
+                }
+                let id = self.g.tales.list[self.k].id;
+                if self.g.tales.scenes.len() >= 20 {
+                    return Err("too many scenes wait their turn".into());
+                }
+                self.g.tales.scenes.push((id, f));
+            }
+            "camera" | "fade" | "_walk" if self.mode != Mode::Scene => {
+                let w = name.trim_start_matches('_');
+                return Err(format!("'{w}' is for a scene: scene(function() ... end)").into());
+            }
+            "camera" => {
+                // camera(): back to the player
+                let at = if a.has(0) {
+                    Some(self.spot(&a, 0)?.0)
+                } else {
+                    None
+                };
+                if let Some((x, y)) = at {
+                    let far = self.g.ents[0].dist(x as f32, y as f32) > scene::CAM_FAR;
+                    if far || !self.g.seen(x, y) {
+                        return Err("the camera cannot go so far from the player".into());
+                    }
+                }
+                if let Some(s) = &mut self.g.scene {
+                    s.cam = at.map(|(x, y)| (x as f32, y as f32));
+                }
+                return self.hold(Hold::Camera(5.0));
+            }
+            "fade" => {
+                // fade(how dark, how long)
+                let to = a.num(0)?.clamp(0.0, 1.0) as f32;
+                let t = if a.has(1) {
+                    a.num(1)?.clamp(0.0, 10.0) as f32
+                } else {
+                    1.0
+                };
+                if let Some(s) = &mut self.g.scene {
+                    s.fade = (to, t);
+                }
+                return self.hold(Hold::Time(t));
+            }
+            "shake" => {
+                let n = if a.has(0) {
+                    a.num(0)?.clamp(0.0, 3.0)
+                } else {
+                    1.0
+                };
+                self.g.shake = self.g.shake.max(n as f32);
+            }
+            "_walk" => {
+                let i = self.who(&a.text(0)?)?;
+                let (at, _) = self.spot(&a, 1)?;
+                let (x, y) = self.g.ents[i].tile();
+                if self.g.ents[i].fl > 0 {
+                    return Err("only those on the ground can walk in a scene".into());
+                }
+                let w = self.g.walker(i);
+                let path = [0, 1]
+                    .iter()
+                    .find_map(|&r| self.g.map.find_path_as(x, y, at.0, at.1, r, w));
+                if i > 0 {
+                    // (and stays there, till sent back)
+                    let n = self.g.ents[i].name.to_lowercase();
+                    self.g.tales.sent.insert(n, at);
+                }
+                let id = self.g.ents[i].id;
+                let e = &mut self.g.ents[i];
+                e.path = path.unwrap_or_default();
+                e.ai_t = 2.0;
+                return self.hold(Hold::Walk(id, at, 25.0));
+            }
+            "_face" => {
+                let i = self.who(&a.text(0)?)?;
+                let ((x, y), _) = self.spot(&a, 1)?;
+                let e = &mut self.g.ents[i];
+                let (dx, dy) = (x as f32 - e.x, y as f32 - e.y);
+                if dx != 0.0 || dy != 0.0 {
+                    e.dir8 = dir8_of(dx, dy);
+                }
+                e.path.truncate(1);
+                e.ai_t = e.ai_t.max(4.0);
+            }
+            "_act" => {
+                let i = self.who(&a.text(0)?)?;
+                let what = a.text(1)?;
+                let e = &mut self.g.ents[i];
+                match &*what {
+                    "strike" => e.anim.atk = 1.0,
+                    "hurt" => e.anim.hurt = 1.0,
+                    "fall" => (e.down_t, e.down_total) = (2.5, 2.5),
+                    _ => return Err(format!("no one can '{what}': strike, hurt or fall").into()),
+                }
+                e.ai_t = e.ai_t.max(3.0);
             }
             "_on" => self.hook(&a)?,
             "_who" => {
@@ -1424,7 +1599,7 @@ impl Game {
         self.tale_go(k, co, args);
     }
     fn tale_go(&mut self, k: usize, mut co: Co, vals: Vec<Value>) {
-        if let Some(Out::Wait(v)) = self.tale_run(k, &mut co, vals, false) {
+        if let Some(Out::Wait(v)) = self.tale_run(k, &mut co, vals, Mode::Plain) {
             let t = v.first().and_then(|v| v.num()).unwrap_or(0.0);
             let tasks = &mut self.tales.list[k].tasks;
             if tasks.len() < 100 {
@@ -1434,13 +1609,19 @@ impl Game {
             }
         }
     }
-    fn tale_run(&mut self, k: usize, co: &mut Co, vals: Vec<Value>, talk: bool) -> Option<Out> {
+    pub(super) fn tale_run(
+        &mut self,
+        k: usize,
+        co: &mut Co,
+        vals: Vec<Value>,
+        mode: Mode,
+    ) -> Option<Out> {
         // (a script that has failed again and again is left alone)
         if self.tales.list[k].failed > 20 {
             return None;
         }
         let mut lua = self.tales.list[k].lua.take()?;
-        let r = lua.resume(&mut Hand { g: self, k, talk }, co, vals);
+        let r = lua.resume(&mut Hand { g: self, k, mode }, co, vals);
         self.tales.list[k].lua = Some(lua);
         match r {
             Ok(o) => Some(o),
@@ -1488,6 +1669,8 @@ impl Game {
         let ids: Vec<u32> = self.tales.foe_of.iter().map(|f| f.0).collect();
         self.foes_out(&ids);
         self.tales.talk = None;
+        self.tales.scenes.clear();
+        self.scene_over();
         self.tales.sent.clear();
         self.tales.list.clear();
         for q in self.tales.want.clone() {
@@ -1541,6 +1724,7 @@ impl Game {
         if self.tales.stale {
             self.tales_begin();
         }
+        self.scene_tick(dt);
         if self.tales.list.is_empty() {
             return;
         }
@@ -1637,9 +1821,13 @@ impl Game {
                     vals.push(l.clone());
                 }
             }
+            vals.extend(self.tales.scenes.iter().map(|s| s.1.clone()));
             let mut cos: Vec<&Co> = t.tasks.iter().map(|t| &t.0).collect();
             if let Some(tk) = self.tales.talk.as_ref().filter(|tk| tk.quest == t.id) {
                 cos.extend(tk.co.as_ref());
+            }
+            if let Some(s) = self.scene.as_ref().filter(|s| s.quest == t.id) {
+                cos.extend(s.co.as_ref());
             }
             let ok = t.lua.as_mut().is_none_or(|l| l.tidy(&cos, &vals));
             if !ok {
@@ -1699,7 +1887,7 @@ impl Game {
                         continue;
                     };
                     let mut co = lua.start(l);
-                    match self.tale_run(k, &mut co, vec![], false) {
+                    match self.tale_run(k, &mut co, vec![], Mode::Plain) {
                         Some(Out::Done(v)) => v.into_iter().next().unwrap_or_default(),
                         _ => Value::Nil,
                     }
@@ -1766,7 +1954,7 @@ impl Game {
         let Some(mut co) = self.tales.talk.as_mut().and_then(|t| t.co.take()) else {
             return;
         };
-        let r = self.tale_run(k, &mut co, vals, true);
+        let r = self.tale_run(k, &mut co, vals, Mode::Talk);
         let Some(t) = &mut self.tales.talk else {
             return;
         };
@@ -1957,7 +2145,7 @@ impl Game {
             &mut Hand {
                 g: self,
                 k,
-                talk: false,
+                mode: Mode::Plain,
             },
             &mut co,
             vec![],

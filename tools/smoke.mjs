@@ -157,6 +157,15 @@ if (baked === 0) fail('no sprites baked');
   if (!con('lua local t = {} setmetatable(t, {__index = function(t, k) return t[k .. "x"] end}) return t.a').includes('calls within calls')) fail('lua in itself');
   if (!con('lua return (("a"):rep(400)):find(("(a"):rep(150) .. (")"):rep(150) .. "b")').length) fail('lua pattern');
   if (!con('lua while true do end').includes('ran too long')) fail('lua without end');
+  // a scene takes the view, and gives it back when skipped
+  con('lua scene(function() camera(player()) hero:say "Hm." fade(1) wait(30) camera() end)');
+  for (let i = 0; i < 10; i++) ex.frame(0.05);
+  if (!out(ex.hud_json()).includes('"Hm."')) fail('scene words');
+  cmd('scene:skip');
+  for (let i = 0; i < 40; i++) ex.frame(0.05);
+  if (!out(ex.hud_json()).includes('"scene":null')) fail('scene skipped');
+  const fig = ex.studio_figure(pack('folk npc:4 100 100 0 | Marta'));
+  if (!(fig & 0xffff) || !new Uint8Array(ex.memory.buffer, ex.studio_figure_ptr(), (fig & 0xffff) * (fig >>> 16) * 4).some((v) => v)) fail('figure');
   con('quest reset');
 }
 console.log(`atlases baked: ${baked}`);

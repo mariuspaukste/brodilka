@@ -1,4 +1,5 @@
 use super::*;
+use crate::game::scene::Hold;
 use crate::world::plan::{Info, Plan, PlanFolk};
 
 /// A world with Marta and Odo in it, near where the player begins, and
@@ -555,4 +556,108 @@ fn someone_sells_their_own_wares() {
     g.ui_cmd(&format!("vendor:{id}:buy"));
     g.ui_cmd("buy:bread:1");
     assert_eq!(g.pl.count(item_idx("bread")), had + 1);
+}
+
+const SCENE: &str = r#"
+local marta, odo = person "Marta", person "Odo"
+local from = marta:spot()
+local to = spot(TO)
+on.use(to, function()
+  stage(1)
+  scene(function()
+    camera(to)
+    marta:walk(to)
+    marta:face(odo)
+    marta:say "Look, Odo."
+    odo:act "strike"
+    if choose("Stay", "Go") == 2 then hero:walk(to) end
+    fade(1, 0.5)
+    ground("Paving", to)
+    fade(0, 0.5)
+    wait(1)
+    camera()
+    marta:back()
+    keep.seen = true
+  end)
+end)
+"#;
+
+#[test]
+fn a_scene_is_watched_or_skipped() {
+    let g0 = Game::new(1997);
+    let (x, y) = g0.map.start;
+    let to = g0.map.nearest_open(x + 8, y + 5, 5).unwrap();
+    let q = lua(&SCENE.replace("TO", &format!("{}, {}", to.0, to.1)));
+    let hold = |g: &Game| g.scene.as_ref().map(|s| s.hold.clone());
+    for skip in [false, true] {
+        let mut g = game(q.clone());
+        well(&g);
+        (g.w, g.h) = (800.0, 600.0);
+        g.quest_use(to.0, to.1);
+        run(&mut g, 0.05);
+        assert!(g.in_scene());
+        well(&g);
+        // nothing else can be done, nor can the player be hurt
+        g.ui_cmd("open:pack");
+        assert_eq!(g.win, Win::None);
+        let hp = g.ents[0].hp;
+        g.damage(0, 50, false);
+        assert_eq!(g.ents[0].hp, hp);
+        let mut said = false;
+        let mut secs = 0.0;
+        if skip {
+            g.ui_cmd("scene:skip");
+        }
+        while !matches!(hold(&g), Some(Hold::Choice(_))) {
+            run(&mut g, 0.1);
+            secs += 0.1;
+            said |= g.scene_json().contains("Look, Odo.");
+            assert!(secs < 60.0, "{:?}", hold(&g));
+        }
+        assert_eq!((said, secs > 3.0), (!skip, !skip), "{secs}");
+        let far = |g: &Game, i: usize| {
+            let t = g.ents[i].tile();
+            (t.0 - to.0).abs().max((t.1 - to.1).abs())
+        };
+        let m = g.person("Marta").unwrap();
+        assert!(far(&g, m) <= 1);
+        assert!(g.scene_json().contains("\"Stay\",\"Go\""));
+        g.ui_cmd("scene:pick:1");
+        if skip {
+            g.ui_cmd("scene:skip");
+        }
+        run(&mut g, if skip { 0.3 } else { 14.0 });
+        assert!(!g.in_scene(), "{:?}", hold(&g));
+        assert!(far(&g, 0) <= 2);
+        assert_eq!(g.map.tile(to.0, to.1), T_COBBLE);
+        run(&mut g, 2.0);
+        assert_eq!(g.scene_shade, 0.0);
+        assert!(g.tale_lines()[0].contains("b,seen,1"));
+        well(&g);
+    }
+    // one that goes wrong, or never ends, lets the player go
+    let mut g = game(lua("n = 0 scene(function() while true do wait(0.1) n = n + 1 end end) scene(function() camera(spot(1, 1)) end) scene(function() fade(1) error('no') end)"));
+    run(&mut g, 1.0);
+    assert!(g.in_scene());
+    g.ui_cmd("scene:skip");
+    run(&mut g, 8.0);
+    assert!(!g.in_scene() && g.scene_shade == 0.0);
+    let wrong = |s: &str| g.tales.log.iter().any(|l| l.contains(s));
+    assert!(wrong("so far from the player") && wrong("no"));
+}
+
+#[test]
+fn a_figure_can_be_looked_at_before_it_is_kept() {
+    let g = game(vec![]);
+    let at = |n: u8| {
+        g.studio_figure(&format!(
+            "folk npc:{V_FOLK} 100 100 0 | Marta |  | $face {n}"
+        ))
+        .unwrap()
+    };
+    let (w, h, a) = at(0);
+    assert_eq!(a.len(), w * h * 4);
+    assert!(a.chunks(4).filter(|p| p[3] > 0).count() > 100);
+    assert!((1..6).any(|n| at(n).2 != a));
+    assert!(g.studio_figure("folk mon:orc 100 100 0").is_none());
 }

@@ -1349,7 +1349,26 @@ function refreshUI(force) {
   if (force || hv !== hudVer) { hudVer = hv; renderHud(JSON.parse(outStr(ex.hud_json()))); }
   if (force || uv !== uiVer) { uiVer = uv; renderUI(JSON.parse(outStr(ex.ui_json()))); if (typeof Studio !== 'undefined') Studio.refresh(); }
 }
+// a quest's scene: the world with bars above and below, and the words there
+let sceneWas = '';
+function showScene(sc) {
+  const key = JSON.stringify(sc || null);
+  if (key === sceneWas) return;
+  sceneWas = key;
+  document.body.classList.toggle('scene', !!sc);
+  $('scene').classList.toggle('hidden', !sc);
+  const box = $('scwords');
+  box.textContent = '';
+  if (!sc) return;
+  const [who, words, asks] = sc;
+  if (who) box.appendChild(el('b', '', who));
+  if (words) box.appendChild(el('span', '', words));
+  asks.forEach((a, n) => box.appendChild(btn(a, `scene:pick:${n}`)));
+}
+$('scene').addEventListener('pointerdown', (e) => { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); cmd('scene:next'); } });
+$('skip').addEventListener('click', () => cmd('scene:skip'));
 function renderHud(h) {
+  showScene(h.scene);
   lastHud = h;
   created = h.created;
   $('hud').classList.toggle('hidden', !h.created);
@@ -1893,6 +1912,12 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault(); conOpen(!conShown()); return;
   }
   if (!ex || !created || typing(e)) return;
+  if (sceneWas !== 'null' && sceneWas) {
+    if (e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
+    if (e.code === 'Escape') cmd('scene:skip'); else if (e.code === 'Space' || e.code === 'Enter') cmd('scene:next'); else if (/^Digit[1-9]$/.test(e.code)) cmd(`scene:pick:${+e.code[5] - 1}`);
+    e.preventDefault();
+    return;
+  }
   if (Studio.on && Studio.key(e)) return;
   if (bmOpen && e.code === 'Escape') { closeBigMap(); return; }
   if (KEYMAP[e.code]) { keyBits |= KEYMAP[e.code]; ex.keys(keyBits); e.preventDefault(); return; }

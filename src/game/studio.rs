@@ -957,6 +957,15 @@ fn day_at(i: &Info, to: impl Fn((i32, i32)) -> Option<(i32, i32)>) -> Info {
     }
 }
 
+/// The face townsfolk of a name have: the same each time the world is made.
+fn face_of(i: &Info) -> Option<u32> {
+    let h = i.name.bytes().fold(0u32, |h, b| {
+        (h ^ b as u32).wrapping_mul(0x0100_0193).rotate_left(5)
+    });
+    // (and another of the faces that go with it, if asked)
+    (h != 0).then(|| h.wrapping_add((i.face as u32).wrapping_mul(0x9e37_79b9)))
+}
+
 /// Between two corners, however they lie: x0, y0, x1, y1, all inside.
 fn corners(a: (i32, i32), b: (i32, i32)) -> Rect {
     (a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1))
@@ -1243,6 +1252,25 @@ impl Game {
         }
     }
 
+    /// Someone as the panel has them, not yet kept: their figure alone,
+    /// facing us, as (width, height, its pixels). Nothing for a beast.
+    pub fn studio_figure(&self, text: &str) -> Option<(usize, usize, Vec<u8>)> {
+        let f = Plan::parse(text).0.folk.into_iter().next()?;
+        let Who::Npc(v) = who_is(&f.who)? else {
+            return None;
+        };
+        let mut e = Ent::new(1, EK::Npc(v), f.info.name.clone(), f.x, f.y, 500);
+        e.look = face_of(&f.info).unwrap_or(1);
+        let l = self.look_for_ent(&e)?;
+        let mut a = bake::new_atlas(&l);
+        bake::bake_frame(&l, &mut a, 0);
+        let mut px = Vec::with_capacity(a.fw * a.fh * 4);
+        for y in 0..a.fh {
+            px.extend(&a.rgba[y * a.w * 4..(y * a.w + a.fw) * 4]);
+        }
+        Some((a.fw, a.fh, px))
+    }
+
     fn put_folk(&mut self, f: &PlanFolk) -> Option<u32> {
         let who = who_is(&f.who)?;
         let id = self.nid();
@@ -1262,13 +1290,7 @@ impl Game {
             Who::Den(..) => return None,
         };
         // (the same face each time the world is made)
-        e.look = match f.info.name.bytes().fold(0u32, |h, b| {
-            (h ^ b as u32).wrapping_mul(0x0100_0193).rotate_left(5)
-        }) {
-            0 => self.rng.next_u32(),
-            // (and another of the faces that go with it, if asked)
-            h => h.wrapping_add((f.info.face as u32).wrapping_mul(0x9e37_79b9)),
-        };
+        e.look = face_of(&f.info).unwrap_or_else(|| self.rng.next_u32());
         e.ai_t = self.rng.f() * 5.0;
         e.fl = f.fl;
         e.anim.vz = self.map.surface(f.x, f.y) + f.fl as f32 * crate::render::STOREY;
@@ -1323,6 +1345,8 @@ impl Game {
         }
         self.cancel_activity();
         // (what quests have built and cleared is not the plan's)
+        self.scene_over();
+        self.scene_shade = 0.0;
         self.quest_land_off();
         self.win = Win::None;
         self.ptr_down = false;

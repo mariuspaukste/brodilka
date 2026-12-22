@@ -126,6 +126,9 @@ pub extern "C" fn str_len() -> usize {
 #[no_mangle]
 pub extern "C" fn ptr_down(x: f32, y: f32) {
     let g = g();
+    if g.in_scene() {
+        return;
+    }
     if g.studio.on {
         return g.studio_down(x, y);
     }
@@ -591,6 +594,21 @@ pub extern "C" fn studio_load(len: usize, mine: u32) -> usize {
 #[no_mangle]
 pub extern "C" fn studio_plan(all: u32) -> usize {
     out(g().studio_text(all != 0))
+}
+static mut FIGURE: Vec<u8> = Vec::new();
+/// Someone as the text in the pack buffer has them (a plan's `folk` line):
+/// their figure, at `studio_figure_ptr`; its width + height * 65536, or 0.
+#[no_mangle]
+pub extern "C" fn studio_figure(len: usize) -> u32 {
+    let Some((w, h, px)) = g().studio_figure(&pack_text(len)) else {
+        return 0;
+    };
+    unsafe { *(&raw mut FIGURE) = px };
+    w as u32 | (h as u32) << 16
+}
+#[no_mangle]
+pub extern "C" fn studio_figure_ptr() -> *const u8 {
+    unsafe { (*(&raw const FIGURE)).as_ptr() }
 }
 /// Every item there is, JSON in OUT.
 #[no_mangle]

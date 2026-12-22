@@ -293,6 +293,20 @@ body.studio #c { cursor: crosshair !important; }
 .stcard .pic { position: relative; }
 .sttag { position: absolute; right: 0; bottom: 0; font-size: 10px; line-height: 1; padding: 2px 3px; background: #17110bdd; color: var(--gold); border-radius: 2px; }
 
+/* a scene (src/game/scene.rs) */
+body.scene #hud, body.scene #win { display: none !important; }
+#scene { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: space-between; touch-action: none; user-select: none; -webkit-user-select: none; }
+#scene .scbar { background: #000; height: calc(7vh + var(--safe-t)); animation: bar .5s ease-out; }
+#scene .sclow { height: auto; min-height: calc(21vh + var(--safe-b)); padding: 14px 18px calc(16px + var(--safe-b)); display: flex; justify-content: center; }
+@keyframes bar { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { #scene .scbar { animation: none; } }
+#scwords { width: 100%; max-width: 620px; font-size: 17px; line-height: 1.4; color: #f0ead8; }
+#scwords b { display: block; font-weight: normal; font-size: 14px; color: var(--gold); margin-bottom: 2px; }
+#scwords button { display: block; width: 100%; margin: 0 0 7px; min-height: 42px; text-align: left; padding: 6px 12px; font: inherit; color: var(--ink); background: #2a2016; border: 1px solid #6a5028; border-radius: 4px; }
+#skip { position: absolute; right: 12px; top: calc(6px + var(--safe-t)); min-height: 36px; padding: 4px 12px; font: inherit; font-size: 14px; color: #d8ccb0; background: rgba(20,14,8,.7); border: 1px solid #6a5028; border-radius: 4px; }
+.scfig { display: flex; align-items: center; gap: 14px; }
+.scfig canvas { image-rendering: pixelated; background: #2b3a22; border: 1px solid #6a5028; border-radius: 4px; }
+
 /* people and quests: what is filled in, or written, about them */
 #scroll { position: fixed; inset: 0; z-index: 40; background: #17120c; color: var(--ink); display: flex; flex-direction: column; font-size: 14px;
   padding: var(--safe-t) 0 var(--safe-b); }

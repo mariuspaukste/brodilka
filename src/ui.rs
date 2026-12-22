@@ -310,7 +310,7 @@ impl Game {
             }
         };
         format!(
-            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"hide\":{},\"track\":{},\"sleep\":{},\"j\":{}}}",
+            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"hide\":{},\"track\":{},\"sleep\":{},\"scene\":{},\"j\":{}}}",
             self.created,
             esc(&self.pl.name),
             p.hp.max(0),
@@ -348,6 +348,7 @@ impl Game {
             !self.pl.war && !self.pl.ghost && !self.pl.hidden && self.pl.skills[HIDING] > 0,
             !self.pl.war && !self.pl.ghost && self.pl.skills[TRACKING] > 0,
             self.bed_here().is_some(),
+            self.scene_json(),
             j
         )
     }
@@ -1339,7 +1340,15 @@ impl Game {
         let a: Vec<&str> = cmd.split(':').collect();
         let arg = |k: usize| a.get(k).copied().unwrap_or("");
         let num = |k: usize| a.get(k).and_then(|s| s.parse::<i64>().ok()).unwrap_or(0);
+        // in a scene there is only the scene
+        if self.in_scene() && a[0] != "scene" {
+            return;
+        }
         match a[0] {
+            "scene" => {
+                let what = arg(1).to_string();
+                self.scene_cmd(&what, num(2) as usize);
+            }
             "st" => self.studio_cmd(cmd.get(3..).unwrap_or("")),
             "create" => {
                 // create:name:f|m:hair:template[:s1:s2:s3]

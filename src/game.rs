@@ -50,6 +50,7 @@ pub mod quests;
 pub mod rebuild;
 pub mod rot;
 pub mod runes;
+pub mod scene;
 pub mod scribe;
 pub mod script;
 pub mod serpents;
@@ -1094,6 +1095,10 @@ pub struct Game {
     pub studio: studio::Studio,
     /// the quests made in it (`game/script.rs`)
     pub tales: script::Tales,
+    /// a scene of theirs that is on, and how dark it has made the screen
+    /// (`game/scene.rs`)
+    pub scene: Option<scene::Scene>,
+    pub scene_shade: f32,
 }
 
 const PLAYER_SPEED: f32 = 3.6;
@@ -1285,6 +1290,8 @@ impl Game {
             scars: Default::default(),
             studio: Default::default(),
             tales: Default::default(),
+            scene: None,
+            scene_shade: 0.0,
             map,
         };
         let (sx, sy) = g.map.start;
@@ -1360,6 +1367,9 @@ impl Game {
     /// screen: their body, not their feet, and as high as they stand (on a
     /// terrace, upstairs).
     pub fn cam_target(&self) -> (f32, f32) {
+        if let Some(at) = self.scene_cam() {
+            return at;
+        }
         let p = &self.ents[0];
         let up = p.anim.vz * crate::render::LH + CAM_BODY;
         ((p.x - p.y) * 32.0, (p.x + p.y) * 16.0 - up)
@@ -1370,6 +1380,7 @@ impl Game {
     pub fn lively(&self) -> bool {
         let p = &self.ents[0];
         !p.path.is_empty()
+            || self.in_scene()
             || self.steering
             || self.ptr_down
             || self.keys != 0
@@ -1881,7 +1892,10 @@ impl Game {
         self.map.tick(dt);
         self.world_tick(wdt);
         self.sleep_tick(dt);
-        if self.sleep.is_none() && self.flights.iter().all(|f| f.id != self.ents[0].id) {
+        if self.sleep.is_none()
+            && !self.in_scene()
+            && self.flights.iter().all(|f| f.id != self.ents[0].id)
+        {
             self.player_input(dt);
         }
         self.night_tick(dt);
@@ -1918,6 +1932,8 @@ impl Game {
                 continue;
             }
             match self.ents[i].k {
+                // (in a scene the wild holds its breath)
+                EK::Mon(_) if self.in_scene() => {}
                 EK::Mon(m) => {
                     self.mon_tick(i, m, dt);
                     self.hollow_leash(i);
@@ -2032,7 +2048,9 @@ impl Game {
         // a longer way (a ledge climbed, a step through a door)
         let (tx, ty) = self.cam_target();
         let (ex, ey) = (tx - self.camx, ty - self.camy);
-        if ex.abs().max(ey.abs()) < 48.0 {
+        if self.in_scene() {
+            self.scene_cam_go(dt);
+        } else if ex.abs().max(ey.abs()) < 48.0 {
             self.camx = tx;
             self.camy = ty;
         } else {
@@ -3124,7 +3142,7 @@ impl Game {
 
     /// Damage any entity by index.
     pub fn damage(&mut self, i: usize, dmg: i32, by_player: bool) {
-        if self.ents[i].dead || self.ents[i].tame() != 0 {
+        if self.ents[i].dead || self.ents[i].tame() != 0 || (i == 0 && self.in_scene()) {
             return;
         }
         if i == 0 {

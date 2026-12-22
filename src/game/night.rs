@@ -333,7 +333,7 @@ impl Game {
     pub fn sleep_shade(&self) -> f32 {
         match self.sleep {
             Some(s) => (s.t / 0.8).min(1.0),
-            None => self.wake_shade,
+            None => self.wake_shade.max(self.scene_shade),
         }
     }
 

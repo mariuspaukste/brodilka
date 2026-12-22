@@ -35,6 +35,7 @@ const Studio = (() => {
     const ptr = ex.pack_buf(b.length);
     new Uint8Array(mem(), ptr, b.length).set(b);
     if (fn === 'studio_take_') return ex.studio_take(b.length); // (tells if it could)
+    if (fn === 'studio_figure') return ex.studio_figure(b.length);
     return outStr(ex[fn](b.length, arg));
   };
 
@@ -910,6 +911,25 @@ const Studio = (() => {
         sells: (says.find((t) => t.startsWith('$sells ')) || '').slice(7).split(',').map((t) => t.trim()).filter(Boolean),
         day: day.split(',').map((d) => d.trim().split(' ').map(Number)).filter((d) => d.length === 3),
       };
+      // how they look, as the game draws them
+      let figT = 0;
+      const cv = mk('canvas');
+      function figure() {
+        const n = big('studio_figure', `folk npc:${p.trade} ${x} ${y} 0 | ${p.name} |  | $face ${p.face}\n`);
+        const w = n & 0xffff, h = n >>> 16;
+        cv.hidden = !n;
+        if (!n) return;
+        const d = new Uint8ClampedArray(mem(), ex.studio_figure_ptr(), w * h * 4).slice();
+        cv.width = w; cv.height = h;
+        cv.style.width = `${w * 2}px`; cv.style.height = `${h * 2 * ASPECT}px`;
+        cv.getContext('2d').putImageData(new ImageData(d, w, h), 0, 0);
+      }
+      const faceRow = () => {
+        const r = mk('div', 'scfig');
+        r.append(cv, step(`Face ${p.face + 1}`, p.face, 0, 40, (v) => { p.face = v; again(draw); }));
+        figure();
+        return r;
+      };
       const draw = () => {
         const list = trades();
         if (!list.some((t) => t[0] === p.trade)) list.unshift([p.trade, 'As they are']);
@@ -941,9 +961,9 @@ const Studio = (() => {
           })));
         }
         show(p.name || 'Someone', [
-          field('Name', input(p.name, (v) => { p.name = v; }, 'Marta', 40)),
-          field('Who they are', pick(list, p.trade, (v) => { p.trade = +v; }, 'Trade'), 'Their clothes, and what they buy and sell.'),
-          field('Their face', step(`Face ${p.face + 1}`, p.face, 0, 40, (v) => { p.face = v; again(draw); }), 'Another look for the same name. It is seen once kept.'),
+          field('Name', input(p.name, (v) => { p.name = v; clearTimeout(figT); figT = setTimeout(figure, 250); }, 'Marta', 40)),
+          field('Who they are', pick(list, p.trade, (v) => { p.trade = +v; figure(); }, 'Trade'), 'Their clothes, and what they buy and sell.'),
+          field('Their face', faceRow(), 'Every name has its own; there are others for each.'),
           field('What they say', words),
           field('Their day', days, p.day.length ? 'They walk from each place to the next at its hour. Only on the ground floor.' : 'With none, they stay about where they stand.'),
           field('Their own wares', wares, p.sells.length ? 'At the usual prices.' : 'With none, they sell what their trade does, if anything.'),
@@ -1172,7 +1192,7 @@ end)
       ['A lever, and what it opens', 'on.use(spot(X, Y), function()\n  if stage() == 0 then\n    stage(1)\n    sound "creak"\n    tell "The gate grinds open."\n    clear(spot(X, Y))\n  end\nend)\n'],
       ['At an hour', 'on.hour(22, function()\n  sound "bell"\nend)\n'],
       ['Again and again', 'every(10, function()\n  person("NAME"):say "Fresh bread!"\nend)\n'],
-      ['A scene, step by step', 'after(1, function()\n  local p = person "NAME"\n  p:say "Come with me."\n  p:go(spot(X, Y))\n  wait(5)\n  p:say "Here it is."\n  wait(3)\n  p:back()\nend)\n'],
+      ['A scene', 'scene(function()\n  local p = person "NAME"\n  camera(p:spot())\n  p:face(hero)\n  p:say "Come with me."\n  p:walk(spot(X, Y))\n  camera(spot(X, Y))\n  p:say "Here it is."\n  camera()\n  p:back()\nend)\n'],
     ];
     function luaQuest(q) {
       const ta = mk('textarea'), nums = mk('div', 'scnum'), code = mk('div', 'sccode');
@@ -1251,6 +1271,15 @@ end)
         ['hour()   night()   on.hour(22, function() … end)   on.morning(…)   on.dusk(…)', 'The clock, 0 to 24.'],
         ['after(5, function() … end)   every(10, function() … end)   wait(3)', 'In so many seconds; again and again; stop here so long (not in a conversation).'],
         ['tell "A cold wind."   sound "bell"   weather "storm"   teleport(place)', 'Words to the player; a sound (bell, coin, creak, groan, growl, roar, shriek, moan, shout, drum, lute, trumpet, whistle, boom, glass, thud, wind, spell); the weather; the player elsewhere.'],
+      ]],
+      ['Scenes', [
+        ['scene(function() … end)', 'The view and the people are the script’s for a while; the player looks on, and nothing hunts them. In it each thing below waits until it is over. The player can tap on through the words, or skip to the end. Set stage() before it begins.'],
+        ['camera(place)   camera()', 'The view glides there; and back to the player.'],
+        ['p:walk(place)   hero:walk(place)', 'Someone, or the player (hero), walks there. p stays until p:back().'],
+        ['p:say "Words."   hero:say "Words."   say "Night falls."', 'Words below the view: someone’s, the player’s, or no one’s.'],
+        ['p:face(hero)   p:act "strike"', 'Turns to someone or a place; acts: strike, hurt, fall.'],
+        ['fade(1)   fade(0, 3)   wait(2)   shake()', 'To black, and back in three seconds; a pause; the ground shakes.'],
+        ['choose("Yes", "No")', 'Works in a scene too.'],
       ]],
       ['Changing the land', [
         ['on.use(place, function() … end)', 'When the player taps what stands there, and has walked to it.'],
