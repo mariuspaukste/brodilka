@@ -121,9 +121,12 @@ if (baked === 0) fail('no sprites baked');
   if (cat.length < 200) fail('studio catalogue: ' + cat.length);
   for (let n = 0; n < cat.length; n++) if ((ex.studio_thumb(n) > 0) !== cat[n].pic) fail('studio picture: ' + cat[n].name);
   cmd('st:item:' + cat.findIndex((c) => c.name === 'Sand'));
-  if (con('tp 141 111').startsWith('!')) fail('studio tp'); // a meadow
-  ex.ptr_down(195, 325); ex.ptr_up(195, 325);
-  ex.frame(0.016);
+  // on the first open ground there is (which the seed decides)
+  for (let k = 0; k < 40 && st().undo === 0; k++) {
+    if (con(`tp ${60 + (k % 8) * 15} ${60 + Math.floor(k / 8) * 25}`).startsWith('!')) continue;
+    ex.ptr_down(195, 325); ex.ptr_up(195, 325);
+    ex.frame(0.016);
+  }
   if (st().undo !== 1 || !out(ex.studio_plan(0)).includes('\nrow ')) fail('studio stroke');
   cmd('st:item:' + cat.findIndex((c) => c.name === 'Roman quarter'));
   if (st().way !== 2) fail('studio quarter');
