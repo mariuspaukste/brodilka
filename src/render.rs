@@ -5931,6 +5931,11 @@ impl Game {
                 lights.push((sx, sy - 20.0 * z, 200.0 * fl, 0xb03010ff));
             }
             c.outline(INK, self.pix.max(z));
+            // a boat with goods in it: the boatman is part of its picture
+            if let Some(k) = self.cargo_boat(e.id) {
+                self.goods_boat(c, k, e, sx, sy, z, t, lights);
+                return;
+            }
             self.entity(c, e, sx, sy, z, t);
             c.outline(0, 0.0);
         }

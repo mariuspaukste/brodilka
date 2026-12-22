@@ -93,6 +93,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "[town] | shut|open <town> | run <days>",
         "the books of China's cities: prices, stores, what was made; shut or open a town's roads; run the markets ahead",
     ),
+    (
+        "caravans",
+        "[n|ambush]",
+        "the caravans and boats under way in China; n: go to that one; ambush: bandits fall on the nearest",
+    ),
     ("bloodmoon", "", "toggle: tonight the moon rises red"),
     (
         "carriage",
@@ -671,12 +676,37 @@ impl Game {
                     v.into_iter().map(|x| x.1).collect::<Vec<_>>().join("\n")
                 }
             }
+            "caravans" | "caravan" => self.caravan_console(a),
             "economy" | "market" => self.economy_console(a),
             "seed" => format!("seed {}", self.seed),
             "studio" | "build" => self.studio_console(a),
             "quest" | "quests" => self.quest_console(a),
             "lua" => self.lua_console(rest),
             _ => format!("! unknown command '{c}' (try: help)"),
+        }
+    }
+
+    /// The caravans and boats of China (`game/cargo.rs`).
+    fn caravan_console(&mut self, a: &[&str]) -> String {
+        let rows = self.cargo_rows();
+        match a.first() {
+            None if rows.is_empty() => "none under way (they go by day, in China)".into(),
+            None => (rows.iter().enumerate())
+                .map(|(k, (_, what, (x, y)))| format!("{} {what} at {x:.0} {y:.0}", k + 1))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            Some(&"ambush") => self.ambush_now(),
+            Some(n) => {
+                let k = n.parse::<usize>().unwrap_or(0).wrapping_sub(1);
+                match rows.get(k) {
+                    Some((_, what, (x, y))) => {
+                        let (x, y) = (x.round() as i32, y.round() as i32);
+                        self.dev_tp(x, y);
+                        what.clone()
+                    }
+                    None => format!("! there are {} of them", rows.len()),
+                }
+            }
         }
     }
 

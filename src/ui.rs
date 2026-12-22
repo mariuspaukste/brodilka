@@ -834,6 +834,15 @@ impl Game {
                     }
                     return Some(w);
                 }
+                // the master of a caravan talks of nothing else (`game/cargo.rs`)
+                if let Some((lines, asks)) = self.cargo_talk(id) {
+                    w.head = lines;
+                    for (l, cmd) in asks {
+                        w.foot(&l, &cmd);
+                    }
+                    w.foot("Bye", "close");
+                    return Some(w);
+                }
                 let (hx, hy) = e.home;
                 let lines = if self.map.in_astra(hx, hy) && !star_folk(v).2.is_empty() {
                     star_folk(v).2
@@ -1370,6 +1379,7 @@ impl Game {
                 let what = arg(1).to_string();
                 self.scene_cmd(&what, num(2) as usize);
             }
+            "cargo" => self.hire_on(num(1) as u32),
             "st" => self.studio_cmd(cmd.get(3..).unwrap_or("")),
             "create" => {
                 // create:name:f|m:hair:template[:s1:s2:s3]

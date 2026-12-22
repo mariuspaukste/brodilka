@@ -127,7 +127,7 @@ impl Game {
         }
     }
 
-    fn near_guarded(&self, (x, y): (i32, i32), r: i32) -> bool {
+    pub(super) fn near_guarded(&self, (x, y): (i32, i32), r: i32) -> bool {
         (-r..=r).any(|dy| (-r..=r).any(|dx| self.map.guarded(x + dx, y + dy)))
     }
     fn place_near(&self, (x, y): (i32, i32)) -> String {
@@ -150,7 +150,7 @@ impl Game {
     }
     /// a free tile within `r` of `at`, off guarded ground
     /// (any of them, however few: close by the walls there may be only one)
-    fn free_near(&mut self, at: (i32, i32), r0: i32, r: i32) -> Option<(i32, i32)> {
+    pub(super) fn free_near(&mut self, at: (i32, i32), r0: i32, r: i32) -> Option<(i32, i32)> {
         let mut free = vec![];
         for y in at.1 - r..=at.1 + r {
             for x in at.0 - r..=at.0 + r {
@@ -167,7 +167,7 @@ impl Game {
         }
         (!free.is_empty()).then(|| *self.rng.pick(&free))
     }
-    fn add_mon(&mut self, mon: &str, at: (i32, i32), march: u32) -> u32 {
+    pub(super) fn add_mon(&mut self, mon: &str, at: (i32, i32), march: u32) -> u32 {
         let mi = mon_idx(mon);
         let d = &MONS[mi];
         let id = self.nid();
@@ -181,14 +181,14 @@ impl Game {
         self.ents.push(e);
         id
     }
-    fn despawn(&mut self, ids: &[u32]) {
+    pub(super) fn despawn(&mut self, ids: &[u32]) {
         for e in self.ents.iter_mut() {
             if ids.contains(&e.id) {
                 e.dead = true;
             }
         }
     }
-    fn alive(&self, id: u32) -> Option<usize> {
+    pub(super) fn alive(&self, id: u32) -> Option<usize> {
         self.ents.iter().position(|e| e.id == id && !e.dead)
     }
 
@@ -582,7 +582,7 @@ impl Game {
 
     /// Journeys under way, for the Chronicle: (icon, what, where it is).
     pub fn travel_rows(&self) -> Vec<(&'static str, String, (f32, f32))> {
-        let mut v = vec![];
+        let mut v = self.cargo_rows();
         for t in &self.travels {
             let Some(i) = t.members.iter().find_map(|&id| self.alive(id)) else {
                 continue;

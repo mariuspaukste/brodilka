@@ -13,6 +13,7 @@ pub mod boat;
 pub mod bounty;
 pub mod bowcraft;
 pub mod camping;
+pub mod cargo;
 pub mod carpentry;
 pub mod carriage;
 pub mod carry;
@@ -958,6 +959,9 @@ pub struct Game {
     pub sim: crate::sim::Sim,
     /// raids and caravans on the roads
     pub travels: Vec<travel::Travel>,
+    /// the caravans and boats of China, and the ways they go (`game/cargo.rs`)
+    pub convoys: Vec<cargo::Convoy>,
+    pub goods_roads: std::collections::HashMap<(usize, usize), std::rc::Rc<Vec<(i32, i32)>>>,
     /// the mood of drowned Saltgrave toward the player
     pub salt: saltgrave::Salt,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
@@ -1209,6 +1213,8 @@ impl Game {
             shorn: vec![],
             sim: crate::sim::Sim::new(crate::pack::get()),
             travels: vec![],
+            convoys: vec![],
+            goods_roads: Default::default(),
             salt: saltgrave::Salt::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
@@ -1922,6 +1928,10 @@ impl Game {
                 continue;
             }
             if (ex - px).abs().max((ey - py).abs()) > reach && self.ents[i].combat.target == 0 {
+                continue;
+            }
+            // (a caravan keeps its own places on the road)
+            if !self.convoys.is_empty() && self.convoy_of(self.ents[i].id).is_some() {
                 continue;
             }
             match self.ents[i].k {
@@ -3334,6 +3344,7 @@ impl Game {
         items.extend(self.quest_slain(i));
         self.tale_slain(i, by_player);
         items.extend(self.elephant_spoils(i));
+        items.extend(self.camel_spoils(i, by_player));
         if self.ents[i].spawner > quests::HOLLOW_DEAD {
             items.extend(self.treasure_drop(mi));
         }
@@ -3527,6 +3538,7 @@ impl Game {
             }
         }
         self.travel_tick(dt);
+        self.cargo_tick(dt);
         self.deep_tick(dt);
         self.dolgrim_tick(dt);
         self.salt_tick(dt);
@@ -4596,7 +4608,11 @@ impl Game {
                             // (where to go, how many yet), not of the weather:
                             // the window's own words are not shown to the living
                             let (tale, _) = self.quest_talk(i, v);
-                            let own = self.info(i).map_or(vec![], |f| f.says.clone());
+                            let mut own = self.info(i).map_or(vec![], |f| f.says.clone());
+                            if let Some((lines, _)) = self.cargo_talk(id) {
+                                let all: Vec<&str> = lines.iter().map(|l| unquote(l)).collect();
+                                own = vec![all.join(" ")];
+                            }
                             if self.reciting(id) {
                                 // a verse is not broken off to say good day
                             } else if !self.pl.ghost && !tale.is_empty() {
@@ -5680,6 +5696,7 @@ impl Game {
                 }
                 EK::Npc(v) => {
                     self.cancel_activity();
+                    self.hail_convoy(id);
                     let (x, y) = self.ents[i].tile();
                     if self.ents[i].dist(self.ents[0].x, self.ents[0].y) <= 3.0 {
                         self.ents[0].path.truncate(1);

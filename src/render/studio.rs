@@ -117,6 +117,48 @@ impl Game {
         }
     }
 
+    /// A sampan or a junk under way: bow to where it goes, and its wake.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn goods_boat(
+        &self,
+        c: &mut Canvas,
+        k: usize,
+        e: &Ent,
+        sx: f32,
+        sy: f32,
+        z: f32,
+        t: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
+        use crate::world::china::{SHEET_CHINA, SHEET_GREAT};
+        let sheet = if k >> 8 != 0 {
+            SHEET_GREAT
+        } else {
+            SHEET_CHINA
+        };
+        let flip = (e.anim.face < 0.0) as u32;
+        c.outline(0, 0.0);
+        if !e.path.is_empty() {
+            let long = if sheet == SHEET_GREAT { 95.0 } else { 34.0 };
+            c.fill(0xd8e8ff16);
+            let f = (t * 0.6 + e.id as f32 * 0.3).fract();
+            for g in [f, (f + 0.5).fract()] {
+                c.alpha(1.0 - g);
+                c.ell(
+                    sx,
+                    sy + 3.0 * z,
+                    long * (0.8 + 0.4 * g) * z,
+                    long * (0.3 + 0.2 * g) * z,
+                );
+            }
+            c.alpha(1.0);
+        }
+        c.outline(INK, self.pix.max(z));
+        // (its own bob: of the boat, not of the tile it is over)
+        let own = (e.id % 97) as i32;
+        self.china_prop(c, k & 255, sheet, own, 0, sx, sy, flip, z, t, lights);
+    }
+
     /// Baked picture `k`, set down as itself.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn planned_prop(

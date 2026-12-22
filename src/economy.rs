@@ -116,14 +116,20 @@ pub struct Town {
     /// how much of the town is there: 1 when none have left it
     pub people: f32,
 }
-/// Goods on the road: where to, what, how much, and the days left.
+/// Goods on the road: where from and to, the day they were sent, what, how
+/// much, and the days left. All that goes one way on one day goes together:
+/// a caravan or a boat one may meet (`game/cargo.rs`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Load {
+    pub from: usize,
+    pub sent: i64,
     pub to: usize,
     pub good: usize,
     pub n: f32,
     pub days: u8,
 }
+/// A caravan or boat: from, to, and the day it left.
+pub type Way = (usize, usize, i64);
 #[derive(Clone, Debug, PartialEq)]
 pub struct Economy {
     /// the last game day reckoned
@@ -379,6 +385,8 @@ impl Economy {
                     if n > 0.05 {
                         self.towns[from].store[g] -= n;
                         self.road.push(Load {
+                            from,
+                            sent: self.day,
                             to,
                             good: g,
                             n,
@@ -419,6 +427,44 @@ impl Economy {
             out.push("A great fleet has come into Quanzhou, and is buying.".into());
         }
         out
+    }
+
+    // ------------------------------------------------------ on the road
+
+    /// The caravans and boats under way: from, to, and the day they left.
+    pub fn convoys(&self) -> Vec<Way> {
+        let mut v: Vec<Way> = (self.road.iter())
+            .filter(|l| l.from != l.to && !self.shut[l.from] && !self.shut[l.to])
+            .map(|l| (l.from, l.to, l.sent))
+            .collect();
+        v.sort();
+        v.dedup();
+        v
+    }
+    /// The days one is on the way.
+    pub fn way_days(w: Way) -> u8 {
+        ROAD[w.0][w.1].1
+    }
+    /// What one carries.
+    pub fn cargo(&self, w: Way) -> [f32; GOODS] {
+        let mut v = [0.0; GOODS];
+        for l in self.road.iter().filter(|l| (l.from, l.to, l.sent) == w) {
+            v[l.good] += l.n;
+        }
+        v
+    }
+    /// Take that part (0 to 1) of what one carries: what was taken, which
+    /// now comes to no market.
+    pub fn rob(&mut self, w: Way, part: f32) -> [f32; GOODS] {
+        let mut v = [0.0; GOODS];
+        for l in self.road.iter_mut() {
+            if (l.from, l.to, l.sent) == w {
+                v[l.good] += l.n * part;
+                l.n *= 1.0 - part;
+            }
+        }
+        self.road.retain(|l| l.n > 0.01);
+        v
     }
 
     // --------------------------------------------------------- the shops
@@ -531,7 +577,17 @@ impl Economy {
             })
             .collect();
         let road: Vec<String> = (self.road.iter())
-            .map(|l| format!("{},{},{:.2},{}", l.to, l.good, l.n, l.days))
+            .map(|l| {
+                let Load {
+                    from,
+                    sent,
+                    to,
+                    good,
+                    n,
+                    days,
+                } = l;
+                format!("{to},{good},{n:.2},{days},{from},{sent}")
+            })
             .collect();
         let shut: String = self
             .shut
@@ -566,14 +622,20 @@ impl Economy {
         let road = (p.next()?.split(';'))
             .filter(|l| !l.is_empty())
             .map(|l| {
-                let v: Vec<f32> = l.split(',').filter_map(|x| x.parse().ok()).collect();
-                let [to, good, n, days] = v[..] else {
-                    return None;
+                let v: Vec<f64> = l.split(',').filter_map(|x| x.parse().ok()).collect();
+                // (the first saves did not say where from: such goods come
+                // in, but are not met with on the way)
+                let (to, good, n, days, from, sent) = match v[..] {
+                    [to, good, n, days] => (to, good, n, days, to, 0.0),
+                    [to, good, n, days, from, sent] => (to, good, n, days, from, sent),
+                    _ => return None,
                 };
                 Some(Load {
+                    from: (from as usize).min(TOWNS - 1),
+                    sent: sent as i64,
                     to: to as usize,
                     good: good as usize,
-                    n: n.clamp(0.0, 1e6),
+                    n: n.clamp(0.0, 1e6) as f32,
                     days: days as u8,
                 })
                 .filter(|l| l.to < TOWNS && l.good < GOODS)
@@ -637,6 +699,12 @@ pub fn good_of(d: &ItemDef) -> Option<(usize, f32)> {
     let x = gross(&one);
     let days: f32 = (0..GOODS).map(|i| x[i] * WORK[i]).sum();
     Some((g, d.price as f32 / (100.0 * days)))
+}
+
+/// What such a cargo is worth, in gold, at the cost of making it.
+pub fn worth(v: &[f32; GOODS]) -> f32 {
+    let x = gross(v);
+    (0..GOODS).map(|i| x[i] * WORK[i]).sum::<f32>() * 100.0
 }
 
 /// What a provisioner in the four cities has besides the usual.
@@ -762,6 +830,25 @@ mod tests {
         assert!(e.towns[1].price[SILK] > e0.towns[1].price[SILK] * 1.1);
         let got: f32 = (0..60).map(|_| e.trade(1, SILK, 0.5)).sum();
         assert!(got <= paid * 1.001, "{paid} {got}");
+    }
+
+    #[test]
+    fn robbers_on_the_roads_do_not_ruin_the_towns() {
+        let mut e = Economy::new(0);
+        let mut r = crate::rng::Rng::new(5);
+        for _ in 0..3600 {
+            e.day += 1;
+            e.step();
+            for w in e.convoys() {
+                if w.2 == e.day && r.f() < 0.15 {
+                    let v = e.cargo(w);
+                    assert!(worth(&v) > 0.0);
+                    assert_eq!(e.rob(w, 1.0), v);
+                    assert_eq!(e.cargo(w), [0.0; GOODS]);
+                }
+            }
+            assert!(e.towns.iter().all(|t| t.people > 0.9), "{}", e.table(None));
+        }
     }
 
     #[test]

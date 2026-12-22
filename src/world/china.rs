@@ -99,6 +99,107 @@ impl Map {
             .filter(|&(d, _)| d <= 40 && self.chinese(x, y))
             .map(|(_, t)| t)
     }
+    /// The way goods go from one city to another (numbers as in
+    /// `economy::TOWN_NAMES`), square to the streets and by the roads where
+    /// there are any; or by water, for those that send by boat.
+    pub fn goods_way(&self, from: usize, to: usize, water: bool) -> Vec<(i32, i32)> {
+        let at = [CHANGAN, SUZHOU, JINGDEZHEN, QUANZHOU].map(|(x, y, w, h)| (x + w / 2, y + h / 2));
+        let n = (W * (CH_Y1 - CH_Y0)) as usize;
+        let ix = |x: i32, y: i32| ((y - CH_Y0) * W + x) as usize;
+        let open = |x: i32, y: i32| {
+            if x < 1 || y < CH_Y0 + 1 || x >= W - 1 || y >= CH_Y1 - 1 {
+                return false;
+            }
+            let i = idx(x, y);
+            if water {
+                self.t[i] == T_BRIDGE || self.t[i] == T_WATER && !blocks(self.o[i])
+            } else {
+                self.passable(x, y) && self.reach[i] && self.building_at(x, y).is_none()
+            }
+        };
+        // out from where it starts, cheapest first
+        let mut cost = vec![u32::MAX; n];
+        let mut back = vec![usize::MAX; n];
+        let mut heap = std::collections::BinaryHeap::new();
+        // (the sea and all that runs into it is one water)
+        let sea = || {
+            let mut seen = vec![false; n];
+            let mut next: Vec<(i32, i32)> = (CH_Y0 + 160..CH_Y1 - 1)
+                .map(|y| (W - 2, y))
+                .filter(|&(x, y)| open(x, y))
+                .collect();
+            while let Some((x, y)) = next.pop() {
+                if !open(x, y) || std::mem::replace(&mut seen[ix(x, y)], true) {
+                    continue;
+                }
+                next.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]);
+            }
+            seen
+        };
+        let seen = if water { sea() } else { vec![] };
+        let near = |(cx, cy): (i32, i32)| {
+            let mut best = None;
+            for y in (cy - 40).max(CH_Y0 + 1)..(cy + 40).min(CH_Y1 - 1) {
+                for x in (cx - 40).max(1)..(cx + 40).min(W - 1) {
+                    if open(x, y) && (water && seen[ix(x, y)] || !water && self.road[idx(x, y)]) {
+                        let d = (x - cx).pow(2) + (y - cy).pow(2);
+                        if best.is_none_or(|(b, _)| d < b) {
+                            best = Some((d, (x, y)));
+                        }
+                    }
+                }
+            }
+            best.map(|(_, p)| p)
+        };
+        let (Some(a), Some(b)) = (near(at[from]), near(at[to])) else {
+            return vec![];
+        };
+        cost[ix(a.0, a.1)] = 0;
+        heap.push(std::cmp::Reverse((0u32, a)));
+        while let Some(std::cmp::Reverse((c, (x, y)))) = heap.pop() {
+            if (x, y) == b {
+                break;
+            }
+            if c > cost[ix(x, y)] {
+                continue;
+            }
+            for dy in -1..=1 {
+                for dx in -1..=1 {
+                    let (nx, ny) = (x + dx, y + dy);
+                    if (dx, dy) == (0, 0) || !open(nx, ny) || !open(nx, y) || !open(x, ny) {
+                        continue;
+                    }
+                    if !water && !self.edges_clear(x, y, dx, dy, 0) {
+                        continue;
+                    }
+                    // off the road is slow going; a boat keeps off the banks
+                    let rough = if water {
+                        (-1..=1).any(|v| (-1..=1).any(|u| !open(nx + u, ny + v)))
+                    } else {
+                        !self.road[idx(nx, ny)] && self.t[idx(nx, ny)] != T_COBBLE
+                    };
+                    let step = if dx != 0 && dy != 0 { 14 } else { 10 };
+                    let nc = c + if rough { step * 3 } else { step };
+                    if nc < cost[ix(nx, ny)] {
+                        cost[ix(nx, ny)] = nc;
+                        back[ix(nx, ny)] = ix(x, y);
+                        heap.push(std::cmp::Reverse((nc, (nx, ny))));
+                    }
+                }
+            }
+        }
+        let mut k = ix(b.0, b.1);
+        if cost[k] == u32::MAX {
+            return vec![];
+        }
+        let mut way = vec![b];
+        while back[k] != usize::MAX {
+            k = back[k];
+            way.push((k as i32 % W, k as i32 / W + CH_Y0));
+        }
+        way.reverse();
+        way
+    }
     /// The dunes of its north-west.
     pub fn in_gobi(&self, x: i32, y: i32) -> bool {
         self.chinese(x, y) && y < WALL_ROW - 6 && x < 62
@@ -1564,6 +1665,23 @@ mod tests {
             for r in [CHANGAN, SUZHOU, QUANZHOU, JINGDEZHEN] {
                 let (x, y) = mid(r);
                 assert!(m.guarded(x, y));
+            }
+        }
+    }
+
+    #[test]
+    fn goods_go_between_the_cities_by_road_and_by_water() {
+        for seed in [1, 42, 1997, 640] {
+            let m = generate(seed);
+            for (a, b) in [(0, 2), (0, 3), (1, 2), (2, 3)] {
+                let w = m.goods_way(a, b, false);
+                assert!((40..330).contains(&w.len()), "{seed} {a} {b}: {}", w.len());
+                let on = w.iter().filter(|&&(x, y)| m.road[idx(x, y)]).count();
+                assert!(on * 3 > w.len(), "{seed} {a} {b}: {on} of {}", w.len());
+            }
+            for (a, b) in [(0, 1), (1, 3)] {
+                let w = m.goods_way(a, b, true);
+                assert!((30..330).contains(&w.len()), "{seed} {a} {b}: {}", w.len());
             }
         }
     }

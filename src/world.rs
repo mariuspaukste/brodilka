@@ -753,7 +753,7 @@ pub fn hex_tile(q: i32, r: i32) -> (i32, i32) {
     best.0
 }
 
-fn hash(x: i32, y: i32, seed: u32) -> f32 {
+pub(crate) fn hash(x: i32, y: i32, seed: u32) -> f32 {
     let mut h = (x as u32).wrapping_mul(374_761_393)
         ^ (y as u32).wrapping_mul(668_265_263)
         ^ seed.wrapping_mul(2_246_822_519);

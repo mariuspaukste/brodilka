@@ -329,6 +329,7 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `zoom <×>` · `near [radius]` · `seed` · `fps` · `clear` | the rest |
 | `house` · `house build` · `house go` (or `tp house`) | where your house stands; raise one where you stand, as a deed would, without the deed; go to its gate |
 | `economy [town]` | the books of China's cities: prices, stores, what was made; `shut`/`open <town>`, `run <days>` |
+| `caravans [n\|ambush]` | the caravans and boats of China: list them, go to one, set bandits on the nearest |
 | `bloodmoon` | tonight the moon rises red (toggle) |
 | `carriage [phaeton\|traction\|course]` | a steam carriage of your own set down beside you (in Velaquara); `course` sets the Proving Ground out again |
 | `quest` · `quest log` · `quest stage <title> <n>` · `quest reset [title]` | the studio's quests: how each stands, what went wrong, set or begin again |
@@ -1069,8 +1070,30 @@ in the town and what is cheap. All of it is in the save. The console's
 `economy` prints the books, `economy shut suzhou` cuts a town off (`open`
 undoes it), and `economy run 60` runs the markets sixty days ahead.
 
-Not in it yet: caravans one can meet (the goods on the way are only
-reckoned), money between the towns, and the world outside China.
+**The goods are on the roads** (`src/game/cargo.rs`): all that one city sends
+another in a day goes together, by day, and can be met with. Camels walk
+between the capital, the kilns and the port; sampans go by the Yellow River
+and the Grand Canal between Chang'an and Suzhou; junks sail between Suzhou
+and Quanzhou. The way each takes is found on the map
+(`Map::goods_way`: by the roads where there are any), and where it has got
+to follows from the hour, so it has bodies only while the player is near.
+What it carries is the economy's own: a caravan lost comes to no market, and
+the price goes up where it was looked for.
+
+- **Talk to the master** at the head: what they carry, for where, and, in
+  the first half of the way, an offer: ride with them to the end for pay.
+- **Bandits** wait for three caravans in ten, clear of the guards, and for
+  more of those that hire. With the player by, there is a minute to drive
+  them off, and thanks in gold; with nobody by, one in three is lost.
+- **A camel can be killed for its load.** It costs karma, the pay if one was
+  hired, and the city its goods.
+
+The Chronicle lists who is on the way and where; the console's `caravans`
+does too, `caravans 3` goes to the third and `caravans ambush` calls down
+bandits. While the player is out of China the goods go safe. Nobody robs the
+boats.
+
+Not in it yet: money between the towns, and the world outside China.
 
 Its people go in long robes crossed at the breast and sashed, the men's
 hair up in a knot with a pin through it, the field hands in blue cotton
