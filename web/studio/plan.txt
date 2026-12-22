@@ -1,3 +1,447 @@
 plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
+#
+# So far, three quests to play and to take apart (Quests, in the studio).
+#
+# A Letter to Velaquara, by the square where the game begins: made with the
+# form. It leads to the city.
+folk npc:6 84 78 0 | Pip Farrow | | A letter for Velaquara, and my foot in this state. | The moongate? North and east of the town. Mind the blue light. | $face 2
+quest 1 A Letter to Velaquara
+form giver Pip Farrow
+form hello "Thou hast two good feet? I have a letter for the city of Velaquara, for one Inspector Quitéria of the Watch, and I have only the one. It is through the moongate, north and east of here. She pays on delivery."
+form accept Give me the letter
+form refuse I have business here
+form meanwhile "Through the moongate to Velaquara, and ask for the Mirror Basin. She is always where the trouble is."
+form step go|153 784|The gate lets thee out onto warm white stone. The air smells of oranges and low tide.|Take the letter to Velaquara: through the moongate, north and east of the town.
+form step talk|Inspector Quitéria|"From Pip? With whose feet?" She breaks the seal, reads, and does not smile. "A fortnight ago this would have been a warning."|Give the letter to Inspector Quitéria, by the Mirror Basin.
+form step scene|117 833|The lamplighter found him here, at dawn. // Inspector Quitéria: He wrote to me. To say he had something to tell. // Hero: Who was he? // Inspector Quitéria: Ernesto Valério. He made glass. Ask me about the crowd, if thou hast the stomach for it.|
+form close yes
+form gold 60
+form fame 20
+form end Valério's letter came a fortnight too late.
+# The Lamp in the Ward, at the edge of the Sunken Ward: made with the form.
+folk npc:6 30 846 0 | Old Jacinta | | I lit the Ward's lamp for forty years. Now it lights itself, some nights. | Go no further by dark, child. | $face 1
+quest 3 The Lamp in the Ward
+form giver Old Jacinta
+form hello "The sea took the Ward and I let it. But my lamp is down there, and the crabs have made a parlour of my street. Bring it up, and I shall ask nothing more of the sea."
+form accept I will fetch thy lamp
+form refuse The sea may keep it
+form meanwhile "Down the old street, past the roofs. Thou wilt hear them clicking."
+form step slay|crab|3|20 867||Clear the great crabs from Old Jacinta's street, in the Sunken Ward.
+form step find|a drowned lamp|23 875|Find Old Jacinta's lamp among the ruins.
+form step scene|23 875|The lamp is full of sea. It is burning, all the same. // Hero: Who lit thee? // Something under the water goes quietly down the steps, and shuts a door.|Take the lamp back to Old Jacinta.
+form step bring|a drowned lamp|1||"Still warm," she says, and holds it as one holds a hand.|
+form thanks "Sixty years I was married to the keeper of it. He went back down for the matches."
+form gold 180
+form item healpotion 2
+form fame 60
+form karma 100
+form end Old Jacinta has her lamp again. It does not go out.
+# The Heron's Mask, by the Mirror Basin: a murder, written in Lua.
+folk npc:5 114 833 0 | Inspector Quitéria | | Back from the water, if thou pleasest. | Everyone in this city saw something, and it was always someone else. | $face 3
+folk npc:6 50 787 0 | Dona Beatriz | 8 50 787, 17 37 787, 21 50 787 | The house is very quiet. | He never could keep a hat. | $face 0
+folk npc:6 197 788 0 | Caio Brandão | 7 197 788, 19 197 777 | The furnace has gone out. I have not the heart. | $face 2
+folk npc:6 166 817 0 | Doctor Amaro Luz | 9 166 817, 20 164 814 | Sleep, and less wine. That is a florin. | A little camphor keeps off the damp. | $face 5
+folk npc:6 124 871 0 | Tito Reis | | They dance as if they had tomorrow off. | One sees everything from up here. | $face 1
+folk npc:6 227 836 0 | Nilza the ferrywoman | 6 227 836, 14 226 846, 18 227 836 | Any quay, any hour. Mind the wet. | $face 4
+quest 2 The Heron's Mask
+lua -- The Heron's Mask: a murder in Velaquara, for the player to solve.
+lua --
+lua -- Everything found out is a clue, kept by its name in `keep`. Nobody is
+lua -- led by the nose: the player may accuse whomever they like, as soon as
+lua -- they like, and be wrong.
+lua
+lua local watch    = person "Inspector Quitéria"
+lua local widow    = person "Dona Beatriz"
+lua local pupil    = person "Caio Brandão"
+lua local doctor   = person "Doctor Amaro Luz"
+lua local lutenist = person "Tito Reis"
+lua local ferry    = person "Nilza the ferrywoman"
+lua
+lua local BASIN   = spot(117, 833)   -- where he was found
+lua local REEDS   = spot(107, 837)   -- the pond in the Garden
+lua local ROOMS   = spot(166, 817)   -- the doctor's, on Lantern Quay
+lua local LANDING = spot(23, 868)    -- in the Sunken Ward, by the Void's gate
+lua
+lua -- how the player would put each clue, when it is time to
+lua local PROOF = {
+lua   { "wax",    "The green wax by the water" },
+lua   { "stopped", "His watch, stopped at ten past two" },
+lua   { "draught", "The widow's sleeping draught" },
+lua   { "motive", "He would pay the green letters no more" },
+lua   { "heron",  "The heron he walked with" },
+lua   { "crossed", "The ferrywoman's passenger" },
+lua   { "mask",   "The mask out of the reeds" },
+lua   { "slip",   "He knew the man was held under" },
+lua }
+lua local ALL = #PROOF
+lua
+lua local function count()
+lua   local n = 0
+lua   for _, p in ipairs(PROOF) do if keep[p[1]] then n = n + 1 end end
+lua   return n
+lua end
+lua
+lua local function clue(id, words)
+lua   if keep[id] or stage() ~= 1 then return end
+lua   keep[id] = true
+lua   sound "gain"
+lua   journal("Who drowned Valério? " .. words .. " (" .. count() .. " clues)")
+lua end
+lua
+lua -- Ask one thing after another, till the player has had enough. Each is
+lua -- { words, what follows, when it can be asked }; what follows ends it all by
+lua -- giving back true.
+lua local function ask(list)
+lua   while true do
+lua     local words, follow = {}, {}
+lua     for _, q in ipairs(list) do
+lua       if not q[3] or q[3]() then
+lua         words[#words + 1] = q[1]
+lua         follow[#follow + 1] = q[2]
+lua       end
+lua     end
+lua     words[#words + 1] = "That is all, for now"
+lua     local n = choose(words)
+lua     if not follow[n] then return end
+lua     if follow[n]() then return end
+lua   end
+lua end
+lua
+lua local function known(id) return function() return keep[id] end end
+lua local function open() return stage() == 1 end
+lua
+lua -- ---------------------------------------------------------------- the case
+lua
+lua -- whoever steps out of the moongate hears of it
+lua on.reach(spot(153, 782), 9, function()
+lua   if begun() or keep.heard then return end
+lua   keep.heard = true
+lua   sound "bell"
+lua   tell "A bell tolls over the roofs. The talk on Moonrise Square is all of one thing: a man drowned in the Mirror Basin, south and west of here, and the Watch at a loss."
+lua end)
+lua
+lua local function lay_clues()
+lua   lay("a scrap of green sealing wax", spot(121, 833))
+lua   lay("a stopped pocket watch", spot(112, 834))
+lua end
+lua
+lua on.found("a scrap of green sealing wax", function()
+lua   clue("wax", "Green sealing wax by the water, and half a seal: a snake about a staff.")
+lua end)
+lua on.found("a stopped pocket watch", function()
+lua   clue("stopped", "His watch drowned with him: it says ten past two.")
+lua end)
+lua on.found("a heron's mask", function()
+lua   clue("mask", "A heron's mask, sunk in the reeds. It reeks of camphor.")
+lua end)
+lua
+lua local accuse
+lua
+lua watch:topic(function()
+lua   if done() then return "Speak of the Valério affair" end
+lua   if stage() == 2 then return "The doctor is gone" end
+lua   if stage() == 3 then return "It is over" end
+lua   return begun() and "The drowned man" or "Ask about the crowd"
+lua end, function()
+lua   if done() then
+lua     say(keep.wrong and "\"The case is closed. I sleep no better for it.\""
+lua       or keep.bought and "\"Gone, thou sayest, and the orchid with him. Strange. I had thee for sharper than that.\""
+lua       or "\"The Watch does not forget a good eye. Mind thyself on the bridges.\"")
+lua     return
+lua   end
+lua   if stage() == 3 then
+lua     say "\"A fisherman saw a light at the old gate, and I have been standing here like a wife on a quay. Well?\""
+lua     if choose("Lay the Glass Orchid before her", "Say that it was not found") == 1 then
+lua       take "the Glass Orchid"
+lua       say "\"So that is it. A flower one could cut a finger on.\" She turns it once in the light. \"The widow shall have it, and the Governor may ask her nicely.\""
+lua       give("gold", 600) fame(300) karma(300)
+lua       finish "Doctor Luz drowned Valério for the Glass Orchid. It is with his widow, and the Basin is only water again."
+lua     else
+lua       say "\"No? Then the sea has it.\" She looks at thee a moment longer than is comfortable. \"Take thy fee.\""
+lua       take "the Glass Orchid"
+lua       give("diamond", 3) give("gold", 200) fame(150) karma(-400)
+lua       keep.bought = true
+lua       finish "Doctor Luz is dead. Of the Glass Orchid, only its diamonds are left, and only thou knowest where."
+lua     end
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "\"His rooms are cold. There is one door out of this city that asks no questions: the old moongate in the Sunken Ward, and it opens by night. My men will not go in there. Wilt thou?\""
+lua     return
+lua   end
+lua   if not begun() then
+lua     say "\"Back from the water, if thou pleasest. Ernesto Valério, the glassblower. The lamplighter found him at dawn, face down in his carnival coat.\""
+lua     say "\"And his masterpiece is gone: the Glass Orchid, that he was to give the Governor today. I have thirty people who saw nothing. Thou hast the look of one who notices things.\""
+lua     if choose("Tell me what is known", "I am no thief-taker") == 1 then
+lua       stage(1)
+lua       journal "Who drowned Valério? Look about the Mirror Basin, and speak with those who knew him."
+lua       mark("the Mirror Basin", BASIN)
+lua       lay_clues()
+lua       say "\"Three had to do with him. Dona Beatriz, his wife, up on Orchid Hill. Caio Brandão, his pupil, on Spice Row: they quarrelled. And his physician and friend, Doctor Luz, on Lantern Quay.\""
+lua       say "\"All three were abed by midnight, if one believes them. The feast went on till past three, at the Bandstand in the Garden. Come back when thou hast a name for me. And bring something to hold it up with.\""
+lua     else
+lua       say "\"No. No one ever is.\""
+lua     end
+lua     return
+lua   end
+lua   say "\"Well? What hast thou?\""
+lua   ask {
+lua     { "What do we know so far?", function()
+lua       if count() == 0 then say "\"We? Nothing. Look about the water's edge, to begin with.\"" return end
+lua       say "She counts on her gloved fingers."
+lua       for _, p in ipairs(PROOF) do if keep[p[1]] then say("  " .. p[2] .. ".") end end
+lua       if count() < 4 then say "\"It is not enough. Someone at the feast must have seen him. And someone rowed that night.\"" end
+lua     end },
+lua     { "Remind me of the three", function()
+lua       say "\"The wife, Orchid Hill. The pupil, Spice Row. The doctor, Lantern Quay. And the feast was at the Bandstand; the boats lie at the Harbour.\""
+lua     end },
+lua     { "I know who did it", function() return accuse() end },
+lua   }
+lua end)
+lua
+lua function accuse()
+lua   say "\"Say it, then. Softly.\""
+lua   local n = choose("Dona Beatriz, his wife", "Caio Brandão, his pupil", "Doctor Amaro Luz", "No. I must think")
+lua   if n == 4 then say "\"Wise.\"" return end
+lua
+lua   if n ~= 3 then
+lua     -- the wrong one: she is talked out of it if the player has heard why
+lua     if n == 1 and keep.draught then
+lua       say "\"She drank a draught at midnight and did not stir till the bells. Thou toldest me so thyself. Again.\"" return
+lua     elseif n == 2 and keep.song then
+lua       say "\"He was singing on the Bandstand steps until three, badly, before two hundred people. Again.\"" return
+lua     end
+lua     say "\"Art thou sure? If I put a name in the book it stays there. The Governor wants this over by nightfall.\""
+lua     if choose("I am sure", "Let me look further") == 2 then say "\"Then look.\"" return end
+lua     keep.wrong = true
+lua     say(n == 1 and "\"The wife, then. It is always the wife, they say.\" She does not sound glad."
+lua       or "\"The boy, then. He has the temper for it.\" She does not sound glad.")
+lua     say "Before the week is out Doctor Luz sells his practice, pays every debt he had, and takes ship."
+lua     give("gold", 100) karma(-200)
+lua     local who = n == 1 and widow or pupil
+lua     who:hide() doctor:hide()
+lua     finish((n == 1 and "Dona Beatriz" or "Caio Brandão") .. " was taken for the murder of Valério. The Glass Orchid was never found.")
+lua     return true
+lua   end
+lua
+lua   say "\"The good doctor. He has physicked half the Council. I shall want two things that will stand up in front of them. The first?\""
+lua   local good = { mask = true, slip = true, motive = true, crossed = keep.mask }
+lua   local held, used = 0, {}
+lua   for turn = 1, 2 do
+lua     local words, ids = {}, {}
+lua     for _, p in ipairs(PROOF) do
+lua       if keep[p[1]] and not used[p[1]] then
+lua         words[#words + 1] = p[2]
+lua         ids[#ids + 1] = p[1]
+lua       end
+lua     end
+lua     words[#words + 1] = "I have nothing more"
+lua     local id = ids[choose(words)]
+lua     if not id then break end
+lua     used[id] = true
+lua     if good[id] then
+lua       held = held + 1
+lua       if turn == 1 then say "\"Yes. That would trouble them. And the second?\"" end
+lua     elseif turn == 1 then
+lua       say "\"That may be, but it might be anyone's. And the second?\""
+lua     end
+lua   end
+lua   if held < 2 then
+lua     say "\"It will not hold. He would be home for supper, and warned. Find me what ties him to the water.\""
+lua     return
+lua   end
+lua
+lua   stage(2)
+lua   journal "Doctor Luz drowned Valério. The Watch has gone to fetch him."
+lua   unmark()
+lua   say "\"That will do,\" says Quitéria, and is already walking. \"That will do very well.\""
+lua   scene(function()
+lua     fade(1)
+lua     doctor:hide()
+lua     camera(ROOMS)
+lua     say "Lantern Quay, an hour later."
+lua     fade(0)
+lua     say "The door stands open. The lamp is still warm."
+lua     watch:say "Gone. And his boat with him."
+lua     say "On the desk: a stick of green wax, a list of debts as long as an arm, and a tide-table, with the Sunken Ward marked on it."
+lua     fade(1)
+lua     camera()
+lua     fade(0)
+lua     journal "Doctor Luz has fled into the Sunken Ward, where the old moongate opens by night. Stop him."
+lua     mark("the old gate in the Ward", LANDING)
+lua   end)
+lua   return true
+lua end
+lua
+lua -- ---------------------------------------------------------------- those who knew him
+lua
+lua widow:topic(function() return open() and "Speak of thy husband" end, function()
+lua   say "She does not rise. \"Thou art from the Watch. Ask, then. I have nothing left to do today.\""
+lua   ask {
+lua     { "Where wast thou that night?", function()
+lua       say "\"Here, asleep. I had one of my heads, and Doctor Luz was kind enough to send a draught, at midnight. I knew nothing until the bells.\""
+lua       clue("draught", "At midnight Doctor Luz sent the widow a draught that kept her asleep till dawn.")
+lua     end },
+lua     { "Had he enemies?", function()
+lua       say "\"Ernesto? He had creditors. It is not the same. Though there were letters, this winter. He burned them. Always the same green seal.\""
+lua     end },
+lua     { "Green, like this?", function()
+lua       say "She looks at the wax, and then away. \"Yes. Like that.\""
+lua     end, known "wax" },
+lua     { "And Caio, his pupil?", function()
+lua       say "\"They shouted. They always shouted. He cut the boy's bread for him, all the same.\""
+lua     end },
+lua   }
+lua end)
+lua
+lua pupil:topic(function() return open() and "Speak of thy master" end, function()
+lua   say "\"I have told the Watch. I quarrelled with him, I went home, I slept. Now he is dead and it is the last thing I said to him.\""
+lua   ask {
+lua     { "What was the quarrel about?", function()
+lua       say "\"The Orchid. He put real diamonds in the heart of it, every stone he owned. I said it was madness, with what he owed.\""
+lua       if keep.song then
+lua         say "He rubs his eyes. \"And I said, who sends thee those green letters? He laughed. He said: I'll pay them no more. Tonight I tell the Watch. Then he went to the feast, to meet a friend.\""
+lua         clue("motive", "Valério was being bled by letters sealed in green. That night he meant to tell the Watch.")
+lua       else
+lua         say "There is something else. He looks at his shoes, and does not say it."
+lua       end
+lua     end },
+lua     { "Thou wert not at home. Thou wert singing", function()
+lua       say "He goes red to the ears. \"On the steps. Until three. My master was drowning and I was singing. How should I tell anyone that?\""
+lua       keep.sang = true
+lua     end, function() return keep.song and not keep.sang end },
+lua     { "Who was the friend he went to meet?", function()
+lua       say "\"He never said. Someone he trusted. He did not trust many.\""
+lua     end },
+lua   }
+lua end)
+lua
+lua lutenist:topic(function() return open() and "Speak of the feast" end, function()
+lua   say "\"I played from dusk till the third bell. One sees everything from up here, and nobody ever asks the lute.\""
+lua   ask {
+lua     { "Did Caio Brandão leave early?", function()
+lua       say "\"That one? He sat on my steps till three and sang. I still hear it. He could no more have drowned a man than carried a tune.\""
+lua       keep.song = true
+lua       sound "lute"
+lua     end },
+lua     { "Didst thou see Valério?", function()
+lua       say "\"In his glass-green coat, happy as a lord. He went off toward the Basin a little before two, arm in arm with a heron.\""
+lua       say "\"A mask, a heron's mask, with a long bill. A tall man in a good coat. They were laughing.\""
+lua       clue("heron", "Before two, Valério walked off to the Basin with a tall man in a heron's mask.")
+lua     end },
+lua     { "Who wore the heron?", function()
+lua       say "\"There were two hundred masks. Ask the boats. He did not go home on foot, not in those shoes.\""
+lua     end, known "heron" },
+lua   }
+lua end)
+lua
+lua ferry:topic(function() return open() and "Ask who crossed that night" end, function()
+lua   say "\"Feast night? I rowed till my hands bled. What is it to thee?\""
+lua   ask {
+lua     { "Someone from the Mirror Basin, after two", function()
+lua       if not (keep.stopped or keep.heron) then
+lua         say "\"From the Basin? Which hour? Which one? Thou wilt have to do better than that.\"" return
+lua       end
+lua       say "\"After two. Aye. One. A heron, if thou wilt believe it. Wet to the elbows, on a dry night. I set him down at Lantern Quay.\""
+lua       say "\"He stank of camphor, like my gran's linen press. And he threw something in the reeds as we passed the Garden. I thought, that is a good mask.\""
+lua       clue("crossed", "After two a man in a heron's mask was rowed to Lantern Quay, wet to the elbows and smelling of camphor.")
+lua       if not keep.mask then
+lua         lay("a heron's mask", REEDS)
+lua         mark("the reeds in the Garden", REEDS)
+lua       end
+lua     end },
+lua     { "What does it cost to forget I asked?", function()
+lua       say "She spits in the water. \"I forget for nothing. It is remembering that costs.\""
+lua     end },
+lua   }
+lua end)
+lua
+lua doctor:topic(function() return open() and "Speak of Valério" end, function()
+lua   say "\"Poor Ernesto. Sit. Thou art pale; it is the damp.\" The room smells of camphor and old books."
+lua   ask {
+lua     { "Where wert thou that night?", function()
+lua       say "\"I looked in at the feast, sent a draught up to Beatriz at midnight, and went to bed with a book. At my age one does.\""
+lua     end },
+lua     { "How did he die, doctor?", function()
+lua       say "\"He drowned, they tell me. A dreadful thing. To be held under like that, by the collar, until one stops.\" He straightens a pen."
+lua       local n = choose("A dreadful thing", "Who told thee he was held?")
+lua       if n == 2 then
+lua         say "The pen stops. \"I... one assumes. The coat. Someone must have said.\" Nobody has said it. The Watch has not said it."
+lua         clue("slip", "Doctor Luz knew that Valério was held under by the collar. Nobody had told him so.")
+lua       else
+lua         say "\"Quite,\" says the doctor."
+lua       end
+lua     end },
+lua     { "Is this thy wax?", function()
+lua       say "\"Green? Half the city seals in green, this year. The other half in what is left of last year's red.\" He does not look at it."
+lua     end, known "wax" },
+lua     { "Hast thou lost a mask?", function()
+lua       say "For the first time he looks at thee properly. \"I do not think I wore one,\" he says. \"Good day to thee.\""
+lua     end, known "mask" },
+lua   }
+lua end)
+lua
+lua -- ---------------------------------------------------------------- the end of it
+lua
+lua -- (where someone is sent is not kept: say it again each time)
+lua if stage() == 2 and not keep.met then doctor:go(LANDING) end
+lua
+lua every(0.5, function()
+lua   if stage() ~= 2 or keep.met or not near(LANDING, 6) then return end
+lua   keep.met = true
+lua   doctor:show()
+lua   doctor:go(LANDING)
+lua   scene(function()
+lua     doctor:walk(LANDING)
+lua     camera(LANDING)
+lua     doctor:face(hero)
+lua     doctor:say "I had hoped for the Inspector. She can be reasoned with."
+lua     doctor:say "He was going to tell them. Thirty years I set that man's bones, and he was going to tell them, over a few letters."
+lua     hero:say "Over a man's life."
+lua     doctor:say "Over mine. See, here it is. Every stone in it is real. The gate opens soon; there is room for a poor man on this side, and a rich one."
+lua     local words = { "Give me the orchid, and thyself", "What is thy life worth to thee?" }
+lua     if count() >= ALL then words[3] = "The ferry is watched. I know all of it, doctor" end
+lua     local n = choose(words)
+lua     if n == 2 then
+lua       doctor:say "Ah. Six hundred, and thou hast never been here. A reasonable man after all."
+lua       fade(1)
+lua       doctor:hide()
+lua       give("gold", 600) karma(-500)
+lua       keep.bought = true
+lua       say "The gate opens on nothing, and shuts on it again."
+lua       fade(0)
+lua       camera()
+lua       finish "Doctor Luz walked through the old gate with the Glass Orchid. It was a good price."
+lua     elseif n == 3 then
+lua       doctor:say "The wax. The letters. The mask... All of it?"
+lua       say "He sits down on the wet stones, quite slowly, like a man come home from work."
+lua       doctor:say "Take it, then. I never could sleep with it in the room."
+lua       doctor:hide()
+lua       give "the Glass Orchid"
+lua       fame(200)
+lua       camera()
+lua       stage(3)
+lua       journal "Doctor Luz gave himself up. Take the Glass Orchid to Inspector Quitéria."
+lua       mark("Inspector Quitéria", watch:spot())
+lua     else
+lua       doctor:say "No. I have been poor. I will not be poor and hanged."
+lua       doctor:act "strike"
+lua       doctor:hide()
+lua       foes("brigand", 1, LANDING, "Doctor Amaro Luz")
+lua       camera()
+lua       journal "Doctor Luz will not be taken."
+lua     end
+lua   end)
+lua end)
+lua
+lua -- (the scene broken off by leaving the game: he is there yet)
+lua if stage() == 2 and keep.met and foes_left "Doctor Amaro Luz" == 0 then keep.met = nil end
+lua
+lua on.slain("Doctor Amaro Luz", function()
+lua   give "the Glass Orchid"
+lua   stage(3)
+lua   journal "Doctor Luz is dead. Take the Glass Orchid to Inspector Quitéria."
+lua   mark("Inspector Quitéria", watch:spot())
+lua end)

@@ -1231,7 +1231,7 @@ impl Game {
     }
 
     /// What was said of townsman `i` when they were set down.
-    pub(super) fn info(&self, i: usize) -> Option<&Info> {
+    pub(crate) fn info(&self, i: usize) -> Option<&Info> {
         let id = self.ents[i].id;
         let set = self.studio.set_down.iter().find(|s| s.1 == id)?;
         Some(&set.0.info)

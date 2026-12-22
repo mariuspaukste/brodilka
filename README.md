@@ -380,8 +380,8 @@ touched, as plain text. It is kept in the browser, for every character there.
 repository as `web/studio/plan.txt` it is part of the world for everyone. A
 browser's own plan lies over that one.
 
-**Quests** are filled in on a form (who asks, steps to slay, find, go, touch, speak
-or bring, a reward) or written in Lua; a form can be gone on with as Lua. They are
+**Quests** are filled in on a form (who asks, steps to slay, find, go, touch, speak,
+bring or watch a scene, a reward) or written in Lua; a form can be gone on with as Lua. They are
 part of the plan. How far each has come is saved with the character.
 
 ```lua
@@ -404,6 +404,13 @@ marta:topic("Ask of the cat", function()  -- something to speak of with her
 end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
+
+Three come with the game (`web/studio/plan.txt`), to be played and to be taken
+apart in the studio: *A Letter to Velaquara*, from the square where the game
+begins, and *The Lamp in the Ward*, both made with the form; and *The Heron's
+Mask*, a murder in Velaquara written in Lua, with eight clues, three suspects
+and several ends, wrong ones among them. The tests play them through in both of
+the game's worlds (`src/game/script/tests.rs`).
 
 *Help* in the editor lists all a script can do: creatures, people sent about,
 places reached or touched, hours, things built and cleared in the world, and

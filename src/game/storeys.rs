@@ -158,6 +158,10 @@ impl Game {
             // (in the carriage, out of sight)
             return self.pl.aboard.is_none() && !self.studio.on;
         }
+        // (out of sight for a quest's sake; the studio shows them)
+        if !self.studio.on && self.tales.away.contains(&e.id) {
+            return false;
+        }
         let (x, y) = e.tile();
         // nothing in another realm is seen
         if !self.seen(x, y) {

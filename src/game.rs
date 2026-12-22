@@ -3543,6 +3543,9 @@ impl Game {
     }
 
     fn npc_tick(&mut self, i: usize, v: usize, dt: f32) {
+        if self.tales.away.contains(&self.ents[i].id) {
+            return;
+        }
         self.move_ent(i, 2.0, dt);
         // Gloamhold's folk stop and turn to watch whoever comes near, all
         // of them at once

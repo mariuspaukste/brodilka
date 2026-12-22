@@ -995,7 +995,7 @@ const Studio = (() => {
 
     // ---- a quest
     const KINDS = [
-      ['slay', 'Slay creatures'], ['find', 'Find a thing'], ['go', 'Go somewhere'], ['use', 'Touch a thing'],
+      ['slay', 'Slay creatures'], ['find', 'Find a thing'], ['go', 'Go somewhere'], ['use', 'Touch a thing'], ['scene', 'Watch a scene'],
       ['talk', 'Speak with someone'], ['bring', 'Bring items'],
     ];
     const at2 = (t) => { const v = (t || '').trim().split(' ').map(Number); return v.length === 2 && v.every(Number.isFinite) && t.trim() ? v : null; };
@@ -1013,7 +1013,7 @@ const Studio = (() => {
             const [a = '', b = '', c = '', d = '', e = ''] = f;
             q.steps.push(kind === 'slay' ? { kind, what: a, n: b, at: at2(c), name: d, journal: e }
               : kind === 'find' ? { kind, thing: a, at: at2(b), journal: c }
-              : kind === 'go' || kind === 'use' ? { kind, at: at2(a), words: b, journal: c }
+              : kind === 'go' || kind === 'use' || kind === 'scene' ? { kind, at: at2(a), words: b, journal: c }
               : kind === 'talk' ? { kind, who: a, words: b, journal: c }
               : { kind: 'bring', item: a, n: b, who: c, words: d, journal: e });
           } else if (k === 'item') { const m = v.match(/^(.*) (\d+)$/); q.items.push(m ? [m[1], m[2]] : [v, '1']); } else q.form[k] = v;
@@ -1024,13 +1024,13 @@ const Studio = (() => {
     function writeQuest(q) {
       let o = `quest ${q.id} ${q.title || 'A quest'}\n`;
       if (!q.isForm) return o + q.lua.replace(/\s+$/, '').split('\n').map((l) => `lua ${l}`.trimEnd() + '\n').join('');
-      for (const k of ['giver', 'hello', 'accept', 'refuse', 'meanwhile', 'thanks', 'end', 'gold', 'fame', 'karma']) if (q.form[k]) o += `form ${k} ${q.form[k]}\n`;
+      for (const k of ['giver', 'hello', 'accept', 'refuse', 'meanwhile', 'thanks', 'close', 'end', 'gold', 'fame', 'karma']) if (q.form[k]) o += `form ${k} ${q.form[k]}\n`;
       for (const [id, n] of q.items) if (id) o += `form item ${id} ${n || 1}\n`;
       const at = (p) => p ? `${p[0]} ${p[1]}` : '';
       for (const t of q.steps) {
         const f = t.kind === 'slay' ? [t.what, t.n || 1, at(t.at), t.name, t.journal]
           : t.kind === 'find' ? [t.thing, at(t.at), t.journal]
-          : t.kind === 'go' || t.kind === 'use' ? [at(t.at), t.words, t.journal]
+          : t.kind === 'go' || t.kind === 'use' || t.kind === 'scene' ? [at(t.at), t.words, t.journal]
           : t.kind === 'talk' ? [t.who, t.words, t.journal]
           : [t.item, t.n || 1, t.who, t.words, t.journal];
         o += `form step ${t.kind}|${f.map((v) => v || '').join('|')}\n`;
@@ -1134,6 +1134,12 @@ end)
             box.append(field('Where', where()), field('What is told on coming there', area(t.words, (v) => { t.words = v; }, 'It is very quiet here.')));
           } else if (t.kind === 'use') {
             box.append(field('Which', where(), 'A lever, a grave, a statue: whatever stands there, or the ground itself. The player taps it.'), field('What is told then', area(t.words, (v) => { t.words = v; }, 'Somewhere below, a stone door grinds open.')));
+          } else if (t.kind === 'scene') {
+            const said = mk('textarea');
+            said.rows = 5; said.maxLength = 2000; said.value = (t.words || '').split('//').map((l) => l.trim()).join('\n');
+            said.placeholder = 'Marta: Look, there!\nHero: I see nothing.\nA cold wind comes off the water.';
+            said.addEventListener('input', () => { t.words = said.value.split('\n').map(clean).filter(Boolean).join(' // '); });
+            box.append(field('What is looked at', where('Whoever plays · choose a place')), field('What is said', said, 'A line each. Begin it with the name of whoever says it and a colon; Hero is the player; with no name it is only told.'));
           } else if (t.kind === 'talk') {
             box.append(field('With whom', pick(people(t.who, 'Choose…'), t.who || '', (v) => { t.who = v; }, 'With whom')), field('What they say', area(t.words, (v) => { t.words = v; })));
           } else {
@@ -1165,6 +1171,7 @@ end)
           yes,
           field('What is to be done, in order', steps),
           field('What they say while it is not', area(F.meanwhile, (v) => { F.meanwhile = v; }, '"Is it done? I count on thee."')),
+          field('When the last step is done', pick([['', 'It is told to whoever gave the quest'], ['yes', 'The quest is over there and then']], F.close || '', (v) => { F.close = v; }, 'How it ends')),
           field('What they say when it is', area(F.thanks, (v) => { F.thanks = v; }, '"I knew I could trust thee."')),
           pay,
           field('And gives', gifts),
@@ -1277,6 +1284,7 @@ end)
         ['camera(place)   camera()', 'The view glides there; and back to the player.'],
         ['p:walk(place)   hero:walk(place)', 'Someone, or the player (hero), walks there. p stays until p:back().'],
         ['p:say "Words."   hero:say "Words."   say "Night falls."', 'Words below the view: someone’s, the player’s, or no one’s.'],
+        ['p:hide()   p:show()', 'Out of sight, till shown again (not only in scenes).'],
         ['p:face(hero)   p:act "strike"', 'Turns to someone or a place; acts: strike, hurt, fall.'],
         ['fade(1)   fade(0, 3)   wait(2)   shake()', 'To black, and back in three seconds; a pause; the ground shakes.'],
         ['choose("Yes", "No")', 'Works in a scene too.'],

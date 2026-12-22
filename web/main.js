@@ -1457,6 +1457,8 @@ function renderUI(u) {
   win.classList.remove('hidden');
   // conversations float over the world like Pagan's: no frame, replies as red keywords
   win.classList.toggle('talk', w.id === 'ctx' || w.id === 'tale');
+  // (a quest's has much to say: on a dark ground, to be read)
+  win.classList.toggle('tale', w.id === 'tale');
   // the living hear the line spoken over the speaker's head; a ghost reads it here
   win.classList.toggle('spoken', w.id === 'ctx' && !isGhost);
   // a teller's portrait, framed, to the left of the replies, as in the old games

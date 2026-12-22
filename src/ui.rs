@@ -804,7 +804,11 @@ impl Game {
                     _ => return None,
                 };
                 let vd = &VENDORS[v];
-                w.face = self.teller_face(i, v);
+                // (one made a person in the studio has a face of their own, not
+                // their trade's portrait)
+                if self.info(i).is_none_or(|f| f.name.is_empty()) {
+                    w.face = self.teller_face(i, v);
+                }
                 if pl.ghost {
                     if v == V_HEALER && self.fallen() {
                         // (`karma.rs`)

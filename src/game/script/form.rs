@@ -15,7 +15,9 @@
 //! step talk|<name>|<what they say>|<journal>
 //! step bring|<item>|<how many>|<name>|<what they say>|<journal>
 //! thanks <what the giver says at the end>      end <the journal's last word>
+//! step scene|<x> <y>|<name>: <words> // <words> // ...|<journal>
 //! gold, fame, karma <n>       item <id> <n>
+//! close yes                   it ends with its last step, not back at the giver
 //! ```
 //!
 //! (`slay` with no place counts any of them slain, wherever they are; `bring`
@@ -64,6 +66,12 @@ fn or<'a>(s: &'a str, d: &'a str) -> &'a str {
     }
 }
 
+/// Does this read as somebody's name? (Whether there is anyone of it is found
+/// out when the quest is begun.)
+fn is_someone(s: &str) -> bool {
+    s.chars().next().is_some_and(char::is_uppercase) && s.split_whitespace().count() <= 5
+}
+
 /// The word for an item or creature, to be read in a sentence.
 fn item_name(s: &str) -> String {
     super::item_of(s).map_or(s.to_string(), |i| super::ITEMS[i].name.to_lowercase())
@@ -105,6 +113,7 @@ pub fn lua(title: &str, form: &[String]) -> Result<String, String> {
         return Err("It wants a step at least: something to be done.".into());
     }
     let last = steps.len();
+    let there = get("close") == "yes";
     let mut s = String::new();
     let _ = writeln!(s, "-- {title}: as the form has it");
     let _ = writeln!(s, "local giver = person({})", q(giver));
@@ -131,7 +140,49 @@ pub fn lua(title: &str, form: &[String]) -> Result<String, String> {
     }
 
     // what each step sets up as it begins
-    s.push_str("\n-- begin step n\nlocal function go_on(n)\n  stage(n)\n");
+    s.push_str("\nlocal go_on, reward\n");
+    let mut plays = String::new();
+    for (i, st) in steps.iter().enumerate().filter(|(_, s)| s.kind == "scene") {
+        let n = i + 1;
+        let _ = writeln!(
+            s,
+            "\n-- what is seen in step {n}\nlocal function scene_{n}()\n  scene(function()"
+        );
+        if let Some((x, y)) = st.at(0) {
+            let _ = writeln!(s, "    camera(spot({x}, {y}))");
+        }
+        let mut any = false;
+        for l in st
+            .get(1)
+            .split("//")
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+        {
+            any = true;
+            let said = l.split_once(':').map(|(a, b)| (a.trim(), b.trim()));
+            match said {
+                Some((who, w)) if who.eq_ignore_ascii_case("hero") => {
+                    let _ = writeln!(s, "    hero:say({})", q(w));
+                }
+                // (a name is short; a colon may be only a colon)
+                Some((who, w)) if who.len() <= 40 && is_someone(who) => {
+                    let _ = writeln!(s, "    person({}):say({})", q(who), q(w));
+                }
+                _ => {
+                    let _ = writeln!(s, "    say({})", q(l));
+                }
+            }
+        }
+        if !any && st.at(0).is_none() {
+            return Err(format!(
+                "Step {n}: say where the scene is, or what is said in it."
+            ));
+        }
+        let _ = writeln!(s, "    camera()\n    go_on({})\n  end)\nend", n + 1);
+        // (broken off by leaving the game, it is shown again)
+        let _ = writeln!(plays, "\nif stage() == {n} then scene_{n}() end");
+    }
+    s.push_str("\n-- begin step n\nfunction go_on(n)\n  stage(n)\n");
     let mut after = String::new();
     // (what is brought to the giver is given as the quest is ended)
     let mut talks: Vec<(String, String)> = vec![];
@@ -254,6 +305,12 @@ pub fn lua(title: &str, form: &[String]) -> Result<String, String> {
                     n + 1
                 );
             }
+            "scene" => {
+                if !st.get(2).is_empty() {
+                    let _ = writeln!(s, "    journal({})", q(st.get(2)));
+                }
+                let _ = writeln!(s, "    scene_{n}()");
+            }
             "talk" => {
                 let who = st.get(0);
                 let auto = format!("Speak with {who}.");
@@ -298,22 +355,31 @@ pub fn lua(title: &str, form: &[String]) -> Result<String, String> {
             _ => return Err(format!("Step {n}: choose what it is.")),
         }
     }
-    let _ = writeln!(
-        s,
-        "  else\n    journal({})\n    mark({}, giver:spot())\n  end\nend",
-        q(&format!("It is done. Go back to {giver}.")),
-        q(giver)
-    );
+    if there {
+        s.push_str("  else\n    reward()\n  end\nend\n");
+    } else {
+        let _ = writeln!(
+            s,
+            "  else\n    journal({})\n    mark({}, giver:spot())\n  end\nend",
+            q(&format!("It is done. Go back to {giver}.")),
+            q(giver)
+        );
+    }
 
     // the end
-    let _ = writeln!(
-        s,
-        "\nlocal function reward()\n  say({})",
-        q(or(
-            get("thanks"),
-            "\"I knew I could trust thee. Take this, with my thanks.\""
-        ))
-    );
+    s.push_str("\nfunction reward()\n");
+    if !there {
+        let _ = writeln!(
+            s,
+            "  say({})",
+            q(or(
+                get("thanks"),
+                "\"I knew I could trust thee. Take this, with my thanks.\""
+            ))
+        );
+    } else if !get("thanks").is_empty() {
+        let _ = writeln!(s, "  tell({})", q(get("thanks")));
+    }
     for l in form.iter().filter_map(|l| l.strip_prefix("item ")) {
         let (id, n) = l.trim().rsplit_once(' ').unwrap_or((l.trim(), "1"));
         if !id.is_empty() {
@@ -357,7 +423,7 @@ pub fn lua(title: &str, form: &[String]) -> Result<String, String> {
     }
     let _ = writeln!(
         s,
-        "  if stage() > {last} then reward() else say({}) end\nend)",
+        "  if stage() > {last} and not done() then reward() else say({}) end\nend)",
         q(or(get("meanwhile"), "\"Is it done? I count on thee.\""))
     );
     for (k, _) in folk.iter().enumerate() {
@@ -385,13 +451,16 @@ pub fn lua(title: &str, form: &[String]) -> Result<String, String> {
         s.push_str("end)\n");
     }
     s.push_str(&after);
+    s.push_str(&plays);
     Ok(s)
 }
 
 /// Someone in the forms has a new name.
 pub fn renamed(form: &mut [String], was: &str, now: &str) {
     for l in form {
-        if l.strip_prefix("giver ").is_some_and(|n| n.trim() == was) {
+        if l.starts_with("step scene|") {
+            *l = l.replace(&format!("{was}:"), &format!("{now}:"));
+        } else if l.strip_prefix("giver ").is_some_and(|n| n.trim() == was) {
             *l = format!("giver {now}");
         } else if let Some(rest) = l.strip_prefix("step ") {
             let mut f: Vec<&str> = rest.split('|').collect();

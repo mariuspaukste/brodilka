@@ -323,7 +323,11 @@ pub extern "C" fn radar_dots() -> usize {
     let realm = g.view_realm();
     for e in g.ents.iter().skip(1) {
         let (tx, ty) = e.tile();
-        if e.dead || e.dist(px, py) > 40.0 || g.map.realm(tx, ty) != realm {
+        if e.dead
+            || g.tales.away.contains(&e.id)
+            || e.dist(px, py) > 40.0
+            || g.map.realm(tx, ty) != realm
+        {
             continue;
         }
         let k = match e.k {

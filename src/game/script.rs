@@ -34,7 +34,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 51] = [
+const FUNCS: [&str; 52] = [
     "print",
     "say",
     "choose",
@@ -86,6 +86,7 @@ const FUNCS: [&str; 51] = [
     "_walk",
     "_face",
     "_act",
+    "_hide",
 ];
 
 const PRELUDE: &str = r#"
@@ -103,6 +104,8 @@ function Person:topic(label, f)
 end
 function Person:say(s) _say(self.name, s) end
 function Person:go(a, b) _go(self.name, a, b) end
+function Person:hide() _hide(self.name, true) end
+function Person:show() _hide(self.name, false) end
 function Person:walk(a, b) _walk(self.name, a, b) end
 function Person:face(a, b)
   if getmetatable(a) == Person then a = a:spot() end
@@ -203,6 +206,8 @@ struct Kept {
     things: Vec<String>,
     lies: Vec<(String, i32, i32)>,
     vals: Vec<(String, Plain)>,
+    /// folk it has taken out of sight, by name
+    away: Vec<String>,
     /// what it has built and cleared: tiles, as they are to be
     land: Vec<(usize, Cell)>,
 }
@@ -259,6 +264,8 @@ pub struct Tales {
     topics: BTreeMap<(u16, usize), String>,
     /// scenes that wait to begin, by their quests
     pub(super) scenes: Vec<(u16, Value)>,
+    /// folk out of sight for a quest's sake
+    pub away: Vec<u32>,
     /// the tiles quests have changed, as they were
     land: Vec<(usize, Cell)>,
 }
@@ -369,6 +376,9 @@ impl Kept {
         for t in &self.things {
             v.push(format!("t,{}", hex(t)));
         }
+        for n in &self.away {
+            v.push(format!("a,{}", hex(n)));
+        }
         for (n, x, y) in &self.lies {
             v.push(format!("l,{},{x},{y}", hex(n)));
         }
@@ -414,6 +424,7 @@ impl Kept {
                         });
                     }
                 }
+                "a" => k.away.push(text(1)),
                 "t" => k.things.push(text(1)),
                 "l" => k.lies.extend(at(2).map(|(x, y)| (text(1), x, y))),
                 "g" => {
@@ -825,6 +836,7 @@ impl Host for Hand<'_> {
                 lua.globals.borrow_mut().sets("keep", Value::Table(v));
                 let id = self.g.tales.list[self.k].id;
                 self.g.foes_gone(id);
+                self.g.tales_away();
                 // (its land with it: the others' stays)
                 self.g.quest_land_off();
                 self.g.quest_land_on();
@@ -1184,6 +1196,20 @@ impl Host for Hand<'_> {
                 e.path.truncate(1);
                 e.ai_t = e.ai_t.max(4.0);
             }
+            "_hide" => {
+                let n = a.text(0)?.to_lowercase();
+                if n == "@" {
+                    return Err("the player cannot be hidden".into());
+                }
+                self.who(&n)?;
+                let hide = a.get(1).truthy();
+                let k = self.kept();
+                k.away.retain(|o| *o != n);
+                if hide {
+                    k.away.push(n);
+                }
+                self.g.tales_away();
+            }
             "_act" => {
                 let i = self.who(&a.text(0)?)?;
                 let what = a.text(1)?;
@@ -1364,6 +1390,18 @@ impl Game {
     }
 
     // ------------------------------------------------------------ a quest's creatures
+
+    /// Find again who is out of sight.
+    fn tales_away(&mut self) {
+        let names: Vec<String> = (self.tales.list.iter())
+            .filter_map(|t| self.tales.kept.get(&t.id))
+            .flat_map(|k| k.away.iter().cloned())
+            .collect();
+        self.tales.away = (names.iter())
+            .filter_map(|n| self.person(n))
+            .map(|i| self.ents[i].id)
+            .collect();
+    }
 
     // ------------------------------------------------------------ what a quest builds
 
@@ -1708,6 +1746,7 @@ impl Game {
                 Err(e) => self.tale_wrong(at, e),
             }
         }
+        self.tales_away();
         self.ents.retain(|e| !e.dead || e.k == EK::Player);
     }
     /// Put what the running scripts keep into `Kept`.
@@ -1966,9 +2005,10 @@ impl Game {
             self.tales.talk = None;
             self.win = Win::None;
         }
-        // heard over their head too
+        // (they are seen to talk; the words are in the window)
         if let (Some(l), Some(i)) = (first, self.find(who)) {
-            self.ents[i].talk(unquote(&l), 0xf0ead8ff);
+            self.ents[i].talk(&l, 0xf0ead8ff);
+            self.ents[i].say.text.clear();
         }
     }
     /// The conversation with `who`, for its window: what was said, and what
@@ -2016,6 +2056,7 @@ impl Game {
     /// A game loaded, or begun: what its quests had come to.
     pub fn tale_load(&mut self, lines: &[String]) {
         self.quest_land_off();
+        self.tales.away.clear();
         self.tales.kept = (lines.iter())
             .filter_map(|l| {
                 let (id, k) = l.split_once(' ')?;

@@ -99,7 +99,7 @@ fn well(g: &Game) {
 }
 fn slay(g: &mut Game, name: &str) {
     let i = (1..g.ents.len())
-        .find(|&i| g.ents[i].name == name && !g.ents[i].dead)
+        .find(|&i| g.ents[i].name == name && !g.ents[i].dead && matches!(g.ents[i].k, EK::Mon(_)))
         .unwrap_or_else(|| panic!("there is no {name}"));
     g.damage(i, 9999, true);
     run(g, 0.1);
@@ -660,4 +660,246 @@ fn a_figure_can_be_looked_at_before_it_is_kept() {
     assert!(a.chunks(4).filter(|p| p[3] > 0).count() > 100);
     assert!((1..6).any(|n| at(n).2 != a));
     assert!(g.studio_figure("folk mon:orc 100 100 0").is_none());
+}
+
+/// The quests the game comes with, in both of its worlds.
+fn shipped(seed: u32) -> Game {
+    let bad = studio::hand_plan(include_str!("../../../web/studio/plan.txt"), false);
+    assert_eq!(bad, "");
+    let mut g = Game::new(seed);
+    studio::hand_plan("", false);
+    g.create("Tess", false, 0, "warrior", [0, 0, 0]);
+    g.spawners.clear();
+    g.ents.retain(|e| !matches!(e.k, EK::Mon(_)));
+    run(&mut g, 0.2);
+    well(&g);
+    g
+}
+fn stand(g: &mut Game, x: i32, y: i32) {
+    (g.ents[0].x, g.ents[0].y) = (x as f32, y as f32);
+    g.ents[0].path.clear();
+    run(g, 0.7);
+}
+/// Watch a scene out, giving these answers.
+fn watch(g: &mut Game, answers: &[&str]) {
+    let mut a = answers.iter();
+    run(g, 0.2);
+    assert!(g.in_scene());
+    for _ in 0..200 {
+        match g.scene.as_ref().map(|s| s.hold.clone()) {
+            None => break,
+            Some(Hold::Choice(v)) => {
+                let want = a.next().expect("an answer");
+                let n = v.iter().position(|w| w.contains(want));
+                g.ui_cmd(&format!(
+                    "scene:pick:{}",
+                    n.unwrap_or_else(|| panic!("{want}: {v:?}"))
+                ));
+            }
+            _ => g.ui_cmd("scene:skip"),
+        }
+        run(g, 0.1);
+    }
+    assert!(!g.in_scene() && a.next().is_none());
+    well(g);
+}
+
+#[test]
+fn the_shipped_quests_stand_in_both_worlds() {
+    for seed in [1997, 640] {
+        let g = shipped(seed);
+        let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
+        assert_eq!((p.quests.len(), p.folk.len()), (3, 8));
+        for q in &p.quests {
+            assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
+        }
+        let open = |x: i32, y: i32, who: &str| {
+            assert!(
+                g.map.passable(x, y) && g.map.reach[idx(x, y)],
+                "{seed}: {who} at {x}, {y}"
+            );
+            assert!(
+                g.map.building_at(x, y).is_none(),
+                "{seed}: {who} at {x}, {y}"
+            );
+        };
+        for f in &p.folk {
+            assert!(g.person(&f.info.name).is_some());
+            open(f.x, f.y, &f.info.name);
+            for d in &f.info.day {
+                open(d.1, d.2, &f.info.name);
+            }
+        }
+        for (x, y) in [
+            (121, 833),
+            (112, 834),
+            (107, 837),
+            (23, 868),
+            (166, 817),
+            (153, 784),
+            (20, 867),
+            (23, 875),
+            (117, 833),
+        ] {
+            open(x, y, "a place in a quest");
+        }
+    }
+}
+
+#[test]
+fn the_letter_and_the_lamp_are_played() {
+    let mut g = shipped(1997);
+    talk(&mut g, "Pip Farrow");
+    say(&mut g, "Ask");
+    say(&mut g, "Give me the letter");
+    stand(&mut g, 153, 784);
+    assert!(g.journal.iter().any(|j| j.1.contains("A bell tolls")));
+    talk(&mut g, "Inspector Quitéria");
+    let gold = g.pl.gold;
+    assert!(say(&mut g, "A Letter").contains("With whose feet"));
+    say(&mut g, "Farewell");
+    watch(&mut g, &[]);
+    assert_eq!((g.tales.how(1), g.pl.gold), (2, gold + 60));
+
+    talk(&mut g, "Old Jacinta");
+    say(&mut g, "Ask");
+    say(&mut g, "I will fetch");
+    for _ in 0..3 {
+        slay(&mut g, MONS[mon_idx("crab")].name);
+    }
+    stand(&mut g, 23, 875);
+    watch(&mut g, &[]);
+    talk(&mut g, "Old Jacinta");
+    assert!(say(&mut g, "The Lamp").contains("matches"));
+    assert_eq!(g.tales.how(3), 2);
+}
+
+/// Take up the case of the drowned man, and find out so much.
+fn case(clues: &[&str]) -> Game {
+    let mut g = shipped(1997);
+    talk(&mut g, "Inspector Quitéria");
+    say(&mut g, "Ask about the crowd");
+    say(&mut g, "Tell me");
+    assert!(say(&mut g, "Speak of something").is_empty());
+    let ask = |g: &mut Game, who: &str, about: &str, qs: &[&str]| {
+        talk(g, who);
+        say(g, about);
+        for q in qs {
+            say(g, q);
+        }
+        say(g, "That is all");
+    };
+    for c in clues {
+        match *c {
+            "ground" => {
+                stand(&mut g, 121, 833);
+                stand(&mut g, 112, 834);
+            }
+            "widow" => ask(&mut g, "Dona Beatriz", "husband", &["Where wast"]),
+            "lute" => ask(
+                &mut g,
+                "Tito Reis",
+                "feast",
+                &["Did Caio", "Didst thou see"],
+            ),
+            "pupil" => ask(&mut g, "Caio Brandão", "master", &["the quarrel"]),
+            "ferry" => {
+                ask(&mut g, "Nilza the ferrywoman", "crossed", &["Mirror Basin"]);
+                stand(&mut g, 107, 837);
+            }
+            _ => ask(
+                &mut g,
+                "Doctor Amaro Luz",
+                "Valério",
+                &["How did he", "Who told thee"],
+            ),
+        }
+    }
+    well(&g);
+    talk(&mut g, "Inspector Quitéria");
+    say(&mut g, "The drowned man");
+    g
+}
+const WHOLE: [&str; 6] = ["ground", "widow", "lute", "pupil", "ferry", "doctor"];
+
+#[test]
+fn the_herons_mask_is_solved() {
+    let mut g = case(&WHOLE);
+    assert!(say(&mut g, "so far").contains("held under"));
+    // those who did not do it are talked of, and let be
+    for (who, why) in [("Beatriz", "draught"), ("Caio", "singing")] {
+        say(&mut g, "I know who");
+        assert!(say(&mut g, who).contains(why));
+    }
+    say(&mut g, "I know who");
+    say(&mut g, "Doctor");
+    say(&mut g, "The green wax");
+    assert!(say(&mut g, "The mask").contains("will not hold"));
+    say(&mut g, "I know who");
+    say(&mut g, "Doctor");
+    say(&mut g, "The mask");
+    assert!(say(&mut g, "held under").contains("That will do"));
+    say(&mut g, "Farewell");
+    watch(&mut g, &[]);
+    let k = &g.tales.kept[&2];
+    assert_eq!((k.stage, k.mark.as_ref().unwrap().1), (2, 23));
+    // out of sight, until he is found
+    let d = g.person("Doctor Amaro Luz").unwrap();
+    assert!(g.tales.away.contains(&g.ents[d].id));
+    let line = g.save();
+
+    // every clue in hand, he gives himself up
+    stand(&mut g, 21, 872);
+    watch(&mut g, &["I know all of it"]);
+    talk(&mut g, "Inspector Quitéria");
+    say(&mut g, "It is over");
+    let gold = g.pl.gold;
+    say(&mut g, "Lay the Glass");
+    assert_eq!((g.tales.how(2), g.pl.gold), (2, gold + 600));
+    assert!(g.tales.carried().all(|c| c.0 != "the Glass Orchid"));
+
+    // or fights; or is let go
+    for (answer, how) in [("thyself", 1), ("thy life worth", 2)] {
+        let mut h = shipped(1997);
+        assert!(h.load(&line));
+        h.spawners.clear();
+        run(&mut h, 0.2);
+        well(&h);
+        stand(&mut h, 21, 872);
+        watch(&mut h, &[answer]);
+        assert_eq!(h.tales.how(2), how);
+        if how == 1 {
+            slay(&mut h, "Doctor Amaro Luz");
+            assert_eq!(h.tales.kept[&2].stage, 3);
+            talk(&mut h, "Inspector Quitéria");
+            say(&mut h, "It is over");
+            say(&mut h, "not found");
+            assert!(h.pl.count(item_idx("diamond")) >= 3);
+            assert_eq!(h.tales.how(2), 2);
+        }
+        well(&h);
+    }
+}
+
+#[test]
+fn the_herons_mask_is_got_wrong() {
+    // nothing known: nobody can be shown to have done it, or not
+    let mut g = case(&["ground"]);
+    say(&mut g, "I know who");
+    say(&mut g, "Doctor");
+    say(&mut g, "The green wax");
+    assert!(say(&mut g, "nothing more").contains("will not hold"));
+    say(&mut g, "I know who");
+    say(&mut g, "Caio");
+    assert!(say(&mut g, "I am sure").contains("takes ship"));
+    assert_eq!(g.tales.how(2), 2);
+    let c = g.person("Caio Brandão").unwrap();
+    assert!(g.tales.away.contains(&g.ents[c].id));
+    talk(&mut g, "Inspector Quitéria");
+    assert!(say(&mut g, "affair").contains("sleep no better"));
+    // the ferrywoman wants to know which hour, and a slip must be caught
+    let mut g = case(&["ferry", "doctor"]);
+    assert_eq!(g.tales.how(2), 1);
+    assert!(!say(&mut g, "so far").contains("passenger"));
+    well(&g);
 }

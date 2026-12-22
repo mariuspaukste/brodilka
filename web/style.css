@@ -293,6 +293,12 @@ body.studio #c { cursor: crosshair !important; }
 .stcard .pic { position: relative; }
 .sttag { position: absolute; right: 0; bottom: 0; font-size: 10px; line-height: 1; padding: 2px 3px; background: #17110bdd; color: var(--gold); border-radius: 2px; }
 
+/* a quest's conversation: as the others, but on a dark ground */
+#win.talk.tale, body.painted #win.talk.tale { background: rgba(14,10,6,.88); border: 1px solid #6a5028; border-radius: 5px; padding: 10px 12px; width: min(94vw, 520px); }
+#win.talk.tale .head { max-height: 38vh; overflow-y: auto; line-height: 1.4; }
+#win.talk.tale .head div + div { margin-top: 7px; }
+#win.talk.tale .foot button, body.painted #win.talk.tale .foot button { text-transform: none; font-size: 15px; letter-spacing: 0; white-space: normal; text-align: left; }
+
 /* a scene (src/game/scene.rs) */
 body.scene #hud, body.scene #win { display: none !important; }
 #scene { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: space-between; touch-action: none; user-select: none; -webkit-user-select: none; }
