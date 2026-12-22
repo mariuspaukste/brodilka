@@ -85,6 +85,9 @@ pub const ICONS: &[&str] = &[
     "powderkeg",
     "torch",
     "bucket",
+    "pearl",
+    "coconut",
+    "trident",
     "moonpetal",
     "waybread",
     "rosetea",
@@ -898,6 +901,118 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0.055,
                 0.055,
                 0x9cc8ffff,
+                Mat::Metal,
+            );
+        }
+        "pearl" => {
+            // in the hollow of its shell
+            for i in 0..9 {
+                let a = std::f32::consts::PI * (1.12 + i as f32 * 0.095);
+                let (c, s) = (a.cos(), a.sin());
+                m.seg3(
+                    [c * 0.06, 0.02 + s * 0.06, 0.0],
+                    [c * 0.4, 0.02 + s * 0.36, 0.0],
+                    0.03,
+                    0.075,
+                    [0xc8b0a8ff, 0xe8d8ccff][i % 2],
+                    Mat::Matte,
+                );
+            }
+            m.seg3(
+                [0.0, 0.06, 0.1],
+                [0.0, 0.06, 0.1],
+                0.21,
+                0.21,
+                0xe8e4f8ff,
+                Mat::Metal,
+            );
+            m.seg3(
+                [-0.07, 0.15, 0.27],
+                [-0.07, 0.15, 0.27],
+                0.05,
+                0.05,
+                0xffffffff,
+                Mat::Matte,
+            );
+        }
+        "coconut" => {
+            // cut open, a straw in it
+            m.seg3(
+                [0.0, -0.08, 0.0],
+                [0.0, -0.08, 0.0],
+                0.32,
+                0.32,
+                0x6a4628ff,
+                Mat::Matte,
+            );
+            for i in 0..7 {
+                let h = -0.24 + i as f32 * 0.08;
+                m.seg3(
+                    [h, -0.3, 0.2],
+                    [h * 1.1, 0.02, 0.27],
+                    0.008,
+                    0.008,
+                    0x9a7044ff,
+                    Mat::Matte,
+                );
+            }
+            for i in 0..16 {
+                let a = i as f32 * std::f32::consts::TAU / 16.0;
+                m.seg3(
+                    [0.0, 0.16, 0.1],
+                    [a.cos() * 0.21, 0.16 + a.sin() * 0.06, 0.1],
+                    0.03,
+                    0.03,
+                    0xf4f0e4ff,
+                    Mat::Matte,
+                );
+            }
+            m.seg3(
+                [0.05, 0.14, 0.18],
+                [0.2, 0.44, 0.18],
+                0.022,
+                0.022,
+                0xe8c050ff,
+                Mat::Matte,
+            );
+        }
+        "trident" => {
+            let d = |t: f32, o: f32| (-0.4 + t * R2 - o * R2, -0.4 + t * R2 + o * R2);
+            m.seg(
+                d(0.0, 0.0),
+                d(0.78, 0.0),
+                0.03,
+                0.028,
+                0xf0d8c0ff,
+                Mat::Matte,
+            );
+            for t in [0.3, 0.38, 0.46] {
+                m.seg(d(t, -0.02), d(t, 0.02), 0.042, 0.042, GOLD, Mat::Metal);
+            }
+            m.seg(
+                d(0.76, -0.15),
+                d(0.76, 0.15),
+                0.042,
+                0.042,
+                0xe04858ff,
+                Mat::Matte,
+            );
+            for (o, l) in [(-0.16, 1.02), (0.0, 1.14), (0.16, 1.02)] {
+                m.seg(
+                    d(0.76, o),
+                    d(l, o * 1.1),
+                    0.042,
+                    0.012,
+                    0xf0606cff,
+                    Mat::Metal,
+                );
+            }
+            m.seg(
+                d(0.62, 0.0),
+                d(0.68, 0.0),
+                0.05,
+                0.05,
+                0xf4f0ffff,
                 Mat::Metal,
             );
         }

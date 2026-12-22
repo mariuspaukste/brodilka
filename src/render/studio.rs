@@ -77,6 +77,8 @@ impl Game {
             _ if k == bake::P_MOONFLOWER || k == bake::P_MOONFLOWER + 1 => {
                 Some((12.0, 60.0, 0x5c74b0ff))
             }
+            bake::P_LIGHTWHALE => Some((20.0, 240.0, 0x88c8f8ff)),
+            _ if k == bake::P_CLAM + 1 => Some((12.0, 70.0, 0xd8d0f8ff)),
             bake::P_MOONWATER => Some((2.0, 150.0, 0xb8ccf8ff)),
             bake::P_WATERLILY => Some((4.0, 45.0, 0xa8b8f0ff)),
             _ if k == bake::P_SPIRE => Some((26.0, 90.0, 0x48d8c8ff)),

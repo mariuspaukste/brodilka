@@ -2,12 +2,13 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, eight quests to play and to take apart (Quests, in the studio).
+# So far, nine quests to play and to take apart (Quests, in the studio).
 #
-# Two places to go to for their own sake: the Moonwell, above the elven
-# valley, and the Glass Oasis, in the deep desert.
+# Three places to go to for their own sake: the Moonwell, above the elven
+# valley; the Glass Oasis, in the deep desert; and the shore below it.
 place 211 80 The Moonwell
 place 211 363 The Glass Oasis
+place 203 382 The Whale's Shore
 row 71 210 2.0.0.1.1.120.12 2.0.0.1.1.155.12 2.0.0.1.1.52.12
 row 72 207 2.0.0.1.1.202.12 2.0.0.1.1.245.12 2.0.0.1.1.79.12 2.0.0.1.1.46.12 2.0.0.1.0.34.12 2.0.0.1.1.10.12 2.0.0.1.1.205.12 2.0.0.1.1.148.12 2.0.0.1.1.30.12
 row 73 206 2.0.0.1.1.113.12 2.0.0.1.1.184.12 2.0.0.1.0.141.12 2.109.0.1.0.88.100 2.0.0.1.0.54.12 2.0.0.1.0.134.12 2.0.0.1.0.109.12 2.109.0.1.0.13.100 2.0.0.1.0.133.12 2.0.0.1.1.139.12 2.0.0.1.1.99.12
@@ -48,6 +49,24 @@ row 370 204 1.0.0.0.0.186.12 1.0.0.0.0.70.12 1.0.0.0.0.43.12 1.0.0.0.0.172.12 1.
 row 371 205 1.0.0.0.0.237.12 1.0.0.0.0.1.12 1.7.0.0.0.145.0 1.0.0.0.0.105.12 1.0.0.0.0.36.12 1.0.0.0.0.114.12 1.0.0.0.0.5.12 1.0.0.0.0.161.12 1.0.0.0.0.21.12 1.0.0.0.0.46.12 1.0.0.0.0.76.12 1.0.0.0.0.168.12 1.0.0.0.0.83.12
 row 372 206 1.0.0.0.0.49.12 1.110.0.0.0.206.232 1.0.0.0.0.202.12 1.0.0.0.0.199.12 1.0.0.0.0.69.12 1.0.0.0.0.182.12 1.0.0.0.0.183.12 1.0.0.0.0.138.12 1.110.0.0.0.103.232 1.0.0.0.0.164.12 1.0.0.0.0.197.12
 row 373 209 1.0.0.0.0.93.12 1.0.0.0.0.91.12 1.0.0.0.0.87.12 1.0.0.0.0.4.12 1.0.0.0.0.156.12
+row 377 198 1.0.0.0.0.242.12 1.0.0.0.0.137.12 1.0.0.0.0.179.12 1.0.0.0.0.73.12 1.0.0.0.0.195.12 1.0.0.0.0.5.12 1.0.0.0.0.191.12 1.0.0.0.0.247.12 1.0.0.0.0.140.12 1.0.0.0.0.235.12 1.0.0.0.0.116.12 1.0.0.0.0.0.12 1.0.0.0.0.74.12 1.0.0.0.0.225.12 1.0.0.0.0.188.12
+row 378 197 1.0.0.0.0.83.12 1.0.0.0.0.173.12 1.0.0.0.0.107.12 1.0.0.0.0.30.12 1.0.0.0.0.102.12 1.0.0.0.0.38.12 1.0.0.0.0.172.12 1.0.0.0.0.207.12 1.0.0.0.0.44.12 1.0.0.0.0.9.12 1.0.0.0.0.31.12 1.0.0.0.0.114.12 1.0.0.0.0.46.12 1.0.0.0.0.216.12 1.0.0.0.0.227.12 1.0.0.0.0.57.12 1.0.0.0.0.216.12
+row 379 195 1.0.0.0.0.69.12 1.0.0.0.0.160.12 1.0.0.0.0.83.12 1.109.0.0.0.26.118 1.0.0.0.0.87.12 1.0.0.0.0.42.12 1.0.0.0.0.205.12 1.0.0.0.0.214.12 1.109.0.0.0.240.217 1.0.0.0.0.244.12 1.0.0.0.0.196.12 1.0.0.0.0.15.12 1.0.0.0.0.42.12 1.0.0.0.0.98.12 1.0.0.0.0.133.12 1.0.0.0.0.182.12 1.0.0.0.0.185.12 1.0.0.0.0.197.12 1.0.0.0.0.158.12 1.0.0.0.0.58.12 1.0.0.0.0.129.12
+row 380 194 1.0.0.0.0.120.12 1.0.0.0.0.171.12 1.0.0.0.0.186.12 1.0.0.0.0.190.12 1.0.0.0.0.91.12 1.0.0.0.0.14.12 1.0.0.0.0.195.12 1.0.0.0.0.220.12 1.0.0.0.0.16.12 1.0.0.0.0.13.12 1.0.0.0.0.113.12 1.0.0.0.0.98.12 1.0.0.0.0.22.12 1.0.0.0.0.198.12 1.109.0.0.0.104.246 1.0.0.0.0.52.12 1.0.0.0.0.112.12 1.109.0.0.0.91.118 1.0.0.0.0.39.12 1.0.0.0.0.140.12 1.0.0.0.0.18.12 1.0.0.0.0.221.12 1.0.0.0.0.141.12
+row 381 194 1.109.0.0.0.255.118 1.0.0.0.0.176.12 1.0.0.0.0.26.12 1.0.0.0.0.235.12 1.0.0.0.0.188.12 1.0.0.0.0.106.12 1.0.0.0.0.173.12 1.0.0.0.0.144.12 1.0.0.0.0.233.12 1.0.0.0.0.243.12 1.0.0.0.0.246.12 1.0.0.0.0.122.12 1.0.0.0.0.85.12 1.0.0.0.0.237.12 1.0.0.0.0.186.12 1.0.0.0.0.93.12 1.0.0.0.0.96.12 1.0.0.0.0.112.12 1.0.0.0.0.3.12 1.0.0.0.0.137.12 1.0.0.0.0.174.12 1.0.0.0.0.91.12 1.0.0.0.0.123.12
+row 382 193 1.0.0.0.0.4.12 1.0.0.0.0.20.12 1.0.0.0.0.126.12 1.0.0.0.0.59.12 1.110.0.0.0.184.240 1.0.0.0.0.79.12 1.110.0.0.0.12.238 1.110.0.0.0.165.236 1.110.0.0.0.143.237 1.110.0.0.0.60.237 1.110.0.0.0.117.237 1.110.0.0.0.244.236 1.0.0.0.0.250.12 1.109.0.0.0.181.239 1.0.0.0.0.134.12 1.0.0.0.0.227.12 1.0.0.0.0.83.12 1.0.0.0.0.229.12 1.0.0.0.0.149.12 1.109.0.0.0.23.217 1.0.0.0.0.142.12 1.109.0.0.0.168.118 1.0.0.0.0.227.12 1.0.0.0.0.109.12 1.0.0.0.0.145.12
+row 383 193 1.0.0.0.0.130.12 1.0.0.0.0.14.12 1.0.0.0.0.1.12 1.110.0.0.0.13.247 1.0.0.0.0.67.12 1.0.0.0.0.136.12 1.0.0.0.0.215.12 1.0.0.0.0.70.12 1.0.0.0.0.123.12 1.0.0.0.0.102.12 1.0.0.0.0.194.12 1.110.0.0.0.241.247 1.0.0.0.0.30.12 1.0.0.0.0.132.12 1.0.0.0.0.20.12 1.110.0.0.0.213.247 1.109.0.0.0.220.245 1.0.0.0.0.47.12 1.0.0.0.0.207.12 1.0.0.0.0.101.12 1.0.0.0.0.177.12 1.0.0.0.0.188.12 1.0.0.0.0.197.12 1.0.0.0.0.82.12 1.0.0.0.0.8.12
+row 384 193 1.0.0.0.0.79.12 1.109.0.0.0.15.241 1.0.0.0.0.19.12 1.109.0.0.0.37.244 1.0.0.0.0.212.12 1.0.0.0.0.102.12 1.0.0.0.0.194.12 1.0.0.0.0.50.12 1.0.0.0.0.180.12 1.0.0.0.0.96.12 1.0.0.0.0.159.12 1.0.0.0.0.74.12 1.0.0.0.0.251.12 1.0.0.0.0.116.12 1.0.0.0.0.108.12 1.0.0.0.0.201.12 1.0.0.0.0.125.12 1.0.0.0.0.36.12 1.110.0.0.0.208.247 1.0.0.0.0.182.12 1.0.0.0.0.165.12 1.0.0.0.0.42.12 1.0.0.0.0.170.12 1.0.0.0.0.72.12 1.0.0.0.0.46.12
+row 385 192 0.0.0.0.0.159.12 0.0.0.0.0.159.12 1.0.0.0.0.92.12 1.0.0.0.0.223.12 1.0.0.0.0.187.12 1.0.0.0.0.90.12 1.0.0.0.0.15.12 1.0.0.0.0.107.12 0.0.0.0.0.249.12 0.0.0.0.0.227.12 0.0.0.0.0.248.12 0.0.0.0.0.91.12 0.0.0.0.0.29.12 1.0.0.0.0.174.12 1.0.0.0.0.233.12 1.0.0.0.0.122.12 1.0.0.0.0.167.12 1.0.0.0.0.49.12 1.0.0.0.0.114.12 0.0.0.0.0.3.12 0.109.0.0.0.184.243 0.0.0.0.0.187.12 0.0.0.0.0.143.12 0.0.0.0.0.103.12 1.0.0.0.0.221.12 1.0.0.0.0.151.12 1.110.0.0.0.112.247
+row 386 193 0.0.0.0.0.75.12 0.0.0.0.0.170.12 0.0.0.0.0.83.12 0.0.0.0.0.237.12 0.0.0.0.0.199.12 0.109.0.0.0.127.242 0.0.0.0.0.235.12 0.0.0.0.0.235.12 0.0.0.0.0.25.12 0.0.0.0.0.116.12 0.0.0.0.0.208.12 0.0.0.0.0.202.12 0.0.0.0.0.225.12 0.0.0.0.0.26.12 0.109.0.0.0.54.241 0.0.0.0.0.159.12 0.0.0.0.0.179.12 0.109.0.0.0.8.242 0.0.0.0.0.164.12 0.0.0.0.0.255.12 0.109.0.0.0.184.241 0.0.0.0.0.157.12 0.0.0.0.0.87.12 0.0.0.0.0.69.12 0.0.0.0.0.244.12
+row 387 193 0.0.0.0.0.115.12 0.0.0.0.0.68.12 0.109.0.0.0.128.243 0.0.0.0.0.253.12 0.0.0.0.0.23.12 0.0.0.0.0.219.12 0.0.0.0.0.186.12 0.0.0.0.0.146.12 0.109.0.0.0.209.243 0.0.0.0.0.144.12 0.0.0.0.0.199.12 0.0.0.0.0.164.12 0.0.0.0.0.75.12 0.0.0.0.0.64.12 0.0.0.0.0.132.12 0.0.0.0.0.16.12 0.0.0.0.0.193.12 0.0.0.0.0.211.12 0.0.0.0.0.217.12 0.0.0.0.0.134.12 0.0.0.0.0.173.12 0.0.0.0.0.208.12 0.0.0.0.0.194.12 0.0.0.0.0.252.12 0.0.0.0.0.196.12
+row 388 193 0.0.0.0.0.204.12 0.0.0.0.0.93.12 0.0.0.0.0.86.12 0.0.0.0.0.105.12 0.0.0.0.0.130.12 0.0.0.0.0.56.12 0.0.0.0.0.137.12 0.0.0.0.0.27.12 0.0.0.0.0.183.12 0.0.0.0.0.156.12 0.0.0.0.0.70.12 0.0.0.0.0.159.12 0.0.0.0.0.108.12 0.0.0.0.0.12.12 0.0.0.0.0.157.12 0.0.0.0.0.21.12 0.0.0.0.0.6.12 0.0.0.0.0.87.12 0.109.0.0.0.100.242 0.0.0.0.0.83.12 0.0.0.0.0.100.12 0.0.0.0.0.151.12 0.0.0.0.0.97.12 0.0.0.0.0.94.12 0.0.0.0.0.159.12
+row 389 194 0.0.0.0.0.11.12 0.0.0.0.0.52.12 0.0.0.0.0.186.12 0.0.0.0.0.255.12 0.0.0.0.0.102.12 0.109.0.0.0.229.241 0.0.0.0.0.50.12 0.0.0.0.0.3.12 0.0.0.0.0.64.12 0.0.0.0.0.201.12 0.0.0.0.0.249.12 0.0.0.0.0.150.12 0.0.0.0.0.239.12 0.0.0.0.0.182.12 0.0.0.0.0.198.12 0.0.0.0.0.212.12 0.0.0.0.0.14.12 0.0.0.0.0.142.12 0.0.0.0.0.10.12 0.0.0.0.0.79.12 0.0.0.0.0.251.12 0.0.0.0.0.187.12 0.0.0.0.0.52.12
+row 390 194 0.0.0.0.0.218.12 0.0.0.0.0.207.12 0.0.0.0.0.191.12 0.0.0.0.0.36.12 0.0.0.0.0.66.12 0.0.0.0.0.178.12 0.0.0.0.0.31.12 0.0.0.0.0.118.12 0.0.0.0.0.55.12 0.0.0.0.0.216.12 0.0.0.0.0.43.12 0.0.0.0.0.28.12 0.0.0.0.0.4.12 0.0.0.0.0.127.12 0.0.0.0.0.15.12 0.0.0.0.0.57.12 0.0.0.0.0.14.12 0.0.0.0.0.116.12 0.0.0.0.0.243.12 0.0.0.0.0.105.12 0.0.0.0.0.235.12 0.0.0.0.0.172.12 0.0.0.0.0.216.12
+row 391 195 0.0.0.0.0.161.12 0.0.0.0.0.123.12 0.0.0.0.0.200.12 0.0.0.0.0.44.12 0.0.0.0.0.172.12 0.0.0.0.0.30.12 0.0.0.0.0.185.12 0.0.0.0.0.72.12 0.0.0.0.0.152.12 0.0.0.0.0.62.12 0.0.0.0.0.248.12 0.0.0.0.0.69.12 0.0.0.0.0.142.12 0.0.0.0.0.6.12 0.0.0.0.0.101.12 0.0.0.0.0.117.12 0.0.0.0.0.63.12 0.0.0.0.0.247.12 0.0.0.0.0.223.12 0.0.0.0.0.174.12 0.0.0.0.0.207.12
+row 392 197 0.0.0.0.0.162.12 0.0.0.0.0.173.12 0.0.0.0.0.195.12 0.0.0.0.0.248.12 0.0.0.0.0.175.12 0.0.0.0.0.99.12 0.0.0.0.0.185.12 0.0.0.0.0.32.12 0.0.0.0.0.118.12 0.0.0.0.0.174.12 0.0.0.0.0.197.12 0.0.0.0.0.136.12 0.0.0.0.0.64.12 0.0.0.0.0.225.12 0.0.0.0.0.142.12 0.0.0.0.0.129.12 0.0.0.0.0.175.12
+row 393 198 0.0.0.0.0.214.12 0.0.0.0.0.52.12 0.0.0.0.0.61.12 0.0.0.0.0.252.12 0.0.0.0.0.88.12 0.0.0.0.0.185.12 0.0.0.0.0.79.12 0.0.0.0.0.141.12 0.0.0.0.0.193.12 0.0.0.0.0.171.12 0.0.0.0.0.158.12 0.0.0.0.0.191.12 0.0.0.0.0.181.12 0.0.0.0.0.169.12 0.0.0.0.0.235.12
+row 394 201 0.0.0.0.0.36.12 0.0.0.0.0.88.12 0.0.0.0.0.204.12 0.0.0.0.0.104.12 0.0.0.0.0.165.12 0.0.0.0.0.187.12 0.0.0.0.0.179.12 0.0.0.0.0.72.12 0.0.0.0.0.151.12
 #
 # A Letter to Velaquara, by the square where the game begins: made with the
 # form. It leads to the city.
@@ -1508,3 +1527,261 @@ lua end)
 lua
 lua -- (the star broken off by leaving the game: it can be asked for again)
 lua if stage() == 2 then stage(1) end
+# The Tide That Would Not Turn, at the Whale's Shore, for one who has been
+# through the last two: written in Lua.
+folk npc:6 205 380 0 | Maryam bint Salim | | One gets out of the way of being dry. | He is no trouble. | $face 0 | $dress 9c2c30 1c181c | $sells coconut,pearl
+quest 9 The Tide That Would Not Turn
+lua -- The Tide That Would Not Turn: what follows on from two other quests, the
+lua -- one at the Moonwell and the one at the Glass Oasis.
+lua --
+lua -- `kept(title, "ending")` says how each of those came out, and Silme and
+lua -- Zaynab speak accordingly. Neither is told here how it ought to have.
+lua
+lua local MOON = "The Moon Does Not Look Up"
+lua local STAR = "A Star by Appointment"
+lua
+lua local diver   = person "Maryam bint Salim"
+lua local watcher = person "Zaynab al-Rasad"
+lua local keeper  = person "Ailinel"
+lua local moon    = person "Silme"
+lua
+lua local BONES = spot(203, 382)
+lua local EDGE  = spot(204, 384)
+lua local BRINK = spot(211, 84)
+lua local WELL  = spot(211, 80)
+lua local SEA   = spot(205, 389)
+lua local WAY   = { spot(203, 387), spot(204, 389), spot(206, 390), spot(208, 392) }
+lua
+lua local function free() return kept(MOON, "ending") == "free" end
+lua local function asked() return (keep.star and 1 or 0) + (keep.moon and 1 or 0) end
+lua
+lua local function both()
+lua   if asked() < 2 then return end
+lua   stage(2)
+lua   journal "Midnight, says Zaynab; and Silme will be there. Tell Maryam bint Salim, at the Whale's Shore."
+lua   mark("the Whale's Shore", diver:spot())
+lua end
+lua
+lua diver:topic(function()
+lua   if done() then return "Speak of the tide" end
+lua   return begun() and "The tide" or "What are these bones?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "sea" and "\"Twice a day,\" says Maryam, \"in and out, like a good neighbour. And one night in the month it comes a yard further up than it should, and very quietly, and looks at the bones.\""
+lua       or keep.ending == "hers" and "\"I have not sold it. I was going to buy a boat.\" She takes it out and looks at it, and puts it away again. \"It is warm, thou knowest. On the nights when they sing.\""
+lua       or "\"The tide is regular,\" she says. \"I have no complaint. One would only like to have been asked.\"")
+lua     return
+lua   end
+lua   if not begun() then
+lua     say "\"That is my tide,\" says Maryam bint Salim. \"It came in at the last new moon with a whale on it, and set him down, and went out. And it has not been back. I have dived on this shore for thirty years, and I cannot get my feet wet.\""
+lua     say "\"At night he sings. It is only the wind in the ribs. But he always stops in the same place, as one does who has forgotten the next line.\""
+lua     if done(MOON) and done(STAR) then
+lua       say "\"A tide wants two things. It wants to know when, and that is in the stars. And it wants someone to follow, and that is the moon. Not the high one: the one in the water, that it can see.\" She looks thee up and down. \"They say that thou art acquainted.\""
+lua       if choose("I will speak to them both", "It is only a whale") == 1 then
+lua         stage(1)
+lua         journal "The tide has not come back to the Whale's Shore. Ask Zaynab al-Rasad, at the Glass Oasis, when it is due; and ask Silme, who was the moon in the well, to lead it in."
+lua         mark("Zaynab al-Rasad", watcher:spot())
+lua         if free() then
+lua           say "\"The star woman is up the beach, by the glass. The other one, I think, is there too: a girl in white came yesterday and asked me very politely what sand was for.\""
+lua         else
+lua           say "\"The star woman is up the beach, by the glass. For the other, thou must go and speak to a well.\""
+lua         end
+lua       else
+lua         say "\"It is only a sea,\" says Maryam."
+lua       end
+lua     else
+lua       say "\"A tide wants two things. It wants to know when, and it wants someone to follow. For the first there is a woman up the beach, by the glass, who reads the stars; for the second, they say, there is an elf in the north who keeps the moon in a well.\""
+lua       say("\"But " .. (done(STAR) and "the elf has lost hers, I hear." or done(MOON) and "the star woman's machine is broken." or "the one has lost her moon, and the other has broken her machine.")
+lua         .. " It is all of a piece. Put that right for them, and then come and see me, if thou canst still bear to be asked for things.\"")
+lua     end
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say(keep.star and "\"Midnight. It would be. And who is to lead it?\""
+lua       or keep.moon and "\"She will come? Then I must sweep.\" She looks at the beach. \"And when?\""
+lua       or "\"When it is due, and whom it is to follow. The star woman, and the girl from the well.\"")
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "She hears it standing up. \"Midnight,\" she says. \"Then we had better have them off him.\" And she looks at the bones; and something among the bones, that was the colour of bone, takes a step sideways."
+lua     say "\"Crabs. They come for what is left. I will not have him seen off with those on him.\""
+lua     stage(3)
+lua     foes("crab", 3, BONES, "a bone-white crab")
+lua     journal "Clear the crabs from the whale's bones, before the tide comes for him."
+lua     mark("the whale", BONES)
+lua     return
+lua   end
+lua   say(keep.clean and "\"To the water's edge,\" says Maryam. \"There. Where it ought to be.\"" or "\"There is still one on him,\" says Maryam. \"I can hear it.\"")
+lua end)
+lua
+lua -- ----------------------------------------------------------------- the stars
+lua
+lua watcher:topic(function() return stage() == 1 and not keep.star and "When is the tide due?" end, function()
+lua   local how = kept(STAR, "ending")
+lua   say(how == "hers" and "\"Ask it,\" says Zaynab, and goes and fetches the star, and holds it up to the rings like a woman holding up a child to see a parade."
+lua     or how == "tree" and "\"Ask it,\" says Zaynab. She taps one of the glass fruits with a fingernail, and cocks her head, and taps another. \"It is quicker than arithmetic. My grandmother would be sick.\""
+lua     or "\"I do it by hand, now,\" says Zaynab. \"I have had the time.\" It takes her four sheets. She does not offer thee tea.")
+lua   say "\"It is not late,\" she says at length. \"It is waiting. There is a tide due at midnight, and there has been one due at midnight every night for a month, and it comes up to the reef and stops, like someone at a door who has not been asked in.\""
+lua   say "\"Somebody must go first. That is not astronomy. That is manners.\""
+lua   keep.star = true
+lua   if asked() < 2 then
+lua     journal "The tide is due at midnight, any midnight, and will not come in until somebody leads it. Ask Silme."
+lua     if free() then mark("Silme", moon:spot()) else mark("the brink of the Moonwell", BRINK) end
+lua   end
+lua   both()
+lua end)
+lua
+lua -- ------------------------------------------------------------------ the moon
+lua
+lua moon:topic(function() return stage() == 1 and free() and not keep.moon and "The sea has asked for thee" end, function()
+lua   say "\"Me? I do not do that any more.\" Silme is up to the wrists in a hole. \"I have a shovel.\""
+lua   say "But she has stopped digging. \"Used it to follow me? I never knew. I only ever saw the one side of it. I thought that it was following HER.\" And she looks at the sky, and one can see that this makes a difference."
+lua   if choose("Thou needst not go back. Only go first", "It is thy fault that it is lost") == 2 then
+lua     say "\"Is it?\" says Silme; and she thinks about that, quite seriously, since nothing has ever been her fault before. \"How interesting. It is like having swallowed something.\""
+lua     karma(-30)
+lua   end
+lua   say "\"To the edge, then. And not a step in. If I once got wet I do not know that I should stop.\" She wipes her hands on the only white dress in that desert. \"May I bring the shovel?\""
+lua   keep.moon = true
+lua   if asked() < 2 then
+lua     journal "Silme will come down to the water's edge, with her shovel. Now ask Zaynab al-Rasad when the tide is due."
+lua     mark("Zaynab al-Rasad", watcher:spot())
+lua   end
+lua   both()
+lua end)
+lua
+lua keeper:topic(function() return stage() == 1 and not free() and not keep.moon and "I would speak with the moon" end, function()
+lua   say "\"She is in,\" says Ailinel, and then hears herself. \"After dark, at the brink. She does not say very much. But she does listen; I have never been so well listened to.\""
+lua   mark("the brink of the Moonwell", BRINK)
+lua end)
+lua
+lua local function by_the_well()
+lua   keep.moon = true
+lua   scene(function()
+lua     camera(WELL)
+lua     if kept(MOON, "ending") == "dawn" then
+lua       say "She is there before thou hast sat down. The light in the water comes over to thy side, the way that a cat does."
+lua       say "The words are not heard so much as noticed. \"Is it about the sun?\""
+lua       hero:say "It is about the sea."
+lua       say "\"Oh, I have SEEN that. It was on the way.\" The lilies rock. \"It said good morning. I did not know that I was to answer. Has it been waiting? Poor thing. Tell it that I am coming. Tell it I remember the road.\""
+lua     else
+lua       say "It is a long while before anything happens. The light lies in its place, and looks east."
+lua       if choose("I took thee home too soon. I am sorry", "The sea has need of thee") == 1 then
+lua         say "A ring goes out from the middle of the pool, and touches thy hand, and goes back."
+lua         say "\"It was a good cup,\" says the water, at last. \"I was only sorry not to have been asked twice.\""
+lua         karma(50)
+lua       else
+lua         say "\"Yes,\" says the water. \"Something generally does.\""
+lua       end
+lua       hero:say "Thou couldst see the sun come up over it. Afterwards. There would be nobody to hurry thee."
+lua       say "And the light in the well, which has not moved for all these nights, moves."
+lua     end
+lua     sound "spell"
+lua     camera()
+lua     if asked() < 2 then
+lua       journal "The moon in the well will lead the tide. Now ask Zaynab al-Rasad, at the Glass Oasis, when it is due."
+lua       mark("Zaynab al-Rasad", watcher:spot())
+lua     end
+lua     both()
+lua   end)
+lua end
+lua
+lua local waiting
+lua every(0.5, function()
+lua   if waiting then return end
+lua   if stage() ~= 1 or keep.moon or free() or not near(BRINK, 1.5) then keep.late = nil return end
+lua   if night() then by_the_well() return end
+lua   if keep.late then return end
+lua   keep.late = true
+lua   waiting = true
+lua   scene(function()
+lua     say "By day there is only water, and the sky in it, and thou."
+lua     if choose("Wait for the dark", "Come back later") == 1 then fade(1) till(21) fade(0) end
+lua     after(1, function() waiting = nil end)
+lua   end)
+lua end)
+lua
+lua -- ----------------------------------------------------------------- the shore
+lua
+lua on.slain("a bone-white crab", function()
+lua   if stage() ~= 3 or foes_left "a bone-white crab" > 0 then return end
+lua   keep.clean = true
+lua   journal "The whale is clean. Go down to the water's edge, and wait for midnight."
+lua   mark("the water's edge", EDGE)
+lua end)
+lua if stage() == 3 and foes_left "a bone-white crab" == 0 then keep.clean = true end
+lua
+lua on.reach(EDGE, 1.5, function()
+lua   if stage() ~= 3 or not keep.clean then return end
+lua   stage(4)
+lua   scene(function()
+lua     camera(BONES)
+lua     fade(1)
+lua     if free() then moon:go(spot(206, 384)) end
+lua     till(23.5)
+lua     fade(0, 2)
+lua     say "The wind gets up a little before midnight, and goes in among the ribs. It is low, and it goes on for a long time. Then, in the same place as every night, it stops."
+lua     diver:say "There. He never has the end of it."
+lua     till(0)
+lua     camera(SEA)
+lua     if free() then
+lua       moon:face(SEA)
+lua       say "Silme puts down the shovel. She stands with her toes just not in the water, and holds out a hand to it, flat, as one does to a horse."
+lua       moon:say "Well, come on. I shall be here. I am not going anywhere; that is the whole point of me."
+lua     else
+lua       say "And out beyond the reef, where there has been no light for a month, there is one: round, and white, and coming in, and stopping now and then to look at things."
+lua     end
+lua     build("Moon on the water", SEA)
+lua     sound "splash"
+lua     say "And it comes. It does not come like a wave. It comes like somebody who has been stood in the cold, and is let in."
+lua     camera(BONES)
+lua     say "It goes up the sand and in under the bones, and finds him, and is very quiet. And then the wind goes through the ribs again; and this time there is an end to it."
+lua     sound "moan"
+lua     shake(1)
+lua     say "Something gets up out of the bones, and leaves them where they are."
+lua     for i, at in ipairs(WAY) do
+lua       build("Whale of light", at)
+lua       camera(at)
+lua       if i == 1 then sound "spell" end
+lua       wait(1)
+lua       clear(at)
+lua     end
+lua     sound "splash"
+lua     say "He goes down past the reef, singing. One can hear it for much longer than one can see it. Maryam bint Salim is standing in the sea up to her knees, and has not noticed."
+lua     camera(BONES)
+lua     say "In the skull, where the tide has been, lies a pearl as big as a fist. He must have carried it for a hundred years, and never told anybody."
+lua     local n = choose("Give it to the sea", "Give it to Maryam", "Keep it")
+lua     if n == 1 then
+lua       hero:walk(EDGE)
+lua       say "It goes in without a splash. The water draws back, a long way back, as one does from a thing too kind; and it returns, and there is something in its hand."
+lua       say "It is red, and branched, and has three points. The sea does not know much about presents. It has given thee what it would like itself."
+lua       give "trident"
+lua       fame(300) karma(300)
+lua       keep.ending = "sea"
+lua     elseif n == 2 then
+lua       diver:face(hero)
+lua       diver:say "Thirty years I have been going down for one of those."
+lua       say "She holds it against her ear, for some reason. And she empties out her bag for thee, all of it, the savings and the lunch."
+lua       give("pearl", 1) give("gold", 600) give("coconut", 4)
+lua       fame(250) karma(300)
+lua       keep.ending = "hers"
+lua     else
+lua       say "It is heavy, and quite warm. Nobody says anything. The tide comes up and looks at thy boots, and goes out again, on time."
+lua       give("pearl", 3) give("gold", 300)
+lua       fame(150) karma(-150)
+lua       keep.ending = "kept"
+lua     end
+lua     if free() then
+lua       moon:say "Did you see? It came when I called! Does everything do that?"
+lua       moon:back()
+lua       camera()
+lua       finish "The tide keeps its hours again at the Whale's Shore. Silme calls it in, most nights. She has not told it that it would come anyway."
+lua     else
+lua       say "The light on the water stays until the east goes grey; and a little after."
+lua       camera()
+lua       finish(kept(MOON, "ending") == "dawn" and "The tide keeps its hours again at the Whale's Shore. There is a moon in the sea there, as well as in the well. She says that it is on the way."
+lua         or "The tide keeps its hours again at the Whale's Shore. The moon in the well went out to it, and stayed for the sunrise, and was not hurried.")
+lua     end
+lua   end)
+lua end)
+lua -- (broken off by leaving the game: the water's edge is to be gone to again)
+lua if stage() == 4 then stage(3) end

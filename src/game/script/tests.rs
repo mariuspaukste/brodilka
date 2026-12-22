@@ -694,7 +694,7 @@ fn watch(g: &mut Game, answers: &[&str]) {
         match g.scene.as_ref().map(|s| s.hold.clone()) {
             None => break,
             Some(Hold::Choice(v)) => {
-                let want = a.next().expect("an answer");
+                let want = a.next().unwrap_or_else(|| panic!("an answer: {v:?}"));
                 let n = v.iter().position(|w| w.contains(want));
                 g.ui_cmd(&format!(
                     "scene:pick:{}",
@@ -720,7 +720,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (8, 19));
+        assert_eq!((p.quests.len(), p.folk.len()), (9, 20));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -780,6 +780,10 @@ fn the_shipped_quests_stand_in_both_worlds() {
             (208, 373),
             (205, 374),
             (210, 372),
+            // the Whale's Shore
+            (203, 383),
+            (204, 384),
+            (206, 384),
         ] {
             open(x, y, "a place in a quest");
         }
@@ -1212,6 +1216,77 @@ fn a_star_by_appointment_is_played() {
         );
         talk(&mut g, "Zaynab al-Rasad");
         assert!(!say(&mut g, "Speak of the star").is_empty());
+        well(&g);
+    }
+}
+
+#[test]
+fn the_tide_that_would_not_turn_is_played() {
+    // how the two before it ended, what is done with the pearl
+    for (moon, star, word, prize) in [
+        ("dawn", "hers", "Give it to the sea", "trident"),
+        ("home", "tree", "Give it to Maryam", "coconut"),
+        ("free", "kept", "Keep it", "pearl"),
+    ] {
+        let mut g = shipped(1997);
+        dusk(&mut g, false);
+        // not before those are over
+        talk(&mut g, "Maryam bint Salim");
+        assert!(say(&mut g, "these bones").contains("all of a piece"));
+        say(&mut g, "Farewell");
+        assert_eq!(g.tales.how(9), 0);
+        for (id, how) in [(7, moon), (8, star)] {
+            let k = g.tales.kept.entry(id).or_default();
+            (k.begun, k.done) = (true, true);
+            k.vals = vec![("ending".into(), Plain::Str(how.into()))];
+        }
+        g.tales.list.clear();
+        g.tales_begin();
+        run(&mut g, 0.2);
+        talk(&mut g, "Maryam bint Salim");
+        say(&mut g, "these bones");
+        say(&mut g, "speak to them both");
+        say(&mut g, "Farewell");
+        talk(&mut g, "Zaynab al-Rasad");
+        assert!(say(&mut g, "tide due").contains("manners"));
+        say(&mut g, "Farewell");
+        if moon == "free" {
+            talk(&mut g, "Silme");
+            say(&mut g, "The sea has asked");
+            say(&mut g, "Only go first");
+            say(&mut g, "Farewell");
+        } else {
+            talk(&mut g, "Ailinel");
+            assert!(say(&mut g, "speak with the moon").contains("After dark"));
+            say(&mut g, "Farewell");
+            stand(&mut g, 211, 84);
+            watch(&mut g, &["Wait for the dark"]);
+            run(&mut g, 1.6);
+            watch(&mut g, if moon == "home" { &["I am sorry"] } else { &[] });
+        }
+        assert_eq!(g.tales.kept[&9].stage, 2, "{moon}");
+        talk(&mut g, "Maryam bint Salim");
+        assert!(say(&mut g, "The tide").contains("Crabs"));
+        say(&mut g, "Farewell");
+        // the water's edge does nothing till they are gone
+        stand(&mut g, 204, 384);
+        assert!(!g.in_scene());
+        stand(&mut g, 205, 379);
+        for _ in 0..3 {
+            slay(&mut g, MONS[mon_idx("crab")].name);
+        }
+        stand(&mut g, 204, 384);
+        watch(&mut g, &[word]);
+        assert_eq!(g.tales.how(9), 2, "{moon}");
+        assert!(g.pl.count(item_idx(prize)) > 0);
+        let at = |g: &Game, x: i32, y: i32| g.map.cell(idx(x, y));
+        assert_eq!(at(&g, 205, 389).res as usize, crate::bake::P_MOONWATER);
+        // and the whale of light has gone
+        for (x, y) in [(203, 387), (204, 389), (206, 390), (208, 392)] {
+            assert_eq!(at(&g, x, y).o, O_NONE);
+        }
+        talk(&mut g, "Maryam bint Salim");
+        assert!(!say(&mut g, "Speak of the tide").is_empty());
         well(&g);
     }
 }

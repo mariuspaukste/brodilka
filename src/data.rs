@@ -841,6 +841,38 @@ static ITEMS_DEF: &[ItemDef] = &[
         color: 0xd8d0b8ff,
         ..B
     },
+    // the Whale's Shore's
+    ItemDef {
+        id: "pearl",
+        name: "great pearl",
+        k: K::Resource,
+        price: 220,
+        stack: true,
+        icon: "⚪",
+        ..B
+    },
+    ItemDef {
+        id: "coconut",
+        name: "coconut",
+        k: K::Consumable,
+        price: 12,
+        stack: true,
+        icon: "🥥",
+        ..B
+    },
+    ItemDef {
+        id: "trident",
+        name: "coral trident",
+        k: K::Weapon,
+        skill: SWORDS,
+        dmg: (13, 29),
+        speed: 3.1,
+        price: 1800,
+        two: true,
+        icon: "🔱",
+        color: 0xe04858ff,
+        ..B
+    },
     // the Moonwell's and the Glass Oasis's (`web/studio/plan.txt`)
     ItemDef {
         id: "moonpetal",

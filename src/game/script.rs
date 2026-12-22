@@ -34,7 +34,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 53] = [
+const FUNCS: [&str; 54] = [
     "print",
     "say",
     "choose",
@@ -88,6 +88,7 @@ const FUNCS: [&str; 53] = [
     "_act",
     "_hide",
     "till",
+    "kept",
 ];
 
 const PRELUDE: &str = r#"
@@ -801,6 +802,26 @@ impl Host for Hand<'_> {
                 } else {
                     self.kept().done
                 })
+            }
+            "kept" => {
+                // kept("Another quest", "ending"): what that one has kept
+                let (t, key) = (a.text(0)?.to_lowercase(), a.text(1)?);
+                let l = &self.g.tales.list;
+                let Some(q) = l.iter().find(|q| q.title.to_lowercase() == t) else {
+                    return Err(format!("there is no quest called '{}'", a.text(0)?).into());
+                };
+                // (as it stands now; what was last put by is older)
+                let vals = if q.lua.is_some() {
+                    self.g.tale_vals(q)
+                } else {
+                    self.g
+                        .tales
+                        .kept
+                        .get(&q.id)
+                        .map_or(vec![], |k| k.vals.clone())
+                };
+                let v = vals.iter().find(|v| v.0 == *key).map(|v| v.1.value());
+                out = vec![v.unwrap_or(Value::Nil)];
             }
             "journal" => {
                 let s = a.text(0)?;

@@ -342,6 +342,7 @@ fn weapon_of(id: Option<&str>) -> Weapon {
     match id {
         Some("dagger") | Some("katana") | Some("broadsword") | Some("longsword")
         | Some("mythrilsword") | Some("moonblade") => Weapon::Sword,
+        Some("trident") => Weapon::Halberd,
         Some("hatchet") => Weapon::Axe,
         Some("mace") | Some("warhammer") => Weapon::Mace,
         Some("pickaxe") => Weapon::Pick,
@@ -3593,7 +3594,8 @@ impl Game {
             self.h / 2.0,
             self.w.min(self.h) * (0.34 - gv * 0.1),
             self.w.max(self.h) * 0.75,
-            0.38 + gv * 0.3,
+            // (less of it after dark, when the corners are dark enough)
+            0.38 * (1.0 - self.view_light().0.min(0.62)) + gv * 0.3,
             0x050302ff,
         );
 
@@ -9640,14 +9642,22 @@ impl Game {
         c.erase(false);
         // under the red moon the dark itself is red, and a little thinner
         let red = self.blood_moon_day() && !self.below() && !self.in_void();
+        // (a wash of it, not a coat: laid on thick it was one flat red, and
+        // what moved in it could not be told from the ground)
+        let under = self.below();
         let tint_a = if red {
-            (dark * 1.5).min(0.72)
+            (dark * 0.7).min(0.4)
         } else {
-            dark * 0.35
+            dark * if under { 0.35 } else { 0.28 }
         };
-        // the hour's darkness (up to `NIGHT`), deepened: the open night is
-        // nearly black away from the lights
-        let mut deep = (dark * 1.62).min(if red { 0.6 } else { 0.85 });
+        // the hour's darkness (up to `NIGHT`), deepened: under the ground
+        // nearly black away from the lights; in the open there is the sky,
+        // and one can still see what is coming
+        let mut deep = (dark * 1.62).min(match (red, under) {
+            (true, _) => 0.36,
+            (_, true) => 0.8,
+            _ => 0.54,
+        });
         // a nightsight potion thins it (fading as it wears off)
         // (a vampire sees in the dark as if by nightsight)
         let ns = if self.pl.vampire {
@@ -9660,8 +9670,16 @@ impl Game {
         // turns it blue, a world in grey and silver; new, the old black
         let moon = if red { 0.0 } else { self.moonlight() };
         deep *= 1.0 - 0.2 * moon;
-        let tint = if tint != 0 && moon > 0.0 {
-            mix(tint, 0x2a3a6aff, 0.6 * moon)
+        // (the open night is blue even without her, so that it is dark and
+        // yet not blank)
+        let blue = if red || under { 0.0 } else { 0.4 };
+        let tint = if red {
+            mix(tint, 0xb01c20ff, 0.45)
+        } else {
+            tint
+        };
+        let tint = if tint != 0 && moon + blue > 0.0 {
+            mix(tint, 0x2a3a6aff, blue + (0.8 - blue) * moon)
         } else {
             tint
         };
@@ -9747,10 +9765,27 @@ impl Game {
         } else {
             let (sx, sy) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
             // (wide and faint: eyes used to the dark, not a lamp)
-            for (k, a) in pool_bands(6, 0.8).into_iter().enumerate() {
-                let f = 1.0 - k as f32 / 6.0;
+            for (k, a) in pool_bands(8, 0.62).into_iter().enumerate() {
+                let f = 1.0 - k as f32 / 8.0;
                 c.fill(with_a(0xffffffff, a));
-                c.ell(sx, sy - 10.0 * z, 80.0 * z * f, 60.0 * z * f);
+                c.ell(sx, sy - 10.0 * z, 170.0 * z * f, 125.0 * z * f);
+            }
+        }
+        // what is alive and wild stands a little out of the dark, so that it
+        // is seen coming
+        for e in self.ents.iter().skip(1) {
+            if e.dead || !matches!(e.mon(), Some(d) if !d.domestic) || !self.ent_visible(e) {
+                continue;
+            }
+            let (sx, sy) = self.scr_h(e.x, e.y, e.anim.vz);
+            let k = self.ent_size(e).max(0.8) * z;
+            if !on_screen(sx, sy, 60.0 * k) {
+                continue;
+            }
+            for (n, a) in pool_bands(5, 0.6).into_iter().enumerate() {
+                let f = 1.0 - n as f32 / 5.0;
+                c.fill(with_a(0xffffffff, a));
+                c.ell(sx, sy - 14.0 * k, 38.0 * k * f, 34.0 * k * f);
             }
         }
         // the roofs stand above it all: what burns in the street below

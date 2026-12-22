@@ -1266,6 +1266,7 @@ end)
         ['mark("the well", spot(x, y))   unmark()', 'A mark on the map.'],
         ['finish "The cat is home."', 'It is over, with the journal’s last word.'],
         ['begun()   done()   done("Another quest")', 'Is it under way; is it over; is that one over.'],
+        ['kept("Another quest", "ending")', 'What that one has put in its keep, so that one quest can follow on from another.'],
         ['again()', 'As if never heard of, to be done once more.'],
       ]],
       ['Things', [

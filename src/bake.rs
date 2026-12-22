@@ -20,6 +20,7 @@ pub mod icons;
 mod monkey;
 mod panda;
 mod rooms;
+mod shore;
 pub mod treefolk;
 mod trees;
 mod tropic;
@@ -4217,7 +4218,16 @@ pub const P_DESERTROSE: usize = 232;
 pub const P_WATERLILY: usize = 233;
 pub const P_GLASSTREE: usize = 234;
 pub const P_MOONWATER: usize = 235; // the moon's face on still water
-pub const N_PROPS: usize = 236;
+                                    // the Whale's Shore's (`bake/shore.rs`)
+pub const P_WHALERIB: usize = 236; // three pairs
+pub const P_WHALESKULL: usize = 239;
+pub const P_WHALETAIL: usize = 240;
+pub const P_CORAL: usize = 241; // red, violet, orange
+pub const P_CLAM: usize = 244; // ajar, open on its pearl
+pub const P_CONCH: usize = 246;
+pub const P_STARFISH: usize = 247;
+pub const P_LIGHTWHALE: usize = 248;
+pub const N_PROPS: usize = 249;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4283,6 +4293,7 @@ fn prop(kind: usize) -> Figure {
         || vela::build(kind, &mut p, &mut b)
         || rooms::build(kind, &mut p, &mut b)
         || wonders::build(kind, &mut p, &mut b)
+        || shore::build(kind, &mut p)
     {
         return Figure {
             prims: p,

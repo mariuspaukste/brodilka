@@ -217,7 +217,9 @@ The street lamps' fire bowls, the wall torches and the lanterns in the great
 tree are **put out by day**: cold ash in the bowl, a charred torch head, dark
 lanterns. They are lit from dusk till dawn (campfires, forges, hearths and
 candles burn at every hour). The **night** is drawn as one layer over the
-frame (`Game::night_layer`): the dark, with the hour's tint, nearly black
+frame (`Game::night_layer`): the dark, with the hour's tint: under
+the ground nearly black, in the open thin enough to see by (thinner still
+under the Blood Moon), with wild things standing a little out of it;
 out in the open away from any light, and a hole cut in it round every fire,
 lamp, torch and candle that thins the dark gradually over many fine rings
 (the screen's dither blends them) from the pool's soft edge to the flame,
@@ -406,7 +408,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Eight come with the game (`web/studio/plan.txt`), to be played and to be taken
+Nine come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -415,15 +417,18 @@ parts to be gathered from the three elven towns; *The Tenth Fathom*, of a
 surveyor who went into Saltgrave, which goes by how much of his book is read;
 *The Loaf on the Sill*, of who buys bread by night in the first town with a
 dead king's money; *The Moon Does Not Look Up*, of a reflection that has walked
-away; and *A Star by Appointment*, of a machine with three rings to be set.
+away; *A Star by Appointment*, of a machine with three rings to be set; and
+*The Tide That Would Not Turn*, which follows on from those two and from how
+they ended (`kept("A Star by Appointment", "ending")`).
 The tests play them through (`src/game/script/tests.rs`).
 
-The last two are set in places laid out in the same plan, to be gone to for
+The last three are set in places laid out in the same plan, to be gone to for
 their own sake: **the Moonwell** (`tp 211 86`), a pool on the slopes above the
 elven valley, ringed with moonstone arches and flowers that light after dark,
-and **the Glass Oasis** (`tp 211 371`), where lightning has turned the desert
-to coloured glass about a lagoon with a brass star-machine in it. What they are
-made of (`src/bake/wonders.rs`) is in the studio's Nature and Town. Moonpetals,
+**the Glass Oasis** (`tp 211 371`), where lightning has turned the desert
+to coloured glass about a lagoon with a brass star-machine in it, and, a walk south of it, **the
+Whale's Shore** (`tp 204 383`). What they are
+made of (`src/bake/wonders.rs`, `src/bake/shore.rs`) is in the studio's Nature and Town. Moonpetals,
 waybread, rose tea, starglass, a moonsilver sword and a cloak of stars are to
 be had by the quests; the baker and the tea boy sell some.
 

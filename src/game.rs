@@ -5162,7 +5162,7 @@ impl Game {
                     self.msg("You eat the fish, hot and crisp-skinned.", C_SYS);
                     self.touch_ui();
                 }
-                "ale" | "bread" | "wine" | "waybread" | "moonpetal" | "rosetea" => {
+                "ale" | "bread" | "wine" | "waybread" | "moonpetal" | "rosetea" | "coconut" => {
                     let id = self.pl.pack[k].id;
                     self.pl.take(id, 1);
                     let (hp, line) = match d.id {
@@ -5178,6 +5178,7 @@ impl Game {
                             ]),
                         ),
                         "waybread" => (25, "You unfold the leaf and eat. One bite would do; you have two. The road seems shorter."),
+                        "coconut" => (15, "Cold and sweet, though it has lain in the sun all day. How do they do it?"),
                         "moonpetal" => (0, "The petal melts on your tongue like snow, and something behind your eyes grows clear."),
                         "rosetea" => (12, "Hot, sweet, and a little like smoke. Whatever ailed you thinks better of it."),
                         _ => (6, "You eat the bread. Dense, dark and filling."),
