@@ -55,13 +55,8 @@ pub const EMP_END: i32 = 760;
 pub const EMP_SPLIT: i32 = 120;
 /// Roma, walls included: x, y, w, h
 pub const ROMA: (i32, i32, i32, i32) = (34, 654, 52, 46);
-/// Chang'an, walls included
-pub const CHANGAN: (i32, i32, i32, i32) = (156, 652, 56, 48);
 /// the legion's camp east of Roma
 pub const CASTRA: (i32, i32, i32, i32) = (90, 704, 14, 12);
-/// the column of the Great Wall's one gate, and the row it runs about
-pub const JADE_GATE: i32 = 186;
-const WALL_ROW: i32 = 630;
 /// a tree's style in the empires: 0 as it grows; these are planted: an
 /// olive in its grove, a cypress along a road
 pub const OLIVE: u8 = 4;
@@ -92,20 +87,9 @@ impl Map {
         x >= x0 - 3 && y >= y0 - 3 && x < x0 + w + 3 && y < y0 + h + 3
     }
 
-    /// In Chang'an (with a margin).
-    pub fn in_changan(&self, x: i32, y: i32) -> bool {
-        let (x0, y0, w, h) = CHANGAN;
-        x >= x0 - 3 && y >= y0 - 3 && x < x0 + w + 3 && y < y0 + h + 3
-    }
-
     /// In the Roman Empire's land.
     pub fn roman(&self, x: i32, y: i32) -> bool {
         inb(x, y) && y >= EMP_Y0 - 2 && y < EMP_END && x < EMP_SPLIT
-    }
-
-    /// In the Chinese Empire's land.
-    pub fn chinese(&self, x: i32, y: i32) -> bool {
-        inb(x, y) && y >= EMP_Y0 - 2 && y < EMP_END && x >= EMP_SPLIT
     }
 
     /// Make the empires.
@@ -114,12 +98,17 @@ impl Map {
         let first = self.buildings.len();
         let doors0 = self.doors.len();
         let mut elev = vec![0f32; N];
-        self.empire_ground(&mut elev, seed, true);
-        self.empire_ground(&mut elev, seed, false);
+        self.empire_ground(&mut elev, seed);
         self.rome(&mut elev, &mut rng, seed);
-        self.china(&mut elev, &mut rng, seed);
-        // and the railway between them (`world/railway.rs`)
-        let line = self.railway(&mut elev);
+        // east of Rome's mountains there is nothing (China lay there, till it
+        // was given a band of its own: `world/china.rs`)
+        for y in EMP_Y0 - 2..EMP_END {
+            for x in EMP_SPLIT - 3..W {
+                let i = idx(x, y);
+                self.t[i] = T_VOID;
+                self.o[i] = O_NONE;
+            }
+        }
         // the terraces, the cities and camps flat
         self.terrace(&elev, EMP_Y0 - 2, EMP_END);
         let flats = self.empire_towns.clone();
@@ -148,14 +137,6 @@ impl Map {
                 }
             }
         }
-        // the line and its platforms lie level, at the foot of the land
-        for &(x, y) in &line {
-            self.lv[idx(x, y)] = 0;
-        }
-        // the stations are kept as the towns are
-        for (x0, y0, x1, y1) in [(89, 668, 99, 674), (144, 680, 154, 686)] {
-            self.empire_towns.push((x0, y0, x1, y1));
-        }
         self.terrace_finish(EMP_Y0 - 2, EMP_END);
         self.thin_walls_from(first);
         // what the cities' folk can walk to, so the gates find ground
@@ -165,7 +146,15 @@ impl Map {
             self.door[i] = 1.0;
         }
         self.join_reach_rows(&seeds, EMP_Y0 - 2, EMP_END);
+        for &i in &shut {
+            self.door[i] = 0.0;
+        }
+        self.china(seed);
+        for &i in &shut {
+            self.door[i] = 1.0;
+        }
         self.empire_gates();
+        self.china_reach();
         let mut seeds = self.empire_seeds();
         seeds.extend(
             self.gates[14..]
@@ -179,26 +168,21 @@ impl Map {
         }
     }
 
-    /// Where the empires are walked from: each capital's middle.
+    /// Where Rome is walked from: its capital's middle.
     fn empire_seeds(&self) -> Vec<(i32, i32)> {
         let (rx, ry, rw, _) = ROMA;
-        let (cx, cy, cw, _) = CHANGAN;
-        vec![(rx + rw / 2, ry + 23), (cx + cw / 2, cy + 30)]
+        vec![(rx + rw / 2, ry + 23)]
     }
 
     /// The lie of one empire's land: its height from noise, falling to the
     /// sea along two sides and rising into mountains along the other two,
     /// flattened round its places; then grass, sand, water and rock, and
     /// what grows.
-    fn empire_ground(&mut self, elev: &mut [f32], seed: u32, rome: bool) {
-        let (x0, x1) = if rome {
-            (0, EMP_SPLIT - 3)
-        } else {
-            (EMP_SPLIT + 3, W)
-        };
-        let s = seed ^ if rome { 0x0052_6f6d } else { 0x0043_6869 };
+    fn empire_ground(&mut self, elev: &mut [f32], seed: u32) {
+        let (x0, x1) = (0, EMP_SPLIT - 3);
+        let s = seed ^ 0x0052_6f6d;
         let mut rng = Rng::new(s as u64);
-        let flat: Vec<((i32, i32), f32)> = if rome {
+        let flat: Vec<((i32, i32), f32)> = {
             let (rx, ry, rw, rh) = ROMA;
             vec![
                 ((rx + rw / 2, ry + rh / 2), 34.0),
@@ -207,27 +191,14 @@ impl Map {
                 ((22, 622), 10.0),
                 ((64, 628), 10.0),
             ]
-        } else {
-            let (cx, cy, cw, ch) = CHANGAN;
-            vec![
-                ((cx + cw / 2, cy + ch / 2), 36.0),
-                ((JADE_GATE, WALL_ROW), 12.0),
-                ((JADE_GATE + 4, 617), 10.0),
-                ((142, 672), 10.0),
-            ]
         };
         for y in EMP_Y0..EMP_Y1 {
             for x in x0..x1 {
                 let i = idx(x, y);
                 // (Rome's lies a little higher: less of it under water)
-                let mut e =
-                    fbm(x as f32 / 24.0, y as f32 / 24.0, s) + if rome { 0.05 } else { 0.0 };
-                // the sea: Rome's west and south, China's east and south
-                let sea = if rome {
-                    x.min(EMP_Y1 - 1 - y)
-                } else {
-                    (x1 - 1 - x).min(EMP_Y1 - 1 - y)
-                } as f32;
+                let mut e = fbm(x as f32 / 24.0, y as f32 / 24.0, s) + 0.05;
+                // the sea, west and south
+                let sea = x.min(EMP_Y1 - 1 - y) as f32;
                 if sea < 12.0 {
                     e -= (12.0 - sea) * 0.05;
                 }
@@ -258,8 +229,8 @@ impl Map {
                 }
                 let r = rng.f();
                 // Rome's land is dry: trees in stands where it is wetter,
-                // scattered elsewhere; China's is green and wooded
-                let (wood, lone) = if rome { (0.24, 0.02) } else { (0.42, 0.035) };
+                // scattered elsewhere
+                let (wood, lone) = (0.24, 0.02);
                 self.o[i] = if mo > 0.56 && r < wood {
                     O_TREE
                 } else if r < lone {
@@ -271,38 +242,28 @@ impl Map {
                 } else {
                     O_NONE
                 };
-                if mo < 0.35 && rng.f() < if rome { 0.12 } else { 0.04 } {
+                if mo < 0.35 && rng.f() < 0.12 {
                     self.t[i] = T_DIRT;
                 }
             }
         }
         // the mountains along the two landward sides
-        if rome {
-            self.range(
-                elev,
-                &[(2, 612), (40, 608), (80, 611), (114, 609)],
-                12.0,
-                s ^ 0xa1,
-            );
-            self.range(
-                elev,
-                &[(113, 612), (110, 660), (112, 700), (110, 750)],
-                9.0,
-                s ^ 0xa2,
-            );
-        } else {
-            self.range(
-                elev,
-                &[(EMP_SPLIT + 4, 606), (124, 650), (126, 700), (124, 752)],
-                10.0,
-                s ^ 0xa3,
-            );
-            self.range(elev, &[(126, 605), (180, 604), (236, 606)], 5.0, s ^ 0xa4);
-        }
+        self.range(
+            elev,
+            &[(2, 612), (40, 608), (80, 611), (114, 609)],
+            12.0,
+            s ^ 0xa1,
+        );
+        self.range(
+            elev,
+            &[(113, 612), (110, 660), (112, 700), (110, 750)],
+            9.0,
+            s ^ 0xa2,
+        );
     }
 
     /// a run of wall from a to b (inclusive), along x or y, on paving
-    fn emp_wall(&mut self, a: (i32, i32), b: (i32, i32), style: u8) {
+    pub(super) fn emp_wall(&mut self, a: (i32, i32), b: (i32, i32), style: u8) {
         for y in a.1.min(b.1)..=a.1.max(b.1) {
             for x in a.0.min(b.0)..=a.0.max(b.0) {
                 if !inb(x, y) {
@@ -321,7 +282,7 @@ impl Map {
     }
 
     /// a square tower of n×n wall tiles
-    fn emp_tower(&mut self, x: i32, y: i32, n: i32, style: u8) {
+    pub(super) fn emp_tower(&mut self, x: i32, y: i32, n: i32, style: u8) {
         for ty in y..y + n {
             for tx in x..x + n {
                 if inb(tx, ty) {
@@ -339,7 +300,7 @@ impl Map {
     /// side asked for (n, s, w, e), towers at the corners and beside the
     /// gates and along the sides every `every` tiles.
     #[allow(clippy::too_many_arguments)]
-    fn ring_wall(
+    pub(super) fn ring_wall(
         &mut self,
         (x0, y0, w, h): (i32, i32, i32, i32),
         gates: [bool; 4],
@@ -409,7 +370,7 @@ impl Map {
 
     /// A house that is a home, not a shop: no sign or wares outside, a
     /// family's things inside, one of them at home; `up` storeys above.
-    fn emp_home(&mut self, bx: i32, by: i32, style: u8, up: usize) {
+    pub(super) fn emp_home(&mut self, bx: i32, by: i32, style: u8, up: usize) {
         for y in by..by + 6 {
             for x in bx..bx + 8 {
                 let edge = x == bx || x == bx + 7 || y == by || y == by + 5;
@@ -455,7 +416,7 @@ impl Map {
 
     /// A shop: as the land's, but with only its sign before the door (the
     /// streets here are narrow, and a barrel would shut the way).
-    fn emp_shop(&mut self, bx: i32, by: i32, style: u8, vendor: usize) {
+    pub(super) fn emp_shop(&mut self, bx: i32, by: i32, style: u8, vendor: usize) {
         self.building(bx, by, style, vendor);
         for dx in [1, 2, 6] {
             let i = idx(bx + dx, by + 6);
@@ -466,7 +427,7 @@ impl Map {
     }
 
     /// Put `o` on bare ground at (x, y) (with `style`), if nothing is there.
-    fn emp_put(&mut self, x: i32, y: i32, o: u8, style: u8) {
+    pub(super) fn emp_put(&mut self, x: i32, y: i32, o: u8, style: u8) {
         if !inb(x, y) {
             return;
         }
@@ -480,7 +441,7 @@ impl Map {
     }
 
     /// Clear and pave a rectangle (x0, y0, w, h) with `t`.
-    fn emp_pave(&mut self, x0: i32, y0: i32, w: i32, h: i32, t: u8) {
+    pub(super) fn emp_pave(&mut self, x0: i32, y0: i32, w: i32, h: i32, t: u8) {
         for y in y0..y0 + h {
             for x in x0..x0 + w {
                 if inb(x, y) && self.o[idx(x, y)] != O_WALL {
@@ -494,7 +455,7 @@ impl Map {
     }
 
     /// An ankh shrine on a little paved square.
-    fn emp_shrine(&mut self, ax: i32, ay: i32) {
+    pub(super) fn emp_shrine(&mut self, ax: i32, ay: i32) {
         for y in ay - 1..=ay + 1 {
             for x in ax - 1..=ax + 1 {
                 self.set(x, y, T_COBBLE, O_NONE);
@@ -505,7 +466,7 @@ impl Map {
     }
 
     /// A camp in the wild: trodden earth, tents round a fire, bones.
-    fn emp_camp(&mut self, cx: i32, cy: i32, r: i32, rng: &mut Rng) {
+    pub(super) fn emp_camp(&mut self, cx: i32, cy: i32, r: i32, rng: &mut Rng) {
         for y in cy - r..=cy + r {
             for x in cx - r..=cx + r {
                 let d = (((x - cx).pow(2) + (y - cy).pow(2)) as f32).sqrt();
@@ -886,292 +847,10 @@ impl Map {
         self.pois.push(("Villa", vx + 4, vy + 3));
     }
 
-    // ------------------------------------------------------------ China
-
-    fn china(&mut self, elev: &mut [f32], rng: &mut Rng, seed: u32) {
-        // the Wei: out of the western mountains, under the city's south
-        // wall and away east to the sea
-        self.carve_river(
-            &[
-                (130, 688),
-                (146, 708),
-                (170, 712),
-                (196, 708),
-                (214, 716),
-                (230, 712),
-                (244, 718),
-            ],
-            seed ^ 0x3e1,
-        );
-        self.changan(elev, rng);
-        let (x0, y0, w, h) = CHANGAN;
-        let (wg, sg) = ((x0, y0 + h / 2 - 1), (x0 + w / 2 - 1, y0 + h - 1));
-        // the Great Wall across the north, the Jade Gate in it
-        self.great_wall(elev, seed);
-        // the roads: from the west gate out to where the gate from the
-        // North stands, and on north to the Jade Gate; south over the Wei
-        let west = self.carve_road((wg.0 - 1, wg.1), (142, 672), seed ^ 0x601);
-        self.road_post(&west);
-        // (round the city's north-west corner, not through it)
-        self.carve_road((142, 670), (146, 642), seed ^ 0x605);
-        let north = self.carve_road((146, 642), (JADE_GATE, WALL_ROW + 2), seed ^ 0x602);
-        self.road_post(&north);
-        self.carve_road(
-            (JADE_GATE, WALL_ROW - 2),
-            (JADE_GATE + 2, 618),
-            seed ^ 0x603,
-        );
-        let south = self.carve_road((sg.0, sg.1 + 1), (182, 738), seed ^ 0x604);
-        self.road_post(&south);
-        // the steppe beyond the Wall: open grass, few trees
-        for y in EMP_Y0..WALL_ROW - 1 {
-            for x in EMP_SPLIT..W {
-                let i = idx(x, y);
-                if self.o[i] == O_TREE && hash(x, y, seed ^ 0x57e) < 0.9 {
-                    self.o[i] = if hash(x, y, seed ^ 0x57f) < 0.2 {
-                        O_BUSH
-                    } else {
-                        O_NONE
-                    };
-                }
-            }
-        }
-        // the nomads' camp of round tents on the steppe
-        self.emp_camp(JADE_GATE + 4, 617, 5, rng);
-        self.pois.push(("Nomad camp", JADE_GATE + 4, 617));
-        // a bamboo grove in the western hills, and its pandas
-        self.emp_bamboo(140, 734, 7, seed);
-        // the karst peaks in the south-east
-        let mut krng = Rng::new(seed as u64 ^ 0x6a25);
-        let mut peaks: Vec<(i32, i32)> = vec![];
-        for _ in 0..60 {
-            let (cx, cy) = (krng.range(194, 230), krng.range(720, 744));
-            // each a tooth of its own, standing apart
-            if peaks.len() >= 16
-                || peaks
-                    .iter()
-                    .any(|&(px, py)| (px - cx).abs().max((py - cy).abs()) < 5)
-            {
-                continue;
-            }
-            peaks.push((cx, cy));
-            let r = krng.range(1, 2);
-            for y in cy - r..=cy + r {
-                for x in cx - r..=cx + r {
-                    if (x - cx).pow(2) + (y - cy).pow(2) <= r * r + 1
-                        && inb(x, y)
-                        && self.t[idx(x, y)] == T_GRASS
-                        && !self.road[idx(x, y)]
-                    {
-                        let i = idx(x, y);
-                        self.t[i] = T_MOUNT;
-                        self.o[i] = O_NONE;
-                        elev[i] = 0.72;
-                    }
-                }
-            }
-        }
-        // plum and cherry, pine: the trees round the city are cherry in
-        // the gardens; the rest grow as they will (drawn by the realm)
-        for road in [&south, &north] {
-            let (x, y) = road[road.len() / 3];
-            self.emp_shrine(x + 3, y);
-        }
-        self.spawns.extend([
-            ("nomad", JADE_GATE + 4, 617, 7, 5),
-            ("wolf", 150, 614, 10, 3),
-            ("wolf", 226, 616, 9, 2),
-            ("bandit", 140, 746, 8, 4),
-            ("bandit", 232, 690, 7, 2),
-            ("tiger", 214, 744, 10, 2),
-            ("tiger", 136, 712, 8, 1),
-            ("rabbit", 200, 640, 10, 4),
-            ("rabbit", 160, 720, 10, 4),
-            ("horse", 210, 616, 10, 4),
-            ("pigeon", x0 + w / 2, y0 + 24, 5, 8),
-            ("dog", x0 + 12, y0 + 30, 6, 2),
-            ("cat", x0 + 40, y0 + 24, 6, 2),
-            ("cat", x0 + 12, y0 + 10, 5, 2),
-            ("hen", x0 + 6, y0 + 42, 4, 3),
-        ]);
-        self.pois.push(("Chinese Empire", 210, 690));
-        self.pois.push(("Wei river", 190, 710));
-        self.pois.push(("Karst peaks", 212, 732));
-    }
-
-    /// Chang'an.
-    fn changan(&mut self, elev: &mut [f32], rng: &mut Rng) {
-        let (x0, y0, w, h) = CHANGAN;
-        self.level_out(elev, x0, y0, w, h, 3);
-        for y in y0..y0 + h {
-            for x in x0..x0 + w {
-                let i = idx(x, y);
-                self.t[i] = T_GRASS;
-                self.o[i] = O_NONE;
-            }
-        }
-        let p = |dx: i32, dy: i32| (x0 + dx, y0 + dy);
-        let [_, sg, wg, eg] = self.ring_wall(
-            CHANGAN,
-            [false, true, true, true],
-            WALL_GREATWALL,
-            WALL_GREATTOWER,
-            12,
-        );
-        // the avenues: south from the Imperial City's gate, west to east
-        let ax = sg.0;
-        self.street((ax, y0 + 17), (ax, y0 + h - 2), 2);
-        self.street((x0 + 1, wg.1), (x0 + w - 2, eg.1), 2);
-        // the Imperial City: red walls round the Emperor's hall
-        let (ix, iy) = p(20, 2);
-        let (iw, ih) = (17, 15);
-        for y in iy..iy + ih {
-            for x in ix..ix + iw {
-                self.set(x, y, T_COBBLE, O_NONE);
-            }
-        }
-        self.emp_wall((ix, iy), (ix + iw - 1, iy), WALL_CHPALACE);
-        self.emp_wall((ix, iy), (ix, iy + ih - 1), WALL_CHPALACE);
-        self.emp_wall((ix + iw - 1, iy), (ix + iw - 1, iy + ih - 1), WALL_CHPALACE);
-        self.emp_wall((ix, iy + ih - 1), (ax - 1, iy + ih - 1), WALL_CHPALACE);
-        self.emp_wall(
-            (ax + 2, iy + ih - 1),
-            (ix + iw - 1, iy + ih - 1),
-            WALL_CHPALACE,
-        );
-        let (kx, ky) = (ax - 5, iy + 2);
-        self.keep_styled(kx, ky, V_RAJA, WALL_CHPALACE);
-        self.street((ax, ky + 8), (ax, iy + ih - 1), 2);
-        // stone lions at its gate, lanterns, guards
-        for x in [ax - 1, ax + 2] {
-            self.o[idx(x, iy + ih)] = O_STATUE;
-            self.style[idx(x, iy + ih)] = 2;
-        }
-        for (x, y) in [
-            (ix + 1, iy + 12),
-            (ix + iw - 2, iy + 12),
-            (ix + 1, iy + 1),
-            (ix + iw - 2, iy + 1),
-        ] {
-            self.o[idx(x, y)] = O_LAMP;
-        }
-        for (x, y) in [
-            (ax, iy + ih + 1),
-            (ax + 1, iy + ih + 1),
-            (kx + 4, ky + 9),
-            (kx + 7, ky + 9),
-            (ix + 3, iy + 10),
-            (ix + iw - 4, iy + 10),
-        ] {
-            self.npcs.push((V_GUARD, x, y));
-        }
-        for (x, y) in [(ix + 1, iy + 7), (ix + iw - 2, iy + 7)] {
-            self.emp_put(x, y, O_TREE, 0);
-        }
-        // the trades in courtyard houses: the west quarter
-        self.emp_shop(x0 + 3, y0 + 2, WALL_CHINA, V_SMITH);
-        self.emp_shop(x0 + 3, y0 + 9, WALL_CHINA, V_MAGE);
-        self.add_floors(x0 + 3, y0 + 9, &[CENACULA]);
-        self.emp_shop(x0 + 3, y0 + 16, WALL_CHINA, V_PROV);
-        self.emp_shop(x0 + 11, y0 + 25, WALL_CHINA, V_BARKEEP);
-        self.add_floors(x0 + 11, y0 + 25, &[CENACULA]);
-        self.emp_shop(x0 + 11, y0 + 16, WALL_CHINA, V_BANKER);
-        self.emp_shop(x0 + 40, y0 + 16, WALL_CHINA, V_HEALER);
-        // homes
-        for (dx, dy, up) in [
-            (11, 2, 0),
-            (11, 9, 1),
-            (3, 32, 0),
-            (3, 39, 1),
-            (11, 33, 0),
-            (38, 2, 1),
-            (46, 2, 0),
-            (31, 32, 1),
-            (31, 39, 0),
-        ] {
-            let (x, y) = p(dx, dy);
-            self.emp_home(x, y, WALL_CHINA, up);
-        }
-        // the pagoda and its temple in the south-east
-        let (gx, gy) = p(44, 30);
-        self.pagoda(gx, gy, 7);
-        self.emp_shop(x0 + 44, y0 + 39, WALL_CHPALACE, V_HEALER);
-        // the garden pond, cherries round it
-        let (qx, qy) = p(42, 10);
-        self.tank(qx, qy, 7, 4);
-        for (dx, dy) in [(-1, 5), (7, 5), (3, 6), (-1, -1)] {
-            self.emp_put(qx + dx, qy + dy, O_TREE, 0);
-        }
-        // the west market's wares, the east market's
-        for (dx, dy, o) in [
-            (20, 20, O_SACKS),
-            (21, 20, O_JARS),
-            (23, 20, O_CRATE),
-            (20, 27, O_JARS),
-            (22, 27, O_SACKS),
-            (33, 20, O_SACKS),
-            (34, 20, O_CRATE),
-            (36, 27, O_JARS),
-            (38, 27, O_SACKS),
-        ] {
-            let (x, y) = p(dx, dy);
-            self.emp_put(x, y, o, 0);
-        }
-        let (cx, cy) = p(25, 28);
-        self.place(cx, cy, O_CART, true);
-        // red lanterns along the avenues
-        for k in 0..6 {
-            let y = y0 + 19 + k * 5;
-            if (y - wg.1).abs() > 2 {
-                self.emp_put(ax - 1, y, O_LAMP, 0);
-                self.emp_put(ax + 2, y, O_LAMP, 0);
-            }
-        }
-        for k in 0..7 {
-            let x = x0 + 4 + k * 8;
-            if (x - ax).abs() > 2 {
-                self.emp_put(x, wg.1 - 1, O_LAMP, 0);
-            }
-        }
-        for _ in 0..30 {
-            let (x, y) = (x0 + rng.range(2, w - 3), y0 + rng.range(18, h - 3));
-            let crowded = (-1..=1).any(|dy| {
-                (-1..=1).any(|dx| matches!(self.obj(x + dx, y + dy), O_WALL | O_DOOR | O_SIGN))
-            });
-            if !crowded && self.tile(x, y) == T_GRASS {
-                self.emp_put(x, y, O_TREE, 0);
-            }
-        }
-        // guards at the gates, folk about the avenues
-        for (x, y) in [
-            (sg.0, sg.1 - 1),
-            (sg.0 + 1, sg.1 - 1),
-            (wg.0 + 1, wg.1),
-            (wg.0 + 1, wg.1 + 1),
-            (eg.0 - 1, eg.1),
-            (eg.0 - 1, eg.1 + 1),
-        ] {
-            self.npcs.push((V_GUARD, x, y));
-        }
-        for (dx, dy) in [
-            (22, 22),
-            (33, 26),
-            (26, 33),
-            (16, 23),
-            (40, 24),
-            (29, 40),
-            (20, 30),
-        ] {
-            self.npcs.push((V_FOLK, x0 + dx, y0 + dy));
-        }
-        self.empire_towns.push((x0, y0, x0 + w, y0 + h));
-        self.pois.push(("Chang'an", x0 + w / 2, y0 + h / 2));
-        self.pois.push(("Imperial City", ax, iy + 7));
-        self.pois.push(("Pagoda", gx + 3, gy + 3));
-    }
+    // ------------------------------------------- what China uses too
 
     /// A pagoda: a square hall 7×7, `storeys` high, an image on every floor.
-    fn pagoda(&mut self, bx: i32, by: i32, storeys: usize) {
+    pub(super) fn pagoda(&mut self, bx: i32, by: i32, storeys: usize) {
         let n = 7;
         for y in by..by + n {
             for x in bx..bx + n {
@@ -1208,90 +887,8 @@ impl Map {
         self.npcs.push((V_FOLK, bx + 3, by + 3));
     }
 
-    /// The Great Wall: from the western mountains to the sea, following
-    /// the lie of the land, a watchtower every so often, and one gate.
-    fn great_wall(&mut self, elev: &mut [f32], seed: u32) {
-        let row = |x: i32| {
-            WALL_ROW
-                + ((x as f32 / 9.0).sin() * 3.0
-                    + (vnoise(x as f32 / 5.0, 0.5, seed ^ 0x6a11) - 0.5) * 4.0)
-                    .round() as i32
-        };
-        let mut prev: Option<i32> = None;
-        for x in EMP_SPLIT + 3..W {
-            let y = row(x);
-            if (x - JADE_GATE).abs() <= 2 {
-                prev = None;
-                continue;
-            }
-            let ys: Vec<i32> = match prev {
-                Some(p) => (p.min(y)..=p.max(y)).collect(),
-                None => vec![y],
-            };
-            for yy in ys {
-                let i = idx(x, yy);
-                if matches!(self.t[i], T_WATER | T_MOUNT | T_VOID | T_BRIDGE) {
-                    continue;
-                }
-                self.t[i] = T_COBBLE;
-                self.o[i] = O_WALL;
-                self.style[i] = WALL_GREATWALL;
-                self.road[i] = false;
-                elev[i] = elev[i].max(0.45);
-            }
-            if (x - EMP_SPLIT) % 15 == 7 && (x - JADE_GATE).abs() > 5 {
-                for (dx, dy) in [(0, -1), (1, -1), (0, 0), (1, 0)] {
-                    let (tx, ty) = (x + dx, y + dy);
-                    let i = idx(tx, ty);
-                    if !matches!(self.t[i], T_WATER | T_MOUNT | T_VOID) {
-                        self.t[i] = T_COBBLE;
-                        self.o[i] = O_WALL;
-                        self.style[i] = WALL_GREATTOWER;
-                    }
-                }
-            }
-            prev = Some(y);
-        }
-        // the Jade Gate: towers either side, the garrison's ground before it
-        let gy = row(JADE_GATE);
-        self.level_out(elev, JADE_GATE - 6, gy - 3, 13, 8, 0);
-        for x in JADE_GATE - 6..=JADE_GATE + 6 {
-            for y in gy - 3..gy + 5 {
-                let i = idx(x, y);
-                if self.o[i] == O_WALL {
-                    self.o[i] = O_NONE;
-                }
-            }
-        }
-        self.emp_wall((JADE_GATE - 6, gy), (JADE_GATE - 2, gy), WALL_GREATWALL);
-        self.emp_wall((JADE_GATE + 3, gy), (JADE_GATE + 6, gy), WALL_GREATWALL);
-        self.emp_tower(JADE_GATE - 3, gy - 1, 2, WALL_GREATTOWER);
-        self.emp_tower(JADE_GATE + 2, gy - 1, 2, WALL_GREATTOWER);
-        // and join the stubs to the wall either side
-        for (x, to) in [
-            (JADE_GATE - 6, row(JADE_GATE - 6)),
-            (JADE_GATE + 6, row(JADE_GATE + 6)),
-        ] {
-            self.emp_wall((x, gy.min(to)), (x, gy.max(to)), WALL_GREATWALL);
-        }
-        for x in [JADE_GATE - 7, JADE_GATE + 7] {
-            let y = row(x);
-            self.emp_wall((x, gy.min(y)), (x, gy.max(y)), WALL_GREATWALL);
-        }
-        for (dx, dy) in [(-1, 2), (2, 2), (-4, 3), (4, 3)] {
-            self.npcs.push((V_GUARD, JADE_GATE + dx, gy + dy));
-        }
-        self.set_o(JADE_GATE - 5, gy + 3, O_LAMP);
-        self.set_o(JADE_GATE + 5, gy + 3, O_LAMP);
-        self.set_o(JADE_GATE + 4, gy + 4, O_RACK);
-        self.empire_towns
-            .push((JADE_GATE - 6, gy - 1, JADE_GATE + 7, gy + 5));
-        self.pois.push(("The Great Wall", 150, WALL_ROW));
-        self.pois.push(("Jade Gate", JADE_GATE, gy));
-    }
-
     /// A grove of bamboo about (cx, cy), radius r, and a pair of pandas.
-    fn emp_bamboo(&mut self, cx: i32, cy: i32, r: i32, seed: u32) {
+    pub(super) fn emp_bamboo(&mut self, cx: i32, cy: i32, r: i32, seed: u32) {
         for y in cy - r..=cy + r {
             for x in cx - r..=cx + r {
                 if !inb(x, y) {
@@ -1328,7 +925,7 @@ impl Map {
     fn empire_gates(&mut self) {
         let pairs = [
             ((R_NORTH, (16, 150)), (R_ROME, (64, 624))),
-            ((R_NORTH, (224, 84)), (R_CHINA, (140, 668))),
+            ((R_NORTH, (224, 84)), (R_CHINA, (74, 994))),
         ];
         let first = self.gates.len();
         for ((ra, na), (rb, nb)) in pairs {
@@ -1342,7 +939,7 @@ impl Map {
         // the crossroads: west on the Isle of the Gate for Rome, east for
         // China, paved out to from its middle
         let (hx, hy) = (self.isles[0].x, self.isles[0].y);
-        for (r, dx, near) in [(R_ROME, -7, (40, 724)), (R_CHINA, 7, (204, 724))] {
+        for (r, dx, near) in [(R_ROME, -7, (40, 724)), (R_CHINA, 7, (180, 1070))] {
             let v = (hx + dx, hy);
             let steps = dx.abs();
             for j in 0..=steps {
@@ -1412,7 +1009,7 @@ mod tests {
                 m.find_path(g.0, g.1 + 1, rx + rw / 2, ry + 22, 1).is_some(),
                 "seed {seed}: Roma from its gate"
             );
-            let (cx, cy, cw, _) = CHANGAN;
+            let (cx, cy, cw, _) = china::CHANGAN;
             let g = m.gates[17];
             assert!(
                 m.find_path(g.0, g.1 + 1, cx + cw / 2, cy + 30, 1).is_some(),
@@ -1429,11 +1026,11 @@ mod tests {
             }
             // past the Jade Gate, the steppe
             assert!(
-                m.find_path(cx + cw / 2, cy + 30, JADE_GATE, WALL_ROW - 6, 1)
+                m.find_path(cx + cw / 2, cy + 30, china::JADE_GATE, 950, 1)
                     .is_some(),
                 "seed {seed}: through the Jade Gate"
             );
-            for y in EMP_Y0 - 2..EMP_END {
+            for y in EMP_Y0 - 2..H {
                 for x in 0..W {
                     if !m.passable(x, y) {
                         continue;

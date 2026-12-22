@@ -133,7 +133,6 @@ impl Game {
             let busy = matches!(self.win, Win::Ctx(_))
                 || self.sleep.is_some()
                 || self.pl.driving.is_some()
-                || self.pl.aboard.is_some()
                 || self.pl.ghost;
             if !busy && !self.tales.scenes.is_empty() {
                 let (q, f) = self.tales.scenes.remove(0);

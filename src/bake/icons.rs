@@ -85,6 +85,11 @@ pub const ICONS: &[&str] = &[
     "powderkeg",
     "torch",
     "bucket",
+    "silk",
+    "porcelain",
+    "tea",
+    "mooncake",
+    "jian",
     "pearl",
     "coconut",
     "trident",
@@ -903,6 +908,171 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0x9cc8ffff,
                 Mat::Metal,
             );
+        }
+        "silk" => {
+            for (v, c, d) in [
+                (-0.2, 0xc03040ffu32, 0x8a1e2cffu32),
+                (0.05, 0xe0a838ff, 0xa87818ff),
+                (0.28, 0x3a78b8ff, 0x24507cff),
+            ] {
+                m.seg(
+                    (-0.3, v - 0.08),
+                    (0.28, v + 0.08),
+                    0.12,
+                    0.12,
+                    c,
+                    Mat::Matte,
+                );
+                m.seg3(
+                    [0.29, v + 0.08, 0.02],
+                    [0.3, v + 0.08, 0.02],
+                    0.09,
+                    0.09,
+                    d,
+                    Mat::Matte,
+                );
+                m.seg3(
+                    [0.31, v + 0.08, 0.03],
+                    [0.32, v + 0.08, 0.03],
+                    0.04,
+                    0.04,
+                    0xe8dcc0ff,
+                    Mat::Matte,
+                );
+                m.seg3(
+                    [-0.28, v - 0.02, 0.11],
+                    [0.2, v + 0.12, 0.11],
+                    0.012,
+                    0.012,
+                    0xffffffa0,
+                    Mat::Metal,
+                );
+            }
+        }
+        "porcelain" => {
+            m.plate(
+                -0.4,
+                0.4,
+                |v| {
+                    let t = (v + 0.4) / 0.8;
+                    0.08 + 0.25 * (t * 3.0).sin().max(0.0).powf(0.8)
+                        + if t > 0.93 { 0.05 } else { 0.0 }
+                },
+                0xeef2f8ff,
+                Mat::Metal,
+                0.05,
+            );
+            for (v, w) in [(-0.34, 0.12), (0.24, 0.14), (0.36, 0.1)] {
+                m.seg3(
+                    [-w, v, 0.07],
+                    [w, v, 0.07],
+                    0.02,
+                    0.02,
+                    0x2848a0ff,
+                    Mat::Matte,
+                );
+            }
+            for i in 0..9 {
+                let t = i as f32 / 8.0;
+                let (h, v) = (-0.22 + t * 0.44, -0.06 + (t * 8.0).sin() * 0.1);
+                m.seg3(
+                    [h, v, 0.13],
+                    [h, v, 0.13],
+                    0.035,
+                    0.035,
+                    0x2848a0ff,
+                    Mat::Matte,
+                );
+            }
+        }
+        "tea" => {
+            m.slab((0.0, 0.0, 0.0), 0.3, 0.3, 0.08, 0x4a5a2cff, Mat::Matte);
+            m.slab((0.0, 0.0, 0.05), 0.24, 0.24, 0.06, 0x64743aff, Mat::Matte);
+            for (a, b) in [
+                ((-0.12, 0.0), (0.12, 0.0)),
+                ((0.0, -0.13), (0.0, 0.13)),
+                ((-0.1, 0.1), (0.1, 0.1)),
+            ] {
+                let (a, b): ((f32, f32), (f32, f32)) = (a, b);
+                m.seg3(
+                    [a.0, a.1, 0.13],
+                    [b.0, b.1, 0.13],
+                    0.02,
+                    0.02,
+                    0x2c3818ff,
+                    Mat::Matte,
+                );
+            }
+            m.seg3(
+                [-0.32, 0.3, 0.1],
+                [0.32, -0.3, 0.1],
+                0.03,
+                0.03,
+                0xb02820ff,
+                Mat::Matte,
+            );
+        }
+        "mooncake" => {
+            for i in 0..14 {
+                let a = i as f32 * std::f32::consts::TAU / 14.0;
+                m.seg(
+                    (a.cos() * 0.24, a.sin() * 0.24),
+                    (a.cos() * 0.25, a.sin() * 0.25),
+                    0.1,
+                    0.1,
+                    0xb06a28ff,
+                    Mat::Matte,
+                );
+            }
+            m.seg3(
+                [0.0, 0.0, 0.02],
+                [0.0, 0.0, 0.06],
+                0.26,
+                0.24,
+                0xd89040ff,
+                Mat::Matte,
+            );
+            for i in 0..8 {
+                let a = i as f32 * std::f32::consts::TAU / 8.0;
+                m.seg3(
+                    [a.cos() * 0.07, a.sin() * 0.07, 0.29],
+                    [a.cos() * 0.16, a.sin() * 0.16, 0.26],
+                    0.025,
+                    0.03,
+                    0xf0b860ff,
+                    Mat::Matte,
+                );
+            }
+            m.seg3(
+                [0.0, 0.0, 0.3],
+                [0.0, 0.0, 0.3],
+                0.045,
+                0.045,
+                0xf8d880ff,
+                Mat::Matte,
+            );
+        }
+        "jian" => {
+            m.sword((-0.35, -0.35), (R2, R2), 0.95, 0.036, 0.0);
+            m.seg(
+                (-0.35, -0.35),
+                (-0.42, -0.42),
+                0.035,
+                0.035,
+                0x2a6a58ff,
+                Mat::Matte,
+            );
+            for i in 0..6 {
+                let t = i as f32 / 5.0;
+                m.seg(
+                    (-0.43 - t * 0.03, -0.42 - t * 0.02),
+                    (-0.4 + t * 0.12, -0.46 - t * 0.02),
+                    0.014,
+                    0.012,
+                    0xd83028ff,
+                    Mat::Matte,
+                );
+            }
         }
         "pearl" => {
             // in the hollow of its shell

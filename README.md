@@ -108,9 +108,10 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   the sand; bring back her sting for 600 gold, sapphires, fame and karma.
 - **Rome and China**: two empires beyond the moongates, Rome in the west
   and China in the east. Roma with its Forum, Colosseum, aqueduct and
-  legions; Chang'an with its Imperial City, pagoda and red lanterns, and
-  the Great Wall across the north; and a steam train between them, under
-  the mountains (see Rome and China).
+  legions; and China, the largest realm of all, with four cities: Chang'an
+  the capital, Suzhou on its canals, the port of Quanzhou and the kiln town
+  of Jingdezhen, from the Great Wall down to the southern sea (see Rome and
+  China).
 - **Velaquara**, the city of a thousand canals: a realm over the southern
   sea that is one tropical megapolis from shore to shore. Canals and stone
   quays, avenues on arched bridges, villas in their gardens, painted
@@ -408,7 +409,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Nine come with the game (`web/studio/plan.txt`), to be played and to be taken
+Thirteen come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -419,10 +420,14 @@ surveyor who went into Saltgrave, which goes by how much of his book is read;
 dead king's money; *The Moon Does Not Look Up*, of a reflection that has walked
 away; *A Star by Appointment*, of a machine with three rings to be set; and
 *The Tide That Would Not Turn*, which follows on from those two and from how
-they ended (`kept("A Star by Appointment", "ending")`).
+they ended (`kept("A Star by Appointment", "ending")`). In China: *The
+Eight-Legged Essay*, of an examination paper sold in Chang'an before the day;
+*The Weaver's Reflection*, after the old tale of the white snake, in Suzhou;
+*The Cold Kiln*, at Jingdezhen; and, made with the form, *A Hold Half Empty*,
+round all three for a captain at Quanzhou.
 The tests play them through (`src/game/script/tests.rs`).
 
-The last three are set in places laid out in the same plan, to be gone to for
+Three of these are set in places laid out in the same plan, to be gone to for
 their own sake: **the Moonwell** (`tp 211 86`), a pool on the slopes above the
 elven valley, ringed with moonstone arches and flowers that light after dark,
 **the Glass Oasis** (`tp 211 371`), where lightning has turned the desert
@@ -451,7 +456,7 @@ A picture may have up to eight frames and move through them, and may give
 light, in the colour of its brightest pixels. These are text too, rows of palette numbers in the plan, so they are kept,
 exported and read in a diff with the rest (`src/bake/art.rs`).
 
-Not to be changed: the railway, the moongates and other ways between realms,
+Not to be changed: the moongates and other ways between realms,
 and the player's own house (which goes with the character, not the plan). The
 code is `src/game/studio.rs`, `src/render/studio.rs` and `web/studio.js`; the
 quests are `src/game/script.rs` and `src/game/script/form.rs`.
@@ -514,8 +519,7 @@ where they are walking and their corpse. Its buttons open the list of places
 **The Waning North** is the world, and the only one to choose on the title
 screen. The tropics, the desert, the Ethereal Void, the two empires,
 Rome and China, and the city of Velaquara are realms of their own within it (`src/world/realms.rs`),
-and nothing joins them but the railway between Rome and China (see Rome
-and China) and the
+and nothing joins them but the
 **moongates**: where the tropics and the desert begin, the land falls away
 into a seam of nothing that no one walks, swims or climbs over and no eye
 sees across. The game draws only the realm you stand in, and the radar, the
@@ -666,7 +670,7 @@ sits as a mahout does, knees behind its ears), tap thyself to get down; left
 standing, it follows, and the mahout's boy fetches it. It goes slower than a
 horse, but only a blow twice as heavy unseats its rider, and in the dark it
 feels the ground with its trunk instead of stumbling. Its tread is a deep
-thud. It will not board a boat or the train, or take stairs.
+thud. It will not board a boat, or take stairs.
 
 The tropics are a realm of their own, reached by the moongate below the
 southern range (see The realms and the moongates). Its two cities are built
@@ -967,9 +971,9 @@ another runs out of the east gate to the oasis.
 
 ## Rome and China
 
-Beyond Dolgrim's rows lies one more band of the map, parted down the middle
-by a seam of the Void: two empires, side by side and each a realm of its
-own (`src/world/empires.rs`), Rome in the west and China in the east. Their
+Two empires, each a realm of its own: Rome (`src/world/empires.rs`), in the
+west of a band of the map beyond Dolgrim's, and China (`src/world/china.rs`),
+which has the last and widest band, 240 tiles by 240, to itself. Their
 seasons do not turn the ground, and their winters bring rain, not snow.
 
 **The Roman Empire** is a warm, dry land: tawny grass with poppies in it,
@@ -1004,28 +1008,40 @@ segmented iron, a crested helm, the red scutum and the gladius; the
 Emperor in purple and gold. The music is a lyre over a frame drum in the
 city, a shepherd's pipe in the hills.
 
-**The Chinese Empire** is green and wet: deep grass strewn with plum
-petals, pines, plum and cherry in blossom, oaks, bamboo; the sea to the
-east and south, mountains in the west, the Wei river across the plain to
-the sea, and the **karst peaks** standing up out of the south like teeth.
+**The Chinese Empire** runs from the Gobi and the steppe down over two
+rivers to a warm sea: dry grass and dunes in the north, deep green in the
+south, pines, plum, cherry and maple, willows along the water.
 
 - **Chang'an**: a square wall of grey brick, gates in three sides, two great
-  avenues crossing, red lanterns along them. The **Imperial City** at its
-  north is walled in red round the Emperor's hall under yellow glazed
-  tiles, stone lions at its gate and the Imperial Guard on it. The
-  **pagoda** stands seven storeys high in the south east, a skirt of green
-  eaves round every storey and a spire on top, an image of the Buddha on
-  each floor, the temple beside it. Courtyard houses of white walls and
-  dark timber stand under grey tile roofs, hipped and hollowed, the eaves
-  swept up at the corners and beasts curling up at the ridge's ends; the
-  tea house, the silk merchant, the swordsmith, the Taoist sage, the
-  herbalist and the money-changer; the markets; a garden pond.
-- **The Great Wall** runs across the north from the mountains to the sea,
-  grey brick and battlements following the lie of the land, a watchtower
-  every so often, and one gate, **the Jade Gate**, its garrison guarding
-  it. Beyond it lies the steppe, and the **nomads'** camp of round tents.
-- **Pandas** in a bamboo grove in the western hills, **tigers** in the
-  southern woods, **bandits** in the hills, wolves on the steppe.
+  avenues crossing under memorial arches, red lanterns along them. The
+  **Imperial City** at its north is walled in red round the Emperor's hall
+  under yellow glazed tiles, a terracotta watch down its court. The
+  **pagoda** stands seven storeys high in the south-east. The examination
+  hall, the markets, a lotus pond.
+- **Suzhou**, the city of water, at the mouth of the Long River: white
+  houses under black tiles, their gables stepped up over the roofs, along
+  canals with humped bridges and sampans; dyed silk on the racks; and the
+  **Garden of the Humble Clerk**, behind a wall with a round door.
+- **Quanzhou**, the port, on the southern sea: red brick and swallowtail
+  roofs, junks at three piers, twin pagodas, the foreigners' quarter with
+  its haveli and its tower house, camels on the quay, a lighthouse.
+- **Jingdezhen**, the kiln town between the rivers: three dragon kilns
+  climbing the slope, fire in their mouths by day and night.
+- **The Great Wall** crosses the north from the mountains to the sea, one
+  gate in it, **the Jade Gate**. Beyond it lie the steppe, the **nomads'**
+  camp, and in the dunes of the Gobi **Crescent Moon Spring**.
+- **The Yellow Mountains** in the south-west: the **Cloud Monastery** among
+  bent pines, the **Great Buddha** at their foot, rice in steps down to the
+  plain, and the round earthen houses of the hill folk.
+- The **tea gardens**, the **Grand Canal** between the two rivers, the
+  **karst** standing in its drowned country in the east; **pandas** in the
+  western bamboo, **tigers**, **bandits**, wolves on the steppe.
+
+Its scenery (`src/bake/china.rs`) is on two sheets of its own, baked when
+someone first sets foot there; the roofs are in `src/render/empire.rs`. All
+of it is in the build studio, under China. A save, a rune or a studio plan
+from when China shared Rome's band is moved along with it
+(`china::moved`).
 
 Its people go in long robes crossed at the breast and sashed, the men's
 hair up in a knot with a pin through it, the field hands in blue cotton
@@ -1033,28 +1049,6 @@ under conical straw hats; the Imperial Guard in red lamellar, crested,
 with halberds; the monks shaven, in brown and saffron; the Son of Heaven
 in yellow. The music is a plucked zither and a woodblock in the city, a
 bamboo flute in the hills.
-
-### The railway
-
-A line of steel runs between the two empires (`src/world/railway.rs`):
-from **Roma station**, on a platform east of the city, it runs east, then
-north up the valley under one of the aqueduct's arches and over the Tiber
-on a bridge, into the Alps through a portal of dressed stone. Far under the
-mountains it crosses between the realms, the one way across that is not a
-moongate, and comes out of China's western mountains to run east to
-**Chang'an station**, outside the city's south-west corner. The land is cut
-level along it and the trees cleared back.
-
-The **train** (`src/game/train.rs`) is a dark green steam locomotive at
-either end, red driving wheels and brass bands, the one at the head
-smoking, and two maroon carriages lined in gold between, their windows lit
-at night (`src/render/train.rs`). It keeps a timetable by the clock: it
-stands at a station for a while, whistles and pulls out, runs the line in
-under twenty seconds, gathering speed and slowing again, stands at the far
-end, and comes back. Tap it while it stands to board (the fare is 10
-gold); you ride in a carriage, out of sight, through the dark under the
-mountains, and are set down on the far platform. Tap again while it still
-stands to get off. No horse boards it, and the dead are not let on.
 
 The guards of each empire set their own **bounties** (barbarians, brigands
 and wolves in Rome; nomads, bandits and tigers in China), and a treasure dug
@@ -1944,7 +1938,7 @@ something walking beside you. A lantern stops the stumbles and draws
 brigands; a fire keeps off the cold and the stumbles and makes the beasts
 warier; hiding makes you harder to find; the cold counts most in winter
 and in the mountains. What the night sent goes back into it at dawn,
-unless it is still upon you. The train runs on through the long night.
+unless it is still upon you.
 
 ### The Blood Moon
 

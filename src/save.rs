@@ -48,7 +48,7 @@ impl Game {
             o.push_str(&v.replace('\n', " "));
             o.push('\n');
         };
-        kv("v", "2".into());
+        kv("v", "3".into());
         kv("seed", self.seed.to_string());
         kv("name", pl.name.clone());
         kv("female", (pl.female as u8).to_string());
@@ -397,6 +397,19 @@ impl Game {
                 let mut p = (cp.0, cp.1);
                 shift(&mut p);
                 (cp.0, cp.1) = p;
+            }
+        }
+        // and from before China had a band of its own (`world/china.rs`)
+        if ver < 3 {
+            let to = |p: &mut (i32, i32)| *p = crate::world::china::moved(p.0, p.1);
+            to(&mut pos);
+            for p in [&mut horse_pos, &mut pl.rune, &mut pl.house] {
+                if let Some(p) = p.as_mut() {
+                    to(p);
+                }
+            }
+            if let Some(cp) = corpse.as_mut() {
+                (cp.0, cp.1) = crate::world::china::moved(cp.0, cp.1);
             }
         }
         if !ok {

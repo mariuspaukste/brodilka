@@ -77,7 +77,7 @@ pub struct Thing {
 }
 
 /// the walls a house may have
-pub const HOUSE_STYLES: [(u8, &str); 21] = [
+pub const HOUSE_STYLES: [(u8, &str); 23] = [
     (1, "Brick"),
     (2, "Log and board"),
     (3, "Plaster"),
@@ -89,6 +89,8 @@ pub const HOUSE_STYLES: [(u8, &str); 21] = [
     (WALL_MARBLE, "Roman marble"),
     (WALL_CHINA, "Chinese house"),
     (WALL_CHPALACE, "Chinese palace"),
+    (WALL_JIANGNAN, "Suzhou house"),
+    (WALL_MINNAN, "Quanzhou house"),
     (WALL_PAGODA, "Pagoda"),
     (WALL_HAVELI, "Haveli"),
     (WALL_PALACE, "Raja's palace"),
@@ -119,7 +121,7 @@ const FURNISH: [(u8, &str); 14] = [
 
 /// A land's way of building, for a quarter: its name, its houses' walls,
 /// its shops', the tree of its gardens.
-pub const QUARTERS: [(&str, &[u8], u8, usize); 6] = [
+pub const QUARTERS: [(&str, &[u8], u8, usize); 8] = [
     ("Northern quarter", &[1, 2, 3], 1, bake::P_OAK),
     ("Elven quarter", &[WALL_ELVEN], WALL_ELVEN, bake::P_BIRCH),
     (
@@ -132,6 +134,18 @@ pub const QUARTERS: [(&str, &[u8], u8, usize); 6] = [
         "Chinese quarter",
         &[WALL_CHINA, WALL_CHINA, WALL_CHPALACE],
         WALL_CHINA,
+        bake::P_CHERRY,
+    ),
+    (
+        "Suzhou quarter",
+        &[WALL_JIANGNAN],
+        WALL_JIANGNAN,
+        bake::P_CHERRY,
+    ),
+    (
+        "Quanzhou quarter",
+        &[WALL_MINNAN, WALL_MINNAN, WALL_CHPALACE],
+        WALL_MINNAN,
         bake::P_CHERRY,
     ),
     (
@@ -194,6 +208,18 @@ fn plant(k: usize) -> Act {
     strewn(O_PROP_SOFT, 0, k as u8)
 }
 /// a baked thing that stands in the way
+/// One of China's things: from which sheet, whether it stands in the way,
+/// whether it stands in water.
+fn china(sheet: u8, k: usize, solid: bool, water: bool) -> Act {
+    Act::Thing {
+        o: if solid { O_PROP } else { O_PROP_SOFT },
+        style: sheet,
+        res: k as u8,
+        turn: true,
+        strew: false,
+        water,
+    }
+}
 fn prop(k: usize) -> Act {
     Act::Thing {
         o: O_PROP,
@@ -674,6 +700,98 @@ pub fn catalog() -> &'static [Thing] {
             (V_MONK, "Monk"),
             (V_CELLARER, "Cellarer"),
         ];
+        add(
+            "China",
+            vec![
+                ("Willow", china(1, bake::china::C_WILLOW, true, false)),
+                (
+                    "Willow, old",
+                    china(1, bake::china::C_WILLOW + 1, true, false),
+                ),
+                (
+                    "Cloud pine",
+                    china(1, bake::china::C_CLOUDPINE, true, false),
+                ),
+                ("Maple", china(1, bake::china::C_MAPLE, true, false)),
+                ("Lotus", china(1, bake::china::C_LOTUS, false, true)),
+                (
+                    "Scholar's rock",
+                    china(1, bake::china::C_SCHOLAR, true, false),
+                ),
+                ("Tea row", china(1, bake::china::C_TEA, true, false)),
+                (
+                    "Paddy, flooded",
+                    china(1, bake::china::C_PADDY, false, false),
+                ),
+                (
+                    "Paddy, green",
+                    china(1, bake::china::C_PADDY + 1, false, false),
+                ),
+                (
+                    "Paddy, ripe",
+                    china(1, bake::china::C_PADDY + 2, false, false),
+                ),
+                (
+                    "Crated porcelain",
+                    china(1, bake::china::C_PORCELAIN, true, false),
+                ),
+                ("Great vase", china(1, bake::china::C_VASE, true, false)),
+                ("Silks, red", china(1, bake::china::C_SILK, true, false)),
+                (
+                    "Silks, blue",
+                    china(1, bake::china::C_SILK + 1, true, false),
+                ),
+                ("Bronze ding", china(1, bake::china::C_DING, true, false)),
+                ("Temple bell", china(1, bake::china::C_BELL, true, false)),
+                ("Great drum", china(1, bake::china::C_DRUM, true, false)),
+                (
+                    "Terracotta warrior",
+                    china(1, bake::china::C_WARRIOR, true, false),
+                ),
+                (
+                    "Tortoise stele",
+                    china(1, bake::china::C_STELE, true, false),
+                ),
+                ("Sampan", china(1, bake::china::C_SAMPAN, false, true)),
+                ("Water wheel", china(1, bake::china::C_WHEEL, true, false)),
+                (
+                    "Stone railing",
+                    china(1, bake::china::C_RAILING, false, false),
+                ),
+                (
+                    "String of lanterns",
+                    china(1, bake::china::C_LANTERNS, false, false),
+                ),
+                ("Sedan chair", china(1, bake::china::C_SEDAN, true, false)),
+                (
+                    "Water buffalo",
+                    china(1, bake::china::C_BUFFALO, true, false),
+                ),
+                ("Silk stall", china(1, bake::china::C_STALL, true, false)),
+                (
+                    "Fruit stall",
+                    china(1, bake::china::C_STALL + 1, true, false),
+                ),
+                ("Tall banner", china(1, bake::china::C_BANNER, true, false)),
+                ("Laden camel", china(1, bake::china::C_CAMEL, true, false)),
+                (
+                    "Stone lantern",
+                    china(1, bake::china::C_STONELAMP, true, false),
+                ),
+                ("Moon gate", china(1, bake::china::C_MOONGATE, false, false)),
+                ("Junk", china(2, bake::china::G_JUNK, true, true)),
+                (
+                    "Memorial arch",
+                    china(2, bake::china::G_PAIFANG, false, false),
+                ),
+                ("Dragon kiln", china(2, bake::china::G_KILN, true, false)),
+                (
+                    "Garden pavilion",
+                    china(2, bake::china::G_PAVILION, false, false),
+                ),
+                ("Great Buddha", china(2, bake::china::G_BUDDHA, true, false)),
+            ],
+        );
         add(
             "Folk",
             TRADES.iter().map(|&(v, n)| (n, Act::Folk(v))).collect(),
@@ -1437,7 +1555,7 @@ impl Game {
         if !self.created {
             return Err("make a character first".into());
         }
-        if self.pl.driving.is_some() || self.pl.aboard.is_some() {
+        if self.pl.driving.is_some() {
             return Err("get down first".into());
         }
         if self.sleep.is_some() {
@@ -1884,9 +2002,6 @@ impl Game {
             return no("That is off the edge of the realm.");
         }
         let i = idx(x, y);
-        if self.map.rail.get(i).is_some_and(|&r| r != 0) {
-            return no("The railway runs there.");
-        }
         if matches!(self.map.o[i], O_MOONGATE | O_HATCH | O_DEEPDOOR) {
             return no("That is a way between the realms: it stays.");
         }
@@ -4245,6 +4360,8 @@ mod tests {
     #[test]
     fn things_and_folk_are_moved() {
         let mut g = open_studio();
+        // (nothing wild to be standing where things are put)
+        g.ents.retain(|e| !matches!(e.k, EK::Mon(_)));
         let (x, y) = meadow(&g, 13);
         look_at(&mut g, x + 6, y + 6);
         g.studio_cmd("turn");

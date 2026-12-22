@@ -112,7 +112,7 @@ impl Map {
                     SK_RED
                 }
             }
-            WALL_CHINA | WALL_CHPALACE => {
+            WALL_CHINA | WALL_CHPALACE | WALL_JIANGNAN | WALL_MINNAN => {
                 if top && many && r < 50 {
                     SK_LADDER
                 } else if r < 85 {

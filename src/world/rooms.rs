@@ -151,7 +151,7 @@ enum Land {
 fn land_of(style: u8) -> Land {
     match style & 0x7f {
         WALL_ROMAN | WALL_MARBLE => Land::Rome,
-        WALL_CHINA | WALL_CHPALACE | WALL_PAGODA => Land::China,
+        WALL_CHINA | WALL_CHPALACE | WALL_PAGODA | WALL_JIANGNAN | WALL_MINNAN => Land::China,
         WALL_TOWERHOUSE | WALL_HAVELI | WALL_MUDWALL => Land::Desert,
         WALL_VILLA | WALL_SHOP | WALL_VTOWER | WALL_VPALACE => Land::Vela,
         _ => Land::North,
@@ -343,7 +343,7 @@ impl Map {
         if !b.thin()
             || matches!(
                 b.style & 0x7f,
-                WALL_DWARF | WALL_BURROW | WALL_TUNNEL | WALL_GOTHIC | WALL_TEMPLE | 4
+                WALL_DWARF | WALL_BURROW | WALL_GOTHIC | WALL_TEMPLE | 4
             )
         {
             return false;

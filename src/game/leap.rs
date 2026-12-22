@@ -73,7 +73,6 @@ impl Game {
         if p.down_t > 0.0
             || self.pl.blocking
             || self.pl.sailing
-            || self.pl.aboard.is_some()
             || self.pl.climb.is_some()
             || self.sleep.is_some()
             || p.fl > 0
@@ -192,10 +191,7 @@ impl Game {
             return;
         }
         let id = self.ents[i].id;
-        if self.flight(id).is_some()
-            || (i == 0
-                && (self.pl.aboard.is_some() || self.pl.sailing || self.pl.driving.is_some()))
-        {
+        if self.flight(id).is_some() || (i == 0 && (self.pl.sailing || self.pl.driving.is_some())) {
             return;
         }
         // the great beasts are not thrown about

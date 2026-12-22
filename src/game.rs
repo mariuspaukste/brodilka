@@ -57,7 +57,6 @@ pub mod serpents;
 pub mod sfx;
 pub mod tailoring;
 pub mod tracking;
-pub mod train;
 pub mod treasure;
 pub mod treefolk;
 pub mod twister;
@@ -706,8 +705,6 @@ pub struct Pl {
     pub rune: Option<(i32, i32)>,
     /// afloat in the boat (`game/boat.rs`)
     pub sailing: bool,
-    /// riding the train, in this car of it (`game/train.rs`); not saved
-    pub aboard: Option<usize>,
     /// driving this steam carriage (`game/carriage.rs`); not saved
     pub driving: Option<u32>,
     /// the player's own steam carriage, out in Velaquara or at the works
@@ -801,7 +798,6 @@ impl Pl {
             nightsight: 0.0,
             rune: None,
             sailing: false,
-            aboard: None,
             driving: None,
             carriage: None,
             venom: 0,
@@ -1065,9 +1061,6 @@ pub struct Game {
     pub mini: Vec<u8>,
     /// the realm the minimap shows (`world/realms.rs`)
     pub mini_realm: u8,
-    /// the leg of its round the train was on last tick (`game/train.rs`;
-    /// `u8::MAX` before the first)
-    pub train_leg: u8,
     pub dest: Option<(i32, i32)>,
     pub seed: u32,
     pub tab: u8,
@@ -1275,7 +1268,6 @@ impl Game {
             cmds: Canvas::default(),
             mini: vec![0; N * 4],
             mini_realm: 0,
-            train_leg: u8::MAX,
             dest: None,
             seed,
             tab: 0,
@@ -1395,7 +1387,6 @@ impl Game {
             || self.hitstop > 0.0
             || (self.pl.war && p.combat.target != 0)
             || self.pl.sailing
-            || self.pl.aboard.is_some()
             || self.pl.climb.is_some()
     }
 
@@ -1912,7 +1903,6 @@ impl Game {
         self.player_tick(dt);
         self.carriage_tick(dt);
         self.step_tick();
-        self.train_tick();
         self.quest_tick(dt);
         self.tales_tick(dt);
         let n = self.ents.len();
@@ -5162,7 +5152,8 @@ impl Game {
                     self.msg("You eat the fish, hot and crisp-skinned.", C_SYS);
                     self.touch_ui();
                 }
-                "ale" | "bread" | "wine" | "waybread" | "moonpetal" | "rosetea" | "coconut" => {
+                "ale" | "bread" | "wine" | "waybread" | "moonpetal" | "rosetea" | "coconut"
+                | "tea" | "mooncake" => {
                     let id = self.pl.pack[k].id;
                     self.pl.take(id, 1);
                     let (hp, line) = match d.id {
@@ -5178,12 +5169,17 @@ impl Game {
                             ]),
                         ),
                         "waybread" => (25, "You unfold the leaf and eat. One bite would do; you have two. The road seems shorter."),
+                        "tea" => (6, "You shave a little from the brick into hot water. The day comes into focus."),
+                        "mooncake" => (18, "Lotus paste, and the yolk of an egg in the middle of it like a moon. You will not need supper."),
                         "coconut" => (15, "Cold and sweet, though it has lain in the sun all day. How do they do it?"),
                         "moonpetal" => (0, "The petal melts on your tongue like snow, and something behind your eyes grows clear."),
                         "rosetea" => (12, "Hot, sweet, and a little like smoke. Whatever ailed you thinks better of it."),
                         _ => (6, "You eat the bread. Dense, dark and filling."),
                     };
                     let (petal, tea) = (d.id == "moonpetal", d.id == "rosetea");
+                    if d.id == "tea" {
+                        self.ents[0].mana = (self.ents[0].mana + 12).min(self.ents[0].mmana);
+                    }
                     let p = self.pm();
                     p.hp = (p.hp + hp).min(p.mhp);
                     // the Moonwell's flower clears the head, the desert's the blood
@@ -5526,11 +5522,6 @@ impl Game {
         if !self.created {
             return;
         }
-        // on the train, a tap is for getting down from it
-        if self.pl.aboard.is_some() {
-            self.tap_train(0.0, 0.0);
-            return;
-        }
         // at the controls of a carriage: drive there, or get down
         // (`carriage.rs`)
         if self.pl.driving.is_some() {
@@ -5778,10 +5769,6 @@ impl Game {
             }
             self.tool_on(sk, tx, ty);
             self.touch_ui();
-            return;
-        }
-        // the train, standing at its station: get on
-        if self.tap_train(wx, wy) {
             return;
         }
         // afloat, a tap on the land is a landing

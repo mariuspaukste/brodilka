@@ -106,7 +106,7 @@ fn timber(style: u8) -> bool {
             | WALL_AQUEDUCT
             | WALL_GREATWALL
             | WALL_GREATTOWER
-            | WALL_TUNNEL
+            | WALL_TULOU
             | WALL_VPALACE
     )
 }

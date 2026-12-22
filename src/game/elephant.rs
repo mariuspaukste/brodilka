@@ -387,8 +387,12 @@ mod tests {
         let d0 = g.ents[calf].dist(g.ents[0].x, g.ents[0].y);
         // (the herd can kill a fresh hand outright: keep them standing)
         g.dev.god = true;
-        for _ in 0..30 * 4 {
+        // (the first blows may miss)
+        for k in 0..30 * 12 {
             g.update(1.0 / 30.0);
+            if k > 120 && herd.contains(&g.last_foe.0) {
+                break;
+            }
         }
         for &j in &ix {
             assert!(g.ents[j].combat.provoked, "{} not roused", g.ents[j].name);

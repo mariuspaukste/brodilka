@@ -841,6 +841,57 @@ static ITEMS_DEF: &[ItemDef] = &[
         color: 0xd8d0b8ff,
         ..B
     },
+    // what China makes (`world/china.rs`)
+    ItemDef {
+        id: "silk",
+        name: "bolt of silk",
+        k: K::Resource,
+        price: 60,
+        stack: true,
+        icon: "🧵",
+        plural: "bolts of silk",
+        ..B
+    },
+    ItemDef {
+        id: "porcelain",
+        name: "porcelain vase",
+        k: K::Resource,
+        price: 90,
+        stack: true,
+        icon: "🏺",
+        ..B
+    },
+    ItemDef {
+        id: "tea",
+        name: "brick of tea",
+        k: K::Consumable,
+        price: 18,
+        stack: true,
+        icon: "🍵",
+        plural: "bricks of tea",
+        ..B
+    },
+    ItemDef {
+        id: "mooncake",
+        name: "mooncake",
+        k: K::Consumable,
+        price: 10,
+        stack: true,
+        icon: "🥮",
+        ..B
+    },
+    ItemDef {
+        id: "jian",
+        name: "scholar's jian",
+        k: K::Weapon,
+        skill: SWORDS,
+        dmg: (10, 23),
+        speed: 2.2,
+        price: 1300,
+        icon: "🗡️",
+        color: 0xd0dce0ff,
+        ..B
+    },
     // the Whale's Shore's
     ItemDef {
         id: "pearl",

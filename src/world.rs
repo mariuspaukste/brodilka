@@ -27,7 +27,7 @@ pub const VOID_N: usize = (W * VOID_Y1) as usize;
 pub const DEEP_END: i32 = 600;
 /// the whole map: the land, the Void, Dolgrim under the mountains, and the
 /// empires
-pub const H: i32 = 908;
+pub const H: i32 = 1152;
 /// where the Void began before the desert pushed it south (old saves)
 pub const OLD_VOID_Y0: i32 = 360;
 pub const N: usize = (W * H) as usize;
@@ -336,8 +336,6 @@ pub const WALL_PAGODA: u8 = 30;
 /// grey brick: Chang'an's walls and the Great Wall, and their towers
 pub const WALL_GREATWALL: u8 = 31;
 pub const WALL_GREATTOWER: u8 = 32;
-/// a railway tunnel's portal of dressed stone, set in a mountain's face
-pub const WALL_TUNNEL: u8 = 33;
 /// Velaquara's (`world/vela.rs`): a villa of pastel stucco under red tiles;
 /// a painted shophouse; a tenement tower of the Hives, flat-roofed; the
 /// white and gold of the palace and the temple, domed
@@ -345,6 +343,12 @@ pub const WALL_VILLA: u8 = 34;
 pub const WALL_SHOP: u8 = 35;
 pub const WALL_VTOWER: u8 = 36;
 pub const WALL_VPALACE: u8 = 37;
+/// China's south (`world/china.rs`): whitewash under black tiles, the gable
+/// walls stepped up over the roof; red brick under a swallowtail ridge; a
+/// round house of beaten earth
+pub const WALL_JIANGNAN: u8 = 38;
+pub const WALL_MINNAN: u8 = 39;
+pub const WALL_TULOU: u8 = 40;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)
@@ -488,6 +492,7 @@ pub fn thin_style(style: u8) -> bool {
             | WALL_AQUEDUCT
             | WALL_GREATWALL
             | WALL_GREATTOWER
+            | WALL_TULOU
     )
 }
 
@@ -645,15 +650,6 @@ pub struct Map {
     /// the empires' guarded ground: Roma, the legion's camp, Chang'an and
     /// the Great Wall's gate (x0, y0, x1, y1 each; `world/empires.rs`)
     pub empire_towns: Vec<(i32, i32, i32, i32)>,
-    /// the railway between Rome and China (`world/railway.rs`): on each
-    /// tile, which of the eight ways its rails run (a bit each, as `DIRS8`);
-    /// the line's tiles from Roma's station to Chang'an's, the distance
-    /// along it to each (the tunnel between the empires counted in), and
-    /// where China's part begins
-    pub rail: Vec<u8>,
-    pub railway: Vec<(i32, i32)>,
-    pub rail_s: Vec<f32>,
-    pub rail_split: usize,
     /// tiles a path being planned must keep off (creatures in the way);
     /// set only for the moment of planning
     pub avoid: Vec<(i32, i32)>,
@@ -2350,6 +2346,7 @@ mod astral;
 mod bamboo;
 mod castle;
 mod cemetery;
+pub mod china;
 pub mod course;
 mod desert;
 pub mod dolgrim;
@@ -2363,7 +2360,6 @@ pub mod house;
 pub mod monastery;
 mod morvaine;
 pub mod plan;
-pub mod railway;
 mod realms;
 mod rooms;
 mod south;
@@ -2440,10 +2436,6 @@ pub fn generate(seed: u32) -> Map {
         dolgrim: (0, 0, 0, 0),
         abbey: (0, 0, 0, 0),
         empire_towns: vec![],
-        rail: vec![0; N],
-        railway: vec![],
-        rail_s: vec![],
-        rail_split: 0,
         avoid: vec![],
         crypt: ((0, 0), (0, 0)),
         groves: vec![],

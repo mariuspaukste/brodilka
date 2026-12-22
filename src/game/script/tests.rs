@@ -92,6 +92,12 @@ fn say(g: &mut Game, words: &str) -> String {
     g.ui_cmd(&c);
     g.tale_window(who).map_or(String::new(), |w| w.0.join("\n"))
 }
+/// Take leave, if anything is still being said.
+fn bye(g: &mut Game) {
+    if matches!(g.win, Win::Ctx(_)) {
+        say(g, "Farewell");
+    }
+}
 #[track_caller]
 fn well(g: &Game) {
     let wrong: Vec<_> = g.tales.log.iter().filter(|l| l.starts_with('!')).collect();
@@ -720,7 +726,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (9, 20));
+        assert_eq!((p.quests.len(), p.folk.len()), (13, 32));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -784,6 +790,14 @@ fn the_shipped_quests_stand_in_both_worlds() {
             (203, 383),
             (204, 384),
             (206, 384),
+            // China
+            (125, 1004),
+            (124, 1017),
+            (196, 1116),
+            (196, 1114),
+            (211, 1117),
+            (89, 1061),
+            (30, 930),
         ] {
             open(x, y, "a place in a quest");
         }
@@ -1289,4 +1303,142 @@ fn the_tide_that_would_not_turn_is_played() {
         assert!(!say(&mut g, "Speak of the tide").is_empty());
         well(&g);
     }
+}
+
+#[test]
+fn the_eight_legged_essay_is_played() {
+    for (word, q, how) in [
+        ("Expose him", None, "law"),
+        ("Say nothing", None, "all"),
+        ("Set a new question", Some("river"), "new"),
+    ] {
+        let mut g = shipped(640);
+        dusk(&mut g, false);
+        talk(&mut g, "Master Wei Zheng");
+        say(&mut g, "hall sealed");
+        say(&mut g, "I will find out");
+        say(&mut g, "Farewell");
+        stand(&mut g, 125, 1004);
+        watch(&mut g, &[]);
+        talk(&mut g, "Mistress Bao");
+        assert!(say(&mut g, "said in the market").contains("noodles"));
+        say(&mut g, "Farewell");
+        talk(&mut g, "Fang the copyist");
+        say(&mut g, "fair copy");
+        say(&mut g, "Farewell");
+        talk(&mut g, "Mistress Bao");
+        assert!(say(&mut g, "Who drinks flowers").contains("bad handwriting"));
+        say(&mut g, "Farewell");
+        talk(&mut g, "Sergeant Luo");
+        say(&mut g, "locked room");
+        say(&mut g, "Farewell");
+        talk(&mut g, "Master Wei Zheng");
+        say(&mut g, "stolen paper");
+        assert!(say(&mut g, "It was Sergeant Luo").contains("own name"));
+        talk(&mut g, "Master Wei Zheng");
+        say(&mut g, "stolen paper");
+        say(&mut g, "It was thee");
+        run(&mut g, 0.1);
+        let a: Vec<&str> = [word].into_iter().chain(q).collect();
+        watch(&mut g, &a);
+        assert_eq!(g.tales.how(10), 2, "{how}");
+        assert_eq!(g.pl.count(item_idx("jian")) > 0, how == "new");
+        talk(&mut g, "Master Wei Zheng");
+        assert!(!say(&mut g, "How did they do").is_empty());
+        well(&g);
+    }
+}
+
+#[test]
+fn the_weavers_reflection_is_played() {
+    for (who, words, how) in [
+        ("Bai Lian", ["What I saw", "Tell him"], "told"),
+        ("Bai Lian", ["What I saw", "Drink this"], "seen"),
+        ("Bai Lian", ["What I saw", "Go back"], "monk"),
+        ("Brother Fa Zhen", ["The demon", "A white serpent"], "monk"),
+    ] {
+        let mut g = shipped(1997);
+        dusk(&mut g, false);
+        talk(&mut g, "Brother Fa Zhen");
+        say(&mut g, "watching for");
+        say(&mut g, "I will look");
+        say(&mut g, "Farewell");
+        stand(&mut g, 196, 1116);
+        watch(&mut g, &["Wait for the moon"]);
+        run(&mut g, 1.6);
+        watch(&mut g, &[]);
+        talk(&mut g, who);
+        say(&mut g, words[0]);
+        say(&mut g, words[1]);
+        bye(&mut g);
+        run(&mut g, 0.1);
+        if words[1] != "Go back" {
+            watch(&mut g, &[]);
+        }
+        assert_eq!(g.tales.how(11), 2, "{words:?}");
+        let i = g.person("Bai Lian").unwrap();
+        assert_eq!(
+            g.tales.away.contains(&g.ents[i].id),
+            how == "monk",
+            "{words:?}"
+        );
+        talk(&mut g, "Xu Wen");
+        assert!(!say(&mut g, "How is thy wife").is_empty());
+        well(&g);
+    }
+}
+
+#[test]
+fn the_cold_kiln_is_played() {
+    for (word, how) in [
+        ("western sands", "sand"),
+        ("Let it hatch", "stay"),
+        ("Build the fire", "burnt"),
+    ] {
+        let mut g = shipped(640);
+        dusk(&mut g, false);
+        talk(&mut g, "Potter Tong Mei");
+        say(&mut g, "not lit");
+        say(&mut g, "I will look");
+        assert_eq!(g.map.obj(85, 1059), O_PROP);
+        g.quest_use(85, 1059);
+        watch(&mut g, &[]);
+        talk(&mut g, "Potter Tong Mei");
+        assert!(say(&mut g, "The kiln").contains("BAKING"));
+        say(&mut g, word);
+        bye(&mut g);
+        run(&mut g, 0.1);
+        if how == "sand" {
+            stand(&mut g, 30, 930);
+        }
+        watch(&mut g, &[]);
+        assert_eq!(g.tales.how(12), 2, "{how}");
+        assert!(g.pl.count(item_idx("porcelain")) > 0);
+        talk(&mut g, "Potter Tong Mei");
+        assert!(!say(&mut g, "How does it burn").is_empty());
+        well(&g);
+    }
+}
+
+#[test]
+fn a_hold_half_empty_is_filled() {
+    let mut g = shipped(1997);
+    dusk(&mut g, false);
+    talk(&mut g, "Captain Zheng Da");
+    say(&mut g, "Ask");
+    say(&mut g, "I will fill");
+    let gold = g.pl.gold;
+    for (it, n) in [("silk", 2), ("porcelain", 2), ("tea", 4)] {
+        g.pl.add(Item::new(item_idx(it), n));
+        talk(&mut g, "Captain Zheng Da");
+        assert!(!say(&mut g, "A Hold Half Empty").is_empty(), "{it}");
+        assert_eq!(g.pl.count(item_idx(it)), 0);
+    }
+    assert_eq!((g.tales.how(13), g.pl.gold), (2, gold + 760));
+    // and there is a living in it
+    let cost: i64 = [("silk", 2), ("porcelain", 2), ("tea", 4)]
+        .iter()
+        .map(|&(i, n)| ITEMS[item_idx(i)].price as i64 * n)
+        .sum();
+    assert!(cost < 500, "{cost}");
 }

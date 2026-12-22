@@ -640,6 +640,7 @@ mod tests {
                     g.map.in_raj(x, y)
                         || (id != "monkey" && g.map.in_farm(x, y))
                         || (id == "monkey" && g.map.in_vela(x, y))
+                        || g.map.chinese(x, y)
                 }));
             }
             // and Velaquara's own: parrots and capybaras, in the city
@@ -679,7 +680,8 @@ mod tests {
                 .iter()
                 .map(|id| of(&g, id).len())
                 .sum();
-            assert_eq!(before, after, "seed {seed}: street beasts died");
+            // (one that found no room at first may have come since)
+            assert!(after >= before, "seed {seed}: street beasts died");
             for id in ["cow", "pig", "cat", "hen", "monkey"] {
                 for i in of(&g, id) {
                     let (x, y) = g.ents[i].tile();

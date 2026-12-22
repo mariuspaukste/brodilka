@@ -12,6 +12,7 @@ mod deep;
 mod dolgrim;
 mod elephant;
 pub use elephant::{FRECKLE as ELEPHANT_FRECKLE, MUD as ELEPHANT_MUD};
+pub mod china;
 mod empire;
 pub mod faces;
 mod furniture;

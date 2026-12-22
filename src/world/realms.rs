@@ -1,6 +1,5 @@
 //! The realms: the North, the tropics, the desert and the Ethereal Void are
-//! worlds of their own, and nothing joins them but the moongates (and,
-//! between Rome and China, the railway: `world/railway.rs`).
+//! worlds of their own, and nothing joins them but the moongates.
 //!
 //! The land is still one map, but along the lines where the tropics and the
 //! desert begin it falls away into nothing: a seam of the Void two tiles
@@ -38,8 +37,8 @@ pub const R_VOID: u8 = 3;
 pub const R_UNDER: u8 = 4;
 /// forgotten Dolgrim, deep under the mountains (`world/dolgrim.rs`)
 pub const R_DEEP: u8 = 5;
-/// the Roman Empire, in the west of the band beyond Dolgrim, and the
-/// Chinese Empire in its east (`world/empires.rs`)
+/// the Roman Empire, in the west of the band beyond Dolgrim
+/// (`world/empires.rs`), and the Chinese in the last (`world/china.rs`)
 pub const R_ROME: u8 = 6;
 pub const R_CHINA: u8 = 7;
 /// Velaquara, the city of a thousand canals, over the southern sea
@@ -94,14 +93,12 @@ const HUB_GATES: [(u8, (i32, i32), (i32, i32)); 2] = [
 impl Map {
     /// The realm (x, y) lies in.
     pub fn realm(&self, x: i32, y: i32) -> u8 {
-        if y >= vela::VELA_Y0 - 2 {
+        if y >= china::CH_Y0 - 2 {
+            R_CHINA
+        } else if y >= vela::VELA_Y0 - 2 {
             R_VELA
         } else if y >= empires::EMP_Y0 - 2 {
-            if x < empires::EMP_SPLIT {
-                R_ROME
-            } else {
-                R_CHINA
-            }
+            R_ROME
         } else if y >= dolgrim::DEEP_Y0 - 2 {
             R_DEEP
         } else if (under::UNDER_Y0 - 1..=under::UNDER_Y1).contains(&y) {
@@ -128,18 +125,18 @@ impl Map {
             R_DESERT => (lo(&self.desert_line, LAND_H), LAND_H),
             R_UNDER => (under::UNDER_Y0 - 1, under::UNDER_Y1 + 1),
             R_DEEP => (dolgrim::DEEP_Y0 - 2, DEEP_END),
-            R_ROME | R_CHINA => (empires::EMP_Y0 - 2, empires::EMP_END),
-            R_VELA => (vela::VELA_Y0 - 2, H),
+            R_ROME => (empires::EMP_Y0 - 2, empires::EMP_END),
+            R_VELA => (vela::VELA_Y0 - 2, vela::VELA_END),
+            R_CHINA => (china::CH_Y0 - 2, china::CH_END),
             _ => (VOID_Y0, VOID_Y1),
         }
     }
 
     /// The columns a realm spans, first and one past the last (for the
-    /// map): all of them but in the empires, which share their rows.
+    /// map): all of them but in Rome.
     pub fn realm_cols(&self, r: u8) -> (i32, i32) {
         match r {
             R_ROME => (0, empires::EMP_SPLIT),
-            R_CHINA => (empires::EMP_SPLIT, W),
             _ => (0, W),
         }
     }
@@ -261,7 +258,7 @@ impl Map {
         let ok = |x: i32, y: i32| {
             if !inb(x, y)
                 || (y >= LAND_H && y < empires::EMP_Y0)
-                || y >= empires::EMP_END
+                || (empires::EMP_END..china::CH_Y0).contains(&y)
                 || self.realm(x, y) != r
                 || !self.reach[idx(x, y)]
                 || self.guarded(x, y)

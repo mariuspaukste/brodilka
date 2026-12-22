@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, nine quests to play and to take apart (Quests, in the studio).
+# So far, thirteen quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -1785,3 +1785,464 @@ lua   end)
 lua end)
 lua -- (broken off by leaving the game: the water's edge is to be gone to again)
 lua if stage() == 4 then stage(3) end
+# The Eight-Legged Essay, in Chang'an: a leaked paper, written in Lua.
+folk npc:6 124 1018 0 | Master Wei Zheng | | Begin with the thing itself. | Handwriting is the last honest thing. | $dress 24242c f0ecdc
+folk npc:6 129 1018 0 | Fang the copyist | | Two thousand characters since breakfast. | $face 1
+folk npc:5 120 1023 0 | Sergeant Luo | | Move along, if you have somewhere to move to. |
+folk npc:6 111 1000 0 | Mistress Bao | | Chrysanthemum for the eyes, osmanthus for the heart. | Sit, sit. | $dress 3c7a4c 1c181c | $sells tea,mooncake,rosetea
+folk npc:6 121 1018 0 | Candidate Liu | | The Master said: is it not a pleasure, to learn... to learn, and... | $face 1
+quest 10 The Eight-Legged Essay
+lua -- The Eight-Legged Essay: tomorrow's examination paper is already for sale.
+lua --
+lua -- Three clues, in any order (`keep.stroke`, `keep.tea`, `keep.key`), and an
+lua -- accusation. Two of the three who can be accused have done nothing. The
+lua -- third has, and will tell you why.
+lua
+lua local wei   = person "Master Wei Zheng"
+lua local fang  = person "Fang the copyist"
+lua local luo   = person "Sergeant Luo"
+lua local bao   = person "Mistress Bao"
+lua local boy   = person "Candidate Liu"
+lua
+lua local PAPER = spot(125, 1004)
+lua local HALL  = spot(124, 1017)
+lua
+lua local function clues() return (keep.stroke and 1 or 0) + (keep.tea and 1 or 0) + (keep.key and 1 or 0) end
+lua local function found()
+lua   if clues() == 3 then
+lua     journal "Whoever sold the paper leaves the last stroke from the Emperor's name, drinks osmanthus tea, and needed no key. Tell Master Wei Zheng who it was."
+lua     mark("Master Wei Zheng", wei:spot())
+lua   end
+lua end
+lua
+lua local function verdict()
+lua   scene(function()
+lua     camera(HALL)
+lua     wei:face(hero)
+lua     say "He does not deny it. He takes off his hat, and looks at the inside of it, as if the answer might have been written there."
+lua     wei:say "Thirty years I have set this paper. Thirty years I have seen who passes. The list is made up a week before anyone sits down. It costs four hundred taels to be on it."
+lua     wei:say "So I sold mine for four coppers. To anyone. At the noodle stall. I thought: for once, let them all have had it."
+lua     boy:say "I bought one, sir. I did not like to look at it."
+lua     say "Everybody turns round. Liu holds out a folded paper. The seal is not broken."
+lua     local n = choose("Expose him, and the list with him", "Say nothing. Let them all have read it", "Set a new question, tonight, thyself")
+lua     if n == 1 then
+lua       say "The drum is beaten. By evening two ministers have discovered that they are ill. Master Wei walks to the prison by himself, to save the sergeant the trouble."
+lua       keep.ending = "law"
+lua       give("gold", 700) fame(300) karma(100)
+lua       camera()
+lua       finish "The examination is put off till autumn, and the list is burnt. Master Wei Zheng is teaching the other prisoners to read."
+lua     elseif n == 2 then
+lua       say "In the morning six hundred candidates open the paper, and six hundred candidates go red, and none of them can be told from another."
+lua       say "The four-hundred-tael men had been told a different question. They write very well on it."
+lua       keep.ending = "all"
+lua       give("tea", 6) give("gold", 300) fame(150) karma(200)
+lua       camera()
+lua       finish "For the first time in thirty years nobody knows who will pass. Liu has, with a mark for handwriting."
+lua     else
+lua       wei:say "Thou? Very well. What wouldst thou ask them?"
+lua       local q = choose("What is a good man worth?", "Why does the river not run out?", "What didst thou see on the way here?")
+lua       keep.question = q
+lua       say(({ "He writes it down slowly. \"They will all answer with a sum,\" he says. \"And one will ask: to whom?\"",
+lua              "\"Ah,\" says Master Wei. He looks out of the window for some time. \"I do not know either. How restful.\"",
+lua              "He laughs, and puts his hand over his mouth. \"Half of them came in litters,\" he says, \"with the blinds down.\"" })[q])
+lua       keep.ending = "new"
+lua       give "jian" fame(300) karma(250)
+lua       say "He unhooks the sword from the wall. It has hung there since his own examination, and it has never once been asked a question."
+lua       camera()
+lua       finish "A new question was set by a stranger, in one night. They are still arguing about it in the tea houses of Chang'an."
+lua     end
+lua   end)
+lua end
+lua
+lua wei:topic(function()
+lua   if done() then return "How did they do?" end
+lua   return begun() and "The stolen paper" or "Why is the hall sealed?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "law" and "\"I have forty pupils,\" he says, through the visitors' window. He has never looked so well. \"None of them has paid anything.\""
+lua       or keep.ending == "all" and "\"Liu is to have a district. A small one, with goats. He wrote to ask me what to do first. I told him: walk about.\""
+lua       or "\"There were eleven good answers. In thirty years I had not had one. Eleven!\" He has them in his sleeve.")
+lua     return
+lua   end
+lua   if not begun() then
+lua     say "\"Tomorrow six hundred men will sit down in that hall, and write for three days, and three of them will govern a province. And this morning a boy tried to sell me the question.\" Master Wei Zheng closes his eyes. \"In the street. For four coppers.\""
+lua     say "\"There was one fair copy, in a box, in a locked room. There are those who will say that I am old and left it on a wall. I should like, before they say so, to know who it was.\""
+lua     if choose("I will find out", "It is only a test") == 1 then
+lua       stage(1)
+lua       lay("a paper sold for four coppers", PAPER)
+lua       journal "Tomorrow's examination paper is being sold in Chang'an. Look for a copy by the east market; ask Fang the copyist, Sergeant Luo at the south gate, and Mistress Bao in the west market."
+lua       mark("the examination hall", HALL)
+lua       say "\"Fang made the copy. Sergeant Luo keeps the keys. Mistress Bao hears everything, and sells tea to go with it.\" He opens his eyes again. \"I would rather that it were a stranger. It never is.\""
+lua     else
+lua       say "\"So,\" says Master Wei, \"is everything. Good day.\""
+lua     end
+lua     return
+lua   end
+lua   if clues() < 3 then
+lua     say(clues() == 0 and "\"Begin with the thing itself. I always tell them so. They always begin with the ancients.\""
+lua       or "\"Thou hast " .. (clues() == 1 and "one leg" or "two legs") .. " of the essay,\" says Master Wei. \"It wants more, to stand up.\"")
+lua     return
+lua   end
+lua   say "He hears it all with his hands in his sleeves. \"That is well reasoned,\" he says. He sounds like a man who is having a tooth drawn. \"And thy conclusion?\""
+lua   local n = choose("It was Fang the copyist", "It was Sergeant Luo", "It was thee, Master Wei", "I must think again")
+lua   if n == 1 then
+lua     say "\"Fang drinks hot water,\" says Master Wei. \"He is paid by the page, and it is not a good page. No.\" He seems almost to be waiting."
+lua   elseif n == 2 then
+lua     say "\"Luo cannot write his own name,\" says Master Wei, \"let alone leave a stroke out of the Emperor's. Look at it again.\""
+lua   elseif n == 3 then
+lua     verdict()
+lua   end
+lua end)
+lua
+lua on.found("a paper sold for four coppers", function()
+lua   scene(function()
+lua     say "It is tomorrow's question, neatly written, on wrapping paper. It has had noodles in it."
+lua     say "Halfway down stands the Emperor's own name; and the last stroke of it has been left off, as one is taught to do at court, out of respect. A street scribe would not know. A forger would not think of it."
+lua     keep.stroke = true
+lua     journal "The paper leaves the last stroke from the Emperor's name: whoever wrote it was trained at court."
+lua     found()
+lua   end)
+lua end)
+lua
+lua fang:topic(function() return stage() == 1 and not done() and "The fair copy" end, function()
+lua   say "\"One copy. I made one, and he stood behind me while I did it, breathing.\" He holds up his hands. They are black to the wrist. \"If I had sold it, would I be here? I would be in bed.\""
+lua   say "\"There is a brown ring on that paper of thine, dost thou see? Where a cup has stood. That smell. That is not from this office. We have no money for flowers in our tea.\""
+lua   keep.ring = true
+lua end)
+lua
+lua bao:topic(function() return stage() == 1 and not done() and (keep.ring and "Who drinks flowers in their tea?" or "What is said in the market?") end, function()
+lua   if not keep.ring then
+lua     say "\"That the paper is out. Everybody has it. My nephew has it, and he is nine.\" She pours. \"Nobody knows from whom. They found them in the bowls, under the noodles.\""
+lua     return
+lua   end
+lua   say "She smells it, and is quite offended. \"Osmanthus. That is mine. There is one man in this city who will pay for it, and he pays by the month.\""
+lua   say "\"He says that it helps him to read bad handwriting.\" And then she hears what she has said, and puts down the pot. \"Oh,\" says Mistress Bao. \"No. I must have been thinking of somebody else.\""
+lua   keep.tea = true
+lua   journal "The ring on the paper is osmanthus tea. Mistress Bao sells it to one man only, who drinks it to help him read bad handwriting."
+lua   found()
+lua end)
+lua
+lua luo:topic(function() return stage() == 1 and not done() and "The locked room" end, function()
+lua   say "\"One door. One lock. I had the key on my belt all night, and I had my belt on.\" He counts it off on his fingers. \"Nobody broke it. Nobody picked it. Nobody went in but them as had a right to.\""
+lua   say "\"So it was never took out,\" says Sergeant Luo, very slowly, like a man lifting something. \"It walked out. In somebody's head.\""
+lua   keep.key = true
+lua   journal "The room was never broken into. Whoever sold the question did not need to steal it."
+lua   found()
+lua end)
+lua
+lua boy:topic(function() return stage() == 1 and not done() and "Hast thou seen the paper?" end, function()
+lua   say "He goes scarlet. \"I have been studying for eleven years,\" says Liu. \"My mother sold the ox.\" It is not an answer. He knows that it is not."
+lua end)
+# The Weaver's Reflection, in Suzhou: written in Lua.
+folk npc:6 211 1116 0 | Xu Wen | | Liquorice, for most things. | Mind the step, it is wet. | $face 1 | $sells healpotion,curepotion
+folk npc:6 176 1119 0 | Bai Lian | | It is all one thread, you know. | Is it cold, or is it only me? | $dress e8ecf8 1c181c | $sells silk
+folk npc:6 197 1120 0 | Brother Fa Zhen | | One foot, and then the other. | $dress c87830 -
+folk npc:6 180 1118 0 | Auntie Qiu | | Feel that. Go on. | You will not see that red again. | $dress 6a3a8c 8c8c94 | $sells silk
+quest 11 The Weaver's Reflection
+lua -- The Weaver's Reflection: something long and white lives in Suzhou, and is
+lua -- the best weaver there.
+lua --
+lua -- Freely after an old tale, that has had many ends.
+lua
+lua local xu   = person "Xu Wen"
+lua local bai  = person "Bai Lian"
+lua local monk = person "Brother Fa Zhen"
+lua
+lua local POND = spot(196, 1116)
+lua
+lua monk:topic(function()
+lua   if done() then return keep.ending ~= "monk" and "Hast thou caught thy demon?" or nil end
+lua   return begun() and "The demon" or "What art thou watching for?"
+lua end, function()
+lua   if done() then
+lua     say "\"I have been told to go home and sweep,\" says Fa Zhen. \"By my own abbot. He says that he has read the case, and that it seems to him to be a case of two people who are happy.\""
+lua     return
+lua   end
+lua   if not begun() then
+lua     say "\"Reflections,\" says the monk. He has come down from the Yellow Mountains on foot, and has the feet to show for it. \"There is a demon in this city. It has the shape of a woman, and has married. The husband suspects nothing. They never do. They say: she is a little cold.\""
+lua     say "\"A thing like that may put on any face it likes. But water is not polite. Stand by still water when the moon is on it, and see what it says of the weaver Bai Lian.\""
+lua     local n = choose("I will look", "Leave people's wives alone")
+lua     if n == 1 then
+lua       stage(1)
+lua       journal "Brother Fa Zhen believes that the weaver Bai Lian is a demon. After dark, look at her reflection in the pond of the Humble Clerk's Garden, in Suzhou, where she walks. Or speak to her, or to her husband Xu Wen, first."
+lua       mark("the garden pond", POND)
+lua       give "a flask of realgar wine"
+lua       say "\"And if I am right, take her this. It is only wine, with a little yellow earth in it. We drink it at the festival, for our health. A serpent cannot keep its shape in it.\""
+lua     else
+lua       say "\"That,\" says Fa Zhen, not unkindly, \"is what everybody says, up to a point.\""
+lua     end
+lua     return
+lua   end
+lua   if not keep.saw then
+lua     say "\"By night, by still water. I can wait. I have waited since the spring before last.\""
+lua     return
+lua   end
+lua   say "\"Well?\" says Fa Zhen. He has gone quite pale. It comes to thee that he has never actually seen one. \"What was in the water?\""
+lua   if choose("A white serpent, thirty feet long", "A woman. Go home, brother") == 1 then
+lua     say "\"Then it is my duty,\" he says, and looks as if somebody had handed him a baby. He goes with his bowl to the house by the canal, and he is not long."
+lua     scene(function()
+lua       camera(xu:spot())
+lua       sound "bell"
+lua       shake(1)
+lua       say "There is a light, and it goes into the bowl, and the monk puts a cloth over it. It does not weigh anything. There is a robe on the floor."
+lua       bai:hide()
+lua       xu:say "She has not had her supper."
+lua       say "That is all that he says. He says it several times."
+lua       take "a flask of realgar wine"
+lua       keep.ending = "monk"
+lua       give("gold", 500) fame(200) karma(-300)
+lua       camera()
+lua       finish "Brother Fa Zhen has shut the white serpent under a pagoda, in a bowl. In Suzhou the looms on the east canal are for sale. It rains a good deal."
+lua       monk:hide()
+lua     end)
+lua   else
+lua     say "He looks at thee for a long time. \"Yes,\" he says. \"I had begun to hope so.\" But he does not go. \"I shall stay until the lanterns,\" he says. \"To be sure.\""
+lua     keep.lied = true
+lua   end
+lua end)
+lua
+lua local waiting
+lua every(0.5, function()
+lua   if waiting then return end
+lua   if stage() ~= 1 or keep.saw or not near(POND, 2.5) then keep.late = nil return end
+lua   if night() then
+lua     keep.saw = true
+lua     scene(function()
+lua       camera(spot(191, 1115))
+lua       bai:go(spot(196, 1114))
+lua       say "The garden is shut, and she has come in all the same. She sits on the brim with her shoes beside her, and is telling the fish about her day."
+lua       say "The moon is in the pond, and the willow is in the pond, the right way down. And where she ought to be there is something white, and very long, that goes twice round the rocks and has its chin on its own coils, and is smiling."
+lua       sound "splash"
+lua       bai:face(hero)
+lua       bai:say "Oh dear. Good evening. You had better sit down. People generally do."
+lua       say "She looks at the flask at thy belt. She looks at the water. She does not do anything about either."
+lua       bai:back()
+lua       camera()
+lua       journal "In the water Bai Lian is a white serpent. The monk wants to know what thou sawest; so, perhaps, does Xu Wen. Or ask her."
+lua       mark("Bai Lian", bai:spot())
+lua     end)
+lua     return
+lua   end
+lua   if keep.late then return end
+lua   keep.late = true
+lua   waiting = true
+lua   scene(function()
+lua     say "By day the pond is all glare and goldfish."
+lua     if choose("Wait for the moon", "Come back later") == 1 then fade(1) till(21.5) fade(0) end
+lua     after(1, function() waiting = nil end)
+lua   end)
+lua end)
+lua
+lua bai:topic(function()
+lua   if done() then return keep.ending ~= "monk" and "How is the weaving?" or nil end
+lua   return stage() == 1 and (keep.saw and "What I saw in the water" or "There is a monk asking after thee")
+lua end, function()
+lua   if done() then
+lua     say "\"Xu Wen has had the bath made longer,\" she says. She is trying not to laugh. \"He did not say what for. He only said that he had noticed the old one was rather short.\""
+lua     return
+lua   end
+lua   if not keep.saw then
+lua     say "\"The one with the feet? I sent him out a basin.\" She does not stop the shuttle. It goes like water. \"He looks so hard at the canal. I hope that he does not fall in. I should have to get him out.\""
+lua     return
+lua   end
+lua   say "\"I was in the lake for a thousand years. It is a very good lake. And one day it rained, and a young man on a bridge held his umbrella over me, and got wet himself, and talked about cough medicine.\""
+lua   say "\"I have been going to tell him. Every evening for nine years I have been going to tell him, after supper.\" The shuttle has stopped. \"What wouldst thou do?\""
+lua   local n = choose("Tell him. I will come with thee", "Drink this, and let him see", "Go back to the lake")
+lua   if n == 1 then
+lua     scene(function()
+lua       camera(xu:spot())
+lua       bai:go(spot(211, 1117))
+lua       say "It takes her the whole of the evening to say. She begins with the lake. Xu Wen goes on grinding something, and nods in the right places."
+lua       xu:say "Yes."
+lua       bai:say "Yes? What do you mean, yes?"
+lua       xu:say "My dear. You are cold all winter. You do not blink. You have not once in nine years let me see you eat an egg."
+lua       wait(1)
+lua       xu:say "I thought that you would tell me when you liked."
+lua       say "And out in the water of the canal, where the lamp falls on it, a man is standing with his arm round nearly all of a very large white serpent."
+lua       take "a flask of realgar wine"
+lua       keep.ending = "told"
+lua       give("silk", 5) give("mooncake", 4) fame(150) karma(400)
+lua       bai:back()
+lua       camera()
+lua       finish "Xu Wen had known for nine years. Bai Lian is not speaking to him, she says, and has made him a coat."
+lua     end)
+lua   elseif n == 2 then
+lua     say "She takes the flask, and smells it, and makes a face; and she looks at thee, not angrily. \"Yes,\" she says. \"I suppose that that would be quicker.\""
+lua     scene(function()
+lua       camera(spot(191, 1115))
+lua       take "a flask of realgar wine"
+lua       bai:hide()
+lua       shake(2)
+lua       sound "roar"
+lua       say "It is quicker. It is thirty feet long, and the colour of the moon, and it does not know what to do with its face."
+lua       xu:go(spot(196, 1114))
+lua       say "Xu Wen comes running, with one shoe. He stops. He looks for some time at all of it, from one end to the other."
+lua       xu:say "You will catch your death."
+lua       say "And he takes off his coat, and sees that it will not do, and goes and gets the bedspread."
+lua       bai:show()
+lua       xu:back()
+lua       keep.ending = "seen"
+lua       give("silk", 3) give("healpotion", 4) fame(150) karma(100)
+lua       camera()
+lua       finish "All Suzhou saw the white serpent in the Humble Clerk's Garden. All Suzhou says that it was a trick of the light. She is a very good weaver."
+lua     end)
+lua   else
+lua     say "\"Yes,\" says Bai Lian. \"I had thought of that one too.\" She folds the cloth that she was making, and puts it into thy hands. \"It wants a hem. Tell him that I have gone to see my sister.\""
+lua     bai:hide()
+lua     take "a flask of realgar wine"
+lua     keep.ending = "monk"
+lua     give("silk", 8) karma(-100)
+lua     finish "Bai Lian has gone to see her sister. Xu Wen puts out two bowls. When it rains he goes and stands on the bridge."
+lua   end
+lua end)
+lua
+lua xu:topic(function()
+lua   if done() then return "How is thy wife?" end
+lua   return stage() == 1 and "Thy wife"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "monk" and "\"She is staying with her sister,\" says Xu Wen. \"She does not have a sister.\" He weighs out some liquorice, and pours it back."
+lua       or "\"Very well, I thank thee. She feels the cold.\" He has a hot brick wrapped in flannel, and three more on the stove. He sees thee counting them. \"There is rather a lot of her,\" says Xu Wen.")
+lua     return
+lua   end
+lua   if not keep.saw then
+lua     say "\"She is the best weaver on the canal. She does not care for the Dragon Boat festival, or for eggs. She sleeps a good deal in the winter.\" He smiles at his scales. \"One does not marry a list.\""
+lua   else
+lua     say "\"Thou hast been to the garden,\" says Xu Wen. He does not ask what thou sawest. He measures out something bitter, very exactly. \"I find,\" he says, \"that if one waits, people tell one things. It is a great thing in an apothecary, waiting.\""
+lua   end
+lua end)
+lua if done() and keep.ending == "monk" then bai:hide() end
+# The Cold Kiln, at Jingdezhen: written in Lua.
+folk npc:6 82 1061 0 | Potter Tong Mei | | Mind the wet ones. | Earth, water, fire. It is the fire that has opinions. | $dress 2c4a8c 1c181c | $sells porcelain
+folk npc:6 134 1065 0 | Granny Hu of the tea | | Two leaves and a bud. | Before the rains, or not at all. | $dress 7a5a3c f0ecdc | $sells tea
+quest 12 The Cold Kiln
+lua -- The Cold Kiln: the biggest of Jingdezhen's dragon kilns will not take
+lua -- fire, and there is a noise in it.
+lua
+lua local mei  = person "Potter Tong Mei"
+lua local KILN = spot(85, 1059)
+lua local LOOK = spot(89, 1061)
+lua local SAND = spot(30, 930)
+lua
+lua mei:topic(function()
+lua   if done() then return "How does it burn?" end
+lua   return begun() and "The kiln" or "That one is not lit"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "sand" and "\"Like any kiln. I had forgotten how much wood it takes.\" But she turns up a bowl for thee to look into. The glaze has gone the blue of the very top of the sky, and it is not still. \"That was the last firing it lay under. I shall never get it again. I do not know that one should.\""
+lua       or keep.ending == "stay" and "\"It is the size of a dog. It has learnt 'hot', and 'hotter', and 'sorry'.\" There is a crash behind her. \"Sorry!\" says something in the kiln."
+lua       or "\"It burns,\" says Tong Mei. \"It burns very well. We do not use that one at night.\"")
+lua     return
+lua   end
+lua   if not begun() then
+lua     say "\"Four days,\" says Tong Mei. She has clay to the elbows, and has been crying, and has clay there too. \"Four days, and nine cords of pine, and it is as cold as a frog. The other two roar. There are eleven hundred pieces in that one, for the ships. The glaze is running off them like tears.\""
+lua     say "\"The priest says that it is an insult to the Kiln God. The carter says that it is damp.\" She lowers her voice. \"I put my ear to it. It is not damp. It is snoring.\""
+lua     if choose("I will look into it", "I should send for the carter") == 1 then
+lua       stage(1)
+lua       journal "The greatest of the dragon kilns at Jingdezhen will not take fire, and there is a noise in it. Look in at it."
+lua       mark("the cold kiln", LOOK)
+lua     end
+lua     return
+lua   end
+lua   if stage() == 1 then say "\"The mouth is at the low end. Take a lamp. Take a stick. I do not know what one takes.\"" return end
+lua   if stage() == 2 then
+lua     say "She listens, with her hand over her mouth. \"An EGG?\" says Tong Mei. \"But we have been BAKING it.\""
+lua     say "\"Well, that is why it is asleep, the poor mite, it thinks that it is being sat on. And it has been drinking all my fire.\" She walks up and down. \"It cannot stay in there. It could not possibly stay in there. Could it?\""
+lua     local n = choose("I will take it where it is hot: the western sands", "Let it hatch here. It might earn its keep", "Eleven hundred pots. Build the fire higher")
+lua     if n == 1 then
+lua       give "a very hot egg"
+lua       stage(3)
+lua       journal "Carry the dragon's egg to the hottest sand there is: by Crescent Moon Spring, in the Gobi, in the north-west beyond the Jade Gate."
+lua       mark("Crescent Moon Spring", SAND)
+lua       say "She lends thee the good tongs, and a quilt. \"The dunes past the Jade Gate. The camel men say that one can fry a pancake on them. Keep it turned!\""
+lua     elseif n == 2 then
+lua       scene(function()
+lua         camera(KILN)
+lua         till(5)
+lua         say "They sit up with it, all the town; and somewhere before dawn there is a sound like the best bowl in the house being put down too hard."
+lua         sound "glass"
+lua         say "What puts its head out of the stoke-hole is the green of old bronze, and has soot on its nose. It looks at everyone in turn. It looks at the cold kiln. It takes a breath, as it has heard being done."
+lua         sound "roar"
+lua         shake(2)
+lua         say "When they have found their hats again, eleven hundred pieces are done, to a turn, in the time that it takes to say so."
+lua         mei:say "Oh, you CLEVER thing."
+lua         keep.ending = "stay"
+lua         give("porcelain", 5) give("gold", 200) fame(250) karma(200)
+lua         camera()
+lua         finish "There is a dragon in the dragon kiln. The potters of Jingdezhen say, if asked, that it is a new kind of bellows."
+lua       end)
+lua     else
+lua       say "Tong Mei looks at thee, and then at the wood-pile. \"Yes,\" she says at last. \"There are forty families.\" She does not look at thee again."
+lua       scene(function()
+lua         camera(KILN)
+lua         till(23)
+lua         say "It takes nineteen cords. Towards midnight the kiln draws, all at once, with a great soft cough, and goes white from end to end."
+lua         sound "moan"
+lua         say "The snoring has stopped."
+lua         keep.ending = "burnt"
+lua         give("porcelain", 8) give("gold", 400) karma(-400)
+lua         camera()
+lua         finish "The ships had their eleven hundred pieces. The glaze on them is a red that nobody had seen before, and nobody will say what is in it."
+lua       end)
+lua     end
+lua     return
+lua   end
+lua   say "\"By the Spring, past the Jade Gate, where the sand is hottest. Hast thou turned it?\""
+lua end)
+lua
+lua on.use(KILN, function()
+lua   if stage() ~= 1 then return end
+lua   stage(2)
+lua   scene(function()
+lua     camera(KILN)
+lua     say "It is dark, and it goes a long way up. All round thee stand the pots, unfired, grey as people waiting for a boat. It is not even warm; and right at the back something breathes in, and the ash along the floor all creeps an inch toward it."
+lua     say "It lies in the hottest place, in a nest of slag. It is as long as thy arm, and the green of old bronze; and it is the shell that is snoring."
+lua     say "Now that thou holdest up the lamp, the flame leans over, and goes out, and the egg is the least bit brighter than it was."
+lua     camera()
+lua     journal "There is a dragon's egg in the kiln, and it is drinking the fire. Tell Tong Mei."
+lua     mark("Tong Mei", mei:spot())
+lua   end)
+lua end)
+lua
+lua on.reach(SAND, 3, function()
+lua   if stage() ~= 3 or not has "a very hot egg" then return end
+lua   stage(4)
+lua   scene(function()
+lua     camera(SAND)
+lua     fade(1)
+lua     till(12)
+lua     fade(0)
+lua     say "At noon there is not a shadow in the whole of the Gobi. Thou scoopest out a hollow, and it comes out red; and thou settest the egg in it, and it stops snoring, and sighs."
+lua     take "a very hot egg"
+lua     sound "wind"
+lua     shake(1)
+lua     say "And the biggest of the dunes, over beyond the water, gets up."
+lua     say "It takes a long time to be over. When all the sand has run off her there is a great deal of old green bronze, and two eyes with no hurry in them whatever. She looks into the hollow. She turns the egg, with one claw, a quarter round. Thou hadst it on the wrong side."
+lua     say "Then she breathes on thee: once: not hard. It smells of rain, and hot stone, and tea."
+lua     sound "spell"
+lua     heal()
+lua     keep.ending = "sand"
+lua     give("ruby", 2) give("porcelain", 2) give("tea", 4)
+lua     fame(350) karma(400)
+lua     camera()
+lua     finish "The egg is back with its mother, in the Gobi. The dune by Crescent Moon Spring is in a different place each time that anybody looks, and the caravans have learnt to say good morning to it."
+lua   end)
+lua end)
+lua if stage() == 4 then stage(3) end
+# A Hold Half Empty, at Quanzhou, round all the rest: made with the form.
+folk npc:6 113 1136 0 | Captain Zheng Da | | Wind's in the north-east till spring. | She floats. I ask no more of anybody. | $dress 9c2c30 1c181c
+quest 13 A Hold Half Empty
+form giver Captain Zheng Da
+form hello "She goes out on the monsoon, to Malabar and beyond, and she is riding high. A half-empty hold is a loose tooth. I want silk from Suzhou, porcelain from Jingdezhen, and tea from the hills between; and I want them from somebody who will go and get them, not from the gentlemen on the quay, who will get them from each other."
+form accept I will fill thy hold
+form refuse I have no head for trade
+form meanwhile "Silk from Auntie Qiu, on the canal at Suzhou, in the east. Porcelain from Tong Mei, at the kilns. Tea from Granny Hu, on the hill north of here. I pay on the quay."
+form step bring|silk|2||He runs it through his fingers like water, and nods. "That will be a queen's, by summer."|Buy two bolts of silk in Suzhou, and bring them to Captain Zheng Da on the quay at Quanzhou.
+form step bring|porcelain|2||He flicks the rim with a nail, and listens until it has quite finished. "Packed in tea," says the captain, "it never breaks; and then one sells the packing."|Buy two porcelain vases at Jingdezhen, and bring them to Captain Zheng Da.
+form step bring|tea|4||He bites it. "Hu's," he says, with his mouth full. "She has cheated me for twenty years. It is always worth it."|Buy four bricks of tea from Granny Hu, in the tea gardens, and bring them to Captain Zheng Da.
+form thanks "There. Now she sits like a lady." He counts it out on a barrel. "Thou seest how it is. It is worth one thing where it is made, and another where it is wanted; and all the rest of the world is the road between."
+form gold 760
+form item mooncake 4
+form fame 80
+form karma 50
+form end The junk went out on the north-east monsoon with her hold full. Captain Zheng Da says that there is always another ship.

@@ -532,7 +532,41 @@ impl Plan {
         p.art.retain(|a| a.px.len() == a.w * a.h * a.frames);
         p.houses
             .retain(|b| b.floors.iter().all(|f| f.o.len() == (b.w * b.h) as usize));
+        p.follow_china();
         (p, bad)
+    }
+
+    /// What was built in China before it moved goes with it.
+    fn follow_china(&mut self) {
+        use super::china::moved;
+        let at = |x: &mut i32, y: &mut i32| (*x, *y) = moved(*x, *y);
+        let was: Vec<usize> = (self.tiles.keys().copied())
+            .filter(|&i| {
+                let (x, y) = (i as i32 % W, i as i32 / W);
+                moved(x, y) != (x, y)
+            })
+            .collect();
+        for i in was {
+            if let Some(c) = self.tiles.remove(&i) {
+                let (x, y) = moved(i as i32 % W, i as i32 / W);
+                self.tiles.insert(idx(x, y), c);
+            }
+        }
+        for r in &mut self.razed {
+            at(&mut r.0, &mut r.1);
+        }
+        for h in &mut self.houses {
+            at(&mut h.x, &mut h.y);
+        }
+        for f in self.folk.iter_mut().chain(&mut self.gone) {
+            at(&mut f.x, &mut f.y);
+            for d in &mut f.info.day {
+                at(&mut d.1, &mut d.2);
+            }
+        }
+        for s in self.signs.iter_mut().chain(&mut self.places) {
+            at(&mut s.0, &mut s.1);
+        }
     }
 
     fn read_line(&mut self, word: &str, rest: &str) -> bool {

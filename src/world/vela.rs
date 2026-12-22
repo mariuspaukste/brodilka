@@ -41,6 +41,8 @@ use super::*;
 /// (the two rows above the first are the gulf between it and the empires)
 pub const VELA_Y0: i32 = 764;
 pub const VELA_Y1: i32 = 904;
+/// one past the realm's last row (China's band begins after it)
+pub const VELA_END: i32 = 908;
 /// the Sunken Ward: x0, y0, x1, y1 (one past the last)
 pub const SUNKEN: (i32, i32, i32, i32) = (6, 848, 47, 890);
 /// the drowned sea-chapel in the Ward, where its bell was rung
@@ -192,7 +194,7 @@ const VILLA_UP: &[(i32, i32, bool, u8)] = ROOM_FLAT;
 impl Map {
     /// In Velaquara's realm (sea and all).
     pub fn in_vela(&self, x: i32, y: i32) -> bool {
-        inb(x, y) && y >= VELA_Y0 - 2
+        inb(x, y) && (VELA_Y0 - 2..VELA_END).contains(&y)
     }
 
     /// In the Temple of the Tides' court.
@@ -258,12 +260,12 @@ impl Map {
         for &i in &shut {
             self.door[i] = 1.0;
         }
-        self.join_reach_rows(&seeds, VELA_Y0 - 2, H);
+        self.join_reach_rows(&seeds, VELA_Y0 - 2, VELA_END);
         self.vela_gates();
         let mut seeds = self.vela_seeds();
         let n = self.gates.len();
         seeds.extend(self.gates[n - 4..].iter().copied());
-        self.join_reach_rows(&seeds, VELA_Y0 - 2, H);
+        self.join_reach_rows(&seeds, VELA_Y0 - 2, VELA_END);
         for &i in &shut {
             self.door[i] = 0.0;
         }
@@ -289,7 +291,7 @@ impl Map {
     /// The sea, and the city's land standing out of it: everything paved
     /// to begin with, at the quays' height, a beach below the seafront.
     fn vela_ground(&mut self, seed: u32) {
-        for y in VELA_Y0 - 2..H {
+        for y in VELA_Y0 - 2..VELA_END {
             for x in 0..W {
                 let i = idx(x, y);
                 self.shade[i] = (hash(x, y, seed ^ 0x55) * 255.0) as u8;
@@ -399,7 +401,7 @@ impl Map {
     /// Everything in the city at the quays' height, the water and the
     /// beach below; steps down to the beach.
     fn vela_levels(&mut self) {
-        for y in VELA_Y0..H {
+        for y in VELA_Y0..VELA_END {
             for x in 0..W {
                 let i = idx(x, y);
                 // (the garden paths of shell sand are up with the rest:

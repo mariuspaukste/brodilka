@@ -22,6 +22,101 @@ fn grows(k: usize) -> bool {
 }
 
 impl Game {
+    /// One of China's pictures (`bake/china.rs`), from its small sheet or its
+    /// great.
+    #[allow(clippy::too_many_arguments)]
+    fn china_prop(
+        &self,
+        c: &mut Canvas,
+        mut k: usize,
+        sheet: u8,
+        x: i32,
+        y: i32,
+        sx: f32,
+        sy: f32,
+        flip: u32,
+        z: f32,
+        t: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
+        use bake::china::*;
+        let Some((small, great)) = self.sprites.china else {
+            return;
+        };
+        let lit = self.lamps_lit();
+        let own = (x * 7 + y * 13) as f32 * 0.37;
+        let dir = if flip == 1 { -1.0 } else { 1.0 };
+        let mut shine = |c: &mut Canvas, dx: f32, up: f32, reach: f32, col: u32| {
+            let (gx, gy) = (sx + dx * dir * z, sy - up * z);
+            c.outline(0, 0.0);
+            c.alpha(0.45);
+            c.glow(gx, gy, reach * 0.14 * z, col);
+            c.alpha(1.0);
+            c.outline(INK, self.pix.max(z));
+            lights.push((gx, gy, reach, col));
+        };
+        if sheet == crate::world::china::SHEET_GREAT {
+            let bob = if k == G_JUNK {
+                (t * 0.9 + own).sin() * 1.5 * z
+            } else {
+                0.0
+            };
+            match k {
+                G_KILN => {
+                    let f = 0.85 + 0.15 * (t * 7.0 + own).sin();
+                    shine(c, 60.0, -18.0, 170.0 * f, 0xff8030ff);
+                    self.smoke_from(x, y, sx - 62.0 * dir * z, sy - 74.0 * z, 1.2, SMOKE_FORGE);
+                }
+                G_JUNK if lit => shine(c, -78.0, 20.0, 110.0, 0xff8040ff),
+                G_PAIFANG if lit => shine(c, 0.0, 50.0, 60.0, 0x80482aff),
+                G_PAVILION if lit => shine(c, 0.0, 30.0, 130.0, 0xffb060ff),
+                _ => {}
+            }
+            let (ax, ay) = CHINA_GREAT_ANCHOR;
+            c.sprite(
+                great,
+                k,
+                bake::GREAT_FW,
+                bake::GREAT_FH,
+                ax,
+                ay,
+                sx,
+                sy + bob,
+                z,
+                flip,
+            );
+            return;
+        }
+        let mut lean = 0.0;
+        let mut bob = 0.0;
+        match k {
+            C_WHEEL => k += (t * 5.0 + own) as usize % 8,
+            C_WILLOW..=C_MAPLE | C_BANNER | C_SILK..=13 => {
+                let gust = 0.6 * (t * 1.4 + own).sin() + 0.4 * (t * 2.6 + own * 1.7).sin();
+                lean = (self.wind() + 0.02) * (0.35 + 0.65 * (gust * 0.5 + 0.5))
+                    + self.spring(x, y, t);
+            }
+            C_SAMPAN | C_LOTUS => bob = (t * 1.2 + own).sin() * z,
+            C_DING => self.smoke_from(x, y, sx, sy - 34.0 * z, 0.3, SMOKE_FIRE),
+            _ => {}
+        }
+        if lit {
+            match k {
+                C_SAMPAN => shine(c, 26.0, 8.0, 80.0, 0xff7a40ff),
+                C_LANTERNS => shine(c, 0.0, 38.0, 150.0, 0xff6a38ff),
+                C_STONELAMP => shine(c, 0.0, 26.0, 130.0, 0xffc070ff),
+                _ => {}
+            }
+        }
+        let (ax, ay) = bake::PROP_ANCHOR;
+        let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);
+        if f32::abs(lean) > 0.002 {
+            c.sprite_lean(small, k, fw, fh, ax, ay, sx, sy, z, flip, lean);
+        } else {
+            c.sprite(small, k, fw, fh, ax, ay, sx, sy + bob, z, flip);
+        }
+    }
+
     /// Baked picture `k`, set down as itself.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn planned_prop(
@@ -41,6 +136,10 @@ impl Game {
             return;
         };
         let flip = (style & FACE_S != 0) as u32;
+        // China's things are on sheets of their own
+        if style & 3 != 0 {
+            return self.china_prop(c, k & 255, style & 3, x, y, sx, sy, flip, z, t, lights);
+        }
         // the lamps are lit with the rest at dusk
         let lit = self.lamps_lit();
         let mut k = k;
@@ -590,6 +689,8 @@ impl Game {
             WALL_MARBLE => (0xffffff20, 0xa84a28ff),
             WALL_CHINA => (0xffffff10, 0x4a5458ff),
             WALL_CHPALACE => (0xa8281890, 0xd89a28ff),
+            WALL_JIANGNAN => (0xffffff10, 0x33383fff),
+            WALL_MINNAN => (0xa8502850, 0xa4492cff),
             WALL_PAGODA => (0xa8401850, 0x3a5a4aff),
             WALL_HAVELI => (0xffffff10, 0xd8ccb0ff),
             WALL_PALACE | WALL_TEMPLE => (0xc0603030, 0xe8dcc8ff),

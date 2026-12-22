@@ -26,7 +26,6 @@ mod south;
 mod stairs;
 mod studio;
 mod terrace;
-mod train;
 mod twister;
 mod vela;
 mod walls;
@@ -38,14 +37,16 @@ fn wall_tex(style: u8) -> u32 {
         2 => TEX_WOODWALL,
         3 => TEX_PLASTER,
         WALL_CASTLE | WALL_TOWER | WALL_ELVEN | WALL_DWARF | WALL_DROWNED | WALL_DROWNED_LOW
-        | WALL_GOTHIC | WALL_ABBEY | WALL_TUNNEL => TEX_ASHLAR,
+        | WALL_GOTHIC | WALL_ABBEY => TEX_ASHLAR,
         WALL_FORT | WALL_BASTION | WALL_PALACE | WALL_TEMPLE => TEX_SANDSTONE,
         WALL_HAVELI => TEX_LIMEWASH,
         WALL_TOWERHOUSE | WALL_MUDWALL | WALL_MUDTOWER | WALL_PAGODA => TEX_YSTONE,
         WALL_ROMAN | WALL_CHPALACE => TEX_PLASTER,
         WALL_MARBLE | WALL_ARENA | WALL_AQUEDUCT => TEX_MARBLE,
         WALL_ROMWALL | WALL_ROMTOWER => TEX_ROMBRICK,
-        WALL_CHINA => TEX_LIMEWASH,
+        WALL_CHINA | WALL_JIANGNAN => TEX_LIMEWASH,
+        WALL_MINNAN => TEX_ROMBRICK,
+        WALL_TULOU => TEX_PLASTER,
         WALL_GREATWALL | WALL_GREATTOWER => TEX_GREYBRICK,
         WALL_VILLA | WALL_SHOP | WALL_VTOWER | WALL_VPALACE => TEX_STUCCO,
         _ => TEX_BRICK,
@@ -128,6 +129,8 @@ pub struct SpriteCache {
     pub jobs: Vec<BakeJob>,
     /// the shared atlas of baked props (furniture, trees, mushrooms...)
     pub props: Option<u32>,
+    /// China's two sheets (`bake/china.rs`)
+    china: Option<(u32, u32)>,
     /// the great trees' atlas, baked the first time one is in view
     pub great: Option<u32>,
     /// the steam carriages' atlases (`render/carriage.rs`)
@@ -151,6 +154,7 @@ impl Default for SpriteCache {
             bake_ms: 5.0,
             jobs: vec![],
             props: None,
+            china: None,
             great: None,
             cars: Default::default(),
             whole: false,
@@ -341,7 +345,7 @@ const GLOOM: u32 = 0x160b20ff;
 fn weapon_of(id: Option<&str>) -> Weapon {
     match id {
         Some("dagger") | Some("katana") | Some("broadsword") | Some("longsword")
-        | Some("mythrilsword") | Some("moonblade") => Weapon::Sword,
+        | Some("mythrilsword") | Some("moonblade") | Some("jian") => Weapon::Sword,
         Some("trident") => Weapon::Halberd,
         Some("hatchet") => Weapon::Axe,
         Some("mace") | Some("warhammer") => Weapon::Mace,
@@ -814,11 +818,19 @@ impl Game {
             }
         }
         // the empires: Rome's dry grass and pale paving, China's green
-        if y >= crate::world::empires::EMP_Y0 - 2 && y < crate::world::empires::EMP_END {
-            let rome = self.map.roman(x, y);
+        if self.map.roman(x, y) {
             match t {
-                T_GRASS => return if rome { TEX_GRASS_DRY } else { TEX_GRASS_LUSH },
-                T_COBBLE if rome => return TEX_RFLAG,
+                T_GRASS => return TEX_GRASS_DRY,
+                T_COBBLE => return TEX_RFLAG,
+                _ => {}
+            }
+        }
+        if self.map.chinese(x, y) {
+            match t {
+                // the steppe's grass is dry, the Gobi's sand is in dunes
+                T_GRASS if y < 950 => return TEX_GRASS_DRY,
+                T_GRASS => return TEX_GRASS_LUSH,
+                T_SAND if self.map.in_gobi(x, y) => return TEX_DUNE,
                 _ => {}
             }
         }
@@ -2833,6 +2845,21 @@ impl Game {
             self.sprites.great = Some(id);
             self.sprites.pending.push_back((id, atlas));
         }
+        // China's things, when there is anyone to see them
+        if self.sprites.china.is_none()
+            && (self.studio.on
+                || self.map.realm(self.ents[0].tile().0, self.ents[0].tile().1) == R_CHINA)
+        {
+            let id = self.sprites.next;
+            self.sprites.next += 2;
+            self.sprites.china = Some((id, id + 1));
+            self.sprites
+                .pending
+                .push_back((id, bake::china::bake_small()));
+            self.sprites
+                .pending
+                .push_back((id + 1, bake::china::bake_great()));
+        }
         // the pictures drawn in the studio, when there are new ones
         if std::mem::take(&mut self.studio.art_stale) {
             if let Some(id) = self.studio.art_id.take() {
@@ -3377,12 +3404,6 @@ impl Game {
         // the building and storey the player is up in, if any: there the view
         // is cut away above their floor
         let upstairs = self.floor_view().filter(|&(_, f)| f > 0);
-        // the train, where it is in this realm
-        let cars: Vec<(usize, crate::game::train::Car)> = self
-            .train_cars()
-            .into_iter()
-            .filter(|(_, c)| self.seen(c.x.round() as i32, c.y.round() as i32))
-            .collect();
         // ---- pass 2: objects + entities in depth order
         let defer = self.roof_holds(s0, s1, d0, d1);
         let nb = self.map.buildings.len();
@@ -3424,9 +3445,6 @@ impl Game {
                     }
                 }
                 self.thin_walls_at(c, x, y, in_front, true, 0, z, t, &mut lights);
-                if self.map.rail[i] != 0 {
-                    self.rails(c, x, y, sx, sy, z);
-                }
                 let o = self.map.o[i];
                 if o == O_NONE {
                     self.clutter(c, x, y, sx, sy, tl, z);
@@ -3447,10 +3465,6 @@ impl Game {
                         self.pass_object(c, x, y, in_front, z, t, &mut lights);
                     }
                 }
-            }
-            // the train's cars standing on this row
-            for (k, car) in cars.iter().filter(|(_, c)| (c.x + c.y).round() as i32 == s) {
-                self.train_car(c, *k, car, z, &mut lights);
             }
             // the steam carriages, and the player at the controls of one
             if !self.garage.cars.is_empty() {
@@ -5413,8 +5427,12 @@ impl Game {
                         self.gloam_wall(c, x, y, sx, sy, hgt, z);
                     }
                     self.battlements(c, x, y, sx, sy, style, hgt, z);
-                } else if matches!(style, WALL_ARENA | WALL_AQUEDUCT | WALL_TUNNEL) {
+                } else if matches!(style, WALL_ARENA | WALL_AQUEDUCT) {
                     self.arches(c, x, y, sx, sy, hgt, style, z);
+                } else if style == WALL_JIANGNAN && self.map.building_at(x, y).is_none() {
+                    self.garden_wall(c, x, y, sx, sy, hgt, z);
+                } else if style == WALL_TULOU {
+                    self.tulou_wall(c, x, y, sx, sy, hgt, z);
                 } else if style != 4 {
                     if style == 3 {
                         self.timbers(c, x, y, sx, sy, storeys, z);
@@ -7748,7 +7766,7 @@ fn wall_h(style: u8) -> f32 {
         WALL_PAGODA => 0.95,
         WALL_GREATWALL => 1.5,
         WALL_GREATTOWER => 2.0,
-        WALL_TUNNEL => 1.8,
+        WALL_TULOU => 2.5,
         WALL_VILLA => 1.15,
         WALL_SHOP => 1.05,
         WALL_VTOWER => 0.95,

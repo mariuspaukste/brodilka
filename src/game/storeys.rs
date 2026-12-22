@@ -156,7 +156,7 @@ impl Game {
     pub fn ent_visible(&self, e: &Ent) -> bool {
         if e.k == EK::Player {
             // (in the carriage, out of sight)
-            return self.pl.aboard.is_none() && !self.studio.on;
+            return !self.studio.on;
         }
         // (out of sight for a quest's sake; the studio shows them)
         if !self.studio.on && self.tales.away.contains(&e.id) {
