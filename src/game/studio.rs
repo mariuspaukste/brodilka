@@ -644,10 +644,10 @@ pub fn catalog_json() -> String {
     s
 }
 
-/// Every item there is, for a quest to ask for or give: `[[id, name], ...]`.
+/// Every item there is, for a quest to ask for or give: `[[id, name, has a price], ...]`.
 pub fn items_json() -> String {
     let v: Vec<String> = (ITEMS.iter())
-        .map(|d| format!("[{},{}]", esc(d.id), esc(d.name)))
+        .map(|d| format!("[{},{},{}]", esc(d.id), esc(d.name), d.price > 0))
         .collect();
     format!("[{}]", v.join(","))
 }
@@ -1266,7 +1266,8 @@ impl Game {
             (h ^ b as u32).wrapping_mul(0x0100_0193).rotate_left(5)
         }) {
             0 => self.rng.next_u32(),
-            h => h,
+            // (and another of the faces that go with it, if asked)
+            h => h.wrapping_add((f.info.face as u32).wrapping_mul(0x9e37_79b9)),
         };
         e.ai_t = self.rng.f() * 5.0;
         e.fl = f.fl;
@@ -1321,6 +1322,8 @@ impl Game {
             return Err("thou art asleep".into());
         }
         self.cancel_activity();
+        // (what quests have built and cleared is not the plan's)
+        self.quest_land_off();
         self.win = Win::None;
         self.ptr_down = false;
         self.steering = false;
@@ -1342,6 +1345,7 @@ impl Game {
         }
         self.studio_cancel();
         self.studio.on = false;
+        self.tales.begin_anew();
         self.studio.undo.clear();
         self.studio.redo.clear();
         self.studio.sent.clear();
@@ -1750,7 +1754,7 @@ impl Game {
     // ------------------------------------------------------------ changes
 
     /// Is this ground the studio's to change?
-    fn may_build(&self, x: i32, y: i32) -> Res {
+    pub(super) fn may_build(&self, x: i32, y: i32) -> Res {
         let no = |s: &str| Err(s.to_string());
         if !inb(x, y) || !self.seen(x, y) {
             return no("That is off the edge of the realm.");
@@ -1874,8 +1878,12 @@ impl Game {
         self.changed(&at);
     }
 
-    /// These tiles are not as they were: the ground there is drawn again.
     fn changed(&mut self, at: &[usize]) {
+        self.redraw(at);
+        self.studio_stand();
+    }
+    /// These tiles are not as they were: the ground there is drawn again.
+    pub(super) fn redraw(&mut self, at: &[usize]) {
         let mut near = HashSet::new();
         let mut rock = false;
         for &i in at {
@@ -1891,7 +1899,6 @@ impl Game {
         }
         self.ground
             .stale_tiles(&near.into_iter().collect::<Vec<_>>());
-        self.studio_stand();
     }
 
     fn studio_undo(&mut self, back: bool) {
@@ -1980,14 +1987,14 @@ impl Game {
         (f.o[k], f.style[k]) = (o, style);
     }
     /// The style a bare tile has: its house's, or none.
-    fn bare(&self, x: i32, y: i32) -> u8 {
+    pub(super) fn bare(&self, x: i32, y: i32) -> u8 {
         self.map
             .building_at(x, y)
             .map_or(0, |b| self.map.buildings[b].style)
     }
 
     /// Every tile of the thing on (x, y), its front one first.
-    fn whole_thing(&self, x: i32, y: i32) -> Vec<(i32, i32)> {
+    pub(super) fn whole_thing(&self, x: i32, y: i32) -> Vec<(i32, i32)> {
         let (o, style) = self.at_get(x, y);
         if o == O_FOUNTAIN {
             // (four tiles, all of them it)

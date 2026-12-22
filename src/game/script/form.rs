@@ -11,6 +11,7 @@
 //! step slay|<creature>|<how many>|<x> <y>|<name>|<journal>
 //! step find|<thing>|<x> <y>|<journal>
 //! step go|<x> <y>|<what is told there>|<journal>
+//! step use|<x> <y>|<what is told when it is touched>|<journal>
 //! step talk|<name>|<what they say>|<journal>
 //! step bring|<item>|<how many>|<name>|<what they say>|<journal>
 //! thanks <what the giver says at the end>      end <the journal's last word>
@@ -233,6 +234,23 @@ pub fn lua(title: &str, form: &[String]) -> Result<String, String> {
                 let _ = writeln!(
                     after,
                     "\nevery(0.5, function()\n  if stage() == {n} and near(spot({x}, {y}), 4) then{tell}\n    go_on({})\n  end\nend)",
+                    n + 1
+                );
+            }
+            "use" => {
+                let Some((x, y)) = st.at(0) else {
+                    return Err(format!("Step {n}: choose what is to be touched."));
+                };
+                let _ = writeln!(
+                    s,
+                    "    journal({})",
+                    q(or(st.get(2), "See to the thing marked on the map."))
+                );
+                mark(&mut s, Some((x, y)), "title()");
+                let _ = writeln!(
+                    after,
+                    "\non.use(spot({x}, {y}), function()\n  if stage() == {n} then\n    tell({})\n    go_on({})\n  end\nend)",
+                    q(or(st.get(1), "It is done.")),
                     n + 1
                 );
             }

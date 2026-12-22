@@ -20,14 +20,19 @@ impl Game {
     }
 
     /// What a trader sells: a stallholder only their own stall's wares.
-    pub fn wares(&self, i: usize) -> &'static [&'static str] {
+    pub fn wares(&self, i: usize) -> Vec<&'static str> {
+        // someone given wares of their own in the studio
+        if let Some(f) = self.info(i).filter(|f| !f.sells.is_empty()) {
+            let ids = f.sells.iter().filter_map(|s| try_item_idx(s));
+            return ids.map(|k| ITEMS[k].id).collect();
+        }
         match self.ents[i].k {
             EK::Npc(V_STALL) => {
                 let (hx, hy) = self.ents[i].home;
-                STALL_WARES[self.map.stall_kind(hx + 1, hy).unwrap_or(0)]
+                STALL_WARES[self.map.stall_kind(hx + 1, hy).unwrap_or(0)].to_vec()
             }
-            EK::Npc(v) => VENDORS[v].sells,
-            _ => &[],
+            EK::Npc(v) => VENDORS[v].sells.to_vec(),
+            _ => vec![],
         }
     }
 

@@ -23,7 +23,7 @@ fn game(quests: Vec<PlanQuest>) -> Game {
         info: Info {
             name: n.into(),
             says: vec![format!("I am {n}.")],
-            day: vec![],
+            ..Info::default()
         },
     };
     let p = Plan {
@@ -181,6 +181,7 @@ fn a_quest_is_played_from_its_form() {
         "step slay|rat|2||| ".to_string(),
         format!("step find|Marta's locket|{well_}|"),
         format!("step go|{end}|It is very quiet here.|Go to the \"quiet\" place."),
+        format!("step use|{camp}|The lever creaks.|"),
         "step talk|Odo|\"I saw him too.\"|".to_string(),
         "step bring|bread|2|Odo|\"I was hungry.\"|".to_string(),
         "step bring|Marta's locket|1|||".to_string(),
@@ -244,6 +245,9 @@ fn a_quest_is_played_from_its_form() {
     );
     assert_eq!(now(&g), "Go to the \"quiet\" place.");
     put(&mut g, &end);
+    assert_eq!(now(&g), "See to the thing marked on the map.");
+    let (x, y) = camp.split_once(' ').unwrap();
+    g.arrive(Pending::Use(x.parse().unwrap(), y.parse().unwrap()));
     assert_eq!(now(&g), "Speak with Odo.");
     assert_eq!(talk(&mut g, "Odo"), ["The Miller's Cat"]);
     assert_eq!(say(&mut g, "Cat"), "\"I saw him too.\"");
@@ -472,4 +476,83 @@ fn someone_of_the_lands_own_is_made_someone() {
     run(&mut g, 0.2);
     assert!(g.console("quest log").contains("Another: 1"));
     well(&g);
+}
+
+#[test]
+fn a_quest_changes_the_land_and_is_touched() {
+    let (x, y) = Game::new(1997).map.start;
+    let q = lua(
+        &r#"
+local at = spot(AT)
+if stage() == 0 then clear(at) end
+if stage() == 0 then ground("grass", at) build("Fountain", spot(at.x, at.y + 6)) build("Oak", at) end
+on.use(at, function()
+  if stage() == 0 then stage(1) clear(at) ground("Paving", at, spot(at.x + 1, at.y)) tell "It falls." end
+end)
+"#
+        .replace("AT", &format!("{}, {}", x + 3, y + 4)),
+    );
+    let mut g = game(q.clone());
+    well(&g);
+    let at = (x + 3, y + 4);
+    assert_ne!(g.map.obj(at.0, at.1), O_NONE);
+    assert_eq!(g.map.obj(at.0 - 1, at.1 + 5), O_FOUNTAIN);
+    let plain = {
+        let mut h = Game::new(1997);
+        h.create("Tess", false, 0, "warrior", [0, 0, 0]);
+        h.map.cell(idx(at.0, at.1))
+    };
+    // tapped, it is walked to and falls
+    (g.w, g.h) = (800.0, 600.0);
+    g.apply_zoom();
+    g.snap_camera();
+    let (sx, sy) = g.scr_h(at.0 as f32, at.1 as f32, g.map.surface(at.0, at.1));
+    assert_eq!(g.quest_use_at(sx, sy - 10.0), Some(at));
+    g.tap(sx, sy - 10.0);
+    run(&mut g, 6.0);
+    assert!(
+        g.journal.iter().any(|j| j.1 == "It falls."),
+        "{:?}",
+        g.ents[0].tile()
+    );
+    assert_eq!(
+        (g.map.obj(at.0, at.1), g.map.tile(at.0, at.1)),
+        (O_NONE, T_COBBLE)
+    );
+    // it is so after a save, is not in the studio, and is again after it
+    let mut h = again(&g, q);
+    assert_eq!(h.map.tile(at.0 + 1, at.1), T_COBBLE);
+    h.studio_enter().unwrap();
+    assert_eq!(h.map.cell(idx(at.0, at.1)), plain);
+    assert!(!h.studio_text(false).contains("row"));
+    h.studio_leave(false);
+    run(&mut h, 0.1);
+    assert_eq!(h.map.tile(at.0 + 1, at.1), T_COBBLE);
+    // begun again, the land is as it was before
+    h.console("quest reset");
+    run(&mut h, 0.1);
+    assert_ne!(h.map.obj(at.0, at.1), O_NONE);
+    well(&h);
+    assert!(check("build(\"Oak\", spot(1, 2))").is_empty());
+}
+
+#[test]
+fn someone_sells_their_own_wares() {
+    let mut g = game(vec![]);
+    let i = g.person("Odo").unwrap();
+    let (id, (x, y)) = (g.ents[i].id, g.ents[i].home);
+    let look = g.ents[i].look;
+    g.studio_enter().unwrap();
+    assert!(g.studio_take(&format!("person {id}\nfolk npc:{V_FOLK} {x} {y} 0 | Odo |  | $face 2 | $sells bread,nosuch,healpotion")));
+    g.studio_leave(false);
+    let i = g.person("Odo").unwrap();
+    assert_eq!(g.wares(i), ["bread", "healpotion"]);
+    assert_ne!(g.ents[i].look, look);
+    talk(&mut g, "Odo");
+    g.pl.gold = 100;
+    let had = g.pl.count(item_idx("bread"));
+    let id = g.ents[g.person("Odo").unwrap()].id;
+    g.ui_cmd(&format!("vendor:{id}:buy"));
+    g.ui_cmd("buy:bread:1");
+    assert_eq!(g.pl.count(item_idx("bread")), had + 1);
 }

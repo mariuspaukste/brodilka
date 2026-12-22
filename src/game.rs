@@ -507,6 +507,8 @@ pub enum Pending {
     /// fill the bucket at water, and throw it on a fire (`game/douse.rs`)
     Fill(i32, i32),
     Douse(i32, i32),
+    /// something a quest waits to be touched (`game/script.rs`)
+    Use(i32, i32),
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -4605,6 +4607,7 @@ impl Game {
                 }
             }
             Pending::Gather(s, x, y) => self.start_gather(s, x, y),
+            Pending::Use(x, y) => self.quest_use(x, y),
             Pending::Station(o, _, _) => {
                 if o == O_GAMEBOARD {
                     self.sit_to_lines();
@@ -5556,6 +5559,20 @@ impl Game {
             self.throw_at(wx, wy);
             self.touch_ui();
             return;
+        }
+        // what a quest waits to be touched: walk up and touch it
+        if !self.pl.ghost && best.is_none_or(|(i, _)| i == 0) {
+            if let Some((x, y)) = self.quest_use_at(sx, sy) {
+                self.cancel_activity();
+                let (px, py) = self.ents[0].tile();
+                if (px - x).abs().max((py - y).abs()) <= 2 {
+                    self.ents[0].path.truncate(1);
+                    self.pl.pending = Pending::Use(x, y);
+                } else if self.walk_to(x, y, 1) {
+                    self.pl.pending = Pending::Use(x, y);
+                }
+                return;
+            }
         }
         // a powder keg: walk up and light it; a lit one, or anything else
         // loose: walk up and lift it (`carry.rs`)

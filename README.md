@@ -361,8 +361,8 @@ works while it is open.
 | Drawn | pixel art of one's own |
 | Quests | what the people of the world want done, and those people |
 
-*Look*, tapping someone, makes a person of them: a name, what they say, and a
-day of their own, a place for each hour. *Erase* takes things away (a tap: people too), *Move* drags a thing or a person
+*Look*, tapping someone, makes a person of them: a name, a face, what they
+say, wares of their own, and a day of their own, a place for each hour. *Erase* takes things away (a tap: people too), *Move* drags a thing or a person
 elsewhere, *Pick* takes what is tapped as
 the thing to build with, *Copy* takes a piece of the world, whole houses and
 folk included, to set down elsewhere (turned, if wished; *Keep this piece*
@@ -380,8 +380,8 @@ touched, as plain text. It is kept in the browser, for every character there.
 repository as `web/studio/plan.txt` it is part of the world for everyone. A
 browser's own plan lies over that one.
 
-**Quests** are filled in on a form (who asks, steps to slay, find, go, speak or
-bring, a reward) or written in Lua; a form can be gone on with as Lua. They are
+**Quests** are filled in on a form (who asks, steps to slay, find, go, touch, speak
+or bring, a reward) or written in Lua; a form can be gone on with as Lua. They are
 part of the plan. How far each has come is saved with the character.
 
 ```lua
@@ -405,7 +405,8 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-*Help* in the editor lists all a script can do. The Lua is the game's own
+*Help* in the editor lists all a script can do: creatures, people sent about,
+places reached or touched, hours, things built and cleared in the world. The Lua is the game's own
 (`src/lua.rs`: the language but `goto`, with `string`, `table`, `math` and
 `coroutine`; no files, no network, no clock), and each time a script is run it
 has so many steps and so much memory, so a faulty one is told of with its line

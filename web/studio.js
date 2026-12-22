@@ -905,7 +905,9 @@ const Studio = (() => {
       const [who, x, y, fl] = head.trim().split(' ');
       const p = {
         trade: +who.slice(4), name: name.trim(),
-        says: says.map((t) => t.trim()).filter(Boolean),
+        says: says.map((t) => t.trim()).filter((t) => t && t[0] !== '$'),
+        face: +((says.find((t) => t.startsWith('$face ')) || '').slice(6)) || 0,
+        sells: (says.find((t) => t.startsWith('$sells ')) || '').slice(7).split(',').map((t) => t.trim()).filter(Boolean),
         day: day.split(',').map((d) => d.trim().split(' ').map(Number)).filter((d) => d.length === 3),
       };
       const draw = () => {
@@ -914,6 +916,13 @@ const Studio = (() => {
         const words = mk('textarea');
         words.rows = 4; words.value = p.says.join('\n'); words.placeholder = 'A line each. None: whatever their trade says.';
         words.addEventListener('input', () => { p.says = words.value.split('\n').map(clean).filter(Boolean).slice(0, 12); });
+        const wares = mk('div', 'scf');
+        p.sells.forEach((it, i) => {
+          const r = mk('div', 'scr');
+          r.append(pick([['', 'Choose…'], ...itemsAll().filter((t) => t[2])], it, (v) => { p.sells[i] = v; }, 'What they sell'), btn('✕', () => { p.sells.splice(i, 1); again(draw); }, '', 'Take this out'));
+          wares.append(r);
+        });
+        if (p.sells.length < 16) wares.append(btn('+ An item to sell', () => { p.sells.push(''); again(draw); }));
         const days = mk('div', 'scf');
         p.day.sort((a, b) => a[0] - b[0]);
         p.day.forEach((d, i) => {
@@ -934,8 +943,10 @@ const Studio = (() => {
         show(p.name || 'Someone', [
           field('Name', input(p.name, (v) => { p.name = v; }, 'Marta', 40)),
           field('Who they are', pick(list, p.trade, (v) => { p.trade = +v; }, 'Trade'), 'Their clothes, and what they buy and sell.'),
+          field('Their face', step(`Face ${p.face + 1}`, p.face, 0, 40, (v) => { p.face = v; again(draw); }), 'Another look for the same name. It is seen once kept.'),
           field('What they say', words),
           field('Their day', days, p.day.length ? 'They walk from each place to the next at its hour. Only on the ground floor.' : 'With none, they stay about where they stand.'),
+          field('Their own wares', wares, p.sells.length ? 'At the usual prices.' : 'With none, they sell what their trade does, if anything.'),
         ], [
           btn('Cancel', close),
           btn('A quest from them', () => { if (keepIt()) quest(null, p.name); }),
@@ -943,7 +954,7 @@ const Studio = (() => {
         ]);
       };
       const keepIt = () => {
-        const line = `person ${id}\nfolk npc:${p.trade} ${x} ${y} ${fl} | ${p.name} | ${p.day.map((d) => d.slice(0, 3).join(' ')).join(', ')}${p.says.map((t) => ' | ' + t).join('')}\n`;
+        const line = `person ${id}\nfolk npc:${p.trade} ${x} ${y} ${fl} | ${p.name} | ${p.day.map((d) => d.slice(0, 3).join(' ')).join(', ')}${p.says.map((t) => ' | ' + t).join('')}${p.face ? ` | $face ${p.face}` : ''}${p.sells.some(Boolean) ? ` | $sells ${p.sells.filter(Boolean).join(',')}` : ''}\n`;
         const ok = big('studio_take_', line);
         refreshUI(true);
         if (ok) close();
@@ -964,7 +975,7 @@ const Studio = (() => {
 
     // ---- a quest
     const KINDS = [
-      ['slay', 'Slay creatures'], ['find', 'Find a thing'], ['go', 'Go somewhere'],
+      ['slay', 'Slay creatures'], ['find', 'Find a thing'], ['go', 'Go somewhere'], ['use', 'Touch a thing'],
       ['talk', 'Speak with someone'], ['bring', 'Bring items'],
     ];
     const at2 = (t) => { const v = (t || '').trim().split(' ').map(Number); return v.length === 2 && v.every(Number.isFinite) && t.trim() ? v : null; };
@@ -982,7 +993,7 @@ const Studio = (() => {
             const [a = '', b = '', c = '', d = '', e = ''] = f;
             q.steps.push(kind === 'slay' ? { kind, what: a, n: b, at: at2(c), name: d, journal: e }
               : kind === 'find' ? { kind, thing: a, at: at2(b), journal: c }
-              : kind === 'go' ? { kind, at: at2(a), words: b, journal: c }
+              : kind === 'go' || kind === 'use' ? { kind, at: at2(a), words: b, journal: c }
               : kind === 'talk' ? { kind, who: a, words: b, journal: c }
               : { kind: 'bring', item: a, n: b, who: c, words: d, journal: e });
           } else if (k === 'item') { const m = v.match(/^(.*) (\d+)$/); q.items.push(m ? [m[1], m[2]] : [v, '1']); } else q.form[k] = v;
@@ -999,7 +1010,7 @@ const Studio = (() => {
       for (const t of q.steps) {
         const f = t.kind === 'slay' ? [t.what, t.n || 1, at(t.at), t.name, t.journal]
           : t.kind === 'find' ? [t.thing, at(t.at), t.journal]
-          : t.kind === 'go' ? [at(t.at), t.words, t.journal]
+          : t.kind === 'go' || t.kind === 'use' ? [at(t.at), t.words, t.journal]
           : t.kind === 'talk' ? [t.who, t.words, t.journal]
           : [t.item, t.n || 1, t.who, t.words, t.journal];
         o += `form step ${t.kind}|${f.map((v) => v || '').join('|')}\n`;
@@ -1101,6 +1112,8 @@ end)
             box.append(field('What', input(t.thing, (v) => { t.thing = v; }, 'Marta’s locket', 40)), field('Where it lies', where()));
           } else if (t.kind === 'go') {
             box.append(field('Where', where()), field('What is told on coming there', area(t.words, (v) => { t.words = v; }, 'It is very quiet here.')));
+          } else if (t.kind === 'use') {
+            box.append(field('Which', where(), 'A lever, a grave, a statue: whatever stands there, or the ground itself. The player taps it.'), field('What is told then', area(t.words, (v) => { t.words = v; }, 'Somewhere below, a stone door grinds open.')));
           } else if (t.kind === 'talk') {
             box.append(field('With whom', pick(people(t.who, 'Choose…'), t.who || '', (v) => { t.who = v; }, 'With whom')), field('What they say', area(t.words, (v) => { t.words = v; })));
           } else {
@@ -1156,6 +1169,7 @@ end)
       ['Creatures, and what follows', 'foes("orc", 5, spot(X, Y), "Grak\'s band")\non.slain("Grak\'s band", function()\n  if foes_left("Grak\'s band") == 0 then\n    journal "They are dead. Go back."\n  end\nend)\n'],
       ['When the player comes near', 'on.reach(spot(X, Y), 4, function()\n  tell "It is cold here."\nend)\n'],
       ['A thing to find', 'lay("a rusty key", spot(X, Y))\non.found("a rusty key", function()\n  journal "I wonder what it opens."\nend)\n'],
+      ['A lever, and what it opens', 'on.use(spot(X, Y), function()\n  if stage() == 0 then\n    stage(1)\n    sound "creak"\n    tell "The gate grinds open."\n    clear(spot(X, Y))\n  end\nend)\n'],
       ['At an hour', 'on.hour(22, function()\n  sound "bell"\nend)\n'],
       ['Again and again', 'every(10, function()\n  person("NAME"):say "Fresh bread!"\nend)\n'],
       ['A scene, step by step', 'after(1, function()\n  local p = person "NAME"\n  p:say "Come with me."\n  p:go(spot(X, Y))\n  wait(5)\n  p:say "Here it is."\n  wait(3)\n  p:back()\nend)\n'],
@@ -1237,6 +1251,12 @@ end)
         ['hour()   night()   on.hour(22, function() … end)   on.morning(…)   on.dusk(…)', 'The clock, 0 to 24.'],
         ['after(5, function() … end)   every(10, function() … end)   wait(3)', 'In so many seconds; again and again; stop here so long (not in a conversation).'],
         ['tell "A cold wind."   sound "bell"   weather "storm"   teleport(place)', 'Words to the player; a sound (bell, coin, creak, groan, growl, roar, shriek, moan, shout, drum, lute, trumpet, whistle, boom, glass, thud, wind, spell); the weather; the player elsewhere.'],
+      ]],
+      ['Changing the land', [
+        ['on.use(place, function() … end)', 'When the player taps what stands there, and has walked to it.'],
+        ['build("Fountain", place)   build("Oak", place, true)', 'Sets down a thing by its name in the studio, or a picture of thine own by its name; true turns it.'],
+        ['clear(place)   ground("Bridge", place, place2)', 'Takes away what stands there; makes the ground so, all the way from one place to the other.'],
+        ['', 'What a quest changes is kept with the game, is not in the studio, and is as before when the quest is begun again.'],
       ]],
       ['When it goes wrong', [
         ['', 'A mistake is told in the game with its line. In the console: quest shows how each stands, quest log what print("…") wrote, quest stage <title> <n> sets how far it is, quest reset <title> begins it again, and lua <code> runs a line at once.'],

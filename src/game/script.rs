@@ -17,7 +17,7 @@
 //! game goes on.
 use super::*;
 use crate::lua::{Args, Co, Host, Lua, Nobody, Oops, Out, Reply, Value, HOST};
-use crate::world::plan::PlanQuest;
+use crate::world::plan::{Cell, PlanQuest};
 use std::collections::{BTreeMap, VecDeque};
 
 pub mod form;
@@ -33,7 +33,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 41] = [
+const FUNCS: [&str; 44] = [
     "print",
     "say",
     "choose",
@@ -75,6 +75,9 @@ const FUNCS: [&str; 41] = [
     "befriend",
     "title",
     "unlay",
+    "build",
+    "ground",
+    "clear",
 ];
 
 const PRELUDE: &str = r#"
@@ -117,6 +120,7 @@ function on.found(what, f)
   if not f then what, f = nil, what end
   _on("found", f, what)
 end
+function on.use(where, f) _on("use", f, where) end
 function on.hour(h, f) _on("hour", f, h) end
 function on.morning(f) _on("hour", f, 6) end
 function on.dusk(f) _on("hour", f, 19) end
@@ -132,6 +136,8 @@ enum When {
     /// and whether the player is within
     Reach(i32, i32, f32, bool),
     Found(Option<String>),
+    /// a place touched
+    Use(i32, i32),
     /// and whether it was that hour when last looked
     Hour(i32, bool),
     /// how often, and how long till it is due
@@ -182,7 +188,11 @@ struct Kept {
     things: Vec<String>,
     lies: Vec<(String, i32, i32)>,
     vals: Vec<(String, Plain)>,
+    /// what it has built and cleared: tiles, as they are to be
+    land: Vec<(usize, Cell)>,
 }
+/// how many tiles one quest may change
+const LAND: usize = 800;
 #[derive(Clone, Debug, PartialEq)]
 enum Plain {
     Num(f64),
@@ -232,6 +242,8 @@ pub struct Tales {
     foe_of: Vec<(u32, u16, String)>,
     /// what each topic with the one spoken to is called, by quest and hook
     topics: BTreeMap<(u16, usize), String>,
+    /// the tiles quests have changed, as they were
+    land: Vec<(usize, Cell)>,
 }
 
 impl Tales {
@@ -241,6 +253,10 @@ impl Tales {
             self.want = q.to_vec();
             self.stale = true;
         }
+    }
+    /// Have them all begun again from what they have come to.
+    pub(super) fn begin_anew(&mut self) {
+        self.stale |= !self.want.is_empty();
     }
     /// How far a quest is: 0 not begun, 1 under way, 2 done.
     pub(super) fn how(&self, id: u16) -> u8 {
@@ -332,6 +348,9 @@ impl Kept {
         for (n, x, y) in &self.lies {
             v.push(format!("l,{},{x},{y}", hex(n)));
         }
+        for (i, c) in &self.land {
+            v.push(format!("g,{i},{}", c.text()));
+        }
         for (k, p) in &self.vals {
             v.push(match p {
                 Plain::Num(n) => format!("n,{},{n}", hex(k)),
@@ -373,6 +392,14 @@ impl Kept {
                 }
                 "t" => k.things.push(text(1)),
                 "l" => k.lies.extend(at(2).map(|(x, y)| (text(1), x, y))),
+                "g" => {
+                    let c = f.get(2).and_then(|c| Cell::parse(c));
+                    if let (Some(i @ 0..), Some(c)) = (int(1), c) {
+                        if (i as usize) < N && k.land.len() < LAND {
+                            k.land.push((i as usize, c));
+                        }
+                    }
+                }
                 "n" => {
                     if let Some(n) = f.get(2).and_then(|v| v.parse().ok()) {
                         k.vals.push((text(1), Plain::Num(n)));
@@ -508,6 +535,69 @@ impl Hand<'_> {
         vec![Value::Table(t)]
     }
 
+    /// May a quest change this tile?
+    fn ours(&self, x: i32, y: i32) -> Result<(), Oops> {
+        self.g.may_build(x, y).map_err(Oops::new)?;
+        let m = &self.g.map;
+        match m.building_at(x, y) {
+            Some(b) if !m.buildings[b].room(x, y) => {
+                Err("that is a house's wall: a quest may not touch it".into())
+            }
+            _ => Ok(()),
+        }
+    }
+    /// Set down a thing the studio has, by its name there.
+    fn build(&mut self, what: &str, (x, y): (i32, i32), face: bool) -> Result<(), Oops> {
+        let found = studio::catalog().iter().find_map(|t| {
+            if !t.name.eq_ignore_ascii_case(what) {
+                return None;
+            }
+            match t.act {
+                studio::Act::Thing { o, style, res, .. } => Some((o, style, res)),
+                studio::Act::Line { o, style } => Some((o, style, 0)),
+                _ => None,
+            }
+        });
+        let drawn = |g: &Game| {
+            let a = g
+                .studio
+                .arts
+                .iter()
+                .find(|a| a.name.eq_ignore_ascii_case(what))?;
+            let solid = a.kind == crate::world::plan::ART_SOLID;
+            Some((if solid { O_ART } else { O_ART_SOFT }, 0, a.id))
+        };
+        let Some((o, style, res)) = found.or_else(|| drawn(self.g)) else {
+            return Err(format!("the studio has nothing called '{what}'").into());
+        };
+        let mut at = vec![(x, y)];
+        if o == O_FOUNTAIN {
+            at.extend([(x - 1, y), (x, y - 1), (x - 1, y - 1)]);
+        } else if size(o).0 > 1 {
+            at.push(if face { (x - 1, y) } else { (x, y - 1) });
+        }
+        let mut v = vec![];
+        for (k, &(x, y)) in at.iter().enumerate() {
+            if !inb(x, y) {
+                return Err("there is no room for it there".into());
+            }
+            self.ours(x, y)?;
+            let i = idx(x, y);
+            let o = if k == 0 || o == O_FOUNTAIN { o } else { O_PART };
+            let style = if face { style | FACE_S } else { style };
+            v.push((
+                i,
+                Cell {
+                    o,
+                    style,
+                    res,
+                    ..self.g.map.cell(i)
+                },
+            ));
+        }
+        self.g.quest_land(self.k, v)
+    }
+
     fn hook(&mut self, a: &Args) -> Result<(), Oops> {
         let f = match a.get(1) {
             v if v.callable() => v,
@@ -528,6 +618,10 @@ impl Hand<'_> {
                 let ((x, y), i) = self.spot(a, 2)?;
                 let r = if a.has(i) { a.num(i)? } else { 3.0 };
                 When::Reach(x, y, r as f32, false)
+            }
+            "use" => {
+                let (x, y) = self.spot(a, 2)?.0;
+                When::Use(x, y)
             }
             "hour" => When::Hour(a.int(2)?.rem_euclid(24) as i32, true),
             "every" => {
@@ -655,6 +749,9 @@ impl Host for Hand<'_> {
                 lua.globals.borrow_mut().sets("keep", Value::Table(v));
                 let id = self.g.tales.list[self.k].id;
                 self.g.foes_gone(id);
+                // (its land with it: the others' stays)
+                self.g.quest_land_off();
+                self.g.quest_land_on();
             }
             "mark" => {
                 // mark(name, place) or mark(place)
@@ -799,6 +896,64 @@ impl Host for Hand<'_> {
             "unlay" => {
                 let what = a.text(0)?;
                 self.kept().lies.retain(|l| *l.0 != *what);
+            }
+            "build" => {
+                // build(thing, place, turned)
+                let what = a.text(0)?;
+                let ((x, y), i) = self.spot(&a, 1)?;
+                let face = a.get(i).truthy();
+                self.build(&what, (x, y), face)?;
+            }
+            "ground" => {
+                // ground(kind, place, to)
+                let what = a.text(0)?;
+                let (p, i) = self.spot(&a, 1)?;
+                let q = if a.has(i) { self.spot(&a, i)?.0 } else { p };
+                let find = studio::catalog().iter().find_map(|t| match t.act {
+                    studio::Act::Ground(g) if t.name.eq_ignore_ascii_case(&what) => Some(g),
+                    _ => None,
+                });
+                let Some(t) = find else {
+                    return Err(format!("there is no ground called '{what}'").into());
+                };
+                let mut v = vec![];
+                for y in p.1.min(q.1)..=p.1.max(q.1) {
+                    for x in p.0.min(q.0)..=p.0.max(q.0) {
+                        self.ours(x, y)?;
+                        let i = idx(x, y);
+                        v.push((
+                            i,
+                            Cell {
+                                t,
+                                ..self.g.map.cell(i)
+                            },
+                        ));
+                        if v.len() > LAND {
+                            return Err("that is too much ground for one quest".into());
+                        }
+                    }
+                }
+                self.g.quest_land(self.k, v)?;
+            }
+            "clear" => {
+                let ((x, y), _) = self.spot(&a, 0)?;
+                self.ours(x, y)?;
+                self.g.studio.fl = 0;
+                let mut v = vec![];
+                for (x, y) in self.g.whole_thing(x, y) {
+                    let i = idx(x, y);
+                    let style = self.g.bare(x, y);
+                    v.push((
+                        i,
+                        Cell {
+                            o: O_NONE,
+                            style,
+                            res: 0,
+                            ..self.g.map.cell(i)
+                        },
+                    ));
+                }
+                self.g.quest_land(self.k, v)?;
             }
             "near" => {
                 let ((x, y), i) = self.spot(&a, 0)?;
@@ -1035,6 +1190,104 @@ impl Game {
 
     // ------------------------------------------------------------ a quest's creatures
 
+    // ------------------------------------------------------------ what a quest builds
+
+    /// Quest `k` makes these tiles so.
+    fn quest_land(&mut self, k: usize, v: Vec<(usize, Cell)>) -> Result<(), Oops> {
+        let id = self.tales.list[k].id;
+        let land = &mut self.tales.kept.entry(id).or_default().land;
+        for (i, c) in &v {
+            land.retain(|l| l.0 != *i);
+            land.push((*i, *c));
+        }
+        if land.len() > LAND {
+            return Err("this quest has changed too much of the land".into());
+        }
+        self.land_set(&v);
+        Ok(())
+    }
+    fn land_set(&mut self, v: &[(usize, Cell)]) {
+        for (i, c) in v {
+            if !self.tales.land.iter().any(|l| l.0 == *i) {
+                self.tales.land.push((*i, self.map.cell(*i)));
+            }
+            self.map.set_cell(*i, *c);
+        }
+        let at: Vec<usize> = v.iter().map(|l| l.0).collect();
+        self.redraw(&at);
+        self.mini_ver += 1;
+        // whoever stood there steps out of it
+        for n in 0..self.ents.len() {
+            let (x, y) = self.ents[n].tile();
+            if self.ents[n].fl > 0 || !inb(x, y) || !at.contains(&idx(x, y)) {
+                continue;
+            }
+            if !self.map.passable_as(x, y, self.walker(n)) {
+                if let Some((x, y)) = self.map.nearest_open(x, y, 6) {
+                    let e = &mut self.ents[n];
+                    (e.x, e.y) = (x as f32, y as f32);
+                    e.path.clear();
+                }
+            }
+        }
+    }
+    /// The land as it was without any quest; and with what they have made
+    /// of it.
+    pub(super) fn quest_land_off(&mut self) {
+        let was = std::mem::take(&mut self.tales.land);
+        if was.is_empty() {
+            return;
+        }
+        for (i, c) in &was {
+            self.map.set_cell(*i, *c);
+        }
+        let at: Vec<usize> = was.iter().map(|l| l.0).collect();
+        self.redraw(&at);
+        self.mini_ver += 1;
+    }
+    fn quest_land_on(&mut self) {
+        for t in 0..self.tales.list.len() {
+            let id = self.tales.list[t].id;
+            let v = self.tales.kept.get(&id).map_or(vec![], |k| k.land.clone());
+            if !v.is_empty() {
+                self.land_set(&v);
+            }
+        }
+    }
+
+    /// Is there something at this point of the screen that a quest waits to
+    /// have touched?
+    pub(super) fn quest_use_at(&self, sx: f32, sy: f32) -> Option<(i32, i32)> {
+        let z = self.zoom;
+        let mut best = None;
+        for h in self.tales.list.iter().flat_map(|t| &t.on) {
+            let When::Use(x, y) = h.when else {
+                continue;
+            };
+            let (a, b) = self.scr_h(x as f32, y as f32, self.map.surface(x, y));
+            let (dx, up) = ((sx - a).abs(), b - sy);
+            // (what stands there is as tall as a man, or so)
+            let tall = if self.map.obj(x, y) == O_NONE {
+                14.0
+            } else {
+                44.0
+            };
+            if dx < 20.0 * z && up > -14.0 * z && up < tall * z {
+                let d = dx + (up - 10.0 * z).abs() * 0.5;
+                if best.is_none_or(|(_, e)| d < e) {
+                    best = Some(((x, y), d));
+                }
+            }
+        }
+        best.map(|b| b.0)
+    }
+    pub(super) fn quest_use(&mut self, x: i32, y: i32) {
+        self.tale_event(
+            vec![],
+            |_, w| matches!(w, When::Use(a, b) if (*a, *b) == (x, y)),
+        );
+    }
+
     /// Set a band of them down about its place.
     fn foes_come(&mut self, id: u16, f: &Foes) {
         let d = &MONS[f.mon];
@@ -1231,6 +1484,7 @@ impl Game {
     fn tales_begin(&mut self) {
         self.tales.stale = false;
         self.tales_keep();
+        self.quest_land_off();
         let ids: Vec<u32> = self.tales.foe_of.iter().map(|f| f.0).collect();
         self.foes_out(&ids);
         self.tales.talk = None;
@@ -1262,6 +1516,10 @@ impl Game {
                 }
             }
             let at = self.tales.list.len() - 1;
+            // (the land is as it left it before it looks about)
+            if !k.land.is_empty() {
+                self.land_set(&k.land);
+            }
             match f {
                 Ok(f) => self.tale_call(at, f, vec![]),
                 Err(e) => self.tale_wrong(at, e),
@@ -1569,6 +1827,7 @@ impl Game {
     }
     /// A game loaded, or begun: what its quests had come to.
     pub fn tale_load(&mut self, lines: &[String]) {
+        self.quest_land_off();
         self.tales.kept = (lines.iter())
             .filter_map(|l| {
                 let (id, k) = l.split_once(' ')?;

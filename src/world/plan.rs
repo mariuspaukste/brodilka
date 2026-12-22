@@ -19,7 +19,8 @@
 //!      ... | <name> | <hour> <x> <y>, ... | <words> | <words> ...
 //!                                     and, of a townsman, what they are called,
 //!                                     where they are from each hour on, and what
-//!                                     they say
+//!                                     they say (`$face <n>`: which of their faces;
+//!                                     `$sells <item>,...`: their own wares)
 //! quest <id> <title>                  a quest (`game/script.rs`): as filled in
 //! form <key> <words>                  on the form it was made with, or as
 //! lua <a line of Lua>                 it was written
@@ -50,13 +51,13 @@ pub struct Cell {
 }
 
 impl Cell {
-    fn text(&self) -> String {
+    pub fn text(&self) -> String {
         format!(
             "{}.{}.{}.{}.{}.{}.{}",
             self.t, self.o, self.style, self.lv, self.ramp as u8, self.shade, self.res
         )
     }
-    fn parse(s: &str) -> Option<Cell> {
+    pub fn parse(s: &str) -> Option<Cell> {
         let v: Vec<u8> = s
             .split('.')
             .map(|n| n.parse().ok())
@@ -124,7 +125,13 @@ pub struct Info {
     pub says: Vec<String>,
     /// from which hour (0 to 23) they are where, in order
     pub day: Vec<(u8, i32, i32)>,
+    /// which of the faces that go with the name
+    pub face: u8,
+    /// what they sell, by the items' ids, in place of their trade's wares
+    pub sells: Vec<String>,
 }
+/// how many things one may sell
+pub const SELLS_N: usize = 16;
 /// how much one may have to say, and how many places to be
 pub const SAYS_N: usize = 12;
 pub const DAY_N: usize = 8;
@@ -139,7 +146,13 @@ impl Info {
             .collect();
         let mut s = format!(" | {} | {}", words(&self.name, 40), day.join(", "));
         for l in &self.says {
-            let _ = write!(s, " | {}", words(l, 200));
+            let _ = write!(s, " | {}", words(l.trim_start_matches(['$', ' ']), 200));
+        }
+        if self.face > 0 {
+            let _ = write!(s, " | $face {}", self.face);
+        }
+        if !self.sells.is_empty() {
+            let _ = write!(s, " | $sells {}", self.sells.join(","));
         }
         s
     }
@@ -166,11 +179,25 @@ impl Info {
         day.sort();
         day.dedup_by_key(|d| d.0);
         day.truncate(DAY_N);
-        let says = p.filter(|l| !l.is_empty()).take(SAYS_N);
+        let (mut says, mut face, mut sells) = (vec![], 0, vec![]);
+        for l in p.filter(|l| !l.is_empty()) {
+            if let Some(n) = l.strip_prefix("$face ") {
+                face = n.trim().parse().ok()?;
+            } else if let Some(v) = l.strip_prefix("$sells ") {
+                // (an item there is no more is left out)
+                let v = v.split(',').map(str::trim);
+                let v = v.filter(|i| ITEMS.iter().any(|d| d.id == *i && d.price > 0));
+                sells = v.take(SELLS_N).map(String::from).collect();
+            } else if says.len() < SAYS_N {
+                says.push(words(l, 200));
+            }
+        }
         Some(Info {
             name,
-            says: says.map(|l| words(l, 200)).collect(),
+            says,
             day,
+            face,
+            sells,
         })
     }
 }
@@ -1263,6 +1290,8 @@ mod tests {
                 name: "Marta".into(),
                 says: vec!["\"Good morrow.\"".into(), "My cat, he's gone!".into()],
                 day: vec![(6, 14, 9), (20, 30, 31)],
+                face: 3,
+                sells: vec!["bread".into(), "healpotion".into()],
             },
         });
         p.quests.push(PlanQuest {

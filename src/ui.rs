@@ -950,13 +950,13 @@ impl Game {
                             sub = format!("{} gp · armor {}", price, d.ar);
                         } else if d.k == K::Scroll && pl.spells & (1 << d.spell) != 0 {
                             sub.push_str(" · known");
-                        } else if d.k == K::Mount && matches!(*sid, "phaeton" | "traction") {
-                            sub.push_str(if *sid == "phaeton" {
+                        } else if d.k == K::Mount && matches!(sid, "phaeton" | "traction") {
+                            sub.push_str(if sid == "phaeton" {
                                 " · quick and light · clears the canal"
                             } else {
                                 " · slow and heavy · goes through"
                             });
-                        } else if d.k == K::Mount && *sid == "elephant" {
+                        } else if d.k == K::Mount && sid == "elephant" {
                             sub.push_str(" · in the Raja's red");
                             if pl.horse.as_ref().is_some_and(|h| !h.elephant) {
                                 sub.push_str(&format!(
