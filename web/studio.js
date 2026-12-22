@@ -34,7 +34,7 @@ const Studio = (() => {
     const b = enc.encode(text);
     const ptr = ex.pack_buf(b.length);
     new Uint8Array(mem(), ptr, b.length).set(b);
-    if (fn === 'studio_take_') return ex.studio_take(b.length);
+    if (fn === 'studio_take_') return ex.studio_take(b.length); // (tells if it could)
     return outStr(ex[fn](b.length, arg));
   };
 
@@ -229,7 +229,7 @@ const Studio = (() => {
     else if (s.tool === 'item') opts.append(mk('b', 'stname', name || ''));
     else opts.append(mk('i', '', s.area ? 'Drag over what to clear.' : 'Tap or stroke.'));
     // (a picture that lies flat or is walked through can be painted with)
-    const brush = s.tool === 'erase' || (act && act.way === 0) || (s.tool === 'item' && s.art >= 0 && !/ solid /.test((s.arts.find((a) => a.id === s.art) || { text: '' }).text.split('\n')[0]));
+    const brush = s.tool === 'erase' || (act && act.way === 0) || (s.tool === 'item' && s.art >= 0 && !(s.arts.find((a) => a.id === s.art) || { solid: true }).solid);
     if (act && act.cat === 'Houses') {
       opts.append(step(`${s.up + 1} storey${s.up ? 's' : ''}`, s.up, 0, 4, (v) => st('up:' + v)));
       opts.append(choose(s.kinds.map(([k, n]) => [k, k ? `Furnished: ${n}` : 'Bare rooms']), s.kind, (v) => st('kind:' + v), 'How a new house is furnished'));
@@ -245,6 +245,10 @@ const Studio = (() => {
     if (brush || (act && act.way === 1)) opts.append(btn(act && act.way === 1 ? 'All round' : 'Area', () => st('area'), s.area ? 'on' : '', 'Drag over a rectangle instead'));
     if (act && act.way === 1 && !s.area) opts.append(mk('i', '', 'Drag a line.'));
     if (act && act.cat === 'Alter' && act.way === 3) opts.append(mk('i', '', act.name === 'Door' ? 'Tap a house’s edge.' : 'Tap a house.'));
+    if (act && act.cat === 'Beasts') {
+      opts.append(step(s.den > 1 ? `A den of ${s.den}` : 'Just one', s.den, 1, 12, (v) => st('den:' + v)));
+      opts.append(mk('i', '', s.den > 1 ? 'The slain are replaced in a minute or two.' : 'More, for a den that fills again.'));
+    }
     if (act && act.cat === 'Quarters') opts.append(mk('i', '', 'Drag it out, 12 to 48 tiles a side.'));
     if (act && act.way === 2 && act.cat === 'Furniture') opts.append(mk('i', '', 'Drag it out on a floor.'));
   }
@@ -339,7 +343,7 @@ const Studio = (() => {
     lsSet(RECENT_KEY, JSON.stringify(recent));
   }
   function renderItems(force) {
-    const key = tab + find + (tab === 'Shops' ? s.shop : '') + (tab === 'Drawn' ? s.arts.map((a) => a.id + a.text.length).join() + s.saved : '');
+    const key = tab + find + (tab === 'Shops' ? s.shop : '') + (tab === 'Drawn' ? s.artn : '');
     if (!force && key === shownTab) {
       [...items.children].forEach((b) => { const on = b.dataset.k === (s.art >= 0 ? 'a' + s.art : 'i' + s.item); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       return;
@@ -355,8 +359,11 @@ const Studio = (() => {
     if (!find && tab === 'Drawn') {
       items.append(card('Draw a new one', false, () => Easel.open(null), mk('div', 'pic plus', '+')));
       for (const a of s.arts) {
-        const p = readArt(a.text), c = artCanvas(p);
-        const b = card(a.name, a.id === s.art, () => st('art:' + a.id), fit(c, 0, 0, p.w, p.h));
+        const p = readArt(outStr(ex.studio_art(a.id))), c = artCanvas(p);
+        const pic = mk('div', 'pic');
+        pic.append(fit(c, 0, 0, p.w, p.h));
+        if (p.frames.length > 1) pic.append(mk('span', 'sttag', `${p.frames.length} frames`));
+        const b = card(a.name, a.id === s.art, () => st('art:' + a.id), pic);
         b.dataset.k = 'a' + a.id;
         items.append(b);
         if (a.id === s.art) items.append(card('Redraw it', false, () => Easel.open(a), mk('div', 'pic plus', '✎')));
@@ -512,21 +519,24 @@ const Studio = (() => {
   }
   function readArt(text) {
     const l = text.trim().split('\n');
-    const [, id, w, h, foot, kind, ...name] = l[0].split(' ');
+    const [, id, w, h, foot, manner, ...name] = l[0].split(' ');
+    const [kind, ...how] = manner.split(':'), glow = how[how.length - 1] === 'glow';
+    const n = how.length - glow ? +how[0] : 1, fps = how.length - glow ? +how[1] : 6;
     const px = [];
     for (const r of l.slice(1)) { const t = r.slice(3); for (let i = 0; i < t.length; i += 2) px.push(t[i] === '.' ? -1 : parseInt(t.substr(i, 2), 16)); }
-    return { id: +id, w: +w, h: +h, foot: +foot, kind, name: name.join(' '), px };
+    const one = w * h, frames = Array.from({ length: n }, (_, i) => px.slice(i * one, (i + 1) * one));
+    return { id: +id, w: +w, h: +h, foot: +foot, kind, glow, fps, name: name.join(' '), frames, at: 0, px: frames[0] };
   }
   function writeArt(p) {
-    let o = `art ${p.id} ${p.w} ${p.h} ${p.foot} ${p.kind} ${p.name}\n`;
-    for (let y = 0; y < p.h; y++) o += 'px ' + p.px.slice(y * p.w, (y + 1) * p.w).map((c) => c < 0 ? '..' : c.toString(16).padStart(2, '0')).join('') + '\n';
+    let o = `art ${p.id} ${p.w} ${p.h} ${p.foot} ${p.kind}${p.frames.length > 1 ? `:${p.frames.length}:${p.fps}` : ''}${p.glow ? ':glow' : ''} ${p.name}\n`;
+    for (const px of p.frames) for (let y = 0; y < p.h; y++) o += 'px ' + px.slice(y * p.w, (y + 1) * p.w).map((c) => c < 0 ? '..' : c.toString(16).padStart(2, '0')).join('') + '\n';
     return o;
   }
-  function artCanvas(p) {
+  function artCanvas(p, px = p.px) {
     const c = mk('canvas');
     c.width = p.w; c.height = p.h;
     const d = new ImageData(p.w, p.h), P = pal();
-    p.px.forEach((v, i) => { if (v >= 0) { d.data[i * 4] = P[v * 3]; d.data[i * 4 + 1] = P[v * 3 + 1]; d.data[i * 4 + 2] = P[v * 3 + 2]; d.data[i * 4 + 3] = 255; } });
+    px.forEach((v, i) => { if (v >= 0) { d.data[i * 4] = P[v * 3]; d.data[i * 4 + 1] = P[v * 3 + 1]; d.data[i * 4 + 2] = P[v * 3 + 2]; d.data[i * 4 + 3] = 255; } });
     c.getContext('2d').putImageData(d, 0, 0);
     return c;
   }
@@ -543,18 +553,23 @@ const Studio = (() => {
 
   const Easel = (() => {
     const E = $('easel');
-    let p = null, col_ = 1, tool = 'pen', mirror = false, back = [], fwd = [], on = false, drag = null, fresh = true;
+    let p = null, col_ = 1, tool = 'pen', mirror = false, back = [], fwd = [], on = false, drag = null, fresh = true, ghost = true, playing = false, playT = 0;
+    const FRAMES = 8;
     const SIZES = [[16, 16], [32, 32], [48, 48], [64, 32], [64, 64], [64, 96], [96, 96], [128, 128]];
     const KINDS = [['solid', 'Stands, and blocks the way'], ['soft', 'Stands, and is walked through'], ['flat', 'Lies on the ground']];
     const cv = mk('canvas', 'eacv');
     const g = cv.getContext('2d');
-    const head = mk('div', 'strow eahead'), bar = mk('div', 'strow eabar'), swatches = mk('div', 'eapal'), stage = mk('div', 'eastage'), foot = mk('div', 'strow eafoot');
+    const head = mk('div', 'strow eahead'), bar = mk('div', 'strow eabar'), strip = mk('div', 'strow eastrip'), swatches = mk('div', 'eapal'), stage = mk('div', 'eastage'), foot = mk('div', 'strow eafoot');
     stage.append(cv);
-    E.append(head, stage, bar, swatches, foot);
+    E.append(head, stage, strip, bar, swatches, foot);
 
-    const blank = (w, h) => ({ id: 0, w, h, foot: 6, kind: 'solid', name: '', px: new Array(w * h).fill(-1) });
+    const blank = (w, h) => { const px = new Array(w * h).fill(-1); return { id: 0, w, h, foot: 6, kind: 'solid', glow: false, fps: 6, name: '', frames: [px], at: 0, px }; };
+    // look at frame `i`
+    const turnTo = (i) => { p.at = (i + p.frames.length) % p.frames.length; p.px = p.frames[p.at]; };
+    const copyAll = (q) => { const frames = q.frames.map((f) => f.slice()); return { ...q, frames, px: frames[q.at] }; };
     function open(a) {
-      p = a ? readArt(a.text) : blank(32, 32);
+      p = a ? readArt(outStr(ex.studio_art(a.id))) : blank(32, 32);
+      playing = false;
       if (!a) {
         const used = new Set(s.arts.map((x) => x.id));
         p.id = [...Array(200).keys()].find((k) => !used.has(k));
@@ -567,18 +582,21 @@ const Studio = (() => {
       E.classList.remove('hidden');
       render();
     }
-    function close() { on = false; E.classList.add('hidden'); }
-    const snap = () => { back.push({ ...p, px: p.px.slice() }); if (back.length > 60) back.shift(); fwd = []; };
+    function close() { on = false; playing = false; E.classList.add('hidden'); }
+    const snap = () => { back.push(copyAll(p)); if (back.length > 60) back.shift(); fwd = []; };
     function resizeTo(w, h) {
       snap();
-      const px = new Array(w * h).fill(-1);
       // about its feet
       const dx = Math.floor((w - p.w) / 2), dy = h - p.h;
-      for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
-        const X = x + dx, Y = y + dy;
-        if (X >= 0 && Y >= 0 && X < w && Y < h) px[Y * w + X] = p.px[y * p.w + x];
-      }
-      p = { ...p, w, h, px, foot: Math.min(p.foot, h) };
+      const frames = p.frames.map((old) => {
+        const px = new Array(w * h).fill(-1);
+        for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+          const X = x + dx, Y = y + dy;
+          if (X >= 0 && Y >= 0 && X < w && Y < h) px[Y * w + X] = old[y * p.w + x];
+        }
+        return px;
+      });
+      p = { ...p, w, h, frames, px: frames[p.at], foot: Math.min(p.foot, h) };
       render();
     }
     // begin from a thing the game has: its own pixels, to be changed
@@ -597,7 +615,7 @@ const Studio = (() => {
         if (!seen.has(k)) seen.set(k, nearest(d.d[i], d.d[i + 1], d.d[i + 2]));
         px.push(seen.get(k));
       }
-      p = { ...p, w, h, px, foot: Math.max(0, Math.min(h, y1 - 140)), name: p.name || cat[n].name };
+      p = { ...p, w, h, frames: [px], at: 0, px, foot: Math.max(0, Math.min(h, y1 - 140)), name: p.name || cat[n].name };
       render();
     }
 
@@ -623,6 +641,12 @@ const Studio = (() => {
       };
       tile(true);
       g.imageSmoothingEnabled = false;
+      // the frame before, faintly, to draw the next by
+      if (ghost && !playing && p.frames.length > 1) {
+        g.globalAlpha = 0.3;
+        g.drawImage(artCanvas(p, p.frames[(p.at + p.frames.length - 1) % p.frames.length]), 0, 0, p.w * k, p.h * kh);
+        g.globalAlpha = 1;
+      }
       g.drawImage(artCanvas(p), 0, 0, p.w * k, p.h * kh);
       if (k >= 6) {
         g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1;
@@ -634,7 +658,37 @@ const Studio = (() => {
       tile(false);
       if (mirror) { g.strokeStyle = 'rgba(255,210,90,.6)'; g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, p.h * kh); g.stroke(); }
     }
+    function play() {
+      clearTimeout(playT);
+      if (!on || !playing) return;
+      turnTo(p.at + 1);
+      paint();
+      playT = setTimeout(play, 1000 / p.fps);
+    }
+    // the frames it moves through
+    function frames() {
+      strip.textContent = '';
+      const n = p.frames.length;
+      const add = btn(n > 1 ? '+ Frame' : 'Make it move', () => { snap(); playing = false; p.frames.splice(p.at + 1, 0, p.px.slice()); turnTo(p.at + 1); render(); }, '', 'A frame more, begun from this one');
+      add.disabled = n >= FRAMES;
+      if (n > 1) {
+        strip.append(btn(playing ? '■ Stop' : '▶ Play', () => { playing = !playing; render(); play(); }, playing ? 'on' : ''));
+        p.frames.forEach((f, i) => {
+          const b = btn('', () => { playing = false; turnTo(i); render(); }, 'eaframe' + (!playing && i === p.at ? ' on' : ''), `Frame ${i + 1}`);
+          b.append(artCanvas(p, f));
+          strip.append(b);
+        });
+      }
+      strip.append(add);
+      if (n > 1) {
+        strip.append(btn('− Frame', () => { snap(); playing = false; p.frames.splice(p.at, 1); turnTo(Math.min(p.at, p.frames.length - 1)); render(); }, '', 'Take this frame out'));
+        strip.append(step(`${p.fps} a second`, p.fps, 1, 15, (v) => { snap(); p.fps = v; render(); }));
+        strip.append(btn('Ghost', () => { ghost = !ghost; render(); }, ghost ? 'on' : '', 'Show the frame before, faintly'));
+      }
+      strip.append(btn('Gives light', () => { snap(); p.glow = !p.glow; render(); }, p.glow ? 'on' : '', 'It lights what is about it, in the colour of its brightest pixels'));
+    }
     function render() {
+      frames();
       head.textContent = '';
       const name = mk('input');
       name.value = p.name; name.placeholder = 'Its name'; name.maxLength = 40; name.setAttribute('aria-label', 'Name');
@@ -657,9 +711,11 @@ const Studio = (() => {
       foot.append(btn('Cancel', close));
       if (!fresh) foot.append(btn('Delete', () => { if (confirm(`Delete ${p.name || 'this picture'}? Where it stands in the world it will be gone.`)) { st('undraw:' + p.id); close(); } }));
       foot.append(btn('Keep it', () => {
-        if (p.px.every((v) => v < 0)) { say('Draw something first.', true); return; }
+        if (p.frames.every((f) => f.every((v) => v < 0))) { say('Draw something first.', true); return; }
         p.name = p.name.trim() || 'A picture';
-        st('draw:' + writeArt(p));
+        const kept_ = big('studio_take_', writeArt(p));
+        refreshUI(true);
+        if (!kept_) return;
         tab = 'Drawn'; renderTabs(); renderItems(true);
         close();
         say('Tap in the world to set it down.');
@@ -712,13 +768,14 @@ const Studio = (() => {
     }
     cv.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      if (playing) { playing = false; render(); return; }
       const [x, y] = cell(e);
       if (x < 0 || y < 0 || x >= p.w || y >= p.h) return;
       if (tool === 'pick') { const v = p.px[y * p.w + x]; if (v >= 0) { col_ = v; tool = 'pen'; render(); } return; }
       snap();
       if (tool === 'fill') { flood(x, y, col_); render(); return; }
       cv.setPointerCapture(e.pointerId);
-      drag = { x, y, px: p.px.slice() };
+      drag = { x, y, px: p.px.slice() }; // (to move from)
       if (tool !== 'move') put(x, y, tool === 'pen' ? col_ : -1);
       paint();
     });

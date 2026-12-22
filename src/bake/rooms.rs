@@ -6,7 +6,8 @@
 //! - an upright loom, its warp weighted with clay, the cloth half woven;
 //! - a folding screen of red lacquer, cranes and a mountain on its silk;
 //! - a longcase clock, its brass pendulum showing through the glass;
-//! - a tapestry on the wall: a hunt in the greenwood.
+//! - a tapestry on the wall: a hunt in the greenwood;
+//! - a coffin on its trestles, shut, or with its lid slid aside.
 
 use super::*;
 
@@ -62,6 +63,76 @@ fn ball(p: &mut Vec<Prim>, c: V3, r: f32, color: u32, mat: Mat) {
 
 pub(super) fn build(kind: usize, p: &mut Vec<Prim>, b: &mut Vec<BoxP>) -> bool {
     match kind {
+        k if k == P_COFFIN || k == P_COFFIN + 1 => {
+            const EBONY: u32 = 0x3a241aff;
+            const EBONY_DK: u32 = 0x22140eff;
+            const SILK: u32 = 0x7a1420ff;
+            const SILK_LT: u32 = 0xa02430ff;
+            // two trestles
+            for x in [-0.3f32, 0.3] {
+                bx(b, [x, 0.0, 0.05], [0.035, 0.24, 0.05], OAK_DK, Mat::Wood);
+            }
+            // widest at the shoulders, narrowing to the head and the foot:
+            // (from, to, half its width)
+            let parts = [
+                (-0.5f32, -0.34f32, 0.19f32),
+                (-0.34, 0.0, 0.25),
+                (0.0, 0.28, 0.21),
+                (0.28, 0.5, 0.16),
+            ];
+            let open = k != P_COFFIN;
+            for (x0, x1, w) in parts {
+                let (x, h) = ((x0 + x1) / 2.0, (x1 - x0) / 2.0);
+                bx(b, [x, 0.0, 0.22], [h, w, 0.12], EBONY, Mat::Wood);
+                // brass along its foot
+                bx(b, [x, 0.0, 0.115], [h, w + 0.008, 0.012], BRASS, Mat::Metal);
+                if open {
+                    // the silk within, the side of the bier dark about it
+                    bx(b, [x, 0.0, 0.342], [h, w - 0.035, 0.006], SILK, Mat::Cloth);
+                }
+                // the lid, on it or slid off its near side and leaning there
+                let (dy, z) = if open { (0.2, 0.37) } else { (0.0, 0.365) };
+                bx(b, [x, dy, z], [h, w + 0.02, 0.026], EBONY_DK, Mat::Wood);
+                bx(
+                    b,
+                    [x, dy, z + 0.035],
+                    [h, w - 0.05, 0.014],
+                    EBONY,
+                    Mat::Wood,
+                );
+            }
+            let (dy, z) = if open { (0.2, 0.425) } else { (0.0, 0.42) };
+            // a brass cross on the lid, and handles
+            bx(b, [-0.06, dy, z], [0.26, 0.018, 0.008], BRASS, Mat::Metal);
+            bx(b, [-0.18, dy, z], [0.018, 0.1, 0.008], BRASS, Mat::Metal);
+            for x in [-0.2f32, 0.14] {
+                for s in [-1.0f32, 1.0] {
+                    let y = s * if x < 0.0 { 0.27 } else { 0.23 };
+                    pr(
+                        p,
+                        [x - 0.05, y, 0.22],
+                        [x + 0.05, y, 0.22],
+                        0.014,
+                        0.014,
+                        BRASS,
+                        Mat::Metal,
+                    );
+                }
+            }
+            if open {
+                // the pillow, dented
+                pr(
+                    p,
+                    [-0.4, -0.1, 0.35],
+                    [-0.4, 0.04, 0.35],
+                    0.045,
+                    0.045,
+                    SILK_LT,
+                    Mat::Cloth,
+                );
+            }
+            true
+        }
         P_CRADLE => {
             // the rockers, curved up at either end
             for y in [-0.2f32, 0.2] {

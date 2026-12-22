@@ -80,23 +80,51 @@ impl Game {
         }
     }
 
-    /// A picture drawn in the studio.
-    pub(super) fn planned_art(&self, c: &mut Canvas, id: u8, sx: f32, sy: f32, style: u8, z: f32) {
+    /// A picture drawn in the studio, moving if it has frames to.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn planned_art(
+        &self,
+        c: &mut Canvas,
+        id: u8,
+        x: i32,
+        y: i32,
+        sx: f32,
+        sy: f32,
+        style: u8,
+        z: f32,
+        t: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
         let st = &self.studio;
         let (Some(pid), Some(k)) = (st.art_id, st.arts.iter().position(|a| a.id == id)) else {
             return;
         };
         let a = &st.arts[k];
-        let (ox, oy) = bake::art::slot(k);
-        let ay = if a.kind == ART_FLAT {
+        let flat = a.kind == ART_FLAT;
+        // (two flames side by side do not flicker as one; water does)
+        let own = if flat { 0 } else { (x * 7 + y * 13) as usize };
+        let f = ((t * a.fps as f32) as usize + own) % a.frames;
+        let Some(&(ox, oy)) = st.art_at.get(k).and_then(|v| v.get(f)) else {
+            return;
+        };
+        let ay = if flat {
             a.h as f32 / 2.0
         } else {
             (a.h - a.foot) as f32
         };
+        if let Some(col) = st.art_glow.get(k).copied().flatten() {
+            let up = if flat { 0.0 } else { ay * 0.6 };
+            c.outline(0, 0.0);
+            c.alpha(0.35);
+            c.glow(sx, sy - up * z, a.w.max(16) as f32 * 0.9 * z, col);
+            c.alpha(1.0);
+            c.outline(INK, self.pix.max(z));
+            lights.push((sx, sy - up * z, 130.0, col));
+        }
         c.sprite_src(
             pid,
-            ox as u32,
-            oy as u32,
+            ox,
+            oy,
             a.w,
             a.h,
             a.w as f32 / 2.0,
@@ -106,6 +134,29 @@ impl Game {
             z,
             (style & FACE_S != 0) as u32,
         );
+    }
+
+    /// The dens set down, shown while the studio is open: whose, how many,
+    /// and how far they roam.
+    fn den_marks(&self, c: &mut Canvas, z: f32) {
+        const DEN: u32 = 0xe07040ff;
+        for (f, sp) in self.studio.den_list().zip(self.studio.den_spawners(self)) {
+            if !self.seen(f.x, f.y) {
+                continue;
+            }
+            self.outline_tiles(c, (f.x, f.y, f.x, f.y), DEN, 0.35);
+            let r = (
+                (f.x - sp.r).max(0),
+                (f.y - sp.r).max(0),
+                (f.x + sp.r).min(W - 1),
+                (f.y + sp.r).min(H - 1),
+            );
+            self.outline_tiles(c, r, with_a(DEN, 0.5), 0.0);
+            let (sx, sy) = self.scr_h(f.x as f32, f.y as f32, self.map.surface(f.x, f.y));
+            let s = format!("{} x{}", MONS[sp.mon].name, sp.max);
+            c.fill(0xffffffff);
+            c.text(sx, sy - 14.0 * z, 11.0 * z, 0, &s, 0x000000ff);
+        }
     }
 
     /// The outline of tiles x0..=x1, y0..=y1, along the ground.
@@ -144,6 +195,7 @@ impl Game {
 
     /// What the studio lays over the view.
     pub(super) fn studio_overlay(&self, c: &mut Canvas, z: f32, t: f32) {
+        self.den_marks(c, z);
         let st = &self.studio;
         let at = match (st.drag, st.hover) {
             (Some(d), _) => d,
@@ -270,7 +322,7 @@ impl Game {
             O_PROP | O_PROP_SOFT => {
                 self.planned_prop(c, res as usize, x, y, sx, sy, style, z, t, &mut lights)
             }
-            O_ART | O_ART_SOFT => self.planned_art(c, res, sx, sy, style, z),
+            O_ART | O_ART_SOFT => self.planned_art(c, res, x, y, sx, sy, style, z, t, &mut lights),
             _ => self.object(c, o, x, y, sx, sy, 0, style, z, t, &mut lights),
         }
         c.outline(0, 0.0);
@@ -381,7 +433,22 @@ impl Game {
                 c.sprite(pid, bake::P_DOOR, w, h, ax, ay, sx, sy, 1.0, 1);
             }
             Act::Furnish(k) => {
-                let o = [O_NONE, O_TABLE, O_BED, O_BIGBED, O_BARREL][k.min(4) as usize];
+                let o = [
+                    O_NONE,
+                    O_TABLE,
+                    O_BED,
+                    O_BIGBED,
+                    O_BARREL,
+                    O_FIREPLACE,
+                    O_FORGE,
+                    O_ANKH,
+                    O_SHELF,
+                    O_COFFIN,
+                    O_RACK,
+                    O_THRONE,
+                    O_CAULDRON,
+                    O_TUB,
+                ][k.min(R_LAST) as usize];
                 if o == O_NONE {
                     self.pat(c, TEX_FLOOR, 0.0);
                     c.poly(&tile(0.0, 0.0, 0.0));

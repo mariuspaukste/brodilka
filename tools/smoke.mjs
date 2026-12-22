@@ -130,6 +130,12 @@ if (baked === 0) fail('no sprites baked');
   if (st().undo !== 1 || !out(ex.studio_plan(0)).includes('\nrow ')) fail('studio stroke');
   cmd('st:item:' + cat.findIndex((c) => c.name === 'Roman quarter'));
   if (st().way !== 2) fail('studio quarter');
+  {
+    const t = enc.encode('art 1 2 1 0 solid:2:4:glow A spark\npx ff..\npx ..ff\n');
+    new Uint8Array(ex.memory.buffer, ex.pack_buf(t.length), t.length).set(t);
+    if (!ex.studio_take(t.length) || !out(ex.studio_art(1)).includes(':2:4:glow')) fail('studio picture kept');
+    ex.frame(0.016);
+  }
   cmd('st:undo');
   if (out(ex.studio_plan(0)).includes('\nrow ')) fail('studio undo');
   const b = enc.encode('plan 1\nrow 5 5 2.0.0.1.0.9.0\nnonsense\n');

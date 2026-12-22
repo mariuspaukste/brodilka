@@ -348,13 +348,13 @@ works while it is open.
 |---|---|
 | Ground | grass, dirt, paving, sand, water, bridge, boards, rock; raise, lower, level off, slope |
 | Nature | every tree, plant, stone and crop, of any land, anywhere |
-| Houses | twenty-one kinds of wall: drag a house out corner to corner, one to five storeys, furnished as a home, flat, lodging or store, or bare; tap a standing house to change its walls |
+| Houses | twenty-one kinds of wall: drag a house out corner to corner, one to five storeys, furnished as a home, flat, lodging or store, a tavern, smithy, chapel, library, crypt, barracks, great hall, alchemist's or baths, or bare; tap a standing house to change its walls |
 | Quarters | a whole quarter of a town in a land's way: drag over 12 to 48 tiles a side and it is levelled, given streets, lanes, lamps and gardens, houses and shops, a square with a fountain if there is room, and folk; what is built there already is left |
 | Alter | storeys added and taken off, doors, inner walls and archways, a storey furnished anew or emptied, a house pulled down (the land's own too) |
 | Shops | the eight trades, ready furnished, keeper and all, in any walls |
 | Walls | castle, fort, mud, Roman and Great Wall, gates, fences, hedges; in a line, or *All round* a rectangle |
 | Furniture, Town | things one at a time, turned either way; rugs dragged out; signs with words of one's own, and names on the map |
-| Folk, Beasts | townsfolk by trade, and any creature |
+| Folk, Beasts | townsfolk by trade, and any creature: one, or a den of up to twelve that fills again a minute or two after any are slain |
 | Pieces | parts of the world copied and kept, to set down again |
 | Drawn | pixel art of one's own |
 
@@ -381,7 +381,8 @@ as the game starts (`src/bake.rs`). For what is quicker drawn by hand the
 studio has an easel: up to 128 × 128 pixels in the game's own 256 colours,
 from nothing or from any of the game's things, standing or lying on the ground;
 what lies flat can be painted with the brush, as paving is.
-These are text too, rows of palette numbers in the plan, so they are kept,
+A picture may have up to eight frames and move through them, and may give
+light, in the colour of its brightest pixels. These are text too, rows of palette numbers in the plan, so they are kept,
 exported and read in a diff with the rest (`src/bake/art.rs`).
 
 Not to be changed: the railway, the moongates and other ways between realms,

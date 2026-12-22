@@ -100,11 +100,20 @@ pub const HOUSE_STYLES: [(u8, &str); 21] = [
     (WALL_VPALACE, "Velaquara palace"),
     (0, "Dark brick"),
 ];
-const FURNISH: [(u8, &str); 5] = [
+const FURNISH: [(u8, &str); 14] = [
     (R_HOME, "home"),
     (R_FLAT, "flat"),
     (R_LODGE, "lodging"),
     (R_STORE, "store"),
+    (R_TAVERN, "tavern"),
+    (R_SMITHY, "smithy"),
+    (R_CHAPEL, "chapel"),
+    (R_LIBRARY, "library"),
+    (R_CRYPT, "crypt"),
+    (R_BARRACKS, "barracks"),
+    (R_GREATHALL, "great hall"),
+    (R_ALCHEMIST, "alchemist's"),
+    (R_BATHS, "baths"),
     (0, "bare"),
 ];
 
@@ -327,6 +336,15 @@ pub fn catalog() -> &'static [Thing] {
                 ("Furnish as a flat", Act::Furnish(R_FLAT)),
                 ("Furnish as lodgings", Act::Furnish(R_LODGE)),
                 ("Furnish as a store", Act::Furnish(R_STORE)),
+                ("Furnish as a tavern", Act::Furnish(R_TAVERN)),
+                ("Furnish as a smithy", Act::Furnish(R_SMITHY)),
+                ("Furnish as a chapel", Act::Furnish(R_CHAPEL)),
+                ("Furnish as a library", Act::Furnish(R_LIBRARY)),
+                ("Furnish as a crypt", Act::Furnish(R_CRYPT)),
+                ("Furnish as barracks", Act::Furnish(R_BARRACKS)),
+                ("Furnish as a great hall", Act::Furnish(R_GREATHALL)),
+                ("Furnish as an alchemist's", Act::Furnish(R_ALCHEMIST)),
+                ("Furnish as baths", Act::Furnish(R_BATHS)),
                 ("Empty the rooms", Act::Furnish(0)),
                 ("Pull down", Act::Raze),
             ],
@@ -423,6 +441,7 @@ pub fn catalog() -> &'static [Thing] {
                 ("Spinning wheel", O_SPINWHEEL),
                 ("Folding screen", O_SCREEN),
                 ("Clock", O_CLOCK),
+                ("Coffin", O_COFFIN),
                 ("Candle-stand", O_CANDLES),
                 ("Plant", O_PLANT),
                 ("Jars", O_JARS),
@@ -720,6 +739,8 @@ pub struct Studio {
     pub kind: u8,
     /// the walls of a new shop
     pub shop: u8,
+    /// how many of a beast are set down: 1 the one, more a den of them
+    pub den: usize,
     /// the storey looked at
     pub fl: u8,
     pub drag: Option<Drag>,
@@ -741,11 +762,22 @@ pub struct Studio {
     pub arts: Vec<PlanArt>,
     pub art_id: Option<u32>,
     pub art_stale: bool,
+    /// where their frames lie in the atlas, and the light they give
+    pub art_at: Vec<Vec<(u32, u32)>>,
+    pub art_glow: Vec<Option<u32>>,
+    /// goes up when a picture is drawn or thrown away
+    art_n: u32,
+    /// the dens set down, in the order of their spawners, which come after
+    /// the `wild` ones the land has of its own
+    lairs: Vec<PlanFolk>,
+    wild: usize,
     /// the plan that came with the world
     base: Plan,
     signs: Vec<(i32, i32, &'static str)>,
     /// how many places the map had names for of its own
     pois: usize,
+    /// how many houses the land had of its own, before any plan
+    made: usize,
     /// how many houses there were before this player's plan
     old: usize,
     /// folk set down, by the plan's word for them; and those sent away
@@ -777,6 +809,7 @@ impl Default for Studio {
             up: 0,
             kind: R_HOME,
             shop: 1,
+            den: 1,
             fl: 0,
             drag: None,
             hover: None,
@@ -792,9 +825,15 @@ impl Default for Studio {
             arts: vec![],
             art_id: None,
             art_stale: false,
+            art_at: vec![],
+            art_glow: vec![],
+            art_n: 0,
+            lairs: vec![],
+            wild: 0,
             base: Plan::default(),
             signs: vec![],
             pois: 0,
+            made: 0,
             old: 0,
             set_down: vec![],
             sent: vec![],
@@ -818,6 +857,12 @@ impl Studio {
             .iter()
             .find(|s| (s.0, s.1) == (x, y))
             .map(|s| s.2)
+    }
+    pub fn den_list(&self) -> impl Iterator<Item = &PlanFolk> {
+        self.lairs.iter()
+    }
+    pub fn den_spawners<'a>(&self, g: &'a Game) -> impl Iterator<Item = &'a Spawner> {
+        g.spawners[self.wild.min(g.spawners.len())..].iter()
     }
     pub fn act(&self) -> Option<Act> {
         match self.chosen {
@@ -901,7 +946,9 @@ impl Game {
     pub(super) fn lay_plans(&mut self) {
         let [base, mine] = PLANS.with(|s| s.borrow().clone());
         self.studio.pois = self.map.pois.len();
-        self.studio.old = self.map.buildings.len();
+        self.studio.wild = self.spawners.len();
+        self.studio.made = self.map.buildings.len();
+        self.studio.old = self.studio.made;
         if base.is_empty() && mine.is_empty() {
             return;
         }
@@ -965,6 +1012,12 @@ impl Game {
         }
     }
 
+    /// Was house `b` put up in the studio, here or in the world's own plan?
+    pub fn studio_built(&self, b: usize) -> bool {
+        let bd = &self.map.buildings[b];
+        b >= self.studio.made && self.pl.house != Some((bd.x, bd.y))
+    }
+
     fn mine(&self) -> Plan {
         let st = &self.studio;
         Plan {
@@ -1000,6 +1053,8 @@ impl Game {
             st.arts.push(a.clone());
         }
         st.arts.sort_by_key(|a| a.id);
+        st.art_glow = st.arts.iter().map(bake::art::glow_of).collect();
+        st.art_n += 1;
         st.art_stale = true;
     }
 
@@ -1050,6 +1105,9 @@ impl Game {
             }
         }
         for f in &whole.folk {
+            if matches!(who_is(&f.who), Some(Who::Den(..))) {
+                continue;
+            }
             if !keep.iter().any(|(o, _)| o == f) {
                 if let Some(id) = self.put_folk(f) {
                     keep.push((f.clone(), id));
@@ -1057,6 +1115,7 @@ impl Game {
             }
         }
         self.studio.set_down = keep;
+        self.sync_dens(&whole.folk);
         // and the land's own sent away, or let back
         let sent = std::mem::take(&mut self.studio.sent);
         for e in self.ents.iter_mut() {
@@ -1077,6 +1136,54 @@ impl Game {
         if !self.studio.on {
             self.ents.retain(|e| !e.dead || e.k == EK::Player);
         }
+    }
+
+    /// Bring the dens into line with the plan: all of them anew when any has
+    /// changed, each with its full number about it.
+    fn sync_dens(&mut self, folk: &[PlanFolk]) {
+        let want: Vec<PlanFolk> = folk
+            .iter()
+            .filter(|f| matches!(who_is(&f.who), Some(Who::Den(..))))
+            .cloned()
+            .collect();
+        if want == self.studio.lairs {
+            return;
+        }
+        let wild = self.studio.wild;
+        self.ents.retain(|e| e.spawner < wild as i32);
+        self.spawners.truncate(wild);
+        for f in &want {
+            let Some(Who::Den(n, m)) = who_is(&f.who) else {
+                continue;
+            };
+            self.spawners.push(Spawner {
+                mon: m,
+                site: crate::sim::site_of(MONS[m].id),
+                x: f.x,
+                y: f.y,
+                r: 2 + (n as i32 + 1) / 3,
+                max: n,
+                t: 60.0,
+                den: true,
+            });
+            for _ in 0..n {
+                self.spawn(self.spawners.len() - 1);
+            }
+        }
+        self.studio.lairs = want;
+    }
+
+    /// The den beast `i` is of, if it is of one set down here.
+    fn den_of(&self, i: usize) -> Option<&PlanFolk> {
+        let k = usize::try_from(self.ents[i].spawner).ok()?;
+        self.studio.lairs.get(k.checked_sub(self.studio.wild)?)
+    }
+
+    /// Who the plan has set down as beast or townsman `i`.
+    fn planned(&self, i: usize) -> Option<PlanFolk> {
+        let id = self.ents[i].id;
+        let set = self.studio.set_down.iter().find(|s| s.1 == id);
+        set.map(|s| &s.0).or_else(|| self.den_of(i)).cloned()
     }
 
     /// What a plan calls townsman `i`, by trade and home.
@@ -1105,6 +1212,7 @@ impl Game {
                 let d = &MONS[m];
                 Ent::new(id, EK::Mon(m), d.name.to_string(), f.x, f.y, d.hp)
             }
+            Who::Den(..) => return None,
         };
         e.look = self.rng.next_u32();
         e.ai_t = self.rng.f() * 5.0;
@@ -1903,6 +2011,11 @@ impl Game {
         if self.erase_thing(x, y)? {
             return Ok(());
         }
+        let den = self.studio.lairs.iter().find(|f| (f.x, f.y) == (x, y));
+        if let Some(f) = den.cloned() {
+            self.unplan(f);
+            return Ok(());
+        }
         let b = self.map.building_at(x, y);
         let n = self.map.rugs.len();
         self.map.rugs.retain(|r| {
@@ -1923,14 +2036,20 @@ impl Game {
         Err("There is nothing there to take away.".into())
     }
 
+    /// Take someone, or a den, the plan has set down out of it again.
+    fn unplan(&mut self, f: PlanFolk) {
+        let m = &mut self.studio.meta;
+        let had = m.folk.len();
+        m.folk.retain(|o| *o != f);
+        if m.folk.len() == had {
+            // (it came with the world's own plan)
+            m.gone.push(f);
+        }
+    }
+
     fn send_away(&mut self, i: usize) -> Res {
-        let id = self.ents[i].id;
-        if let Some((f, _)) = self.studio.set_down.iter().find(|s| s.1 == id).cloned() {
-            let had = self.studio.meta.folk.len();
-            self.studio.meta.folk.retain(|o| *o != f);
-            if self.studio.meta.folk.len() == had {
-                self.studio.meta.gone.push(f);
-            }
+        if let Some(f) = self.planned(i) {
+            self.unplan(f);
             return Ok(());
         }
         match self.word_for(i) {
@@ -2069,7 +2188,14 @@ impl Game {
             Act::Quarter(k) => self.new_quarter(r, k),
             Act::Rug(pal) => self.lay_rug(r, pal),
             Act::Folk(v) => self.set_folk(format!("npc:{v}"), x, y),
-            Act::Beast(m) => self.set_folk(format!("mon:{}", MONS[m].id), x, y),
+            Act::Beast(m) => {
+                let id = MONS[m].id;
+                let who = match self.studio.den {
+                    0 | 1 => format!("mon:{id}"),
+                    n => format!("den:{n}:{id}"),
+                };
+                self.set_folk(who, x, y)
+            }
             Act::Sign => {
                 self.may_build(x, y)?;
                 let now = self.studio.sign_at(x, y).unwrap_or("").to_string();
@@ -2626,7 +2752,10 @@ impl Game {
     fn set_folk(&mut self, who: String, x: i32, y: i32) -> Res {
         self.may_build(x, y)?;
         let fl = self.view_fl(x, y);
-        let swims = matches!(who_is(&who), Some(Who::Mon(m)) if MONS[m].swims);
+        let swims = who_is(&who).is_some_and(|w| w.swims());
+        if who.starts_with("den:") && fl > 0 {
+            return Err("A den is on the ground.".into());
+        }
         let w = Walker {
             fl,
             sail: swims,
@@ -2667,16 +2796,14 @@ impl Game {
         let r = corners(from, to);
         let r = (r.0 - 2, r.1 - 2, r.2 + 2, r.3 + 2);
         if let Some(i) = who {
-            let id = self.ents[i].id;
-            let set = self.studio.set_down.iter().find(|s| s.1 == id);
-            let Some(f) = set.map(|s| s.0.clone()).or_else(|| self.word_for(i)) else {
+            let Some(f) = self.planned(i).or_else(|| self.word_for(i)) else {
                 return Err("That beast lives wild there, and will not be led.".into());
             };
             self.may_build(to.0, to.1)?;
             let there = self.view_fl(to.0, to.1);
             let w = Walker {
                 fl: there,
-                sail: matches!(who_is(&f.who), Some(Who::Mon(m)) if MONS[m].swims),
+                sail: who_is(&f.who).is_some_and(|w| w.swims()),
                 ..PERSON
             };
             if !self.map.passable_as(to.0, to.1, w) {
@@ -2950,14 +3077,22 @@ impl Game {
         let mut folk = vec![];
         for i in 1..self.ents.len() {
             let e = &self.ents[i];
-            let set = self.studio.set_down.iter().find(|s| s.1 == e.id);
-            let word = set.map(|s| s.0.clone()).or_else(|| self.word_for(i));
+            if self.den_of(i).is_some() {
+                continue;
+            }
+            let word = self.planned(i).or_else(|| self.word_for(i));
             let Some(mut f) = word.filter(|_| !e.dead) else {
                 continue;
             };
             if f.x >= r.0 && f.y >= r.1 && f.x <= r.2 && f.y <= r.3 {
                 (f.x, f.y) = shift((f.x, f.y));
                 folk.push(f);
+            }
+        }
+        for f in &self.studio.lairs {
+            if f.x >= r.0 && f.y >= r.1 && f.x <= r.2 && f.y <= r.3 {
+                let (x, y) = shift((f.x, f.y));
+                folk.push(PlanFolk { x, y, ..f.clone() });
             }
         }
         // the level most of its land is on, to set it down by
@@ -3132,7 +3267,7 @@ impl Game {
             }
             "light" => st.dusk = !st.dusk,
             "up" => st.up = (n.max(0) as usize).min(STOREYS_MAX),
-            "kind" => st.kind = n.clamp(0, R_STORE as i32) as u8,
+            "kind" => st.kind = n.clamp(0, R_LAST as i32) as u8,
             "shop" => {
                 if HOUSE_STYLES.iter().any(|h| h.0 as i32 == n) {
                     st.shop = n as u8;
@@ -3149,6 +3284,7 @@ impl Game {
                     self.camy += (was.1 - now.1) / self.zoom;
                 }
             }
+            "den" => st.den = n.clamp(1, DEN_MAX as i32) as usize,
             "undo" => self.studio_undo(true),
             "redo" => self.studio_undo(false),
             "floor" => {
@@ -3201,6 +3337,30 @@ impl Game {
         Ok(())
     }
 
+    /// Picture `id` as the plan writes it.
+    pub fn art_text(&self, id: u8) -> String {
+        let a = self.studio.arts.iter().find(|a| a.id == id);
+        a.map_or(String::new(), |a| a.text())
+    }
+
+    /// Take what the host hands over: a piece to set down, or a picture
+    /// just drawn.
+    pub fn studio_take(&mut self, text: &str) -> bool {
+        if !text.starts_with("art ") {
+            return self.take_clip(text);
+        }
+        if !self.studio.on {
+            return false;
+        }
+        self.studio_cancel();
+        let done = self.keep_art(text);
+        if let Err(e) = &done {
+            self.studio_note(e);
+        }
+        self.touch_ui();
+        done.is_ok()
+    }
+
     pub fn studio_json(&self) -> String {
         let st = &self.studio;
         if !st.on {
@@ -3221,10 +3381,10 @@ impl Game {
             .map(|a| {
                 let mine = st.my_art.iter().any(|m| m.id == a.id);
                 format!(
-                    "{{\"id\":{},\"name\":{},\"mine\":{mine},\"text\":{}}}",
+                    "{{\"id\":{},\"name\":{},\"mine\":{mine},\"solid\":{}}}",
                     a.id,
                     esc(&a.name),
-                    esc(&a.text())
+                    a.kind == ART_SOLID
                 )
             })
             .collect();
@@ -3237,7 +3397,7 @@ impl Game {
             .map(|(s, n)| format!("[{s},{}]", esc(n)))
             .collect();
         format!(
-            "{{\"on\":true,\"saved\":{},\"tool\":{},\"item\":{item},\"art\":{art},\"turned\":{},\"size\":{},\"dens\":{},\"area\":{},\"roofs\":{},\"dusk\":{},\"up\":{},\"kind\":{},\"shop\":{},\"fl\":{},\"way\":{},\"undo\":{},\"redo\":{},\"clip\":{},\"note\":[{},{}],\"ask\":{ask},\"arts\":[{}],\"styles\":[{}],\"kinds\":[{}]}}",
+            "{{\"on\":true,\"saved\":{},\"tool\":{},\"item\":{item},\"art\":{art},\"turned\":{},\"size\":{},\"dens\":{},\"area\":{},\"roofs\":{},\"dusk\":{},\"up\":{},\"kind\":{},\"shop\":{},\"fl\":{},\"way\":{},\"undo\":{},\"redo\":{},\"clip\":{},\"den\":{},\"artn\":{},\"note\":[{},{}],\"ask\":{ask},\"arts\":[{}],\"styles\":[{}],\"kinds\":[{}]}}",
             st.saved,
             esc(tool),
             st.turned,
@@ -3254,6 +3414,8 @@ impl Game {
             st.undo.len(),
             st.redo.len(),
             st.clip.is_some(),
+            st.den,
+            st.art_n,
             st.note_n,
             esc(&st.note),
             arts.join(","),
@@ -3580,6 +3742,104 @@ mod tests {
             assert_eq!(h.map.buildings.len(), g.map.buildings.len());
             g.studio_cmd("undo");
             assert!(world(&g) == clean);
+        }
+    }
+
+    #[test]
+    fn a_den_fills_again_and_is_moved_and_taken_up() {
+        let mut g = open_studio();
+        let (x, y) = meadow(&g, 13);
+        look_at(&mut g, x + 6, y + 6);
+        for (a, b) in tiles((x, y, x + 12, y + 12)) {
+            g.map.o[idx(a, b)] = O_NONE;
+        }
+        let orc = MONS.iter().position(|m| m.id == "orc").unwrap();
+        g.studio_cmd("den:4");
+        let (at, n) = ((x + 6, y + 6), g.spawners.len());
+        g.studio_do(Act::Beast(orc), at, at, false).unwrap();
+        g.render();
+        let of = |g: &Game, n: usize| {
+            let own = |e: &&Ent| !e.dead && e.spawner == n as i32;
+            g.ents.iter().filter(own).count()
+        };
+        assert_eq!((g.spawners.len(), of(&g, n)), (n + 1, 4));
+        // the same in the world made again; and the slain are replaced
+        let mut h = again(&g);
+        let k = h.spawners.len() - 1;
+        assert!(h.spawners[k].den);
+        assert_eq!(of(&h, k), 4);
+        h.ents.retain(|e| e.spawner != k as i32);
+        for _ in 0..4 {
+            h.spawners[k].t = 0.0;
+            h.update(0.05);
+        }
+        assert_eq!(of(&h, k), 4);
+        // moved by any of its own, copied, and undone
+        let i = (1..g.ents.len()).find(|&i| g.den_of(i).is_some()).unwrap();
+        let from = g.ents[i].tile();
+        g.studio_carry(from, (x + 3, y + 3)).unwrap();
+        assert_eq!(g.studio.lairs[0].x, x + 3);
+        g.studio_copy((x, y, x + 8, y + 8)).unwrap();
+        let c = g.studio.clip.as_ref().unwrap();
+        assert_eq!(c.folk.iter().filter(|f| f.who == "den:4:orc").count(), 1);
+        g.change((x, y, x + 6, y + 6), |g| {
+            g.ents.retain(|e| e.spawner != n as i32);
+            g.erase_at(x + 3, y + 3)
+        })
+        .unwrap();
+        assert_eq!((g.spawners.len(), of(&g, n)), (n, 0));
+        g.studio_cmd("undo");
+        assert_eq!(of(&g, n), 4);
+    }
+
+    #[test]
+    fn pictures_move_and_give_light() {
+        let mut g = open_studio();
+        let text = "art 5 2 2 0 solid:2:4:glow A flame\npx ffff\npx ....\npx ....\npx ffff\n";
+        assert!(g.studio_take(text));
+        assert_eq!(g.art_text(5), text);
+        g.render();
+        let st = &g.studio;
+        assert_eq!(st.art_at[0].len(), 2);
+        assert!(st.art_glow[0].is_some());
+        assert!(!g.studio_take("art 6 2 2 0 solid:99:4 Too many\npx ffff\n"));
+        // as many and as large as may be: what has no room is left out
+        let big = PlanArt {
+            w: 128,
+            h: 128,
+            frames: 8,
+            px: vec![Some(1); 128 * 128 * 8],
+            ..g.studio.arts[0].clone()
+        };
+        let (at, tall) = bake::art::lay_out(&vec![big; 80]);
+        assert!(tall <= 4096);
+        assert_eq!(at.iter().filter(|a| a.len() == 8).count(), 64);
+    }
+
+    #[test]
+    fn themed_rooms_have_what_makes_them() {
+        let mut g = open_studio();
+        let (x, y) = meadow(&g, 13);
+        look_at(&mut g, x + 6, y + 6);
+        act(&mut g, "Brick", (x + 1, y + 1), (x + 10, y + 8)).unwrap();
+        for (kind, o) in [
+            ("a tavern", O_FIREPLACE),
+            ("a smithy", O_FORGE),
+            ("a chapel", O_ANKH),
+            ("a library", O_SHELF),
+            ("a crypt", O_COFFIN),
+            ("barracks", O_BED),
+            ("a great hall", O_THRONE),
+            ("an alchemist's", O_CAULDRON),
+            ("baths", O_TUB),
+        ] {
+            let at = (x + 5, y + 5);
+            act(&mut g, &format!("Furnish as {kind}"), at, at).unwrap();
+            let n = tiles((x + 1, y + 1, x + 10, y + 8))
+                .filter(|&(a, b)| g.map.obj(a, b) == o)
+                .count();
+            assert!(n > 0, "{kind}");
+            g.render();
         }
     }
 

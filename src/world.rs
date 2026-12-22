@@ -238,8 +238,10 @@ pub const O_PROP_SOFT: u8 = 110;
 /// `res`), and one that is walked through or over
 pub const O_ART: u8 = 111;
 pub const O_ART_SOFT: u8 = 112;
+/// a coffin on its trestles, some with the lid slid aside
+pub const O_COFFIN: u8 = 113;
 /// the last kind of object there is
-pub const O_LAST: u8 = O_ART_SOFT;
+pub const O_LAST: u8 = O_COFFIN;
 
 /// A rug laid on a storey of a house (under whatever stands on it):
 /// tiles x0..=x1, y0..=y1, its colours `pal` (`render/rooms.rs`).
@@ -254,7 +256,9 @@ pub struct Rug {
     pub pal: u8,
 }
 pub use rooms::{
-    room_kind, PART_X, ROOM_FLAT, ROOM_LODGE, ROOM_STORE, R_FLAT, R_HOME, R_LODGE, R_STORE,
+    room_kind, PART_X, ROOM_FLAT, ROOM_LODGE, ROOM_STORE, R_ALCHEMIST, R_BARRACKS, R_BATHS,
+    R_CHAPEL, R_CRYPT, R_FLAT, R_GREATHALL, R_HOME, R_LAST, R_LIBRARY, R_LODGE, R_SMITHY, R_STORE,
+    R_TAVERN,
 };
 /// hung on a wall rather than standing on the floor: walked under
 pub fn on_wall(o: u8) -> bool {
@@ -373,7 +377,7 @@ pub fn size(o: u8) -> (i32, f32) {
         O_CRYSTAL => (1, 1.2),
         O_GAMEBOARD => (1, 0.9),
         O_EASEL => (1, 1.9),
-        O_CRADLE | O_TUB => (1, 0.7),
+        O_CRADLE | O_TUB | O_COFFIN => (1, 0.7),
         O_LOOM => (1, 1.9),
         O_SCREEN => (1, 1.7),
         O_CLOCK => (1, 2.2),

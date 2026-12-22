@@ -14,11 +14,14 @@
 //! house <x> <y> <w> <h> <style> <trade> <storeys above>
 //! floor <o>.<style>[*n] ...           a storey of the last house, by rows
 //! rug <x0> <y0> <x1> <y1> <storey> <colours>     and a rug in it
-//! folk <who> <x> <y> <storey>         someone set down (npc:<n>, mon:<id>)
+//! folk <who> <x> <y> <storey>         someone set down (npc:<n>, mon:<id>, or
+//!                                     den:<how many>:<id>, which fills again)
 //! gone <who> <x> <y> <storey>         someone of the land's own sent away
 //! sign <x> <y> <words>
 //! place <x> <y> <name>                a name on the map
-//! art <id> <w> <h> <foot> <solid|soft|flat> <name>    a picture (`bake/art.rs`)
+//! art <id> <w> <h> <foot> <solid|soft|flat>[:<frames>:<a second>][:glow] <name>
+//!                                     a picture (`bake/art.rs`), its frames' rows
+//!                                     one after another
 //! px <row of palette colours, two hex digits a pixel, .. for none>
 //! ```
 //!
@@ -114,6 +117,8 @@ pub const ART_FLAT: u8 = 2;
 /// the largest a picture may be, a side, and how many there may be
 pub const ART_MAX: usize = 128;
 pub const ART_N: usize = 200;
+/// and how many frames it may move through
+pub const ART_FRAMES: usize = 8;
 
 /// A picture drawn in the studio: palette colours by pixel (0 for none:
 /// the game's palette begins with black, and has another).
@@ -126,6 +131,12 @@ pub struct PlanArt {
     /// how many pixels above its bottom row its middle stands on the ground
     pub foot: usize,
     pub kind: u8,
+    /// how many frames it moves through, one after another in `px`, and how
+    /// many of them a second
+    pub frames: usize,
+    pub fps: u8,
+    /// it gives light: a lamp, a brazier, a window
+    pub glow: bool,
     /// None: see-through
     pub px: Vec<Option<u8>>,
 }
@@ -180,6 +191,18 @@ fn one_line(s: &str) -> String {
 }
 
 impl PlanArt {
+    /// `solid`, `soft` or `flat`, then `:<frames>:<a second>` if it moves
+    /// and `:glow` if it gives light.
+    fn manner(&self) -> String {
+        let mut s = ["solid", "soft", "flat"][self.kind.min(2) as usize].to_string();
+        if self.frames > 1 {
+            let _ = write!(s, ":{}:{}", self.frames, self.fps);
+        }
+        if self.glow {
+            s.push_str(":glow");
+        }
+        s
+    }
     pub fn text(&self) -> String {
         let mut s = format!(
             "art {} {} {} {} {} {}\n",
@@ -187,7 +210,7 @@ impl PlanArt {
             self.w,
             self.h,
             self.foot,
-            ["solid", "soft", "flat"][self.kind.min(2) as usize],
+            self.manner(),
             one_line(&self.name)
         );
         for row in self.px.chunks(self.w) {
@@ -210,7 +233,20 @@ impl PlanArt {
         if id >= ART_N || !(1..=ART_MAX).contains(&w) || !(1..=ART_MAX).contains(&h) {
             return None;
         }
-        let kind = match *v.get(4)? {
+        let mut how: Vec<&str> = v.get(4)?.split(':').collect();
+        let glow = how.len() > 1 && how.last() == Some(&"glow");
+        if glow {
+            how.pop();
+        }
+        let (frames, fps) = match how[1..] {
+            [] => (1, 1),
+            [n, r] => (n.parse().ok()?, r.parse().ok()?),
+            _ => return None,
+        };
+        if !(1..=ART_FRAMES).contains(&frames) || !(1..=15).contains(&fps) {
+            return None;
+        }
+        let kind = match how[0] {
             "solid" => ART_SOLID,
             "soft" => ART_SOFT,
             "flat" => ART_FLAT,
@@ -224,12 +260,15 @@ impl PlanArt {
             h,
             foot: foot.min(h),
             kind,
+            frames,
+            fps,
+            glow,
             px: vec![],
         })
     }
     fn row(&mut self, s: &str) -> bool {
         let b = s.as_bytes();
-        if b.len() != self.w * 2 || self.px.len() >= self.w * self.h {
+        if b.len() != self.w * 2 || self.px.len() >= self.w * self.h * self.frames {
             return false;
         }
         for c in b.chunks(2) {
@@ -334,7 +373,7 @@ impl Plan {
                 bad.push(format!("line {}: {}", ln + 1, one_line(line)));
             }
         }
-        p.art.retain(|a| a.px.len() == a.w * a.h);
+        p.art.retain(|a| a.px.len() == a.w * a.h * a.frames);
         p.houses
             .retain(|b| b.floors.iter().all(|f| f.o.len() == (b.w * b.h) as usize));
         (p, bad)
@@ -548,7 +587,17 @@ impl Plan {
 pub enum Who {
     Npc(usize),
     Mon(usize),
+    /// a den: so many of a creature, others coming in place of the slain
+    Den(usize, usize),
 }
+impl Who {
+    /// Does it live in water?
+    pub fn swims(&self) -> bool {
+        matches!(*self, Who::Mon(m) | Who::Den(_, m) if MONS[m].swims)
+    }
+}
+/// the most a den may hold
+pub const DEN_MAX: usize = 12;
 pub fn who_is(s: &str) -> Option<Who> {
     let (k, id) = s.split_once(':')?;
     match k {
@@ -557,6 +606,12 @@ pub fn who_is(s: &str) -> Option<Who> {
             .ok()
             .filter(|&v: &usize| v < VENDORS.len())
             .map(Who::Npc),
+        "den" => {
+            let (n, id) = id.split_once(':')?;
+            let n = n.parse().ok().filter(|n| (1..=DEN_MAX).contains(n))?;
+            let m = MONS.iter().position(|m| m.id == id)?;
+            Some(Who::Den(n, m))
+        }
         "mon" => MONS.iter().position(|m| m.id == id).map(Who::Mon),
         _ => None,
     }
@@ -1018,7 +1073,28 @@ mod tests {
             h: 2,
             foot: 1,
             kind: ART_FLAT,
+            frames: 1,
+            fps: 1,
+            glow: false,
             px: vec![None, Some(255), Some(0), Some(7), None, None],
+        });
+        p.art.push(PlanArt {
+            id: 4,
+            name: "a flame".into(),
+            w: 1,
+            h: 2,
+            foot: 0,
+            kind: ART_SOLID,
+            frames: 3,
+            fps: 6,
+            glow: true,
+            px: vec![None, Some(1), Some(2), None, Some(3), Some(4)],
+        });
+        p.folk.push(PlanFolk {
+            who: format!("den:4:{}", MONS[0].id),
+            x: 12,
+            y: 9,
+            fl: 0,
         });
         p
     }
@@ -1089,14 +1165,14 @@ mod tests {
             for h in 3..=10 {
                 k += 1;
                 let style = styles[k % styles.len()];
-                let kind = (k % 5) as u8;
+                let kind = (k % (R_LAST as usize + 1)) as u8;
                 let r = (x0 + 1, y0 + 1, w, h);
                 let b = m.plan_house(r, style, k % 4, kind);
                 assert_eq!(m.building_at(r.0, r.1), Some(b));
                 let doors = (0..w).filter(|x| m.obj(r.0 + x, r.1 + h - 1) == O_DOOR);
                 assert!(doors.count() >= 1);
                 assert!(m.plan_storey(b, true));
-                m.plan_furnish(b, 1, 1 + (k % 4) as u8);
+                m.plan_furnish(b, 1, 1 + (k % R_LAST as usize) as u8);
                 let up = m.buildings[b].floors.len();
                 assert_eq!(m.flights(b).len(), up, "{w}x{h}: a flight to each storey");
                 assert!(m.plan_storey(b, false));

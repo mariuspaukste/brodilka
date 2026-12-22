@@ -1622,7 +1622,8 @@ impl Game {
                 let all = (-1e6, -1e6, 1e6, 1e6);
                 self.house_rug(c, r, all, lift, z);
             }
-            if !own {
+            // (a house set out in the studio has only the rugs laid in it)
+            if !own && !self.studio_built(bi) {
                 self.rug(c, b, z);
             }
             self.footing(c, b, z);
@@ -2829,7 +2830,12 @@ impl Game {
                 let id = self.sprites.next;
                 self.sprites.next += 1;
                 self.studio.art_id = Some(id);
-                let atlas = bake::art::bake_art(&self.studio.arts);
+                let atlas = {
+                    let (at, tall) = bake::art::lay_out(&self.studio.arts);
+                    let a = bake::art::bake_art(&self.studio.arts, &at, tall);
+                    self.studio.art_at = at;
+                    a
+                };
                 self.sprites.pending.push_back((id, atlas));
             }
         }
@@ -4690,7 +4696,8 @@ impl Game {
                 return self.planned_prop(c, res as usize, x, y, sx, sy, style, z, t, lights);
             }
             O_ART | O_ART_SOFT => {
-                return self.planned_art(c, self.map.res[idx(x, y)], sx, sy, style, z);
+                let id = self.map.res[idx(x, y)];
+                return self.planned_art(c, id, x, y, sx, sy, style, z, t, lights);
             }
             _ => {}
         }
@@ -4910,6 +4917,11 @@ impl Game {
                 O_WASHSTAND => Some((bake::P_WASHSTAND, style & FACE_S != 0)),
                 O_CRADLE => Some((bake::P_CRADLE, style & FACE_S != 0)),
                 O_TUB => Some((bake::P_TUB, style & FACE_S != 0)),
+                O_COFFIN => {
+                    // one in four stands open
+                    let open = h2(x, y, 0xc0ff) > 0.75;
+                    Some((bake::P_COFFIN + open as usize, style & FACE_S != 0))
+                }
                 O_LOOM => Some((bake::P_LOOM, style & FACE_S != 0)),
                 O_SCREEN => Some((bake::P_SCREEN, style & FACE_S != 0)),
                 O_CLOCK => Some((bake::P_CLOCK, style & FACE_S != 0)),

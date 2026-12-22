@@ -4202,7 +4202,8 @@ pub const P_LOOM: usize = 208;
 pub const P_SCREEN: usize = 209;
 pub const P_CLOCK: usize = 210;
 pub const P_TAPESTRY: usize = 211;
-pub const N_PROPS: usize = 212;
+pub const P_COFFIN: usize = 212; // shut, its lid slid aside
+pub const N_PROPS: usize = 214;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {

@@ -23,6 +23,104 @@ pub const R_FLAT: u8 = 2;
 pub const R_LODGE: u8 = 3;
 pub const R_STORE: u8 = 4;
 
+/// Rooms given over to one thing, for the build studio (`THEMES`).
+pub const R_TAVERN: u8 = 5;
+pub const R_SMITHY: u8 = 6;
+pub const R_CHAPEL: u8 = 7;
+pub const R_LIBRARY: u8 = 8;
+pub const R_CRYPT: u8 = 9;
+pub const R_BARRACKS: u8 = 10;
+pub const R_GREATHALL: u8 = 11;
+pub const R_ALCHEMIST: u8 = 12;
+pub const R_BATHS: u8 = 13;
+/// the last kind of storey there is
+pub const R_LAST: u8 = R_BATHS;
+
+/// What makes a themed room: what must stand along its walls, what may
+/// besides, what is set out in it and how many times over (as there is
+/// room), and whether a rug or a skin lies on its floor.
+struct Theme {
+    walls: &'static [u8],
+    extra: &'static [u8],
+    group: &'static [u8],
+    sets: i32,
+    rug: f32,
+}
+fn theme(kind: u8) -> Theme {
+    let (walls, extra, group, sets, rug): (&[u8], &[u8], &[u8], i32, f32) = match kind {
+        R_TAVERN => (
+            &[O_FIREPLACE, O_BARREL, O_CUPBOARD, O_BARREL],
+            &[O_JARS, O_CANDLES, O_ANTLERS, O_TIGERHEAD, O_CRATE, O_BENCH],
+            &[O_TABLE, O_STOOL, O_STOOL],
+            4,
+            0.1,
+        ),
+        R_SMITHY => (
+            &[O_FORGE, O_WORKTABLE, O_RACK],
+            &[O_BARREL, O_CRATE, O_ARMOUR, O_CHEST, O_RACK],
+            &[O_ANVIL],
+            1,
+            0.0,
+        ),
+        R_CHAPEL => (
+            &[O_ANKH, O_CANDLES, O_CANDLES],
+            &[O_TAPESTRY, O_CANDLES, O_PLANT, O_SHELF],
+            &[O_BENCH],
+            8,
+            0.8,
+        ),
+        R_LIBRARY => (
+            &[O_SHELF, O_SHELF, O_SHELF, O_DESK, O_SHELF, O_SHELF],
+            &[O_ORRERY, O_CANDLES, O_SHELF, O_PAINT_FACE, O_CLOCK],
+            &[O_TABLE, O_CHAIR, O_CHAIR],
+            2,
+            0.9,
+        ),
+        R_CRYPT => (
+            &[O_COFFIN, O_CANDLES, O_COFFIN, O_SKULLS],
+            &[O_BONES, O_SKULLS, O_COFFIN, O_CANDLES],
+            &[O_COFFIN],
+            3,
+            0.0,
+        ),
+        R_BARRACKS => (
+            &[O_BED, O_RACK, O_BED, O_CHEST, O_BED],
+            &[O_ARMOUR, O_BED, O_CHEST, O_RACK, O_BARREL],
+            &[O_TABLE, O_STOOL, O_STOOL],
+            1,
+            0.2,
+        ),
+        R_GREATHALL => (
+            &[O_THRONE, O_ARMOUR, O_FIREPLACE, O_TAPESTRY],
+            &[O_CANDLES, O_ARMOUR, O_TAPESTRY, O_ANTLERS, O_PAINT_FACE],
+            &[O_TABLE, O_CHAIR, O_CHAIR],
+            2,
+            1.0,
+        ),
+        R_ALCHEMIST => (
+            &[O_CAULDRON, O_JARS, O_SHELF, O_HERBS],
+            &[O_JARS, O_ORRERY, O_SKULLS, O_CANDLES, O_SHELF, O_CHEST],
+            &[O_WORKTABLE, O_STOOL],
+            1,
+            0.2,
+        ),
+        _ => (
+            &[O_TUB, O_WASHSTAND, O_TUB, O_SCREEN],
+            &[O_PLANT, O_TUB, O_JARS, O_CANDLES, O_STOOL],
+            &[O_TUB],
+            2,
+            0.3,
+        ),
+    };
+    Theme {
+        walls,
+        extra,
+        group,
+        sets,
+        rug,
+    }
+}
+
 /// Markers to hand `add_floors` in place of a storey's furniture list: the
 /// storey is furnished when the house is finished, each its own way.
 pub const ROOM_FLAT: &[(i32, i32, bool, u8)] = &[(-1, R_FLAT as i32, false, 0)];
@@ -72,6 +170,8 @@ enum Use {
     Work,
     Nursery,
     Hall,
+    /// one of the themed rooms, by its kind
+    Themed(u8),
 }
 
 /// A room to furnish, in local tiles: what may be set along its walls and
@@ -92,6 +192,10 @@ struct Room {
 /// out in it.
 fn kit(u: Use, land: Land) -> (Vec<u8>, Vec<u8>) {
     use Land::*;
+    if let Use::Themed(k) = u {
+        let t = theme(k);
+        return (t.walls.to_vec(), t.extra.to_vec());
+    }
     let (mut walls, mut extra): (Vec<u8>, Vec<u8>) = match u {
         Use::Bed => (
             vec![O_BED, O_WARDROBE, O_CHEST],
@@ -131,6 +235,7 @@ fn kit(u: Use, land: Land) -> (Vec<u8>, Vec<u8>) {
             vec![O_CUPBOARD, O_SHELF],
             vec![O_PLANT, O_CHEST, O_BARREL, O_CANDLES, O_ARMCHAIR],
         ),
+        Use::Themed(_) => unreachable!(),
     };
     // each land its own
     let swap = |v: &mut Vec<u8>, a: u8, b: u8| {
@@ -205,6 +310,9 @@ fn kit(u: Use, land: Land) -> (Vec<u8>, Vec<u8>) {
 /// what is set out in a room: a table with its chairs, a worktable, or
 /// nothing but floor
 fn set_out(u: Use, land: Land) -> &'static [u8] {
+    if let Use::Themed(k) = u {
+        return theme(k).group;
+    }
     let seat = if matches!(land, Land::North | Land::Vela) {
         O_CHAIR
     } else {
@@ -464,6 +572,7 @@ impl Map {
                     let want = match r.use_ {
                         Use::Sitting | Use::Hall | Use::Bed | Use::Guest | Use::Study => 0.75,
                         Use::Nursery => 0.6,
+                        Use::Themed(k) => theme(k).rug,
                         _ => 0.15,
                     };
                     let (x0, y0, x1, y1) = (r.x0 + 1, r.y0 + 1, r.x1, r.y1);
@@ -562,9 +671,10 @@ impl Map {
             R_HOME => *rng.pick(&[Use::Hall, Use::Sitting]),
             R_FLAT => Use::Bed,
             R_LODGE => Use::Guest,
+            R_TAVERN..=R_LAST => Use::Themed(kind),
             _ => Use::Store,
         };
-        if !split || rng.chance(0.22) {
+        if matches!(one, Use::Themed(_)) || !split || rng.chance(0.22) {
             return vec![whole(one)];
         }
         // across (a room behind and one before), or down (side by side;
@@ -752,7 +862,15 @@ impl Map {
         }
         // set out in the room: a table and its seats, a worktable
         let group = set_out(r.use_, land);
-        if !group.is_empty() && !sparse {
+        // (a themed room has several, as many as it has room for)
+        let sets = match r.use_ {
+            Use::Themed(k) => {
+                let area = (r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1);
+                theme(k).sets.min(1 + area / 12)
+            }
+            _ => 1,
+        };
+        for _ in 0..if group.is_empty() || sparse { 0 } else { sets } {
             let mut spots: Vec<(i32, i32)> = (r.y0 + 1..=r.y1)
                 .flat_map(|y| (r.x0 + 1..=r.x1).map(move |x| (x, y)))
                 .collect();
@@ -792,7 +910,8 @@ impl Map {
             }
         }
         // a skin on the floor, in the North
-        if land == Land::North && rng.chance(0.45) && !sparse {
+        let bare = matches!(r.use_, Use::Themed(k) if theme(k).rug < 0.15);
+        if land == Land::North && !bare && rng.chance(0.45) && !sparse {
             for _ in 0..6 {
                 let x = rng.range(r.x0 + 1, r.x1);
                 let y = rng.range(r.y0 + 1, r.y1);

@@ -598,6 +598,8 @@ pub struct Spawner {
     pub r: i32,
     pub max: usize,
     pub t: f32,
+    /// a den set down in the build studio: it keeps to no rule of the wild's
+    pub den: bool,
 }
 
 /// The player's own horse, whether ridden or standing in the world.
@@ -1317,6 +1319,7 @@ impl Game {
                 r,
                 max,
                 t: 0.0,
+                den: false,
             });
         }
         for si in 0..g.spawners.len() {
@@ -1436,6 +1439,9 @@ impl Game {
     /// site in the world simulation, the beasts of the streets don't.
     fn spawn_cap(&self, si: usize) -> usize {
         let s = &self.spawners[si];
+        if s.den {
+            return s.max;
+        }
         if MONS[s.mon].domestic {
             s.max
         } else if of_the_void(MONS[s.mon].id)
@@ -1458,26 +1464,37 @@ impl Game {
 
     fn spawn(&mut self, si: usize) {
         let s = &self.spawners[si];
-        let (mi, sx, sy, r) = (s.mon, s.x, s.y, s.r);
+        let (mi, sx, sy, r, den) = (s.mon, s.x, s.y, s.r, s.den);
+        // (a den's own go about it, wherever it has been put)
+        let way = Walker {
+            fl: 0,
+            sail: MONS[mi].swims,
+            ..PERSON
+        };
         let tame = MONS[mi].domestic;
         for _ in 0..30 {
             let x = sx + self.rng.range(-r, r);
             let y = sy + self.rng.range(-r, r);
             // (a farm's beasts are penned in, out of the wild's reach)
-            if !self.map.passable(x, y) || (!tame && !self.map.reach[idx(x, y)]) {
+            if den {
+                if !self.map.passable_as(x, y, way) {
+                    continue;
+                }
+            } else if !self.map.passable(x, y) || (!tame && !self.map.reach[idx(x, y)]) {
                 continue;
             }
             // the wild keeps off guarded ground and the farms; the street
             // and farm beasts live there, out of doors
-            if tame != self.map.homely(x, y) || (tame && !self.map.outdoors(x, y)) {
+            if den {
+            } else if tame != self.map.homely(x, y) || (tame && !self.map.outdoors(x, y)) {
                 continue;
             }
             // drowned Saltgrave's streets are its folk's: the jungle's
             // beasts come no nearer than its edge
-            if !of_the_deep(MONS[mi].id) && self.in_salt(x, y) {
+            if !den && !of_the_deep(MONS[mi].id) && self.in_salt(x, y) {
                 continue;
             }
-            if self.created && self.ents[0].dist(x as f32, y as f32) < 9.0 {
+            if self.created && !self.studio.on && self.ents[0].dist(x as f32, y as f32) < 9.0 {
                 continue;
             }
             let d = &MONS[mi];
@@ -1986,7 +2003,11 @@ impl Game {
             self.spawners[si].t -= dt;
             if self.spawners[si].t <= 0.0 {
                 let site = self.spawners[si].site;
-                self.spawners[si].t = (25.0 + self.rng.f() * 20.0) * self.sim.pace(site);
+                self.spawners[si].t = if self.spawners[si].den {
+                    60.0 + self.rng.f() * 60.0
+                } else {
+                    (25.0 + self.rng.f() * 20.0) * self.sim.pace(site)
+                };
                 // a felled walking tree is long in being replaced
                 if MONS[self.spawners[si].mon].id == treefolk::TREE {
                     self.spawners[si].t *= 12.0;

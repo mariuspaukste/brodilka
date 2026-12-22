@@ -591,15 +591,21 @@ pub extern "C" fn studio_load(len: usize, mine: u32) -> usize {
 pub extern "C" fn studio_plan(all: u32) -> usize {
     out(g().studio_text(all != 0))
 }
+/// Picture `id` drawn in the studio, as text in OUT.
+#[no_mangle]
+pub extern "C" fn studio_art(id: u32) -> usize {
+    out(g().art_text(id as u8))
+}
 /// The piece of the world copied, as text in OUT (empty: none).
 #[no_mangle]
 pub extern "C" fn studio_piece() -> usize {
     out(g().clip_text())
 }
-/// Take up the piece in the pack buffer, to set it down: 1 if it was one.
+/// Take up what is in the pack buffer, a piece to set down or a picture just
+/// drawn: 1 if it could be.
 #[no_mangle]
 pub extern "C" fn studio_take(len: usize) -> u32 {
-    g().take_clip(&pack_text(len)) as u32
+    g().studio_take(&pack_text(len)) as u32
 }
 /// How the studio stands, JSON in OUT.
 #[no_mangle]
