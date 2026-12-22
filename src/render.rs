@@ -223,20 +223,15 @@ thread_local! {
     /// the houses whose roofs a frame drew (`roof` called), for the tests
     static ROOFS_DRAWN: std::cell::RefCell<Vec<(i32, i32)>> = const { std::cell::RefCell::new(vec![]) };
 }
-/// The colour `tint` at strength `ta` with the night's near-black at
-/// `deep` over it, as one colour and strength: what the two give laid one
-/// on the other.
-pub(crate) fn night_shade(tint: u32, ta: f32, deep: f32) -> u32 {
-    let ch = |c: u32, s: u32| ((c >> s) & 255) as f32;
-    let a = 1.0 - (1.0 - ta) * (1.0 - deep);
-    if a <= 0.0 {
-        return 0;
-    }
-    let k = |s: u32| {
-        let v = (ch(0x03040bff, s) * deep + ch(tint, s) * ta * (1.0 - deep)) / a;
-        (v.round().clamp(0.0, 255.0) as u32) << s
-    };
-    k(24) | k(16) | k(8) | ((a * 255.0).round().clamp(0.0, 255.0) as u32)
+/// What the hour leaves of the light, as the colour the world is seen in
+/// where no lamp reaches: white by day, the night's own `deep` colour at the
+/// dead of it (`night` 1), and between the two the dusk's or the dawn's
+/// `tint`, as bright as it goes.
+pub(crate) fn night_light(night: f32, tint: u32, deep: u32) -> u32 {
+    let ch = |s: u32| (tint >> s) & 255;
+    let top = ch(24).max(ch(16)).max(ch(8)).max(1) as f32;
+    let hue = mix(shade(tint, 235.0 / top) | 255, deep, night);
+    mix(0xffffffff, hue, night)
 }
 
 /// Is (x, y) inside the polygon `p` (its corners in order round it)?
@@ -3571,7 +3566,8 @@ impl Game {
         let fog = if gv > 0.02 {
             with_a(0x4a3a58ff, (10.0 + gv * 26.0) / 255.0)
         } else {
-            0xa8a0900a
+            // (after dark only a breath of it: a pale wash muddies the night)
+            with_a(0xa8a09000, 0.04 * (1.0 - self.view_light().0 / 0.52 * 0.7))
         };
         for i in 0..if sky { 6 + (gv * 6.0) as i32 } else { 0 } {
             let fi = i as f32;
@@ -9619,16 +9615,15 @@ impl Game {
         lights.push((sx, sy - 12.0 * z, 70.0, col));
     }
 
-    /// The night, laid over the frame as one layer drawn aside: the dark
-    /// (with the hour's tint) over everything, deep out of doors, and holes
-    /// cut in it wherever a fire, lamp or candle burns, the dark thinning
-    /// gradually towards the flame over many fine steps (the screen's
-    /// dither smooths them into a fall-off), so what stands near a light is
-    /// truly lit and not just washed
-    /// warm. Under a roof only the house is lit: its rooms are cut out of the
-    /// dark in part, and its own hearths and candles light them the rest of
-    /// the way, while the street outside stays as dark as the hour. The
-    /// lights' warm glow is added on top.
+    /// The night, as light falling on the frame: a layer drawn aside in the
+    /// colour of what light the hour leaves, every fire, lamp and candle
+    /// adding its own to it, and the frame then seen by it (multiplied). So
+    /// the dark keeps its shapes and only loses its colour, and a lamp shows
+    /// the ground, the walls and the folk near it as they are, warm, and
+    /// never brighter than they are painted, however many lamps stand
+    /// together (glows laid over the picture washed it out to a pale fog).
+    /// Under a roof only the house is lit; the roofs above the street take
+    /// little of what burns below them.
     fn night_layer(
         &self,
         c: &mut Canvas,
@@ -9646,148 +9641,87 @@ impl Game {
             return;
         }
         let full = |c: &mut Canvas| c.rect(-10.0, -10.0, self.w + 20.0, self.h + 20.0);
-        // does a light of reach `rr` at (x, y) touch the screen?
-        let (sw, sh) = (self.w, self.h);
-        let on_screen =
-            move |x: f32, y: f32, rr: f32| x > -rr && x < sw + rr && y > -rr && y < sh + rr * 1.5;
-        c.outline(0, 0.0);
-        c.chunk_begin(id, aw, ah);
-        c.outline(0, 0.0);
-        // the canvas is kept from frame to frame: clear it
-        c.erase(true);
-        c.fill(0xffffffff);
-        full(c);
-        c.erase(false);
-        // under the red moon the dark itself is red, and a little thinner
-        let red = self.blood_moon_day() && !self.below() && !self.in_void();
-        // (a wash of it, not a coat: laid on thick it was one flat red, and
-        // what moved in it could not be told from the ground)
-        let under = self.below();
-        let tint_a = if red {
-            (dark * 0.7).min(0.4)
-        } else {
-            dark * if under { 0.35 } else { 0.28 }
+        let on_screen = |x: f32, y: f32, rr: f32| {
+            x > -rr && x < self.w + rr && y > -rr && y < self.h + rr * 1.5
         };
-        // the hour's darkness (up to `NIGHT`), deepened: under the ground
-        // nearly black away from the lights; in the open there is the sky,
-        // and one can still see what is coming
-        let mut deep = (dark * 1.62).min(match (red, under) {
-            (true, _) => 0.36,
-            (_, true) => 0.8,
-            _ => 0.54,
-        });
-        // a nightsight potion thins it (fading as it wears off)
-        // (a vampire sees in the dark as if by nightsight)
+        let under = self.below();
+        let void = self.in_void();
+        let red = self.blood_moon_day() && !under && !void;
+        let night = (dark / 0.52).clamp(0.0, 1.0);
+        // the colour of the dead of night: in the open the moon's, blue, and
+        // the brighter the fuller she is; under the red moon that of old
+        // blood; under the ground next to nothing
+        let deep = if red {
+            0x802c34ff
+        } else if under {
+            0x23232eff
+        } else if void {
+            0x6a6496ff
+        } else {
+            mix(0x3a4468ff, 0x5a6c9cff, self.moonlight())
+        };
+        // a nightsight potion thins the dark (fading as it wears off), and a
+        // vampire sees as if by one
         let ns = if self.pl.vampire {
             1.0
         } else {
             (self.pl.nightsight / 20.0).min(1.0)
         };
-        deep *= 1.0 - 0.55 * ns;
-        // the moon: full in a clear sky it thins the dark by a fifth and
-        // turns it blue, a world in grey and silver; new, the old black
-        let moon = if red { 0.0 } else { self.moonlight() };
-        deep *= 1.0 - 0.2 * moon;
-        // (the open night is blue even without her, so that it is dark and
-        // yet not blank)
-        let blue = if red || under { 0.0 } else { 0.4 };
-        let tint = if red {
-            mix(tint, 0xb01c20ff, 0.45)
-        } else {
-            tint
-        };
-        let tint = if tint != 0 && moon + blue > 0.0 {
-            mix(tint, 0x2a3a6aff, blue + (0.8 - blue) * moon)
-        } else {
-            tint
-        };
-        let tint_a = tint_a * (1.0 + 0.4 * moon);
-        // a flash of lightning draws the dark back for an instant, and what
-        // it shows is cold and blue
-        let flash = self.sheet_flash(t);
-        deep *= 1.0 - 0.7 * flash;
-        let tint = if tint != 0 && flash > 0.0 {
-            mix(tint, 0x6a80c0ff, flash)
-        } else {
-            tint
-        };
-        // the hour's colour and its dark laid as one: the same over the
-        // open night as the colour and then the dark over it, but where a
-        // light thins it, it thins as a whole, so a pool's edge fades
-        // through the dark colour rather than showing the colour bright
-        // over what the light shows (a ring of vivid red round every pool
-        // under the Blood Moon)
-        let night_fill = if tint != 0 {
-            night_shade(tint, tint_a, deep)
-        } else {
-            with_a(0x03040bff, deep)
-        };
-        c.fill(night_fill);
+        let deep = mix(deep, 0xd8dce8ff, 0.45 * ns);
+        // a flash of lightning shows it all, cold and blue
+        let hour = mix(
+            night_light(night, tint, deep),
+            0xd0dcffff,
+            0.8 * self.sheet_flash(t),
+        );
+        c.outline(0, 0.0);
+        c.chunk_begin(id, aw, ah);
+        c.outline(0, 0.0);
+        c.fill(hour);
         full(c);
-        c.erase(true);
         // the house the player is in, lit from within
-        let (px, py) = self.ents[0].tile();
-        let _ = (px, py);
         let house = self.house_shapes(z);
         if !house.is_empty() {
-            c.fill(with_a(0xffffffff, 0.62));
+            c.fill(mix(hour, 0xc8b8a8ff, 0.62));
             for p in &house {
                 c.poly(p);
             }
         }
-        // the lights: many fine rings, each cutting the dark a little
-        // further, so it thins gradually from the pool's edge to the flame
-        // (small lights, a window or a candle, take fewer)
-        let cut = |c: &mut Canvas, n: usize, (lx, ly, r, _): (f32, f32, f32, u32)| {
-            let rr = r * z * 0.95 * (1.0 + (t * 9.0 + n as f32 * 1.7).sin() * 0.03);
-            if lx < -rr || lx > self.w + rr || ly < -rr || ly > self.h + rr * 1.5 {
-                return;
-            }
-            // even steps (fewer for a window or a candle), each a flat band:
-            // lamplight falling off in clean bands, as a pixel artist paints
-            // it, not a smooth fade the palette can only dither; and the
-            // bands follow a soft curve (`pool_bands`), so the light dies
-            // away into the night with no hard ring at its edge
-            let (rings, keep) = if r >= 40.0 { (12, 0.2) } else { (5, 0.32) };
-            for (k, a) in pool_bands(rings, keep).into_iter().enumerate() {
-                let f = 1.0 - k as f32 / rings as f32;
-                c.fill(with_a(0xffffffff, a));
-                c.ell(lx, ly + 8.0 * z, rr * f, rr * f * 0.8);
+        // a pool of light on the ground, seen aslant: a bright heart in a
+        // wide soft fall, nothing at its rim
+        let pool = |c: &mut Canvas, x: f32, y: f32, r: f32, col: u32, k: f32| {
+            for (f, a) in [(1.2, 0.34), (0.78, 0.4), (0.4, 0.36)] {
+                c.haze(x, y, r * f, r * f * 0.78, with_a(col, a * k * night));
             }
         };
-        for (n, &l) in lights.iter().enumerate() {
-            cut(c, n, l);
-        }
-        // the carriages' headlamps: each a fan of bands along the road
-        let beams = self.beams.borrow();
-        for (bands, _) in beams.iter() {
-            for (poly, a) in bands {
-                c.fill(with_a(0xffffffff, *a));
-                c.poly(poly);
+        // (a flame's light is paler than the flame)
+        let shed = |c: &mut Canvas, n: usize, &(lx, ly, r, col): &(f32, f32, f32, u32)| {
+            if !on_screen(lx, ly, r * z * 1.2) {
+                return;
             }
-        }
+            let rr = r * z * (1.0 + (t * 9.0 + n as f32 * 1.7).sin() * 0.03);
+            pool(c, lx, ly + 8.0 * z, rr, mix(col, 0xffe4c0ff, 0.2), 0.88);
+        };
         let on_ground = ground_lights(lights.len());
-        // the player's lantern, its pool falling off like the others'; a
-        // ghost carries none, nor does one without a lantern or oil, and
-        // they see only as far as eyes grown used to the dark
-        let lantern = self.lantern_at(z);
-        if let Some((lx, ly)) = lantern {
+        c.additive(true);
+        for (n, l) in lights[..on_ground].iter().enumerate() {
+            shed(c, n, l);
+        }
+        // the player's lantern; a ghost carries none, nor does one without a
+        // lantern or oil, and they see only as far as eyes grown used to the
+        // dark
+        if let Some((lx, ly)) = self.lantern_at(z) {
             let rr = LANTERN_R * z * (1.0 + (t * 11.0).sin() * 0.025 + (t * 23.0).sin() * 0.015);
-            let rings = 14;
-            for k in 0..rings {
-                let s = k as f32 / rings as f32;
-                c.fill(with_a(0xffffffff, 0.035 + 0.3 * s * s));
-                let f = 1.0 - s;
-                c.ell(lx, ly + 14.0 * z, rr * f, rr * f * 0.8);
-            }
+            let col = if self.pl.starlamp {
+                0xc4d8ffff
+            } else {
+                0xffba70ff
+            };
+            pool(c, lx, ly + 14.0 * z, rr * 1.1, col, 0.85);
         } else {
             let (sx, sy) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
-            // (wide and faint: eyes used to the dark, not a lamp)
-            for (k, a) in pool_bands(8, 0.62).into_iter().enumerate() {
-                let f = 1.0 - k as f32 / 8.0;
-                c.fill(with_a(0xffffffff, a));
-                c.ell(sx, sy - 10.0 * z, 170.0 * z * f, 125.0 * z * f);
-            }
+            let col = if red { 0xb07c78ff } else { 0x90a0c0ff };
+            pool(c, sx, sy - 10.0 * z, 125.0 * z, col, 0.42);
         }
         // what is alive and wild stands a little out of the dark, so that it
         // is seen coming
@@ -9797,127 +9731,55 @@ impl Game {
             }
             let (sx, sy) = self.scr_h(e.x, e.y, e.anim.vz);
             let k = self.ent_size(e).max(0.8) * z;
-            if !on_screen(sx, sy, 60.0 * k) {
-                continue;
-            }
-            for (n, a) in pool_bands(5, 0.6).into_iter().enumerate() {
-                let f = 1.0 - n as f32 / 5.0;
-                c.fill(with_a(0xffffffff, a));
-                c.ell(sx, sy - 14.0 * k, 38.0 * k * f, 34.0 * k * f);
+            if on_screen(sx, sy, 60.0 * k) {
+                pool(c, sx, sy - 14.0 * k, 40.0 * k, 0xa8a4b0ff, 0.42);
             }
         }
-        // the roofs stand above it all: what burns in the street below
-        // lights none of them, so each is put back into the plain dark of
-        // the hour (cleared, then darkened as the whole was)
+        c.additive(false);
+        // the carriages' headlamps: each a fan of bands along the road
+        for (bands, col) in self.beams.borrow().iter() {
+            for (poly, a) in bands {
+                c.fill(with_a(*col, *a * night));
+                c.poly(poly);
+            }
+        }
+        // the roofs stand above it all, and what burns in the street below
+        // only just catches them; but what is up in the air lights them too
         let roofs = self.roof_shade.borrow();
+        c.fill(with_a(hour, 0.82));
         for h in roofs.iter() {
-            c.erase(true);
-            c.fill(0xffffffff);
-            c.poly(h);
-            c.erase(false);
-            c.fill(night_fill);
             c.poly(h);
         }
-        // but what is up in the air lights the roofs below it too
-        if !roofs.is_empty() && on_ground < lights.len() {
-            c.erase(true);
-            for (n, &l) in lights.iter().enumerate().skip(on_ground) {
-                cut(c, n, l);
-            }
+        c.additive(true);
+        for (n, l) in lights.iter().enumerate().skip(on_ground) {
+            shed(c, n, l);
         }
-        c.erase(false);
+        c.additive(false);
         c.chunk_end();
+        c.multiply(true);
         c.chunk_draw(id, 0.0, 0.0);
-        // what a light falls on takes its colour: snow and plaster go warm
-        // in a torch's pool rather than showing their own cold white (and,
-        // as ever, the roofs above stay out of it)
-        if self.unroofed_begin(c) {
-            // (a glow is at most half strength at its heart: twice over,
-            // so the heart of a pool is well tinted and its rim barely)
-            // (a room the player is in is lit from within already: its own
-            // candles and hearths tint it less)
-            let k = (dark * 1.6).min(0.8);
-            let tint = |c: &mut Canvas, &(lx, ly, r, col): &(f32, f32, f32, u32)| {
-                if !on_screen(lx, ly, r * z * 1.1) {
-                    return;
-                }
-                let within = house.iter().any(|p| inside_poly(p, lx, ly + 4.0 * z));
-                c.alpha(if within { k * 0.5 } else { k });
-                let col = mix(col, 0xffffffff, 0.1);
-                c.glow(lx, ly + 4.0 * z, r * z * 1.1, col);
-                c.glow(lx, ly + 4.0 * z, r * z * 0.8, col);
-            };
-            for l in &lights[..on_ground] {
-                tint(c, l);
+        c.multiply(false);
+        // and about each flame itself a small glow in the air, the roofs
+        // aside (a wide one is a fog, and hides what the lamp shows)
+        let bloom = |c: &mut Canvas, &(lx, ly, r, col): &(f32, f32, f32, u32)| {
+            let rr = (r * 0.42).min(40.0) * z;
+            if on_screen(lx, ly, rr) {
+                c.alpha(0.3 * night);
+                c.glow(lx, ly, rr, col);
             }
-            // (a headlamp's beam tints the road it falls on, deepest near)
-            for (bands, col) in beams.iter() {
-                c.alpha(1.0);
-                for (poly, _) in bands {
-                    c.fill(with_a(*col, 0.09 * k));
-                    c.poly(poly);
-                }
-            }
-            if let Some((lx, ly)) = lantern {
-                c.alpha(k * 0.8);
-                let col = if self.pl.starlamp {
-                    0xa8c8ffff
-                } else {
-                    0xffb868ff
-                };
-                c.glow(lx, ly + 8.0 * z, LANTERN_R * z, col);
-                c.glow(lx, ly + 8.0 * z, LANTERN_R * z * 0.7, col);
-            } else {
-                // what eyes make out in the dark is cold and grey
-                let (sx, sy) = self.scr_h(self.ents[0].x, self.ents[0].y, self.ents[0].anim.vz);
-                c.alpha(k * 0.7);
-                c.glow(sx, sy - 10.0 * z, 85.0 * z, 0x8a9ac8ff);
-            }
-            self.unroofed_put(c, &roofs, true);
-            // (the lights up in the air tint the roofs under them too)
-            if on_ground < lights.len() {
-                c.multiply(true);
-                for l in &lights[on_ground..] {
-                    tint(c, l);
-                }
-                c.multiply(false);
-            }
-        }
-        // (under the ground there is no air full of light to glow in: beyond
-        // the walls is only the dark, and a glow there is a fog)
-        let haze = if self.below() { 0.45 } else { 1.0 };
-        // and the fires' warm glow over what they light, the lantern's too,
-        // the roofs aside (a glow fades to nothing at its rim: a little
-        // wider than the pool, so the pool is warm right out to where the
-        // dark takes it)
+        };
         let layer = !roofs.is_empty() && self.unroofed_begin(c);
-        for &(lx, ly, r, col) in &lights[..on_ground] {
-            if !on_screen(lx, ly, r * z * 1.15) {
-                continue;
-            }
-            c.alpha((dark * 0.8).min(0.42) * haze);
-            c.glow(lx, ly + 4.0 * z, r * z * 1.15, col);
-        }
-        if let Some((lx, ly)) = lantern {
-            c.alpha((dark * 0.8).min(0.4) * haze);
-            let col = if self.pl.starlamp {
-                0x9cc0ffff
-            } else {
-                0xffb050ff
-            };
-            c.glow(lx, ly + 8.0 * z, LANTERN_R * z * 0.9, col);
+        for l in &lights[..on_ground] {
+            bloom(c, l);
         }
         c.alpha(1.0);
         if layer {
             self.unroofed_end(c, &roofs);
         }
-        for &(lx, ly, r, col) in &lights[on_ground..] {
-            if !on_screen(lx, ly, r * z * 1.15) {
-                continue;
-            }
-            c.alpha((dark * 0.8).min(0.42) * haze);
-            c.glow(lx, ly + 4.0 * z, r * z * 1.15, col);
+        for l in &lights[on_ground..] {
+            bloom(c, l);
         }
+        c.alpha(1.0);
         // lamplight broken in the water below the lamps at its edge: short
         // bright dashes down the surface, wavering, thinner and fainter
         // further down, as a canal at night shows a lamp
@@ -10053,11 +9915,6 @@ impl Game {
         true
     }
     pub(super) fn unroofed_end(&self, c: &mut Canvas, roofs: &[Vec<(f32, f32)>]) {
-        self.unroofed_put(c, roofs, false);
-    }
-    /// As `unroofed_end`, the layer laid down to add its light (`tint`
-    /// false: glows) or to tint what is beneath with its colours (true).
-    pub(super) fn unroofed_put(&self, c: &mut Canvas, roofs: &[Vec<(f32, f32)>], tint: bool) {
         c.alpha(1.0);
         c.erase(true);
         c.fill(0xffffffff);
@@ -10067,11 +9924,7 @@ impl Game {
         c.erase(false);
         c.chunk_end();
         // (its glows add their light, as they would have drawn straight)
-        if tint {
-            c.multiply(true);
-        } else {
-            c.additive(true);
-        }
+        c.additive(true);
         c.chunk_draw(UNROOFED.with(|u| u.get()), 0.0, 0.0);
         c.additive(false);
     }
@@ -10183,11 +10036,14 @@ impl Game {
                     % (self.w + 600.0)
                     - 300.0;
                 let fy = h2(i, 37, 8) * self.h;
-                c.haze(fx, fy, 340.0 * z, 100.0 * z, with_a(bank, 0.2 * k));
+                // (thin after dark: there it is the lamps that show it, and laid
+                // on as by day it hid the very ground)
+                let a = 0.2 * (1.0 - 0.82 * night);
+                c.haze(fx, fy, 340.0 * z, 100.0 * z, with_a(bank, a * k));
             }
             c.fill(with_a(
                 mix(0x9a9a96ff, 0x262a32ff, night),
-                (0.18 + 0.06 * night) * k,
+                (0.18 - 0.12 * night) * k,
             ));
             full(c);
         }
@@ -10273,13 +10129,13 @@ impl Game {
                 }
                 let flick = 1.0 + (t * 7.0 + n as f32 * 1.3).sin() * 0.04;
                 let warm = mix(col, 0xfff0d8ff, 0.35);
-                c.alpha((0.16 * k * night).min(0.2));
+                c.alpha(0.08 * k * night);
                 c.glow(lx, ly - 4.0 * z, rr * flick, warm);
-                c.alpha((0.22 * k * night).min(0.26));
+                c.alpha(0.14 * k * night);
                 c.glow(lx, ly - 4.0 * z, rr * 0.45 * flick, warm);
             }
             if let Some((lx, ly)) = self.lantern_at(z) {
-                c.alpha((0.18 * k * night).min(0.22));
+                c.alpha(0.07 * k * night);
                 c.glow(lx, ly, LANTERN_R * z * 0.9, 0xffd9a0ff);
             }
             c.alpha(1.0);

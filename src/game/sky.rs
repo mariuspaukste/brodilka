@@ -363,8 +363,8 @@ impl Game {
 mod tests {
     use super::*;
 
-    /// The light over the screen at an hour, as the night layer lays it:
-    /// its colour times how thickly (`render::night_layer`), plus how dark.
+    /// The light at an hour: its colour, the stronger the darker it is, and
+    /// how dark (what `render::night_layer` works from).
     fn wash(g: &Game) -> [f32; 4] {
         let (dark, tint) = g.daylight();
         let a = if g.blood_moon_day() {

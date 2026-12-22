@@ -7,11 +7,13 @@
 Loads web/index.html in headless Chrome (no wasm: its boot fails quietly),
 hands web/main.js the dumped textures, palette and sprite atlases through its
 window.brodilka* hooks, and presents each dumped frame at the size `shot`
-draws for (390 x 780 CSS pixels at 3x, art pixels 4 screen pixels wide).
+draws for (390 x 780 CSS pixels at 3x, art pixels 4 screen pixels wide, or
+SHOT_SIZE at 2x). CHROME names another browser to run.
 Writes NAME.png next to the dump (and, with LOWDUMP=1 set, NAME.low.png: the
 art-pixel frame as drawn, before the palette).
 """
 import base64
+import json
 import os
 import sys
 from playwright.sync_api import sync_playwright
@@ -22,12 +24,15 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web")
 def main():
     shot = os.path.abspath(sys.argv[1])
     names = sys.argv[2:]
+    with open(os.path.join(shot, "size.json")) as fh:
+        w, h, pix = json.load(fh)
+    dpr = 3 if (w, h) == (390, 780) else 2
     with sync_playwright() as p:
         b = p.chromium.launch(
-            executable_path="/usr/bin/google-chrome",
+            executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
             args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
         )
-        pg = b.new_page(viewport={"width": 390, "height": 780}, device_scale_factor=3)
+        pg = b.new_page(viewport={"width": int(w), "height": int(h)}, device_scale_factor=dpr)
         pg.on("console", lambda m: m.type == "error" and print("console:", m.text, file=sys.stderr))
 
         def route(r):
@@ -51,7 +56,7 @@ def main():
         pg.wait_for_timeout(300)
         pg.add_style_tag(content="#loading,#create,#hud,.gump,#ui{display:none!important}")
         pg.evaluate(
-            """async () => {
+            """async ([w, h, px, r]) => {
           const get = async (n) => new Uint8Array(await (await fetch('shot/' + n)).arrayBuffer());
           const meta = await (await fetch('shot/tex.json')).json();
           const texs = [];
@@ -63,11 +68,12 @@ def main():
             const [id, w, h] = l.split(' ').map(Number);
             brodilkaAddAtlas(id, w, h, await get('atlas' + id + '.rgba'));
           }
-          // the sizes `shot` draws for: art pixels 4 device pixels wide
-          dpr = 3; canvas.width = 1170; canvas.height = 2340;
-          canvas.style.width = '390px'; canvas.style.height = '780px';
-          artK = 4; pix = 4 / 3;
-        }"""
+          // the sizes `shot` draws for
+          dpr = r; canvas.width = w * r; canvas.height = h * r;
+          canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+          pix = px; artK = Math.round(px * r);
+        }""",
+            [w, h, pix, dpr],
         )
         for n in names:
             pg.evaluate(

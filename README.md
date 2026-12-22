@@ -217,15 +217,16 @@ inside.
 The street lamps' fire bowls, the wall torches and the lanterns in the great
 tree are **put out by day**: cold ash in the bowl, a charred torch head, dark
 lanterns. They are lit from dusk till dawn (campfires, forges, hearths and
-candles burn at every hour). The **night** is drawn as one layer over the
-frame (`Game::night_layer`): the dark, with the hour's tint: under
-the ground nearly black, in the open thin enough to see by (thinner still
-under the Blood Moon), with wild things standing a little out of it,
-and a hole cut in it round every fire,
-lamp, torch and candle that thins the dark gradually over many fine rings
-(the screen's dither blends them) from the pool's soft edge to the flame,
-so what stands near a light is truly lit rather than washed warm; the
-flames' glow is added over that. You carry a **lantern** (`src/game/lamp.rs`),
+candles burn at every hour). The **night** is light, not
+paint (`Game::night_layer`): a layer filled with what light the hour leaves
+(blue under the moon, brighter the fuller she is; old blood under the Blood
+Moon; next to nothing under the ground), to which every fire, lamp, torch
+and candle adds a warm pool of its own, and the frame is multiplied by it.
+So the dark keeps its shapes, a lamp shows the ground and the folk near it
+as they are painted and never brighter, however many burn together, wild
+things stand a little out of the dark, and the roofs take little of what
+burns in the street. Only a small glow hangs about each flame, and fog lies
+thin after dark. You carry a **lantern** (`src/game/lamp.rs`),
 and from dusk till dawn it is lit, baked into your figure (iron frame, a
 flame behind the glass) in your left hand, or hooked to your right hip when
 a shield is on your arm; it throws a flickering pool of warm light round you
@@ -240,7 +241,7 @@ every new character sets out with a lantern and two flasks, and an older
 save is handed them. The **lantern button** on the bar (or O) shutters and opens it and
 shows the hours of light you have left, oil in the lantern and flasks in
 the pack together. **Indoors at night** only the house you are in is lit: its
-rooms are cut partly out of the dark and its own hearths and candles light
+rooms are lit softly throughout and its own hearths and candles light
 them the rest of the way, while the street outside stays as dark as the
 hour. The other way about, a house's candles and hearths stay under its
 roof: from the street a lit house shows only at its windows.

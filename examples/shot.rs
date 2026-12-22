@@ -7,11 +7,16 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let dir = args.next().unwrap_or("/tmp/shot".into());
     fs::create_dir_all(&dir).unwrap();
-    let (w, h) = (390.0, 780.0 / brodilka::bake::ASPECT);
+    // SHOT_SIZE=w,h,pix: a screen that size in CSS pixels, each art pixel
+    // `pix` of them wide (an iPad on its side: 1149,670,3.5)
+    let size: Vec<f32> = std::env::var("SHOT_SIZE").map_or(vec![390.0, 780.0, 4.0 / 3.0], |v| {
+        v.split(',').map(|x| x.parse().unwrap()).collect()
+    });
+    let (w, h) = (size[0], size[1] / brodilka::bake::ASPECT);
     let mut g = brodilka::game::Game::new(1997);
     g.w = w;
     g.h = h;
-    g.pix = 4.0 / 3.0;
+    g.pix = size[2];
     // SHOT_CHUNKS: the ground cached in chunks, as the game draws it
     g.ground.enabled = std::env::var("SHOT_CHUNKS").is_ok();
     // SHOT_NOROOFS: roofs drawn live, not from the roof cache
@@ -30,6 +35,11 @@ fn main() {
     }
     meta.push(']');
     fs::write(format!("{dir}/tex.json"), meta).unwrap();
+    fs::write(
+        format!("{dir}/size.json"),
+        format!("[{},{},{}]", size[0], size[1], size[2]),
+    )
+    .unwrap();
     fs::write(format!("{dir}/pal.bin"), brodilka::tex::palette()).unwrap();
     let _ = fs::remove_file(format!("{dir}/atlases.txt"));
     if let Ok(v) = std::env::var("LEVELS") {

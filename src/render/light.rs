@@ -625,7 +625,7 @@ impl Game {
         let k = if indoors {
             base
         } else {
-            base * (1.0 - 0.55 * night * night)
+            base * (1.0 - 0.85 * night * night)
         } * if self.below() {
             // (no glowing air under the ground: see `night_layer`)
             0.35
@@ -824,27 +824,21 @@ mod pool_tests {
 
 #[cfg(test)]
 mod shade_tests {
-    use super::super::night_shade;
+    use super::super::night_light;
 
-    /// Laid over a colour, the one fill gives what the two did.
+    /// White by day, the night's own colour at the dead of it, and the light
+    /// only ever goes as the night comes on.
     #[test]
-    fn the_night_as_one_fill_is_the_colour_then_the_dark() {
-        let over = |dst: [f32; 3], c: u32, a: f32| {
-            let ch = |s: u32| ((c >> s) & 255) as f32;
-            [
-                dst[0] * (1.0 - a) + ch(24) * a,
-                dst[1] * (1.0 - a) + ch(16) * a,
-                dst[2] * (1.0 - a) + ch(8) * a,
-            ]
-        };
-        for (tint, ta, deep) in [(0x6a0c18ffu32, 0.72, 0.6), (0x0a1230ff, 0.18, 0.84)] {
-            for dst in [[200.0, 180.0, 150.0], [20.0, 30.0, 40.0]] {
-                let two = over(over(dst, tint, ta), 0x03040bff, deep);
-                let f = night_shade(tint, ta, deep);
-                let one = over(dst, f, (f & 255) as f32 / 255.0);
-                for k in 0..3 {
-                    assert!((two[k] - one[k]).abs() < 1.5, "{two:?} {one:?}");
-                }
+    fn the_light_goes_from_day_to_the_nights_own_colour() {
+        for (tint, deep) in [(0x6a0c18ffu32, 0x70343affu32), (0x0a1230ff, 0x3a4468ff)] {
+            assert_eq!(night_light(0.0, tint, deep), 0xffffffff);
+            assert_eq!(night_light(1.0, tint, deep), deep);
+            let sum = |c: u32| (c >> 24) + ((c >> 16) & 255) + ((c >> 8) & 255);
+            let mut last = 765;
+            for k in 0..=50 {
+                let now = sum(night_light(k as f32 / 50.0, tint, deep));
+                assert!(now <= last, "{k}: {now} after {last}");
+                last = now;
             }
         }
     }
