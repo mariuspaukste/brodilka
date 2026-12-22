@@ -219,8 +219,8 @@ lanterns. They are lit from dusk till dawn (campfires, forges, hearths and
 candles burn at every hour). The **night** is drawn as one layer over the
 frame (`Game::night_layer`): the dark, with the hour's tint: under
 the ground nearly black, in the open thin enough to see by (thinner still
-under the Blood Moon), with wild things standing a little out of it;
-out in the open away from any light, and a hole cut in it round every fire,
+under the Blood Moon), with wild things standing a little out of it,
+and a hole cut in it round every fire,
 lamp, torch and candle that thins the dark gradually over many fine rings
 (the screen's dither blends them) from the pool's soft edge to the flame,
 so what stands near a light is truly lit rather than washed warm; the
