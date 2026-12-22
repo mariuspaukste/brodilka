@@ -3802,7 +3802,9 @@ impl Game {
         }
         // guards protect the town, the city and the ground around road posts
         let (mx, my) = self.ents[i].tile();
-        if self.map.guarded(mx, my) && !d.passive {
+        // (but what a quest has set down there is the player's to deal with)
+        let told = self.ents[i].spawner == script::QUEST_FOE;
+        if self.map.guarded(mx, my) && !d.passive && !told {
             self.guard_strike(i);
             return;
         }
@@ -3861,7 +3863,7 @@ impl Game {
             && self.ents[i].combat.target == 0
             && self.ents[i].calm_t <= 0.0
             && pd < 7.0
-            && !self.map.guarded(px.round() as i32, py.round() as i32)
+            && (told || !self.map.guarded(px.round() as i32, py.round() as i32))
             && self.notices(i, pd)
         {
             self.ents[i].combat.target = pid;
@@ -4108,7 +4110,7 @@ impl Game {
         if (nx - hx).abs() <= r
             && (ny - hy).abs() <= r
             && step
-            && !self.map.guarded(nx, ny)
+            && (!self.map.guarded(nx, ny) || self.ents[i].spawner == script::QUEST_FOE)
             && !self.occupied(nx, ny, i)
         {
             self.ents[i].path.push((nx, ny));

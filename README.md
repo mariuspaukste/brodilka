@@ -405,12 +405,14 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Three come with the game (`web/studio/plan.txt`), to be played and to be taken
-apart in the studio: *A Letter to Velaquara*, from the square where the game
-begins, and *The Lamp in the Ward*, both made with the form; and *The Heron's
-Mask*, a murder in Velaquara written in Lua, with eight clues, three suspects
-and several ends, wrong ones among them. The tests play them through in both of
-the game's worlds (`src/game/script/tests.rs`).
+Five come with the game (`web/studio/plan.txt`), to be played and to be taken
+apart in the studio. Made with the form: *A Letter to Velaquara*, from the
+square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
+Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
+several ends, wrong ones among them; *The Tree That Forgot*, a song in three
+parts to be gathered from the three elven towns; and *The Tenth Fathom*, of a
+surveyor who went into Saltgrave, which goes by how much of his book is read.
+The tests play them through (`src/game/script/tests.rs`).
 
 *Help* in the editor lists all a script can do: creatures, people sent about,
 places reached or touched, hours, things built and cleared in the world, and

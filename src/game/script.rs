@@ -34,7 +34,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 52] = [
+const FUNCS: [&str; 53] = [
     "print",
     "say",
     "choose",
@@ -87,6 +87,7 @@ const FUNCS: [&str; 52] = [
     "_face",
     "_act",
     "_hide",
+    "till",
 ];
 
 const PRELUDE: &str = r#"
@@ -470,7 +471,8 @@ fn mon_of(s: &str) -> Option<usize> {
         .position(|m| m.id == l)
         .or_else(|| MONS.iter().position(|m| bare(m.name) == bare(&l)))
 }
-const SOUNDS: [(&str, u8); 20] = [
+const SOUNDS: [(&str, u8); 21] = [
+    ("splash", sfx::S_SPLASH),
     ("bell", sfx::S_BELL),
     ("coin", sfx::S_COIN),
     ("creak", sfx::S_CREAK),
@@ -1050,6 +1052,12 @@ impl Host for Hand<'_> {
             }
             "hour" => out = num(self.g.clock_hour() as f64),
             "day" => out = num(crate::sim::Sim::day(self.g.time) as f64),
+            "till" => {
+                // on to that hour, today or tomorrow
+                let h = a.num(0)?.rem_euclid(24.0) as f32;
+                let left = (h - self.g.clock_hour()).rem_euclid(24.0);
+                self.g.time += left / 24.0 * crate::sim::DAY;
+            }
             "weather" => {
                 if a.has(0) {
                     let r = self.g.console(&format!("weather {}", a.text(0)?));

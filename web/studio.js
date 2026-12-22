@@ -1276,8 +1276,9 @@ end)
         ['player()', 'The player: .x .y .name .hp .fame .karma'],
         ['near(place, 4)   on.reach(place, 4, function() … end)', 'Is the player within so many steps; when they come there.'],
         ['hour()   night()   on.hour(22, function() … end)   on.morning(…)   on.dusk(…)', 'The clock, 0 to 24.'],
+        ['till(20)', 'The hours pass, all at once, till eight in the evening.'],
         ['after(5, function() … end)   every(10, function() … end)   wait(3)', 'In so many seconds; again and again; stop here so long (not in a conversation).'],
-        ['tell "A cold wind."   sound "bell"   weather "storm"   teleport(place)', 'Words to the player; a sound (bell, coin, creak, groan, growl, roar, shriek, moan, shout, drum, lute, trumpet, whistle, boom, glass, thud, wind, spell); the weather; the player elsewhere.'],
+        ['tell "A cold wind."   sound "bell"   weather "storm"   teleport(place)', 'Words to the player; a sound (bell, coin, creak, groan, growl, roar, shriek, moan, shout, drum, lute, trumpet, whistle, boom, glass, thud, wind, spell, splash); the weather; the player elsewhere.'],
       ]],
       ['Scenes', [
         ['scene(function() … end)', 'The view and the people are the script’s for a while; the player looks on, and nothing hunts them. In it each thing below waits until it is over. The player can tap on through the words, or skip to the end. Set stage() before it begins.'],

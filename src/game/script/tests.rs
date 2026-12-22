@@ -709,7 +709,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (3, 8));
+        assert_eq!((p.quests.len(), p.folk.len()), (5, 13));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -731,6 +731,18 @@ fn the_shipped_quests_stand_in_both_worlds() {
             }
         }
         for (x, y) in [
+            (208, 205),
+            (210, 206),
+            (209, 201),
+            (232, 148),
+            (211, 200),
+            (200, 273),
+            (200, 261),
+            (219, 273),
+            (226, 273),
+            (227, 272),
+            (222, 272),
+            (216, 260),
             (121, 833),
             (112, 834),
             (107, 837),
@@ -902,4 +914,127 @@ fn the_herons_mask_is_got_wrong() {
     assert_eq!(g.tales.how(2), 1);
     assert!(!say(&mut g, "so far").contains("passenger"));
     well(&g);
+}
+
+fn dusk(g: &mut Game, on: bool) {
+    let h = if on { 21.0 } else { 9.0 };
+    g.time = crate::sim::DAY * (3.0 + (h - 6.0) / 24.0);
+    run(g, 0.1);
+}
+
+#[test]
+fn the_tree_that_forgot_is_played() {
+    let upto = || {
+        let mut g = shipped(640);
+        dusk(&mut g, false);
+        talk(&mut g, "Nimlothiel");
+        say(&mut g, "leaves fall");
+        say(&mut g, "Who has");
+        talk(&mut g, "Istiriel");
+        assert!(say(&mut g, "first verse").contains("By day"));
+        say(&mut g, "I will wait");
+        run(&mut g, 0.1);
+        watch(&mut g, &[]);
+        assert!(g.clock_hour() >= 21.0);
+        talk(&mut g, "Istiriel");
+        say(&mut g, "first verse");
+        assert!(say(&mut g, "shadow").contains("Think on it"));
+        talk(&mut g, "Istiriel");
+        say(&mut g, "first verse");
+        assert!(say(&mut g, "My name").contains("last to hear"));
+        talk(&mut g, "Telemmar");
+        say(&mut g, "second verse");
+        stand(&mut g, 232, 148);
+        talk(&mut g, "Telemmar");
+        assert!(say(&mut g, "feather").contains("before the Root"));
+        say(&mut g, "Follow her");
+        assert_eq!(g.tales.kept[&4].stage, 2);
+        well(&g);
+        g
+    };
+    let (bough, root, star) = ((208, 205), (210, 206), (209, 201));
+    let touch = |g: &mut Game, (x, y): (i32, i32)| {
+        assert_eq!(g.map.obj(x, y), O_PROP);
+        g.quest_use(x, y);
+        run(g, 0.05);
+    };
+    for (answer, how) in [
+        ("Take mine", "own"),
+        ("Take hers", "tree"),
+        ("Nothing here", "slain"),
+    ] {
+        let mut g = upto();
+        stand(&mut g, 207, 203);
+        // out of order it falls silent, and is begun again
+        for p in [bough, star, root, star] {
+            touch(&mut g, p);
+        }
+        assert_eq!(g.tales.kept[&4].stage, 2);
+        for p in [bough, root, star] {
+            touch(&mut g, p);
+        }
+        watch(&mut g, &[answer]);
+        if how == "slain" {
+            assert_eq!(g.tales.how(4), 1);
+            slay(&mut g, "the Nameless");
+        }
+        assert_eq!(g.tales.how(4), 2);
+        assert!(g
+            .tale_lines()
+            .iter()
+            .any(|l| l.contains(&format!("w,ending,{how}"))));
+        let t = g.person("Telemmar").unwrap();
+        assert!(g.tales.away.contains(&g.ents[t].id));
+        talk(&mut g, "Nimlothiel");
+        assert!(!say(&mut g, "Speak of the tree").is_empty());
+        well(&g);
+    }
+}
+
+#[test]
+fn the_tenth_fathom_is_played() {
+    // whether the pages are read through, and what is said on the pier
+    // and after it
+    for (read, on_pier, after, gone) in [
+        ("Read on", "How deep", "He gave me this", false),
+        ("Read on", "Come home", "He is there", true),
+        ("Fold it", "What did she call", "He is dead", true),
+        ("Fold it", "burn them", "He is dead", true),
+    ] {
+        let mut g = shipped(640);
+        dusk(&mut g, false);
+        let e = g.person("Edmund Venn").unwrap();
+        assert!(g.tales.away.contains(&g.ents[e].id));
+        talk(&mut g, "Isaura Venn");
+        say(&mut g, "waiting for someone");
+        say(&mut g, "I will ask");
+        stand(&mut g, 200, 261);
+        watch(&mut g, &[read]);
+        stand(&mut g, 200, 273);
+        watch(&mut g, &[read]);
+        stand(&mut g, 219, 273);
+        watch(&mut g, &[]);
+        // by day there is only water
+        stand(&mut g, 226, 273);
+        watch(&mut g, &["Wait for"]);
+        run(&mut g, 0.7);
+        watch(&mut g, &[on_pier]);
+        if on_pier == "burn them" {
+            for _ in 0..3 {
+                slay(&mut g, MONS[mon_idx("deepone")].name);
+            }
+        }
+        assert_eq!(g.tales.kept[&5].stage, 2, "{on_pier}");
+        assert!(g
+            .tales
+            .away
+            .contains(&g.ents[g.person("Edmund Venn").unwrap()].id));
+        talk(&mut g, "Isaura Venn");
+        say(&mut g, "Speak of thy brother");
+        assert!(!say(&mut g, after).is_empty());
+        assert_eq!(g.tales.how(5), 2);
+        let i = g.person("Isaura Venn").unwrap();
+        assert_eq!(g.tales.away.contains(&g.ents[i].id), gone);
+        well(&g);
+    }
 }

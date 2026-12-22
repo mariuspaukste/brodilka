@@ -3520,6 +3520,11 @@ impl Game {
         // the lights that move or come and go: spells, fires burning, blasts,
         // carriages, the train, what the night layer also cuts the dark for)
         let on_ground = ground_lights(lights.len());
+        // a scene is lit by the moon where the camera looks, whoever holds
+        // the lantern (`game/scene.rs`)
+        if self.in_scene() && self.is_night() {
+            lights.push((self.w / 2.0, self.h / 2.0, 230.0, 0x2c3446ff));
+        }
         let mut all = pools;
         for l in &lights[..on_ground] {
             if !all.contains(l) {

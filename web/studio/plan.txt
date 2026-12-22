@@ -2,11 +2,11 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, three quests to play and to take apart (Quests, in the studio).
+# So far, five quests to play and to take apart (Quests, in the studio).
 #
 # A Letter to Velaquara, by the square where the game begins: made with the
 # form. It leads to the city.
-folk npc:6 84 78 0 | Pip Farrow | | A letter for Velaquara, and my foot in this state. | The moongate? North and east of the town. Mind the blue light. | $face 2
+folk npc:6 84 78 0 | Pip Farrow | | A letter for Velaquara, and my foot in this state. | The moongate? North and east of the town. Mind the blue light. | $face 7
 quest 1 A Letter to Velaquara
 form giver Pip Farrow
 form hello "Thou hast two good feet? I have a letter for the city of Velaquara, for one Inspector Quitéria of the Watch, and I have only the one. It is through the moongate, north and east of here. She pays on delivery."
@@ -42,8 +42,8 @@ form end Old Jacinta has her lamp again. It does not go out.
 folk npc:5 114 833 0 | Inspector Quitéria | | Back from the water, if thou pleasest. | Everyone in this city saw something, and it was always someone else. | $face 3
 folk npc:6 50 787 0 | Dona Beatriz | 8 50 787, 17 37 787, 21 50 787 | The house is very quiet. | He never could keep a hat. | $face 0
 folk npc:6 197 788 0 | Caio Brandão | 7 197 788, 19 197 777 | The furnace has gone out. I have not the heart. | $face 2
-folk npc:6 166 817 0 | Doctor Amaro Luz | 9 166 817, 20 164 814 | Sleep, and less wine. That is a florin. | A little camphor keeps off the damp. | $face 5
-folk npc:6 124 871 0 | Tito Reis | | They dance as if they had tomorrow off. | One sees everything from up here. | $face 1
+folk npc:6 166 817 0 | Doctor Amaro Luz | 9 166 817, 20 164 814 | Sleep, and less wine. That is a florin. | A little camphor keeps off the damp. | $face 4
+folk npc:6 124 871 0 | Tito Reis | | They dance as if they had tomorrow off. | One sees everything from up here. | $face 0
 folk npc:6 227 836 0 | Nilza the ferrywoman | 6 227 836, 14 226 846, 18 227 836 | Any quay, any hour. Mind the wet. | $face 4
 quest 2 The Heron's Mask
 lua -- The Heron's Mask: a murder in Velaquara, for the player to solve.
@@ -444,4 +444,469 @@ lua   give "the Glass Orchid"
 lua   stage(3)
 lua   journal "Doctor Luz is dead. Take the Glass Orchid to Inspector Quitéria."
 lua   mark("Inspector Quitéria", watch:spot())
+lua end)
+# The Tree That Forgot, in the elven towns: written in Lua.
+folk npc:12 200 199 0 | Nimlothiel | | Mind the leaves. She counts them. | It is not the season. | $face 2
+folk npc:12 188 76 0 | Istiriel | | The day is only the night with too much light in it. | $face 1
+folk npc:12 222 148 0 | Telemmar | | One more board. | She floats already. I only make sure of it. | $face 0
+quest 4 The Tree That Forgot
+lua -- The Tree That Forgot: a song in three parts, one in each of the elven
+lua -- towns, and a riddle in the order of it.
+lua --
+lua -- `keep.star` and `keep.sea` are the two verses that can still be had. What
+lua -- they say, put together, is the order the three stones are to be touched in.
+lua
+lua local keeper   = person "Nimlothiel"
+lua local watcher  = person "Istiriel"
+lua local wright   = person "Telemmar"
+lua
+lua local TREE  = spot(212, 203)   -- one of the golden trees of the wood
+lua local BOUGH = spot(208, 205)
+lua local ROOT  = spot(210, 206)
+lua local STAR  = spot(209, 201)
+lua local SHORE = spot(232, 148)   -- the end of the pier, at the haven
+lua
+lua local function verses() return (keep.star and 1 or 0) + (keep.sea and 1 or 0) end
+lua
+lua local function next_verse()
+lua   if verses() < 2 then return end
+lua   stage(2)
+lua   journal "Two verses of the three. The Bough sang before the Root, and the Star was last. Touch the stones about the golden tree so, in the wood."
+lua   mark("the golden tree", TREE)
+lua end
+lua
+lua local function stones()
+lua   build("Standing stone", BOUGH)
+lua   build("Standing stone", ROOT)
+lua   build("Standing stone", STAR)
+lua end
+lua
+lua -- ---------------------------------------------------------------- the wood
+lua
+lua keeper:topic(function()
+lua   if done() then return "Speak of the tree" end
+lua   return begun() and "The tree's song" or "Why do the leaves fall?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "own" and "\"It stands by the tree in the evenings, and listens. We call it by thy name. It is odd, to hear it answer.\""
+lua       or keep.ending == "tree" and "\"It is only a tree now, and very fair. The other went over the hill at first light, singing. I think it was happy.\""
+lua       or "\"She has put out a new leaf, on the side where thou stoodest. I thought that thou shouldst know.\"")
+lua     return
+lua   end
+lua   if not begun() then
+lua     say "She has a fallen leaf in her hand, gold on both sides. \"It is not the season. She is forgetting. First the birds that nested in her, then the rain; this morning she forgot which way is up, and held out a branch to the ground, as one does in the dark.\""
+lua     say "\"We sang her awake when she was a seed. The song was in three parts, so that no one of us should lose it all. I had the third.\" She closes the hand. \"I had it yesterday.\""
+lua     if choose("Who has the other two?", "Trees lose their leaves") == 1 then
+lua       stage(1)
+lua       stones()
+lua       journal "The golden tree in the elven wood is forgetting itself. Its song lies in three parts: ask Istiriel, who watches the stars in the valley to the north, and Telemmar the shipwright, at the haven up the coast."
+lua       mark("the elven haven", wright:spot())
+lua       say "\"Istiriel has the one, in the valley under the northern hills. She sings only to the stars. Telemmar has the other, at the haven, if he has not sailed.\""
+lua       say "\"When thou hast both, come to the stones. There are three about her: the Bough, the Root, the Star. We touched them as we sang. I do not know any more in which order.\""
+lua     else
+lua       say "\"Yes,\" says Nimlothiel. \"One at a time.\""
+lua     end
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say(verses() == 0 and "\"Istiriel, in the valley. Telemmar, at the haven. I say it over to myself, so as not to lose it.\""
+lua       or keep.star and "\"The Star was last,\" she says after thee. \"Yes. I think so. And Telemmar?\""
+lua       or "\"The Bough before the Root,\" she says after thee. \"And the Star? Istiriel would know.\"")
+lua   else
+lua     say "\"The Bough, the Root, the Star: touch them as the verses have it.\" She looks up. \"Do it soon. She does not know me today.\""
+lua   end
+lua end)
+lua
+lua -- ---------------------------------------------------------------- the valley
+lua
+lua watcher:topic(function()
+lua   return stage() == 1 and not keep.star and "Ask for the first verse"
+lua end, function()
+lua   if not night() then
+lua     say "\"By day? There is nobody to sing to.\" She shades her eyes, as at something rude. \"Come when the stars are out.\""
+lua     if choose("I will wait with thee", "I will come back") == 2 then return end
+lua     scene(function()
+lua       fade(1)
+lua       till(21)
+lua       say "The sun goes down behind the hills, and takes its time."
+lua       fade(0)
+lua       watcher:face(hero)
+lua       watcher:say "Most people talk. Ask me now."
+lua     end)
+lua     return
+lua   end
+lua   say "\"The verse is not a thing to be handed about like bread. Answer me first, as I was asked, when it was given me.\""
+lua   say "\"I had it before I was born, and others use it more than I. I shall leave it behind me, and it will be the last of me to go. What is it?\""
+lua   local n = choose("My shadow", "My name", "My grave", "My debts")
+lua   if n == 2 then
+lua     say "\"Thy name,\" says Istiriel. \"So. Then thou knowest what it is that she is losing.\""
+lua     say "She sings it to the sky, not to thee, and it is very short: how the Bough woke, and the Root woke, and the Star bent down, and was the last to hear."
+lua     keep.star = true
+lua     sound "gain"
+lua     if verses() < 2 then
+lua       journal "The first verse: the Star was the last to hear the song. Now Telemmar the shipwright, at the elven haven."
+lua       mark("Telemmar", wright:spot())
+lua     end
+lua     next_verse()
+lua   elseif n == 4 then
+lua     say "She laughs, which it seems surprises her. \"No. But I shall keep that. Think on it.\""
+lua   else
+lua     say "\"No. That goes when thou dost, or stays where it is put. Think on it.\""
+lua   end
+lua end)
+lua
+lua -- ---------------------------------------------------------------- the haven
+lua
+lua wright:topic(function()
+lua   if stage() ~= 1 or keep.sea then return end
+lua   return keep.asked and "The feather" or "Ask for the second verse"
+lua end, function()
+lua   if not keep.asked then
+lua     say "\"The verse. My sister and I had it between us. She sang and I held the note.\" He is planing a board that has long been smooth. \"She sailed on the last white ship. I said I would finish this one, and follow.\""
+lua     say "\"That was eleven years ago. I cannot find the note. If I had something of hers. She used to stand at the end of the pier, and the swans came to her.\""
+lua     keep.asked = true
+lua     journal "Telemmar cannot find his verse. Look at the end of the haven's pier, where his sister used to stand."
+lua     lay("a swan's feather", SHORE)
+lua     mark("the end of the pier", SHORE)
+lua     return
+lua   end
+lua   if not take "a swan's feather" then
+lua     say "\"At the end of the pier,\" he says, to the board. \"She was always at the end of the pier.\""
+lua     return
+lua   end
+lua   say "He takes the feather by the quill and holds it to the light, and hums. The hum goes down, and finds something, and stays there."
+lua   say "\"The Bough sang,\" says Telemmar, \"and then the Root. That was it. The Bough before the Root. She always came in too soon.\""
+lua   keep.sea = true
+lua   sound "lute"
+lua   if verses() < 2 then
+lua     journal "The second verse: the Bough sang before the Root. Now Istiriel the star-watcher, in the elven valley, after dark."
+lua     mark("Istiriel", watcher:spot())
+lua   end
+lua   local n = choose("Follow her. The ship is finished", "Stay. The tree has need of shipwrights too")
+lua   if n == 1 then
+lua     say "He lays down the plane. He does it gently, as if it were asleep. \"It has been finished for ten years,\" he says."
+lua     keep.sailed = true
+lua   else
+lua     say "\"Aye,\" he says after a while. \"She would say so too. She would say it louder.\""
+lua   end
+lua   next_verse()
+lua end)
+lua
+lua -- ---------------------------------------------------------------- the stones
+lua
+lua local ORDER = { "bough", "root", "star" }
+lua local touched = 0
+lua
+lua local function wake()
+lua   stage(3)
+lua   scene(function()
+lua     camera(TREE)
+lua     shake(1)
+lua     say "The third verse is not sung by anyone. It comes up out of the ground."
+lua     sound "spell"
+lua     if keep.sailed then wright:hide() end
+lua     say "And something that was curled about the roots, and had been eating there for a long while, looks up."
+lua     sound "groan"
+lua     keeper:face(TREE)
+lua     keeper:say "It has no name. Look at it. That is why it takes them."
+lua     hero:say "What dost thou want?"
+lua     say "It moves its mouth as one does who has seen others do it. It does not know the word for what it wants."
+lua     local n = choose("Take mine", "Take hers. She has forgotten it already", "Nothing here is thine")
+lua     if n == 1 then
+lua       say("Thou sayest it aloud: " .. player().name .. ". It says it after thee, badly; and then again, less badly.")
+lua       say "Nothing is taken. A name is the one thing, it seems, that two may have."
+lua       fade(1)
+lua       keep.ending = "own"
+lua       fame(250) karma(500)
+lua       give("gold", 300) give("diamond", 1)
+lua       fade(0)
+lua       camera()
+lua       finish "The golden tree has its song again, and something in the elven wood goes by thy name, and is careful with it."
+lua     elseif n == 2 then
+lua       say "Nimlothiel makes a sound. Thou sayest the tree's name, the last time that it is said."
+lua       say "The leaves stop falling. They hang where they are, quite still, like the leaves of any tree. The other stands up straight, and is almost beautiful."
+lua       keep.ending = "tree"
+lua       fame(150) karma(-150)
+lua       give("ruby", 3)
+lua       camera()
+lua       finish "The golden tree is only a tree. What had been eating at its roots went away over the hills with its name."
+lua     else
+lua       say "It understands that. It has been told so before."
+lua       camera()
+lua       foes("stalker", 1, spot(211, 200), "the Nameless")
+lua       journal "Drive the Nameless from the golden tree."
+lua       mark("the golden tree", TREE)
+lua     end
+lua   end)
+lua end
+lua
+lua local function touch(which)
+lua   return function()
+lua     if stage() < 2 then
+lua       if stage() == 1 then tell "The stone is cold, and hums a very little, like a cup that has just been set down." end
+lua       return
+lua     end
+lua     if stage() ~= 2 then return end
+lua     if ORDER[touched + 1] == which then
+lua       touched = touched + 1
+lua       sound "bell"
+lua       tell(({ "The Bough: far up, something turns over in its sleep.",
+lua               "The Root: the ground takes a breath.",
+lua               "The Star: a light comes down between the leaves, though there is none above." })[touched])
+lua       if touched == 3 then wake() end
+lua     else
+lua       if touched > 0 then tell "The note goes sour, and the stones fall silent. Begin again." else tell "The stone is silent. This was not the first." end
+lua       touched = 0
+lua       sound "thud"
+lua     end
+lua   end
+lua end
+lua on.use(BOUGH, touch "bough")
+lua on.use(ROOT, touch "root")
+lua on.use(STAR, touch "star")
+lua
+lua -- (the waking broken off by leaving the game: the stones are to be touched
+lua -- again)
+lua if stage() == 3 and foes_left "the Nameless" == 0 then stage(2) end
+lua
+lua on.slain("the Nameless", function()
+lua   if done() then return end
+lua   keep.ending = "slain"
+lua   fame(300)
+lua   give("gold", 500) give("healpotion", 3)
+lua   finish "The Nameless is dead, and the golden tree remembers. It is a little quieter than it was."
+lua end)
+# The Tenth Fathom, at Saltgrave: written in Lua.
+folk npc:6 216 285 0 | Isaura Venn | | One can hear it from here, if the wind drops. | Dost thou smell salt? No. I suppose one would. | $face 6
+folk npc:6 227 272 0 | Edmund Venn | | It is not far. | $face 7
+quest 5 The Tenth Fathom
+lua -- The Tenth Fathom: a brother gone into Saltgrave, and the pages he left.
+lua --
+lua -- `keep.dread` counts how much of it the player has let in. Nothing says
+lua -- so. It opens some words and shuts others; and the pages are not quite the
+lua -- same to one who has read on.
+lua
+lua local sister  = person "Isaura Venn"
+lua local brother = person "Edmund Venn"
+lua
+lua local SQUARE = spot(200, 273)
+lua local LANE   = spot(200, 261)
+lua local PIER   = spot(226, 273)
+lua
+lua local function dread(n)
+lua   if n then keep.dread = (keep.dread or 0) + n end
+lua   return keep.dread or 0
+lua end
+lua local function pages() return (keep.one and 1 or 0) + (keep.two and 1 or 0) + (keep.three and 1 or 0) end
+lua
+lua -- (he is not to be seen, till he is)
+lua if stage() < 2 then brother:hide() end
+lua
+lua sister:topic(function()
+lua   if done() then return end
+lua   if stage() == 2 then return "Speak of thy brother" end
+lua   return begun() and "The pages" or "Thou art waiting for someone"
+lua end, function()
+lua   if stage() == 2 then
+lua     say "She stands up before thou canst speak. She has been counting something on her fingers. \"Well?\""
+lua     local words = { "He is dead. I am sorry", "He is there. He asks for thee" }
+lua     if has "a ring that will not dry" then words[3] = "He gave me this, for thee" end
+lua     local n = choose(words)
+lua     if n == 1 then
+lua       say "She nods for a long time. \"I thank thee,\" she says. \"I had thought it would be worse than that.\" She folds the tent that night, and does not once look at the water."
+lua       take "a ring that will not dry"
+lua       give("gold", 400) fame(100) karma(300)
+lua       sister:hide()
+lua       finish "Isaura Venn went home by the inland road. Thou hast told her a kindness, and kept the rest."
+lua     elseif n == 2 then
+lua       say "\"Yes,\" says Isaura. \"I have heard him. I only wanted someone else to say it.\""
+lua       say "She is gone in the morning. By the end of the pier stand her shoes, side by side, the way that one leaves them at a door."
+lua       give("gold", 400) karma(-200)
+lua       give "a pair of small shoes"
+lua       sister:hide()
+lua       finish "Isaura Venn has gone to her brother. The tide-tables for Saltgrave want correcting; there is a tenth fathom now."
+lua     else
+lua       say "She puts it on without looking. It fits. The water runs down her wrist and goes on running."
+lua       say "\"He always gave back what he borrowed,\" she says. Her eyes are very wide. It must be the light: she has not blinked."
+lua       take "a ring that will not dry"
+lua       give("sapphire", 3) karma(-100)
+lua       finish "Isaura Venn wears her brother's ring. She has taken a cottage in Saltgrave, near the water. She writes that the people are kind."
+lua     end
+lua     return
+lua   end
+lua   if not begun() then
+lua     say "\"My brother. Edmund. He came to chart the reef for the harbour-masters: six weeks, he said, and it is six months.\" She has a packet of letters, and holds it as one holds a bird."
+lua     say "\"They were good letters. Soundings, the weather, what he had for supper. Then it was only soundings. The last is not signed, and calls me by a name he has not used since I was four, and asks if I still like to swim.\""
+lua     if choose("I will ask after him", "I am sorry. I cannot help") == 1 then
+lua       stage(1)
+lua       journal "Edmund Venn went into Saltgrave to chart the reef, and left off signing his letters. Look for what he wrote there. It is a town that does not care to be looked at."
+lua       lay("a page of soundings", LANE)
+lua       lay("a page in another hand", SQUARE)
+lua       mark("Saltgrave", SQUARE)
+lua       say "\"He kept a book of his soundings. He never let it out of his coat. If there are pages of it lying about...\" She does not finish."
+lua       say "\"Do not draw a blade in there. Do not stay when they come out of doors. And if someone sings,\" says Isaura, \"I should not listen to the words.\""
+lua     else
+lua       say "\"No,\" she says. \"That is what the coachman said.\""
+lua     end
+lua     return
+lua   end
+lua   if pages() == 0 then
+lua     say "\"In the lanes, or the square. He would have worked near the water.\""
+lua   elseif pages() < 3 then
+lua     say(dread() >= 2 and "\"Thou hast read them. I can tell. Thou art standing as he did, a little to one side, to hear better.\""
+lua       or "She reads with her hand over the lower half of the page. \"This is his. And this is his hand, but it is not his.\"")
+lua   else
+lua     say "\"The pier, then,\" says Isaura. \"By night. Do not go.\" She does not mean it, and thou knowest it, and so does she."
+lua   end
+lua end)
+lua
+lua -- What a page says, and whether to read on.
+lua local function read(first, more)
+lua   scene(function()
+lua     for _, l in ipairs(first) do say(l) end
+lua     if choose("Read on", "Fold it away") == 1 then
+lua       dread(1)
+lua       for _, l in ipairs(more) do say(l) end
+lua       shake(0.6)
+lua       sound "moan"
+lua     end
+lua     if pages() == 2 and not keep.told then
+lua       keep.told = true
+lua       lay("the last page", spot(219, 273))
+lua       journal "The pages speak of the pier. There may be one more, by the water."
+lua       mark("the pier", PIER)
+lua     elseif pages() < 2 then
+lua       journal "One page of Edmund Venn's book. There are more of them, in the lanes of Saltgrave or its square."
+lua     end
+lua   end)
+lua end
+lua
+lua on.found("a page of soundings", function()
+lua   keep.one = true
+lua   read({ "\"Off the pier, low water: three fathoms, sand. At the first buoy: six, weed. At the reef: nine, and the lead comes up clean.\"",
+lua          "\"The boatman will not go past the ninth. I asked what is at the tenth, and he said: supper.\"" },
+lua        { "\"Went out alone. Nine fathoms. Nine. Nine. Then the line went slack, and then it was pulled, twice, quite gently, as one pulls a bell.\"",
+lua          "\"I have pulled back.\"" })
+lua end)
+lua
+lua on.found("a page in another hand", function()
+lua   keep.two = true
+lua   read({ "The same ink. The letters lean the other way, as if the page had been written on from beneath.",
+lua          "\"They are not unkind. The old man took off his glove today to show me. It does not hurt. It is only that one has been holding one's breath, all one's life, and did not know.\"" },
+lua        { "\"In the square they sing it backwards, so that strangers will not learn. But I am a surveyor. I wrote it down, and turned it round.\"",
+lua          "Thou hast read it before thou canst stop. It is not a song. It is a depth.",
+lua          dread() >= 1 and "The next line is in thine own hand." or "The next line is blank, and wet." })
+lua end)
+lua
+lua on.found("the last page", function()
+lua   keep.three = true
+lua   scene(function()
+lua     say "\"Isa. It is not far. One goes down the steps at the end of the pier, after dark, and does not stop at the ninth.\""
+lua     if dread() >= 2 then say "Below that is thy name, and today's date." end
+lua     journal "Go to the end of Saltgrave's pier by night."
+lua     mark("the end of the pier", PIER)
+lua   end)
+lua end)
+lua
+lua -- ---------------------------------------------------------------- the pier
+lua
+lua local function meet()
+lua   keep.met = true
+lua   scene(function()
+lua     weather "fog"
+lua     camera(spot(228, 273))
+lua     say "The tide has gone out much further than it should. There are steps where the pier ends. They have been there a long time, and they are clean."
+lua     sound "bell"
+lua     brother:show()
+lua     brother:go(spot(227, 272))
+lua     brother:face(hero)
+lua     brother:say "You came about the soundings."
+lua     say "He is wet, and does not drip. He looks well. He looks better than well."
+lua     hero:say "Thy sister is waiting."
+lua     brother:say "Isa? Is she? She floats, you know. She was always so afraid that she would not."
+lua     local words = { "Come home, Edmund", "I have thy pages. I will burn them" }
+lua     if dread() >= 2 then words[3] = "How deep is it?" else words[3] = "What did she call thee, when she was four?" end
+lua     local n = choose(words)
+lua
+lua     if n == 1 then
+lua       brother:say "I am. That is what I keep writing to her."
+lua       say "He takes off a ring and holds it out. It is running with water, and goes on running."
+lua       brother:say "It was our mother's. She will want it back. I have nothing left to put it on."
+lua       say "He holds up the hand, to show thee. He is quite right."
+lua       brother:hide()
+lua       give "a ring that will not dry"
+lua       camera()
+lua       stage(2)
+lua       journal "Edmund Venn is not coming home. He gave thee a ring for his sister. What she is to be told is thy affair."
+lua       mark("Isaura Venn", sister:spot())
+lua     elseif n == 2 then
+lua       brother:say "Oh, I should not mind. They know it by heart, now. All of them."
+lua       say "And all along the reef, one after another, they stand up."
+lua       brother:hide()
+lua       foes("deepone", 3, spot(222, 272), "the choir")
+lua       camera()
+lua       journal "They have come up out of the water. Get off the pier, or silence them."
+lua     elseif dread() >= 2 then
+lua       brother:say "There is a tenth. I will show you. It is not dark at all, that is the thing that nobody..."
+lua       fade(1, 3)
+lua       sound "splash"
+lua       say "Six. Nine."
+lua       wait(1)
+lua       say "Ten."
+lua       wait(2)
+lua       brother:hide()
+lua       till(6) till(5) till(6)
+lua       teleport(spot(216, 260))
+lua       camera()
+lua       weather "clear"
+lua       fade(0, 3)
+lua       say "Morning, on the shingle. Thy clothes are dry, and folded. By the light, more than one night has gone."
+lua       say "In thy hand is a ring. Thou hast an idea that it was a fair exchange. Thou hast no idea for what."
+lua       give "a ring that will not dry"
+lua       karma(-300) fame(150)
+lua       heal()
+lua       stage(2)
+lua       journal "Thou hast been to the tenth fathom. Isaura Venn will ask. Say what thou wilt."
+lua       mark("Isaura Venn", sister:spot())
+lua     else
+lua       say "He thinks. One can see him go and look for it, a long way down; and one can see that something is helping."
+lua       brother:say "Neddy."
+lua       say "It is right. It must be: he is so pleased. And behind him, in the water, a great many voices say it too."
+lua       say "It has all of him. It has just not thought to keep him separate."
+lua       brother:hide()
+lua       camera()
+lua       stage(2)
+lua       journal "What stood on the pier has everything that was Edmund Venn's, and is not he. Isaura must be told something."
+lua       mark("Isaura Venn", sister:spot())
+lua     end
+lua   end)
+lua end
+lua
+lua every(0.5, function()
+lua   if stage() ~= 1 or not keep.three or keep.met or not near(PIER, 4) then return end
+lua   if night() then keep.late = nil meet() return end
+lua   if keep.late then return end
+lua   keep.late = true     -- (asked once each time the player comes)
+lua   scene(function()
+lua     say "Gulls. A rope, creaking. Three fathoms of green water, and sand at the bottom, as the page says."
+lua     if choose("Wait for the dark", "Go back") == 1 then
+lua       fade(1)
+lua       till(22)
+lua       say "They light no lamps in Saltgrave. One by one the windows go out that were never lit."
+lua       fade(0)
+lua       keep.late = nil
+lua     end
+lua   end)
+lua end)
+lua on.reach(PIER, 9, function() keep.late = nil end)
+lua
+lua -- (broken off by leaving the game)
+lua if stage() == 1 and keep.met and foes_left "the choir" == 0 then keep.met = nil end
+lua
+lua on.slain("the choir", function()
+lua   if foes_left "the choir" > 0 or stage() ~= 1 then return end
+lua   stage(2)
+lua   fame(200)
+lua   journal "The singing has stopped. Edmund Venn did not come up with the others. Go back to his sister."
+lua   mark("Isaura Venn", sister:spot())
 lua end)
