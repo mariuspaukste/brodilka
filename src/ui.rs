@@ -1,5 +1,6 @@
 //! UI state as JSON (rendered by the JS host as HTML "gumps") and UI commands.
 use crate::data::*;
+use crate::economy::good_of;
 use crate::game::*;
 use crate::world::*;
 use std::fmt::Write;
@@ -938,10 +939,16 @@ impl Game {
                         .push(("Sell".into(), format!("vendor:{}:sell", id), sell));
                 }
                 w.head.push(format!("🪙 Thou hast {} gold", pl.gold));
-                w.head
-                    .push(format!("Trade on the roads is {}.", self.sim.trade_word()));
+                // (in the cities of China, what the town is short of)
+                let wares = self.wares(i);
+                let town = (self.trade_town())
+                    .filter(|_| wares.iter().any(|s| good_of(&ITEMS[item_idx(s)]).is_some()));
+                w.head.push(match town {
+                    Some(t) => self.sim.economy.talk(t),
+                    None => format!("Trade on the roads is {}.", self.sim.trade_word()),
+                });
                 if !sell {
-                    for sid in self.wares(i) {
+                    for sid in wares {
                         let ix = item_idx(sid);
                         let d = &ITEMS[ix];
                         let price = self.buy_price(d);
@@ -978,13 +985,23 @@ impl Game {
                             r = r.btn("×10", &format!("buy:{}:10", sid));
                         }
                         r.dim = pl.gold < price as i64;
+                        if let Some((t, g, size)) = self.market_of(d) {
+                            let left = self.sim.economy.left(t, g, size);
+                            if left == 0 {
+                                r.sub.push_str(" · none left");
+                                r.dim = true;
+                            } else if d.stack && left >= 10 {
+                                r.sub
+                                    .push_str(&format!(" · ten for {}", self.buy_cost(d, 10)));
+                            }
+                        }
                         w.rows.push(r);
                     }
                 } else {
                     let mut any = false;
                     for (k, it) in pl.pack.iter().enumerate() {
                         let d = it.def();
-                        if vd.buys.contains(&d.k) || vd.buys_ids.contains(&d.id) {
+                        if self.takes(v, d) {
                             any = true;
                             let mut r = self.item_row(it);
                             r.sub = format!("{} gp each", self.sell_for(it));
@@ -1616,6 +1633,15 @@ impl Game {
         None
     }
 
+    /// Will a shopkeeper of this kind buy such a thing? (Provisioners in the
+    /// cities of China deal in all that the towns make.)
+    fn takes(&self, v: usize, d: &ItemDef) -> bool {
+        let vd = &VENDORS[v];
+        vd.buys.contains(&d.k)
+            || vd.buys_ids.contains(&d.id)
+            || (v == V_PROV && self.market_of(d).is_some())
+    }
+
     fn buy(&mut self, id: &str, n: u32) {
         let Some((_, _, vi)) = self.vendor_ctx() else {
             self.msg("Thou art too far away to trade.", C_WARN);
@@ -1657,12 +1683,19 @@ impl Game {
             return;
         }
         let n = if d.stack { n } else { 1 };
-        let cost = self.buy_price(d) as i64 * n as i64;
+        if let Some((t, g, size)) = self.market_of(d) {
+            if self.sim.economy.left(t, g, size) < n {
+                self.msg("There is not so much of it to be had in the town.", C_WARN);
+                return;
+            }
+        }
+        let cost = self.buy_cost(d, n);
         if self.pl.gold < cost {
             self.msg("Thou canst not afford that.", C_WARN);
             return;
         }
         self.pl.gold -= cost;
+        self.goods_moved(d, -(n as i32));
         if d.k == K::Mount {
             self.msg(&format!("You buy a {} for {} gold.", d.name, cost), C_GOLD);
             self.lead_out_horse(horse_coat_of(id));
@@ -1686,12 +1719,14 @@ impl Game {
         }
         let it = self.pl.pack[k].clone();
         let d = it.def();
-        let vd = &VENDORS[v];
-        if !(vd.buys.contains(&d.k) || vd.buys_ids.contains(&d.id)) {
+        if !self.takes(v, d) {
             return;
         }
         let n = n.min(it.qty);
-        let gold = self.sell_for(&it) as i64 * n as i64;
+        let gold = self.sell_gain(&it, n);
+        if it.magic == 0 {
+            self.goods_moved(d, n as i32);
+        }
         self.pl.pack[k].qty -= n;
         if self.pl.pack[k].qty == 0 {
             self.pl.pack.remove(k);

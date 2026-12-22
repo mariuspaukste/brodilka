@@ -3,6 +3,7 @@
 //! draw commands on a canvas and renders HTML windows from JSON.
 pub mod bake;
 pub mod data;
+pub mod economy;
 pub mod game;
 pub mod lua;
 pub mod pack;

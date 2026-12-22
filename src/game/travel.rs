@@ -67,11 +67,64 @@ const MAX_MARCH: f32 = 240.0 / crate::game::PACE;
 impl Game {
     /// Prices at the shops follow trade on the roads.
     pub fn buy_price(&self, d: &ItemDef) -> i32 {
+        if self.market_of(d).is_some() {
+            return self.buy_cost(d, 1) as i32;
+        }
         // (the fallen pay more: `karma.rs`)
         self.karma_price(((d.price as f32 * self.sim.price_factor()).round() as i32).max(1))
     }
     pub fn sell_for(&self, it: &Item) -> i32 {
+        if it.magic == 0 && self.market_of(it.def()).is_some() {
+            return self.sell_gain(it, 1) as i32;
+        }
         ((it.sell_price() as f32 * self.sim.price_factor()).round() as i32).max(1)
+    }
+
+    /// The city whose market the player is in, where there is one
+    /// (`economy.rs`).
+    pub fn trade_town(&self) -> Option<usize> {
+        let (x, y) = self.ents[0].tile();
+        self.map.trade_town(x, y)
+    }
+    /// The market a thing is bought and sold on here: the town, the good,
+    /// and how much of it one is.
+    pub fn market_of(&self, d: &ItemDef) -> Option<(usize, usize, f32)> {
+        let t = self.trade_town()?;
+        crate::economy::good_of(d).map(|(g, size)| (t, g, size))
+    }
+    /// What `n` cost here: on a town's market each one bought makes the next
+    /// a little dearer.
+    pub fn buy_cost(&self, d: &ItemDef, n: u32) -> i64 {
+        let Some((t, g, size)) = self.market_of(d) else {
+            return self.buy_price(d) as i64 * n as i64;
+        };
+        let p = d.price as f32 * self.sim.economy.quote(t, g, size, n as i32);
+        self.karma_price((p.ceil() as i32).max(n as i32)) as i64
+    }
+    /// And what `n` fetch.
+    pub fn sell_gain(&self, it: &Item, n: u32) -> i64 {
+        match self.market_of(it.def()).filter(|_| it.magic == 0) {
+            Some((t, g, size)) => {
+                let p = self.sim.economy.quote(t, g, size, -(n as i32));
+                // (merchants pay near what they ask for what they live by)
+                let one = if crate::economy::TRADE_WARES.contains(&it.def().id) {
+                    it.def().price as f32 * 0.8
+                } else {
+                    it.sell_price() as f32
+                };
+                ((one * p) as i64).max(1)
+            }
+            None => self.sell_for(it) as i64 * n as i64,
+        }
+    }
+    /// The town's store, less what was bought or with what was sold.
+    pub fn goods_moved(&mut self, d: &ItemDef, n: i32) {
+        if let Some((t, g, size)) = self.market_of(d) {
+            for _ in 0..n.abs() {
+                let one = if n > 0 { size } else { -size };
+                self.sim.economy.trade(t, g, one);
+            }
+        }
     }
 
     fn near_guarded(&self, (x, y): (i32, i32), r: i32) -> bool {

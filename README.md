@@ -327,6 +327,7 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `season [spring\|summer\|autumn\|winter\|blossom]` | the season, or on to the first day of the next one named |
 | `zoom <×>` · `near [radius]` · `seed` · `fps` · `clear` | the rest |
 | `house` · `house build` · `house go` (or `tp house`) | where your house stands; raise one where you stand, as a deed would, without the deed; go to its gate |
+| `economy [town]` | the books of China's cities: prices, stores, what was made; `shut`/`open <town>`, `run <days>` |
 | `bloodmoon` | tonight the moon rises red (toggle) |
 | `carriage [phaeton\|traction\|course]` | a steam carriage of your own set down beside you (in Velaquara); `course` sets the Proving Ground out again |
 | `quest` · `quest log` · `quest stage <title> <n>` · `quest reset [title]` | the studio's quests: how each stands, what went wrong, set or begin again |
@@ -1042,6 +1043,33 @@ someone first sets foot there; the roofs are in `src/render/empire.rs`. All
 of it is in the build studio, under China. A save, a rune or a studio plan
 from when China shared Rome's band is moved along with it
 (`china::moved`).
+
+**The economy** (`src/economy.rs`): the four cities make seven goods (grain,
+silk, tea, clay & wood, porcelain, iron & tools, boats & carts) out of one
+another. One production matrix says what is used up in making a unit of
+each: porcelain wants clay, bread, tools and carts; carts want wood and
+iron, and a little silk. From what the towns' people and the ships in port
+ask for, the orders are x = A x + d, all that goes into the making counted
+in. Once a game day each town makes what its hands, kilns, fields and
+stores allow, eats, sets its prices by how full its store is, and sends
+goods to where they fetch more than here and the freight; they are a day or
+two on the way. A town short of bread loses people until there is some
+again. Every thirtieth day or so a fleet lies at Quanzhou and buys three
+times the usual porcelain, silk and tea.
+
+The shops of the four cities go by it: bread, silk, tea, porcelain, wood,
+boats and metal goods cost what they fetch there that day, each one bought
+makes the next dearer, and when the store is empty there is none to be had.
+Magic keeps its own prices, and so does the rest of the world. The
+provisioners sell bread, tea, silk and porcelain, and buy anything the towns
+make, so there is a living in it: porcelain from Jingdezhen to Chang'an or
+Quanzhou, silk out of Suzhou. The head of a shop's window says what is dear
+in the town and what is cheap. All of it is in the save. The console's
+`economy` prints the books, `economy shut suzhou` cuts a town off (`open`
+undoes it), and `economy run 60` runs the markets sixty days ahead.
+
+Not in it yet: caravans one can meet (the goods on the way are only
+reckoned), money between the towns, and the world outside China.
 
 Its people go in long robes crossed at the breast and sashed, the men's
 hair up in a knot with a pin through it, the field hands in blue cotton

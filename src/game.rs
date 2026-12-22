@@ -3520,6 +3520,12 @@ impl Game {
         for n in self.sim.tick(dt, self.time) {
             self.msg(&n, C_LORE);
         }
+        // (the talk of the markets is heard where they are)
+        for n in std::mem::take(&mut self.sim.market) {
+            if self.trade_town().is_some() {
+                self.msg(&n, C_LORE);
+            }
+        }
         self.travel_tick(dt);
         self.deep_tick(dt);
         self.dolgrim_tick(dt);

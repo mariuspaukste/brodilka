@@ -31,6 +31,11 @@ impl Game {
                 let (hx, hy) = self.ents[i].home;
                 STALL_WARES[self.map.stall_kind(hx + 1, hy).unwrap_or(0)].to_vec()
             }
+            EK::Npc(V_PROV) if self.trade_town().is_some() => {
+                let mut v = VENDORS[V_PROV].sells.to_vec();
+                v.splice(0..0, crate::economy::TRADE_WARES);
+                v
+            }
             EK::Npc(v) => VENDORS[v].sells.to_vec(),
             _ => vec![],
         }
@@ -130,5 +135,83 @@ impl Game {
                 self.ents[i].ai_t = 0.6;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Before the provisioner of a city of China.
+    fn at_prov(g: &mut Game, town: usize) -> u32 {
+        let i = (0..g.ents.len())
+            .find(|&i| {
+                let (x, y) = g.ents[i].home;
+                matches!(g.ents[i].k, EK::Npc(V_PROV)) && g.map.trade_town(x, y) == Some(town)
+            })
+            .expect("a provisioner");
+        let (x, y) = g.ents[i].tile();
+        (g.ents[0].x, g.ents[0].y) = (x as f32, y as f32 + 1.0);
+        g.ents[i].id
+    }
+
+    #[test]
+    fn porcelain_bought_at_the_kilns_sells_dearer_in_the_capital() {
+        let mut g = Game::new(1997);
+        g.create("Sim", false, 0, "warrior", [0, 0, 0]);
+        g.pl.pack.clear();
+        g.pl.gold = 5000;
+        let vase = item_idx("porcelain");
+        let id = at_prov(&mut g, 2);
+        g.ui_cmd(&format!("vendor:{id}:buy"));
+        let first = g.buy_price(&ITEMS[vase]);
+        g.ui_cmd("buy:porcelain:10");
+        assert_eq!(g.pl.count(vase), 10);
+        let paid = 5000 - g.pl.gold;
+        assert!(paid > first as i64 * 10, "the tenth is dearer: {paid}");
+        assert!(g.buy_price(&ITEMS[vase]) > first);
+        // back over the same counter there is nothing in it
+        let k = g.pl.pack.iter().position(|i| i.id == vase).unwrap();
+        assert!(g.sell_gain(&g.pl.pack[k].clone(), 10) < paid);
+        // in Chang'an there is
+        let id = at_prov(&mut g, 0);
+        g.ui_cmd(&format!("vendor:{id}:sell"));
+        g.ui_cmd(&format!("sell:{k}:10"));
+        assert_eq!(g.pl.count(vase), 0);
+        let won = g.pl.gold - 5000;
+        assert!(won > paid / 10, "{won} on {paid}");
+        // and no more is sold than there is
+        g.pl.gold = 1_000_000;
+        g.ui_cmd(&format!("vendor:{id}:buy"));
+        for _ in 0..100 {
+            g.ui_cmd("buy:porcelain:10");
+        }
+        let (t, good, size) = g.market_of(&ITEMS[vase]).unwrap();
+        assert!(g.sim.economy.left(t, good, size) < 10);
+        assert!(g.pl.count(vase) < 200);
+    }
+
+    #[test]
+    fn magic_and_the_rest_of_the_world_keep_to_their_own_prices() {
+        let mut g = Game::new(1997);
+        g.create("Sim", false, 0, "warrior", [0, 0, 0]);
+        let sword = &ITEMS[item_idx("longsword")];
+        assert!(g.market_of(sword).is_none(), "nothing of it in the North");
+        assert_eq!(g.buy_price(sword), sword.price);
+        at_prov(&mut g, 0);
+        assert!(g.market_of(sword).is_some());
+        assert!(g.buy_price(sword) < sword.price, "Chang'an makes them well");
+        for id in [
+            "mythrilsword",
+            "jian",
+            "scroll_recall",
+            "healpotion",
+            "ruby",
+        ] {
+            assert!(g.market_of(&ITEMS[item_idx(id)]).is_none(), "{id}");
+        }
+        let mut it = Item::new(item_idx("longsword"), 1);
+        it.magic = 2;
+        assert_eq!(g.sell_for(&it), it.sell_price());
     }
 }

@@ -83,6 +83,22 @@ impl Map {
     pub fn in_quanzhou(&self, x: i32, y: i32) -> bool {
         near(QUANZHOU, x, y, 1)
     }
+    /// The city whose market a place in China goes by (its number in
+    /// `economy::TOWN_NAMES`): the nearest, and not too far away.
+    pub fn trade_town(&self, x: i32, y: i32) -> Option<usize> {
+        let away = |(x0, y0, w, h): (i32, i32, i32, i32)| {
+            let dx = (x0 - x).max(x - (x0 + w - 1)).max(0);
+            let dy = (y0 - y).max(y - (y0 + h - 1)).max(0);
+            dx.max(dy)
+        };
+        [CHANGAN, SUZHOU, JINGDEZHEN, QUANZHOU]
+            .iter()
+            .enumerate()
+            .map(|(t, &r)| (away(r), t))
+            .min()
+            .filter(|&(d, _)| d <= 40 && self.chinese(x, y))
+            .map(|(_, t)| t)
+    }
     /// The dunes of its north-west.
     pub fn in_gobi(&self, x: i32, y: i32) -> bool {
         self.chinese(x, y) && y < WALL_ROW - 6 && x < 62

@@ -88,6 +88,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "[clear|rain|storm|fog|snow|auto]",
         "show or force the weather",
     ),
+    (
+        "economy",
+        "[town] | shut|open <town> | run <days>",
+        "the books of China's cities: prices, stores, what was made; shut or open a town's roads; run the markets ahead",
+    ),
     ("bloodmoon", "", "toggle: tonight the moon rises red"),
     (
         "carriage",
@@ -666,11 +671,45 @@ impl Game {
                     v.into_iter().map(|x| x.1).collect::<Vec<_>>().join("\n")
                 }
             }
+            "economy" | "market" => self.economy_console(a),
             "seed" => format!("seed {}", self.seed),
             "studio" | "build" => self.studio_console(a),
             "quest" | "quests" => self.quest_console(a),
             "lua" => self.lua_console(rest),
             _ => format!("! unknown command '{c}' (try: help)"),
+        }
+    }
+
+    /// The books of the towns (`economy.rs`), and ways to upset them.
+    fn economy_console(&mut self, a: &[&str]) -> String {
+        use crate::economy::TOWN_NAMES;
+        let town = |q: Option<&&str>| {
+            let q = q?.to_lowercase();
+            (TOWN_NAMES.iter()).position(|n| n.to_lowercase().starts_with(&q))
+        };
+        let e = &mut self.sim.economy;
+        match a.first() {
+            None => e.table(None),
+            Some(&w @ ("shut" | "open")) => match town(a.get(1)) {
+                Some(t) => {
+                    e.shut[t] = w == "shut";
+                    format!("the roads to {} are {w}", TOWN_NAMES[t])
+                }
+                None => format!("! {w} which town?"),
+            },
+            Some(&"run") => {
+                let n = a.get(1).and_then(|n| n.parse().ok()).unwrap_or(1i64);
+                let n = n.clamp(1, 3600);
+                let mut told = e.ahead(n);
+                let more = told.len().saturating_sub(8);
+                told.drain(..more);
+                told.push(e.table(None));
+                told.join("\n")
+            }
+            t => match town(t) {
+                Some(t) => e.table(Some(t)),
+                None => "! no such town (Chang'an, Suzhou, Jingdezhen, Quanzhou)".into(),
+            },
         }
     }
 

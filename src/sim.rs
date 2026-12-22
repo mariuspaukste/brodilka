@@ -15,6 +15,7 @@
 //! in the save. A world pack sets the calendar, regions and sites in
 //! `[sim]`, `[region.<id>]` and `[site.<id>]`.
 
+use crate::economy::Economy;
 use crate::pack::{Pack, Value};
 
 /// Seconds of game time in a day (matches the six four-hour periods).
@@ -135,6 +136,10 @@ pub struct Sim {
     pub deep_t: f32,
     pub awake: f32,
     pub omen: bool,
+    /// the towns that make and trade (`economy.rs`), and what there is to
+    /// tell of them, until it is told
+    pub economy: Economy,
+    pub market: Vec<String>,
 }
 
 /// Strength bands a site moves through; a notice marks each crossing.
@@ -258,6 +263,8 @@ impl Sim {
             deep_t: DAY * 2.0,
             awake: 0.0,
             omen: false,
+            economy: Economy::new(0),
+            market: vec![],
         }
     }
 
@@ -337,6 +344,7 @@ impl Sim {
             }
         }
         self.check(day, &mut out);
+        self.market.extend(self.economy.run_to(day));
         out
     }
 
@@ -542,6 +550,7 @@ impl Sim {
                     .collect::<Vec<_>>()
                     .join("~"),
             ),
+            ("sim_economy", self.economy.save()),
             ("sim_day", self.day_seen.to_string()),
             (
                 "sim_deep",
@@ -602,6 +611,11 @@ impl Sim {
                     .collect();
                 let n = self.events.len();
                 self.events.drain(..n.saturating_sub(KEEP));
+            }
+            "sim_economy" => {
+                if let Some(e) = Economy::load(v) {
+                    self.economy = e;
+                }
             }
             "sim_day" => self.day_seen = v.parse().unwrap_or(0),
             "sim_deep" => {
