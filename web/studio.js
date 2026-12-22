@@ -6,6 +6,11 @@
 
 const Studio = (() => {
   const PLAN_KEY = 'brodilka.studio.plan';
+  // pieces of the world copied and kept: [name, w, h, text]; and the names
+  // of the things last built with
+  const PIECES_KEY = 'brodilka.studio.pieces', RECENT_KEY = 'brodilka.studio.recent';
+  const list = (k) => { try { const v = JSON.parse(lsGet(k)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+  let pieces = list(PIECES_KEY), recent = list(RECENT_KEY), find = '';
   let s = { on: false, saved: 0 }; // the studio as the game last told it
   let cat = null, cats = [], tab = null, palette = null;
   let kept = 0, keepT = 0, noteN = 0, noteT = 0;
@@ -29,6 +34,7 @@ const Studio = (() => {
     const b = enc.encode(text);
     const ptr = ex.pack_buf(b.length);
     new Uint8Array(mem(), ptr, b.length).set(b);
+    if (fn === 'studio_take_') return ex.studio_take(b.length);
     return outStr(ex[fn](b.length, arg));
   };
 
@@ -165,6 +171,7 @@ const Studio = (() => {
     ['look', '✋', 'Look', 'Drag to look about (V)'],
     ['item', '🔨', 'Build', 'Build with what is chosen below (B)'],
     ['erase', '🧽', 'Erase', 'Take things away (E)'],
+    ['move', '✥', 'Move', 'Drag a thing, or someone, elsewhere (M)'],
     ['pick', '💧', 'Pick', 'Tap a thing to build with it (P)'],
     ['copy', '⬚', 'Copy', 'Drag over a piece of the world to copy it (C)'],
     ['paste', '📋', 'Paste', 'Set down what was copied'],
@@ -213,12 +220,16 @@ const Studio = (() => {
     const it = s.item >= 0 ? cat[s.item] : null;
     const act = s.tool === 'item' ? it : null;
     const name = s.art >= 0 ? (s.arts.find((a) => a.id === s.art) || {}).name : it && it.name;
-    const HINT = { look: 'Drag to look about; pinch to zoom.', pick: 'Tap a thing to build with it.', copy: 'Drag over what to copy; whole houses come too.', paste: 'Tap where to set it down.' };
+    const HINT = { look: 'Drag to look about; pinch to zoom.', pick: 'Tap a thing to build with it.', move: 'Drag a thing, or someone, to where it is to be.', copy: 'Drag over what to copy; whole houses come too.', paste: 'Tap where to set it down.' };
+    if (s.tool === 'paste') {
+      opts.append(btn('⟳ Turn it', () => st('turn'), '', 'Turn the piece (R)'), btn('Keep this piece', keepPiece, '', 'Keep it under Pieces, to use again'));
+    }
     if (HINT[s.tool]) { opts.append(mk('i', '', HINT[s.tool])); return; }
     if (act && act.cat === 'Houses') opts.append(mk('i', '', 'Drag it out:'));
     else if (s.tool === 'item') opts.append(mk('b', 'stname', name || ''));
     else opts.append(mk('i', '', s.area ? 'Drag over what to clear.' : 'Tap or stroke.'));
-    const brush = s.tool === 'erase' || (act && act.way === 0);
+    // (a picture that lies flat or is walked through can be painted with)
+    const brush = s.tool === 'erase' || (act && act.way === 0) || (s.tool === 'item' && s.art >= 0 && !/ solid /.test((s.arts.find((a) => a.id === s.art) || { text: '' }).text.split('\n')[0]));
     if (act && act.cat === 'Houses') {
       opts.append(step(`${s.up + 1} storey${s.up ? 's' : ''}`, s.up, 0, 4, (v) => st('up:' + v)));
       opts.append(choose(s.kinds.map(([k, n]) => [k, k ? `Furnished: ${n}` : 'Bare rooms']), s.kind, (v) => st('kind:' + v), 'How a new house is furnished'));
@@ -234,12 +245,23 @@ const Studio = (() => {
     if (brush || (act && act.way === 1)) opts.append(btn(act && act.way === 1 ? 'All round' : 'Area', () => st('area'), s.area ? 'on' : '', 'Drag over a rectangle instead'));
     if (act && act.way === 1 && !s.area) opts.append(mk('i', '', 'Drag a line.'));
     if (act && act.cat === 'Alter' && act.way === 3) opts.append(mk('i', '', act.name === 'Door' ? 'Tap a house’s edge.' : 'Tap a house.'));
+    if (act && act.cat === 'Quarters') opts.append(mk('i', '', 'Drag it out, 12 to 48 tiles a side.'));
     if (act && act.way === 2 && act.cat === 'Furniture') opts.append(mk('i', '', 'Drag it out on a floor.'));
   }
   function renderTabs() {
     tabs.textContent = '';
-    for (const c of [...cats, 'Drawn']) {
-      const b = btn(c, () => { tab = c; renderTabs(); renderItems(true); }, c === tab ? 'on' : '');
+    const box = mk('input', 'stfind');
+    box.type = 'search'; box.placeholder = 'Find…'; box.value = find; box.setAttribute('aria-label', 'Find a thing to build with');
+    box.addEventListener('input', () => { find = box.value; renderItems(true); });
+    box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { find = ''; box.blur(); renderTabs(); renderItems(true); } });
+    // (typing goes on while the panel is drawn again)
+    if (tabs.dataset.typing === '1') setTimeout(() => { box.focus(); box.setSelectionRange(find.length, find.length); });
+    box.addEventListener('focus', () => { tabs.dataset.typing = '1'; });
+    box.addEventListener('blur', () => { if (box.isConnected) tabs.dataset.typing = ''; });
+    tabs.append(box);
+    for (const c of ['Recent', ...cats, 'Pieces', 'Drawn']) {
+      if (c === 'Recent' && !recent.length) continue;
+      const b = btn(c, () => { tab = c; find = ''; renderTabs(); renderItems(true); }, c === tab ? 'on' : '');
       b.setAttribute('aria-pressed', c === tab);
       tabs.append(b);
       if (c === tab) setTimeout(() => b.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
@@ -266,8 +288,58 @@ const Studio = (() => {
     b.append(mk('small', '', name));
     return b;
   }
+  function keepPiece() {
+    const text = outStr(ex.studio_piece());
+    const m = text.match(/^place (\d+) (\d+) /m);
+    if (!m) return;
+    const name = window.prompt('What is this piece called?', `Piece ${pieces.length + 1}`);
+    if (name === null) return;
+    pieces.push([name.trim().slice(0, 30) || 'A piece', +m[1] + 1, +m[2] + 1, text]);
+    if (!lsSet(PIECES_KEY, JSON.stringify(pieces))) { pieces.pop(); say('This browser has no room to keep it.', true); return; }
+    tab = 'Pieces'; renderTabs(); renderItems(true);
+    say('Kept, under Pieces.');
+  }
+  // a piece from above: its ground, houses and trees by colour
+  const MAP = ['#2a5582', '#cdb882', '#5b8a38', '#86684a', '#9a9488', '#a8492c', '#6e675c', '#7a5432', '#40382f', '#111', '#8a80a8'];
+  function pieceMap(p) {
+    const c = mk('canvas');
+    c.width = p[1]; c.height = p[2];
+    const g = c.getContext('2d');
+    for (const l of p[3].split('\n')) {
+      if (!l.startsWith('row ')) continue;
+      const [, y, x0, ...cells] = l.split(' ');
+      let x = +x0;
+      for (const e of cells) {
+        const [cell, n] = e.split('*'), [t, o] = cell.split('.').map(Number);
+        g.fillStyle = o === 2 ? '#5a4a3a' : o === 1 || o === 110 ? '#2e5a22' : MAP[t] || '#000';
+        g.fillRect(x, +y, +n || 1, 1);
+        x += +n || 1;
+      }
+    }
+    // as the game shows it: a corner at the top
+    const w = p[1] + p[2], o = mk('canvas');
+    o.width = w * 3; o.height = Math.ceil(w * 1.5);
+    const h = o.getContext('2d');
+    h.imageSmoothingEnabled = false;
+    h.setTransform(3, 1.5, -3, 1.5, p[2] * 3, 0);
+    h.drawImage(c, 0, 0);
+    return o;
+  }
+  function pieceCard(p) {
+    const c = pieceMap(p);
+    return card(`${p[0]} (${p[1]} × ${p[2]})`, false, () => openSheet([
+      ['Set it down', 'then tap in the world', () => { if (!big('studio_take_', p[3])) say('That piece cannot be read.', true); refreshUI(true); }],
+      ['Forget it', 'what was built with it stays', () => { if (confirm(`Forget ${p[0]}?`)) { pieces = pieces.filter((q) => q !== p); lsSet(PIECES_KEY, JSON.stringify(pieces)); renderItems(true); } }],
+    ]), fit(c, 0, 0, c.width, c.height));
+  }
+  function used(n) {
+    const name = `${cat[n].cat}/${cat[n].name}`;
+    if (recent[0] === name) return;
+    recent = [name, ...recent.filter((r) => r !== name)].slice(0, 16);
+    lsSet(RECENT_KEY, JSON.stringify(recent));
+  }
   function renderItems(force) {
-    const key = tab + (tab === 'Shops' ? s.shop : '') + (tab === 'Drawn' ? s.arts.map((a) => a.id + a.text.length).join() + s.saved : '');
+    const key = tab + find + (tab === 'Shops' ? s.shop : '') + (tab === 'Drawn' ? s.arts.map((a) => a.id + a.text.length).join() + s.saved : '');
     if (!force && key === shownTab) {
       [...items.children].forEach((b) => { const on = b.dataset.k === (s.art >= 0 ? 'a' + s.art : 'i' + s.item); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       return;
@@ -275,7 +347,12 @@ const Studio = (() => {
     shownTab = key;
     items.textContent = '';
     queue = [];
-    if (tab === 'Drawn') {
+    if (!find && tab === 'Pieces') {
+      for (const p of pieces) items.append(pieceCard(p));
+      if (!pieces.length) items.append(mk('p', 'stempty', 'Copy a part of the world, then press “Keep this piece”, and it is here to use again.'));
+      return;
+    }
+    if (!find && tab === 'Drawn') {
       items.append(card('Draw a new one', false, () => Easel.open(null), mk('div', 'pic plus', '+')));
       for (const a of s.arts) {
         const p = readArt(a.text), c = artCanvas(p);
@@ -286,10 +363,16 @@ const Studio = (() => {
       }
       return;
     }
-    cat.forEach((t, n) => {
-      if (t.cat !== tab) return;
+    const q = find.trim().toLowerCase();
+    let shown = cat.map((t, n) => n);
+    if (q) shown = shown.filter((n) => `${cat[n].name} ${cat[n].cat}`.toLowerCase().includes(q)).slice(0, 60);
+    else if (tab === 'Recent') shown = recent.map((r) => cat.findIndex((t) => `${t.cat}/${t.name}` === r)).filter((n) => n >= 0);
+    else shown = shown.filter((n) => cat[n].cat === tab);
+    if (!shown.length) items.append(mk('p', 'stempty', 'Nothing by that name.'));
+    shown.forEach((n) => {
+      const t = cat[n];
       const slot = t.pic ? mk('div', 'pic') : null;
-      const b = card(t.name, s.art < 0 && n === s.item, () => st('item:' + n), slot);
+      const b = card(t.name, s.art < 0 && n === s.item, () => { used(n); st('item:' + n); }, slot);
       if (!t.pic) b.classList.add('word');
       b.dataset.k = 'i' + n;
       items.append(b);
@@ -316,7 +399,31 @@ const Studio = (() => {
     root.append(sheet);
     box.querySelector('button').focus();
   }
+  // the named places, those of one's own first
+  function goTo() {
+    const all = outStr(ex.console_complete(writeIn('tp '))).split('\n').map((l) => l.replace(/^tp /, '').trim()).filter((n) => n && n !== 'gate');
+    closeSheet();
+    sheet = mk('div', 'stsheet');
+    const box = mk('div', 'gump'), q = mk('input'), out = mk('div', 'stplaces');
+    q.type = 'search'; q.placeholder = 'Go to…'; q.setAttribute('aria-label', 'Go to a place');
+    const draw = () => {
+      out.textContent = '';
+      for (const n of [...new Set(all)].filter((n) => n.toLowerCase().includes(q.value.trim().toLowerCase()))) {
+        out.append(btn(n, () => { closeSheet(); const r = outStr(ex.console(writeIn('tp ' + n))); if (r.startsWith('!')) say(r.slice(2), true); refreshUI(true); }));
+      }
+    };
+    q.addEventListener('input', draw);
+    q.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') closeSheet(); else if (e.key === 'Enter' && out.firstChild) out.firstChild.click(); });
+    draw();
+    box.append(q, out);
+    box.addEventListener('click', (e) => e.stopPropagation());
+    sheet.append(box);
+    sheet.addEventListener('click', closeSheet);
+    root.append(sheet);
+    if (!coarse) q.focus();
+  }
   const menu = () => openSheet([
+    ['Go to a place', 'a town, a realm, or one thou hast named (G)', goTo],
     ['Draw a picture', 'pixel art of thine own, to set down in the world', () => Easel.open(null)],
     ['Export the plan', 'everything built, as plan.txt', () => exportPlan().then((m) => say(m))],
     ['Import a plan', 'in place of the one here', importPlan],
@@ -349,7 +456,7 @@ const Studio = (() => {
     }
     // what was picked up out of the world shows its own tab
     const at = s.art >= 0 ? 'Drawn' : cat[s.item].cat;
-    if (s.tool === 'item' && lastPick !== `${s.item}/${s.art}`) { if (lastPick && at !== tab) tab = at; lastPick = `${s.item}/${s.art}`; }
+    if (s.tool === 'item' && lastPick !== `${s.item}/${s.art}`) { if (lastPick && at !== tab && tab !== 'Recent' && !find) tab = at; lastPick = `${s.item}/${s.art}`; }
     renderTop(); renderTools(); renderOpts(); renderTabs(); renderItems(false);
     cover();
     if (s.note[0] !== noteN) { noteN = s.note[0]; if (s.note[1]) say(s.note[1]); }
@@ -382,6 +489,9 @@ const Studio = (() => {
     else if (k === 'KeyB') st('tool:item');
     else if (k === 'KeyE') st('tool:erase');
     else if (k === 'KeyP') st('tool:pick');
+    else if (k === 'KeyM') st('tool:move');
+    else if (k === 'KeyG') goTo();
+    else if (k === 'Slash') tabs.querySelector('input').focus();
     else if (k === 'KeyC') st('tool:copy');
     else if (k === 'KeyR') st('turn');
     else if (k === 'BracketLeft') st('size:' + (s.size - 1));

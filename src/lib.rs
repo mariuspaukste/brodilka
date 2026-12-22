@@ -591,6 +591,16 @@ pub extern "C" fn studio_load(len: usize, mine: u32) -> usize {
 pub extern "C" fn studio_plan(all: u32) -> usize {
     out(g().studio_text(all != 0))
 }
+/// The piece of the world copied, as text in OUT (empty: none).
+#[no_mangle]
+pub extern "C" fn studio_piece() -> usize {
+    out(g().clip_text())
+}
+/// Take up the piece in the pack buffer, to set it down: 1 if it was one.
+#[no_mangle]
+pub extern "C" fn studio_take(len: usize) -> u32 {
+    g().take_clip(&pack_text(len)) as u32
+}
 /// How the studio stands, JSON in OUT.
 #[no_mangle]
 pub extern "C" fn studio_json() -> usize {

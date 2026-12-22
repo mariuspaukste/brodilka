@@ -174,6 +174,20 @@ impl Game {
         };
         match st.tool {
             Tool::Look => return,
+            Tool::Move => {
+                let (a, b) = (at.from, at.at);
+                self.outline_tiles(c, (a.0, a.1, a.0, a.1), YES, 0.1);
+                if at.moved {
+                    let p = |t: (i32, i32)| {
+                        self.scr_h(t.0 as f32, t.1 as f32, self.map.surface(t.0, t.1))
+                    };
+                    let (p, q) = (p(a), p(b));
+                    c.stroke(YES, 1.6 * self.pix.max(z * 0.7));
+                    c.line(p.0, p.1, q.0, q.1);
+                    self.outline_tiles(c, one, YES, 0.25);
+                }
+                return;
+            }
             Tool::Paste => {
                 if let (Some((x, y)), Some(cl)) = (self.clip_corner(at.at), &st.clip) {
                     let ok = self.clip_room(at.at).is_ok();
@@ -186,7 +200,10 @@ impl Game {
         match (st.way(), st.act()) {
             (Way::Rect, a) => {
                 let house = st.tool == Tool::Item && matches!(a, Some(Act::House(_)));
-                let ok = !house || !at.moved || self.house_room(r).is_ok();
+                let quarter = st.tool == Tool::Item && matches!(a, Some(Act::Quarter(_)));
+                let ok = !at.moved
+                    || (!house || self.house_room(r).is_ok())
+                        && (!quarter || self.quarter_room(r).is_ok());
                 self.outline_tiles(c, r, yes(ok), if at.moved { 0.22 } else { 0.0 });
                 if at.moved {
                     size(c);
@@ -334,6 +351,21 @@ impl Game {
             Act::House(style) => self.little_house(c, style, 1),
             Act::Storey(up) => self.little_house(c, 3, if up { 2 } else { 1 }),
             Act::Shop(_) => self.little_house(c, self.studio.shop, 1),
+            Act::Quarter(k) => {
+                // four of its houses about a crossing
+                let q = &crate::game::studio::QUARTERS[k];
+                for (j, (dx, dy)) in [(0.0, -46.0), (-42.0, -22.0), (42.0, -22.0), (0.0, 0.0)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let mut one = Canvas {
+                        ink: c.ink,
+                        ..Canvas::default()
+                    };
+                    self.little_house(&mut one, q.1[j % q.1.len()], 1 + (j == 0) as u8);
+                    c.append_shifted(&one, dx, dy);
+                }
+            }
             Act::Raze => {
                 self.little_house(c, 1, 1);
                 c.stroke(0xe03020ff, 7.0);

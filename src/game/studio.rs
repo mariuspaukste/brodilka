@@ -61,6 +61,8 @@ pub enum Act {
     Storey(bool),
     Furnish(u8),
     Raze,
+    /// a whole quarter of a town, in the way of a land (`QUARTERS`)
+    Quarter(usize),
     Rug(u8),
     Folk(usize),
     Beast(usize),
@@ -105,6 +107,39 @@ const FURNISH: [(u8, &str); 5] = [
     (R_STORE, "store"),
     (0, "bare"),
 ];
+
+/// A land's way of building, for a quarter: its name, its houses' walls,
+/// its shops', the tree of its gardens.
+pub const QUARTERS: [(&str, &[u8], u8, usize); 6] = [
+    ("Northern quarter", &[1, 2, 3], 1, bake::P_OAK),
+    ("Elven quarter", &[WALL_ELVEN], WALL_ELVEN, bake::P_BIRCH),
+    (
+        "Roman quarter",
+        &[WALL_ROMAN, WALL_ROMAN, WALL_MARBLE],
+        WALL_ROMAN,
+        bake::P_CYPRESS,
+    ),
+    (
+        "Chinese quarter",
+        &[WALL_CHINA, WALL_CHINA, WALL_CHPALACE],
+        WALL_CHINA,
+        bake::P_CHERRY,
+    ),
+    (
+        "Desert quarter",
+        &[WALL_TOWERHOUSE, WALL_HAVELI],
+        WALL_TOWERHOUSE,
+        bake::P_PALM,
+    ),
+    (
+        "Velaquara quarter",
+        &[WALL_VILLA, WALL_SHOP, WALL_VTOWER],
+        WALL_SHOP,
+        bake::P_ROYALPALM,
+    ),
+];
+/// the least and the most tiles a side of a quarter
+const QUARTER: (i32, i32) = (12, 48);
 
 fn thing(o: u8) -> Act {
     Act::Thing {
@@ -258,6 +293,14 @@ pub fn catalog() -> &'static [Thing] {
             HOUSE_STYLES
                 .iter()
                 .map(|&(s, n)| (n, Act::House(s)))
+                .collect(),
+        );
+        add(
+            "Quarters",
+            QUARTERS
+                .iter()
+                .enumerate()
+                .map(|(k, q)| (q.0, Act::Quarter(k)))
                 .collect(),
         );
         add(
@@ -546,7 +589,7 @@ impl Act {
             Act::Ground(_) | Act::Level(_) | Act::Flat | Act::Slope => Way::Brush,
             Act::Thing { strew: true, .. } => Way::Brush,
             Act::Line { .. } => Way::Line,
-            Act::House(_) | Act::Rug(_) => Way::Rect,
+            Act::House(_) | Act::Rug(_) | Act::Quarter(_) => Way::Rect,
             _ => Way::One,
         }
     }
@@ -588,8 +631,11 @@ pub enum Tool {
     Pick,
     Copy,
     Paste,
+    /// take a thing, or someone, elsewhere
+    Move,
 }
-const TOOLS: [(Tool, &str); 6] = [
+const TOOLS: [(Tool, &str); 7] = [
+    (Tool::Move, "move"),
     (Tool::Look, "look"),
     (Tool::Item, "item"),
     (Tool::Erase, "erase"),
@@ -787,7 +833,9 @@ impl Studio {
                     style: 0,
                     res: id,
                     turn: true,
-                    strew: false,
+                    // (what lies on the ground or is walked through can be
+                    // painted: a mosaic, a path)
+                    strew: a.kind != ART_SOLID,
                     water: false,
                 })
             }
@@ -1351,6 +1399,7 @@ impl Game {
                 self.change((x - 2, y - 2, x + 2, y + 2), |g| g.erase_at(x, y))
             }
             Tool::Pick => self.studio_pick(d.at),
+            Tool::Move => self.studio_carry(d.from, d.at),
             Tool::Copy => self.studio_copy(r),
             Tool::Paste => self.studio_paste(d.at),
         };
@@ -1509,9 +1558,9 @@ impl Game {
                 }
             }
             Act::Slope => Cell { ramp: !c.ramp, ..c },
-            Act::Thing { .. } => {
+            Act::Thing { o, .. } => {
                 let one = self.studio.size == 1 && !self.studio.area;
-                if !one && luck(x, y) >= self.studio.dens {
+                if !one && o != O_ART_SOFT && luck(x, y) >= self.studio.dens {
                     return Ok(());
                 }
                 // the brush strews over open ground, not over what is built
@@ -2017,6 +2066,7 @@ impl Game {
                 })
             }
             Act::Raze => self.pull_down(x, y),
+            Act::Quarter(k) => self.new_quarter(r, k),
             Act::Rug(pal) => self.lay_rug(r, pal),
             Act::Folk(v) => self.set_folk(format!("npc:{v}"), x, y),
             Act::Beast(m) => self.set_folk(format!("mon:{}", MONS[m].id), x, y),
@@ -2329,6 +2379,220 @@ impl Game {
         Ok(())
     }
 
+    /// Is there room for a quarter?
+    pub fn quarter_room(&self, r: Rect) -> Res {
+        let (w, h) = (r.2 - r.0 + 1, r.3 - r.1 + 1);
+        if w < QUARTER.0 || h < QUARTER.0 {
+            return Err(format!(
+                "Drag out a quarter: {} tiles a side at the least.",
+                QUARTER.0
+            ));
+        }
+        if w > QUARTER.1 || h > QUARTER.1 {
+            return Err(format!(
+                "A quarter is {} tiles a side at the most.",
+                QUARTER.1
+            ));
+        }
+        Ok(())
+    }
+
+    /// A quarter of a town over the rectangle: rows of houses and shops
+    /// with gardens between, a street before each row and lanes across, a
+    /// square with a fountain if there is room, lamps, trees and folk. What
+    /// is built there already, and water and rock, are left as they are.
+    fn new_quarter(&mut self, r: Rect, k: usize) -> Res {
+        self.quarter_room(r)?;
+        const DEEP: i32 = 6;
+        const STREET: i32 = 3;
+        let (_, walls, shop, tree) = QUARTERS[k];
+        self.change((r.0 - 2, r.1 - 2, r.2 + 2, r.3 + 2), |g| {
+            let land = |g: &Game, x: i32, y: i32| {
+                g.may_build(x, y).is_ok()
+                    && g.map.building_at(x, y).is_none()
+                    && !matches!(g.map.tile(x, y), T_WATER | T_BRIDGE | T_MOUNT | T_VOID)
+            };
+            let free: HashSet<(i32, i32)> = tiles(r).filter(|&(x, y)| land(g, x, y)).collect();
+            if free.len() * 2 < ((r.2 - r.0 + 1) * (r.3 - r.1 + 1)) as usize {
+                return Err("There is too little open land there.".into());
+            }
+            // cleared, and levelled to what most of it has
+            let mut n = [0; LV_MAX as usize + 1];
+            for &(x, y) in &free {
+                n[g.map.level(x, y).min(LV_MAX) as usize] += 1;
+            }
+            let lv = (0..n.len()).max_by_key(|&k| n[k]).unwrap_or(0) as u8;
+            for (x, y) in tiles(r).filter(|p| free.contains(p)) {
+                g.clear_whole(x, y);
+                let i = idx(x, y);
+                let c = g.map.cell(i);
+                let t = if matches!(c.t, T_SAND | T_CAVE | T_ASTRAL) {
+                    c.t
+                } else {
+                    T_GRASS
+                };
+                g.write(
+                    i,
+                    Cell {
+                        t,
+                        lv,
+                        ramp: false,
+                        style: 0,
+                        ..c
+                    },
+                );
+            }
+            let pave = |g: &mut Game, x: i32, y: i32| {
+                if free.contains(&(x, y)) && g.map.building_at(x, y).is_none() {
+                    let i = idx(x, y);
+                    // a slope up or down to the land beyond, at its edges
+                    let step = DIRS.iter().step_by(2).any(|d| {
+                        let p = (x + d.0, y + d.1);
+                        !free.contains(&p) && g.map.level(p.0, p.1) == lv + 1
+                    });
+                    let c = g.map.cell(i);
+                    g.write(
+                        i,
+                        Cell {
+                            t: T_COBBLE,
+                            ramp: step,
+                            ..c
+                        },
+                    );
+                    for d in DIRS.iter().step_by(2) {
+                        let p = (x + d.0, y + d.1);
+                        if land(g, p.0, p.1)
+                            && !free.contains(&p)
+                            && g.map.level(p.0, p.1) + 1 == lv
+                        {
+                            let j = idx(p.0, p.1);
+                            let c = g.map.cell(j);
+                            g.write(j, Cell { ramp: true, ..c });
+                        }
+                    }
+                }
+            };
+            let mut trades = vec![V_BARKEEP, V_PROV, V_SMITH, V_HEALER, V_MAGE, V_BANKER];
+            let rows = (r.3 - r.1 + 1) / (DEEP + STREET);
+            let square = rows >= 3 && r.2 - r.0 + 1 >= 24;
+            let mut built = 0;
+            for row in 0..rows {
+                let y = r.1 + row * (DEEP + STREET);
+                let last = row == rows - 1;
+                let end = if last { r.3 } else { y + DEEP + STREET - 1 };
+                for (x, y) in tiles((r.0, y + DEEP, r.2, end)) {
+                    pave(g, x, y);
+                }
+                // the square, in the middle of the middle row
+                let mid = (r.0 + r.2) / 2;
+                let sq = (square && row == rows / 2).then_some((mid - 4, mid + 4));
+                if let Some((a, b)) = sq {
+                    for (x, y) in tiles((a, y, b, y + DEEP - 1)) {
+                        pave(g, x, y);
+                    }
+                    let _ = g.set_thing(styled(O_FOUNTAIN, 0), mid + 1, y + 3);
+                    for (dx, dy) in [(-3, 1), (3, 1), (-3, 4), (3, 4)] {
+                        let _ = g.set_thing(plant(tree), mid + dx, y + dy);
+                    }
+                }
+                let mut x = r.0;
+                let mut since = 0;
+                while x + 4 <= r.2 {
+                    if let Some((_, b)) = sq.filter(|s| x <= s.1 && x + 9 >= s.0) {
+                        x = b + 1;
+                        continue;
+                    }
+                    // a lane across after every few houses
+                    if since >= 3 && x + 7 <= r.2 {
+                        for (x, y) in tiles((x, y, x + 1, y + DEEP - 1)) {
+                            pave(g, x, y);
+                        }
+                        x += 2;
+                        since = 0;
+                    }
+                    let left = r.2 - x + 1;
+                    let h = g.rng.range(5, DEEP);
+                    let w = g.rng.range(5, 8).min(left);
+                    // a shop now and then, the trades in turn
+                    let trade = (built % 3 == 1 && left >= 8 && !trades.is_empty())
+                        .then(|| trades.remove(0));
+                    if let Some(v) = trade.filter(|_| g.house_room((x, y, x + 7, y + 5)).is_ok()) {
+                        let folk = g.map.plan_shop(x, y, shop, v);
+                        let b = g.map.buildings.len() - 1;
+                        g.studio.meta.houses.insert(b);
+                        for (v, x, y) in folk {
+                            g.studio.meta.folk.push(PlanFolk {
+                                who: format!("npc:{v}"),
+                                x,
+                                y,
+                                fl: 0,
+                            });
+                        }
+                        // (its sign and wares stand on the street)
+                        for x in x..x + 8 {
+                            pave(g, x, y + DEEP);
+                        }
+                        x += 8;
+                    } else {
+                        let top = y + DEEP - h;
+                        if g.house_room((x, top, x + w - 1, y + DEEP - 1)).is_err() {
+                            x += 1;
+                            continue;
+                        }
+                        let style = *g.rng.pick(walls);
+                        let up = [0, 0, 1, 1, 2][g.rng.range(0, 4) as usize];
+                        let b = g.map.plan_house((x, top, w, h), style, up, R_HOME);
+                        g.studio.meta.houses.insert(b);
+                        x += w;
+                    }
+                    built += 1;
+                    since += 1;
+                    // a strip of garden beside it
+                    let gap = g.rng.range(1, 2);
+                    for (gx, gy) in tiles((x, y, (x + gap - 1).min(r.2), y + DEEP - 1)) {
+                        if !free.contains(&(gx, gy)) || g.map.building_at(gx, gy).is_some() {
+                            continue;
+                        }
+                        let a = match g.rng.range(0, 9) {
+                            0 => plant(tree),
+                            1 | 2 => strewn(O_BUSH, 0, 0),
+                            3..=5 => strewn(O_FLOWERS, 0, 0),
+                            _ => continue,
+                        };
+                        let _ = g.set_thing(a, gx, gy);
+                    }
+                    x += gap;
+                }
+                // lamps down the street, clear of every door
+                let ly = y + DEEP + 2;
+                for x in (r.0 + 2..=r.2 - 2).step_by(7) {
+                    if free.contains(&(x, ly)) && g.map.obj(x, ly) == O_NONE {
+                        let _ = g.set_thing(styled(O_LAMP, 0), x, ly);
+                    }
+                }
+                // and those who live there
+                for (k, x) in (r.0 + 4..=r.2 - 2).step_by(9).enumerate() {
+                    let y = y + DEEP + 1;
+                    let v = if row == 0 && k == 0 { V_GUARD } else { V_FOLK };
+                    if free.contains(&(x, y)) && g.map.passable_as(x, y, PERSON) {
+                        g.studio.meta.folk.push(PlanFolk {
+                            who: format!("npc:{v}"),
+                            x,
+                            y,
+                            fl: 0,
+                        });
+                    }
+                }
+            }
+            if built == 0 {
+                return Err("No house would fit there.".into());
+            }
+            g.studio.note = format!("{built} houses and shops.");
+            g.studio.note_n += 1;
+            Ok(())
+        })
+    }
+
     fn lay_rug(&mut self, r: Rect, pal: u8) -> Res {
         let (x, y) = (r.0, r.1);
         let b = self.house_under(x, y)?;
@@ -2388,6 +2652,216 @@ impl Game {
     }
 
     // ------------------------------------------------------------ pick, copy, paste
+
+    /// Take what is on one tile to another: whoever stands there, else what
+    /// does.
+    fn studio_carry(&mut self, from: (i32, i32), to: (i32, i32)) -> Res {
+        if from == to {
+            return Err("Drag a thing, or someone, to where it is to be.".into());
+        }
+        let fl = self.view_fl(from.0, from.1);
+        let who = (1..self.ents.len()).find(|&i| {
+            let e = &self.ents[i];
+            !e.dead && e.fl == fl && e.tile() == from
+        });
+        let r = corners(from, to);
+        let r = (r.0 - 2, r.1 - 2, r.2 + 2, r.3 + 2);
+        if let Some(i) = who {
+            let id = self.ents[i].id;
+            let set = self.studio.set_down.iter().find(|s| s.1 == id);
+            let Some(f) = set.map(|s| s.0.clone()).or_else(|| self.word_for(i)) else {
+                return Err("That beast lives wild there, and will not be led.".into());
+            };
+            self.may_build(to.0, to.1)?;
+            let there = self.view_fl(to.0, to.1);
+            let w = Walker {
+                fl: there,
+                sail: matches!(who_is(&f.who), Some(Who::Mon(m)) if MONS[m].swims),
+                ..PERSON
+            };
+            if !self.map.passable_as(to.0, to.1, w) {
+                return Err("There is no room to stand there.".into());
+            }
+            return self.change(r, |g| {
+                g.send_away(i)?;
+                g.studio.meta.folk.push(PlanFolk {
+                    who: f.who,
+                    x: to.0,
+                    y: to.1,
+                    fl: there,
+                });
+                Ok(())
+            });
+        }
+        let whole = self.whole_thing(from.0, from.1);
+        let at = whole[0];
+        let (o, style) = self.at_get(at.0, at.1);
+        if o == O_NONE {
+            return Err("There is nothing there to move.".into());
+        }
+        if matches!(o, O_WALL | O_DOOR | O_PART) {
+            return Err("That is part of what is built: erase it, and build anew.".into());
+        }
+        let res = if fl == 0 {
+            self.map.res[idx(at.0, at.1)]
+        } else {
+            0
+        };
+        let sign = self.studio.sign_at(at.0, at.1).filter(|_| o == O_SIGN);
+        // held by the tile it was taken by
+        let to = (to.0 + at.0 - from.0, to.1 + at.1 - from.1);
+        let a = Act::Thing {
+            o,
+            style: style & !FACE_S,
+            res,
+            turn: true,
+            strew: false,
+            water: matches!(o, O_BOAT | O_SHIP | O_WHEEL),
+        };
+        let turned = self.studio.turned;
+        self.studio.turned = style & FACE_S != 0;
+        let done = self.change(r, |g| {
+            g.erase_thing(at.0, at.1)?;
+            g.set_thing(a, to.0, to.1)?;
+            if let Some(s) = sign.filter(|s| !s.is_empty()) {
+                g.studio.meta.signs.push((to.0, to.1, s.to_string()));
+            }
+            Ok(())
+        });
+        self.studio.turned = turned;
+        done
+    }
+
+    /// The piece copied, as a plan: for the host to keep, and hand back.
+    pub fn clip_text(&self) -> String {
+        let Some(c) = &self.studio.clip else {
+            return String::new();
+        };
+        let mut p = Plan {
+            houses: c.houses.clone(),
+            folk: c.folk.clone(),
+            // its far corner, and the level it stands on
+            places: vec![(c.w - 1, c.h - 1, c.lv.to_string())],
+            ..Plan::default()
+        };
+        for (k, cell) in c.cells.iter().enumerate() {
+            if let Some(cell) = cell {
+                p.tiles.insert(idx(k as i32 % c.w, k as i32 / c.w), *cell);
+            }
+        }
+        p.text()
+    }
+
+    pub fn take_clip(&mut self, text: &str) -> bool {
+        let (p, bad) = Plan::parse(text);
+        let Some(&(x, y, ref lv)) = p.places.first() else {
+            return false;
+        };
+        let inside = |a: i32, b: i32| a <= x && b <= y;
+        if !bad.is_empty()
+            || x >= 64
+            || y >= 64
+            || !p
+                .houses
+                .iter()
+                .all(|h| inside(h.x + h.w - 1, h.y + h.h - 1))
+            || !p.folk.iter().all(|f| inside(f.x, f.y))
+        {
+            return false;
+        }
+        let lv = lv.parse().unwrap_or(0);
+        let r = (0, 0, x, y);
+        self.studio_cancel();
+        self.studio.clip = Some(Clip {
+            w: x + 1,
+            h: y + 1,
+            cells: tiles(r)
+                .map(|(a, b)| p.tiles.get(&idx(a, b)).copied())
+                .collect(),
+            houses: p.houses,
+            folk: p.folk,
+            lv,
+        });
+        self.studio.tool = Tool::Paste;
+        self.touch_ui();
+        true
+    }
+
+    /// The piece copied, turned: what ran down to the right runs down to
+    /// the left.
+    fn turn_clip(&mut self) {
+        let Some(c) = self.studio.clip.take() else {
+            return;
+        };
+        let turned = |o: u8, style: u8| match o {
+            // (the stairs are laid anew where it is set down)
+            O_STAIRS | O_FLIGHT => (O_NONE, style),
+            O_PARTWALL | O_ARCH => (o, style ^ PART_X),
+            O_BOAT => (o, style ^ 0x10),
+            _ if faces(o) => (o, style ^ FACE_S),
+            _ => (o, style),
+        };
+        let mut n = Clip {
+            w: c.h,
+            h: c.w,
+            lv: c.lv,
+            ..Clip::default()
+        };
+        for y in 0..n.h {
+            for x in 0..n.w {
+                n.cells.push(c.cells[(x * c.w + y) as usize].map(|mut k| {
+                    (k.o, k.style) = turned(k.o, k.style);
+                    k
+                }));
+            }
+        }
+        n.houses = c
+            .houses
+            .into_iter()
+            .map(|h| PlanHouse {
+                x: h.y,
+                y: h.x,
+                w: h.h,
+                h: h.w,
+                part_of: h.part_of.map(|(x, y)| (y, x)),
+                floors: h
+                    .floors
+                    .iter()
+                    .map(|f| {
+                        let mut g = Floor {
+                            o: vec![],
+                            style: vec![],
+                        };
+                        for y in 0..h.w {
+                            for x in 0..h.h {
+                                let k = (x * h.w + y) as usize;
+                                let (o, s) = turned(f.o[k], f.style[k]);
+                                g.o.push(o);
+                                g.style.push(s);
+                            }
+                        }
+                        g
+                    })
+                    .collect(),
+                rugs: h
+                    .rugs
+                    .iter()
+                    .map(|&(a, b, c, d, fl, pal)| (b, a, d, c, fl, pal))
+                    .collect(),
+                ..h
+            })
+            .collect();
+        n.folk = c
+            .folk
+            .into_iter()
+            .map(|f| PlanFolk {
+                x: f.y,
+                y: f.x,
+                ..f
+            })
+            .collect();
+        self.studio.clip = Some(n);
+    }
 
     fn studio_pick(&mut self, (x, y): (i32, i32)) -> Res {
         let (tx, ty) = self.whole_thing(x, y)[0];
@@ -2600,6 +3074,13 @@ impl Game {
                     of.and_then(|(x, y)| main.iter().find(|m| (m.1, m.2) == (x, y)).map(|m| m.0));
             }
             g.map.index_buildings();
+            // (a piece turned has lost its stairs)
+            for (b, ..) in main {
+                let bd = &g.map.buildings[b];
+                if bd.floors.first().is_some_and(|f| !f.o.contains(&O_STAIRS)) {
+                    g.map.plan_stairs(b);
+                }
+            }
             for f in &c.folk {
                 let (x, y) = shift((f.x, f.y));
                 g.studio.meta.folk.push(PlanFolk { x, y, ..f.clone() });
@@ -2640,6 +3121,7 @@ impl Game {
                 st.chosen = Chosen::Art(n as u8);
                 st.tool = Tool::Item;
             }
+            "turn" if st.tool == Tool::Paste => self.turn_clip(),
             "turn" => st.turned = !st.turned,
             "size" => st.size = n.clamp(1, 5),
             "dens" => st.dens = n.clamp(5, 100),
@@ -2779,6 +3261,21 @@ impl Game {
             kinds.join(",")
         )
     }
+}
+
+/// Can a thing be set facing one way or the other?
+fn faces(o: u8) -> bool {
+    static FACES: OnceLock<HashSet<u8>> = OnceLock::new();
+    FACES
+        .get_or_init(|| {
+            let of = |t: &Thing| match t.act {
+                Act::Thing { o, turn: true, .. } => Some(o),
+                _ => None,
+            };
+            let art = [O_ART, O_ART_SOFT, O_PROP_SOFT];
+            catalog().iter().filter_map(of).chain(art).collect()
+        })
+        .contains(&o)
 }
 
 /// What grows and lies about of itself: the brush may strew over it.
@@ -3047,6 +3544,97 @@ mod tests {
     }
 
     #[test]
+    fn a_quarter_goes_up_and_every_door_is_reached() {
+        for k in 0..QUARTERS.len() {
+            let mut g = open_studio();
+            let (x, y) = meadow(&g, 13);
+            look_at(&mut g, x + 6, y + 6);
+            let clean = world(&g);
+            let n = g.map.buildings.len();
+            let r = ((x, y), (x + 30, y + 27));
+            act(&mut g, QUARTERS[k].0, r.0, r.1).unwrap();
+            let made = g.map.buildings.len() - n;
+            assert!(made >= 4, "{}: {made}", QUARTERS[k].0);
+            // from the first door to all the others
+            let doors: Vec<(i32, i32)> = g.map.buildings[n..]
+                .iter()
+                .map(|b| {
+                    let y = b.y + b.h - 1;
+                    let x = (b.x..b.x + b.w).find(|&x| g.map.obj(x, y) == O_DOOR);
+                    (x.unwrap(), y + 1)
+                })
+                .collect();
+            let w = Walker {
+                fl: 0,
+                ..g.walker(0)
+            };
+            let (ax, ay) = doors[0];
+            let far = doors
+                .iter()
+                .filter(|d| **d != doors[0])
+                .filter(|d| g.map.find_path_as(ax, ay, d.0, d.1, 0, w).is_none())
+                .count();
+            // (a river may run through it)
+            assert!(far * 3 <= doors.len(), "{far} of {} cut off", doors.len());
+            let h = again(&g);
+            assert_eq!(h.map.buildings.len(), g.map.buildings.len());
+            g.studio_cmd("undo");
+            assert!(world(&g) == clean);
+        }
+    }
+
+    #[test]
+    fn things_and_folk_are_moved() {
+        let mut g = open_studio();
+        let (x, y) = meadow(&g, 13);
+        look_at(&mut g, x + 6, y + 6);
+        g.studio_cmd("turn");
+        act(&mut g, "Cart", (x + 5, y + 5), (x + 5, y + 5)).unwrap();
+        // taken by its hinder half
+        g.studio_carry((x + 4, y + 5), (x + 8, y + 9)).unwrap();
+        assert_eq!(g.map.obj(x + 5, y + 5), O_NONE);
+        assert_eq!(g.map.obj(x + 9, y + 9), O_CART);
+        assert_eq!(g.map.obj(x + 8, y + 9), O_PART);
+        g.studio_cmd(&format!("say:sign:{}:{}:Inn", x + 2, y + 2));
+        g.studio_carry((x + 2, y + 2), (x + 3, y + 6)).unwrap();
+        assert_eq!(g.studio.sign_at(x + 3, y + 6), Some("Inn"));
+        assert_eq!(g.studio.sign_at(x + 2, y + 2), None);
+        act(&mut g, "Guard", (x + 1, y + 1), (x + 1, y + 1)).unwrap();
+        g.studio_carry((x + 1, y + 1), (x + 1, y + 7)).unwrap();
+        assert_eq!(g.studio.meta.folk.len(), 1);
+        assert_eq!(g.studio.meta.folk[0].y, y + 7);
+        assert!(g.studio_carry((x + 11, y), (x + 1, y + 7)).is_err());
+    }
+
+    #[test]
+    fn a_piece_is_kept_turned_and_set_down() {
+        let mut g = open_studio();
+        let (x, y) = meadow(&g, 13);
+        let (px, py) = meadow_from(&g, 13, idx(0, y + 13));
+        look_at(&mut g, x + 6, y + 6);
+        g.studio_cmd("up:2");
+        act(&mut g, "Brick", (x + 1, y + 1), (x + 9, y + 7)).unwrap();
+        g.studio_copy((x, y, x + 10, y + 8)).unwrap();
+        let text = g.clip_text();
+        g.studio.clip = None;
+        assert!(g.take_clip(&text));
+        assert_eq!(g.clip_text(), text);
+        assert!(!g.take_clip("plan 1\n"));
+        g.studio_cmd("turn");
+        g.studio_cmd("turn");
+        g.studio_cmd("turn");
+        look_at(&mut g, px + 4, py + 5);
+        g.studio_paste((px + 4, py + 5)).unwrap();
+        let b = g.map.buildings.len() - 1;
+        let bd = &g.map.buildings[b];
+        assert_eq!((bd.w, bd.h, bd.floors.len()), (7, 9, 2));
+        assert_eq!(g.map.flights(b).len(), 2);
+        // its door is in the wall it was turned to
+        let east = bd.x + bd.w - 1;
+        assert!((bd.y..bd.y + bd.h).any(|y| g.map.obj(east, y) == O_DOOR));
+    }
+
+    #[test]
     fn folk_signs_names_and_pictures_are_kept() {
         let mut g = open_studio();
         let (x, y) = meadow(&g, 10);
@@ -3056,7 +3644,7 @@ mod tests {
         g.studio_cmd(&format!("say:place:{}:{}:New Town", x + 5, y + 5));
         assert_eq!(g.studio.sign_at(x + 4, y + 4), Some("The Broken Oar"));
         g.studio_cmd("draw:art 7 2 2 0 soft A mark\npx ff..\npx 0102\n");
-        assert_eq!(g.studio.act().map(|a| a.way()), Some(Way::One));
+        assert_eq!(g.studio.act().map(|a| a.way()), Some(Way::Brush));
         let a = g.studio.act().unwrap();
         g.studio_do(a, (x + 6, y + 6), (x + 6, y + 6), false)
             .unwrap();

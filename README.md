@@ -349,19 +349,24 @@ works while it is open.
 | Ground | grass, dirt, paving, sand, water, bridge, boards, rock; raise, lower, level off, slope |
 | Nature | every tree, plant, stone and crop, of any land, anywhere |
 | Houses | twenty-one kinds of wall: drag a house out corner to corner, one to five storeys, furnished as a home, flat, lodging or store, or bare; tap a standing house to change its walls |
+| Quarters | a whole quarter of a town in a land's way: drag over 12 to 48 tiles a side and it is levelled, given streets, lanes, lamps and gardens, houses and shops, a square with a fountain if there is room, and folk; what is built there already is left |
 | Alter | storeys added and taken off, doors, inner walls and archways, a storey furnished anew or emptied, a house pulled down (the land's own too) |
 | Shops | the eight trades, ready furnished, keeper and all, in any walls |
 | Walls | castle, fort, mud, Roman and Great Wall, gates, fences, hedges; in a line, or *All round* a rectangle |
 | Furniture, Town | things one at a time, turned either way; rugs dragged out; signs with words of one's own, and names on the map |
 | Folk, Beasts | townsfolk by trade, and any creature |
+| Pieces | parts of the world copied and kept, to set down again |
 | Drawn | pixel art of one's own |
 
-*Erase* takes things away (a tap: people too), *Pick* takes what is tapped as
+*Erase* takes things away (a tap: people too), *Move* drags a thing or a person
+elsewhere, *Pick* takes what is tapped as
 the thing to build with, *Copy* takes a piece of the world, whole houses and
-folk included, to set down elsewhere. *Roofs* lifts every roof, ▲▼ go up
+folk included, to set down elsewhere (turned, if wished; *Keep this piece*
+puts it under Pieces). *⋯ → Go to a place* jumps about the world, and *Find…*
+searches everything there is to build with. *Roofs* lifts every roof, ▲▼ go up
 and down the storeys of the house in the middle of the view, and all is undone
 with ↶ while the studio is open. Keys: V look, B build, E erase, P pick,
-C copy, R turn, Z and Shift+Z undo and redo, [ ] brush, Page Up and Page Down
+C copy, M move, R turn, G go to a place, / find, Z and Shift+Z undo and redo, [ ] brush, Page Up and Page Down
 storeys, WASD or arrows move.
 
 **Where it is kept.** The world is still made from its seed; what is changed
@@ -374,7 +379,8 @@ browser's own plan lies over that one.
 **Pixel art.** The game's own art stays in code: small models baked to pixels
 as the game starts (`src/bake.rs`). For what is quicker drawn by hand the
 studio has an easel: up to 128 × 128 pixels in the game's own 256 colours,
-from nothing or from any of the game's things, standing or lying on the ground.
+from nothing or from any of the game's things, standing or lying on the ground;
+what lies flat can be painted with the brush, as paving is.
 These are text too, rows of palette numbers in the plan, so they are kept,
 exported and read in a diff with the rest (`src/bake/art.rs`).
 

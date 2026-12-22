@@ -242,6 +242,11 @@ body.studio #c { cursor: crosshair !important; }
 .sttop { font-size: 12px; }
 #studio .sttop button { padding: 4px 8px; min-width: 34px; }
 .stfl b { min-width: 52px; text-align: center; font-weight: normal; }
+.stfind::-webkit-search-cancel-button { display: none; }
+.stfind { font: inherit; font-size: 16px; width: 96px; min-height: 34px; color: var(--ink); background: #120e0a; border: 1px solid #6a5028; border-radius: 4px; padding: 2px 8px; user-select: text; -webkit-user-select: text; }
+.stempty { margin: 14px 8px; opacity: .8; max-width: 300px; }
+.stsheet input { font: inherit; font-size: 16px; color: var(--ink); background: #120e0a; border: 1px solid #6a5028; border-radius: 4px; padding: 8px 10px; width: 100%; }
+.stplaces { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; }
 .sttabs { gap: 2px; border-bottom: 1px solid #4a3820; }
 #studio .sttabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; opacity: .75; }
 #studio .sttabs button.on { border-bottom-color: var(--gold); color: var(--gold); opacity: 1; }
@@ -266,6 +271,7 @@ body.studio #c { cursor: crosshair !important; }
   .stopts { min-height: 84px; align-content: center; }
   .strow i { white-space: normal; flex: 0 1 auto; }
   #studio .sttabs button { min-height: 30px; }
+  .stfind { width: 100%; font-size: 14px; }
   .stitems { flex: 1; height: auto; min-height: 0; flex-wrap: wrap; align-content: flex-start; padding: 8px 10px; overflow-x: hidden; overflow-y: auto; }
   .stnote { left: calc(50% + 170px); }
 }

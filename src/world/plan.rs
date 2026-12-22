@@ -816,6 +816,12 @@ impl Map {
         true
     }
 
+    /// The stairs of a house laid anew, wherever they now fit.
+    pub fn plan_stairs(&mut self, b: usize) {
+        self.strip_stairs(b);
+        self.place_stairs(b);
+    }
+
     /// A storey of a house set out anew as a `kind` of storey (0: bare).
     pub fn plan_furnish(&mut self, b: usize, fl: u8, kind: u8) {
         self.strip_stairs(b);

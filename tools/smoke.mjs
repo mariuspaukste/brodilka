@@ -125,6 +125,8 @@ if (baked === 0) fail('no sprites baked');
   ex.ptr_down(195, 325); ex.ptr_up(195, 325);
   ex.frame(0.016);
   if (st().undo !== 1 || !out(ex.studio_plan(0)).includes('\nrow ')) fail('studio stroke');
+  cmd('st:item:' + cat.findIndex((c) => c.name === 'Roman quarter'));
+  if (st().way !== 2) fail('studio quarter');
   cmd('st:undo');
   if (out(ex.studio_plan(0)).includes('\nrow ')) fail('studio undo');
   const b = enc.encode('plan 1\nrow 5 5 2.0.0.1.0.9.0\nnonsense\n');
