@@ -830,7 +830,7 @@ mod shade_tests {
     /// only ever goes as the night comes on.
     #[test]
     fn the_light_goes_from_day_to_the_nights_own_colour() {
-        for (tint, deep) in [(0x6a0c18ffu32, 0x70343affu32), (0x0a1230ff, 0x3a4468ff)] {
+        for (tint, deep) in [(0x6a0c18ffu32, 0x622026ffu32), (0x0a1230ff, 0x2a3250ff)] {
             assert_eq!(night_light(0.0, tint, deep), 0xffffffff);
             assert_eq!(night_light(1.0, tint, deep), deep);
             let sum = |c: u32| (c >> 24) + ((c >> 16) & 255) + ((c >> 8) & 255);

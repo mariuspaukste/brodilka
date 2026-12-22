@@ -9652,13 +9652,13 @@ impl Game {
         // the brighter the fuller she is; under the red moon that of old
         // blood; under the ground next to nothing
         let deep = if red {
-            0x802c34ff
+            0x622026ff
         } else if under {
             0x23232eff
         } else if void {
             0x6a6496ff
         } else {
-            mix(0x3a4468ff, 0x5a6c9cff, self.moonlight())
+            mix(0x2a3250ff, 0x44527cff, self.moonlight())
         };
         // a nightsight potion thins the dark (fading as it wears off), and a
         // vampire sees as if by one
