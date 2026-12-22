@@ -114,6 +114,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("zoom", "<times>", "set the zoom"),
     ("near", "[radius]", "list what stands near you"),
     ("seed", "", "the world's seed"),
+    (
+        "studio",
+        "[off|info|export|import|reset]",
+        "the build studio: design towns and country in the world itself, set out houses and furniture, draw pixel art; export or import the plan",
+    ),
 ];
 
 fn num<T: std::str::FromStr>(a: Option<&&str>) -> Option<T> {
@@ -656,6 +661,7 @@ impl Game {
                 }
             }
             "seed" => format!("seed {}", self.seed),
+            "studio" | "build" => self.studio_console(a),
             _ => format!("! unknown command '{c}' (try: help)"),
         }
     }
@@ -684,7 +690,7 @@ impl Game {
     }
 
     /// Set the player down at (or nearest open ground to) a tile.
-    fn dev_tp(&mut self, x: i32, y: i32) -> String {
+    pub(super) fn dev_tp(&mut self, x: i32, y: i32) -> String {
         if self.pl.driving.is_some() {
             self.alight_car(true);
         }
@@ -710,6 +716,7 @@ impl Game {
             return "! no open ground near there".into();
         };
         self.cancel_activity();
+        self.studio.fl = 0;
         self.fold_boat();
         let followers: Vec<usize> = self
             .pets()
@@ -725,7 +732,11 @@ impl Game {
         self.pl.chase = false;
         self.pl.pending = Pending::None;
         self.dest = None;
-        self.snap_camera();
+        if self.studio.on {
+            self.studio_centre();
+        } else {
+            self.snap_camera();
+        }
         for i in followers {
             self.heel(i);
         }
@@ -776,6 +787,9 @@ impl Game {
                 .map(String::from)
                 .to_vec(),
             ("weather", 1) => ["clear", "rain", "storm", "fog", "snow", "auto"]
+                .map(String::from)
+                .to_vec(),
+            ("studio" | "build", 1) => ["off", "info", "export", "import", "reset"]
                 .map(String::from)
                 .to_vec(),
             ("house", 1) => ["build", "go"].map(String::from).to_vec(),

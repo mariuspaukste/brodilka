@@ -125,6 +125,9 @@ pub extern "C" fn str_len() -> usize {
 #[no_mangle]
 pub extern "C" fn ptr_down(x: f32, y: f32) {
     let g = g();
+    if g.studio.on {
+        return g.studio_down(x, y);
+    }
     g.ptr_down = true;
     g.ptr_t = 0.0;
     g.ptr_x0 = x;
@@ -136,12 +139,18 @@ pub extern "C" fn ptr_down(x: f32, y: f32) {
 #[no_mangle]
 pub extern "C" fn ptr_move(x: f32, y: f32) {
     let g = g();
+    if g.studio.on {
+        return g.studio_move(x, y);
+    }
     g.ptr_x = x;
     g.ptr_y = y;
 }
 #[no_mangle]
 pub extern "C" fn ptr_up(x: f32, y: f32) {
     let g = g();
+    if g.studio.on {
+        return g.studio_up(x, y);
+    }
     if g.ptr_down && !g.steering {
         g.tap(x, y);
     }
@@ -152,6 +161,7 @@ pub extern "C" fn ptr_up(x: f32, y: f32) {
 #[no_mangle]
 pub extern "C" fn ptr_cancel() {
     let g = g();
+    g.studio_cancel();
     g.ptr_down = false;
     g.steering = false;
 }
@@ -565,6 +575,53 @@ pub extern "C" fn pack_set(len: usize) -> usize {
 #[no_mangle]
 pub extern "C" fn pack_info() -> usize {
     out(pack::get().info_json())
+}
+
+// ---------------------------------------------------------------- the build studio
+/// Hand over the plan in the pack buffer (`pack_buf`), before `init`:
+/// `mine` 0 the world's own (web/studio/plan.txt), 1 the one this player has
+/// made. Gives what could not be read, a line each, in OUT.
+#[no_mangle]
+pub extern "C" fn studio_load(len: usize, mine: u32) -> usize {
+    out(game::studio::hand_plan(&pack_text(len), mine != 0))
+}
+/// The plan made here: this player's own part (`all` 0), to be kept, or
+/// with the world's own under it (1), to be handed on. In OUT.
+#[no_mangle]
+pub extern "C" fn studio_plan(all: u32) -> usize {
+    out(g().studio_text(all != 0))
+}
+/// How the studio stands, JSON in OUT.
+#[no_mangle]
+pub extern "C" fn studio_json() -> usize {
+    out(g().studio_json())
+}
+/// All there is to build with, JSON in OUT.
+#[no_mangle]
+pub extern "C" fn studio_catalog() -> usize {
+    out(game::studio::catalog_json())
+}
+/// Draw item `n` of the catalogue, feet at (80, 140), into the thumbnail's
+/// own command buffer; gives its length.
+#[no_mangle]
+pub extern "C" fn studio_thumb(n: usize) -> usize {
+    let g = g();
+    g.studio_thumb(n);
+    g.studio.thumb.cmd.len()
+}
+#[no_mangle]
+pub extern "C" fn thumb_ptr() -> *const u32 {
+    g().studio.thumb.cmd.as_ptr()
+}
+/// Move the studio's view by so much of the screen.
+#[no_mangle]
+pub extern "C" fn studio_pan(dx: f32, dy: f32) {
+    g().studio_pan(dx, dy);
+}
+/// The mouse is over (x, y), no button held.
+#[no_mangle]
+pub extern "C" fn studio_hover(x: f32, y: f32) {
+    g().studio_hover(x, y);
 }
 
 // ---------------------------------------------------------------- art assets

@@ -6,6 +6,7 @@
 //! spheres rasterised with a depth buffer, lit from the upper left, rendered
 //! at 2x and reduced, then given a dark silhouette outline.
 mod abbey;
+pub mod art;
 pub mod carriage;
 mod deep;
 mod dolgrim;

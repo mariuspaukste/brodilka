@@ -69,6 +69,7 @@ pub mod shrine;
 pub mod sky;
 pub mod storeys;
 pub mod storm;
+pub mod studio;
 pub mod travel;
 pub mod vampire;
 pub mod void;
@@ -1084,6 +1085,8 @@ pub struct Game {
     pub quakes: quake::Quakes,
     /// what has been wrecked, to be mended (`game/rebuild.rs`)
     pub scars: rebuild::Scars,
+    /// the build studio, and the plan it has made (`game/studio.rs`)
+    pub studio: studio::Studio,
 }
 
 const PLAYER_SPEED: f32 = 3.6;
@@ -1109,6 +1112,75 @@ const RIDE_SPEED: f32 = 1.5;
 const CLIMB_SPEED: f32 = 0.3;
 
 impl Game {
+    /// A name for someone of trade `v` who lives at (x, y), in the way of
+    /// the land there.
+    pub(crate) fn name_folk(&mut self, v: usize, x: i32, y: i32) -> String {
+        let vd = &VENDORS[v];
+        if v == V_STALL {
+            // named for what their stall sells
+            let k = self.map.stall_kind(x + 1, y).unwrap_or(0);
+            // (in the souq, with the names of the desert)
+            let names = if self.map.in_shabwa(x, y) {
+                desert_folk(V_FOLK).0
+            } else {
+                vd.names
+            };
+            format!(
+                "{} {}",
+                self.rng.pick(names),
+                crate::pack::t(STALL_TITLES[k])
+            )
+        } else if self.map.in_hold(x, y) && !dwarf_folk(v).0.is_empty() {
+            // the dwarves of the hold
+            let (names, title, _) = dwarf_folk(v);
+            let n = self.rng.pick(names);
+            if title.is_empty() {
+                n.to_string()
+            } else {
+                format!("{n} {}", crate::pack::t(title))
+            }
+        } else if self.map.in_shabwa(x, y) && !desert_folk(v).0.is_empty() {
+            // the people of the desert's stone city
+            let (names, title, _) = desert_folk(v);
+            let n = self.rng.pick(names);
+            if title.is_empty() {
+                n.to_string()
+            } else {
+                format!("{n} {}", crate::pack::t(title))
+            }
+        } else if self.map.in_astra(x, y) && !star_folk(v).0.is_empty() {
+            // the star-folk of Asterhal
+            let (names, title, _) = star_folk(v);
+            let n = self.rng.pick(names);
+            if title.is_empty() {
+                n.to_string()
+            } else {
+                format!("{n} {}", crate::pack::t(title))
+            }
+        } else if let Some((names, title, _)) = empire_folk(&self.map, v, x, y) {
+            // the empires' people: Romans, and the people of China
+            let n = self.rng.pick(names);
+            if title.is_empty() {
+                n.to_string()
+            } else {
+                format!("{n} {}", crate::pack::t(title))
+            }
+        } else if self.map.in_raj(x, y) && !south_folk(v).0.is_empty() {
+            // the southern cities' own people
+            let (names, title, _) = south_folk(v);
+            let n = self.rng.pick(names);
+            if title.is_empty() {
+                n.to_string()
+            } else {
+                format!("{n} {}", crate::pack::t(title))
+            }
+        } else if vd.title.is_empty() {
+            self.rng.pick(vd.names).to_string()
+        } else {
+            format!("{} {}", self.rng.pick(vd.names), vd.title)
+        }
+    }
+
     pub fn new(seed: u32) -> Game {
         let map = generate(seed);
         let mut g = Game {
@@ -1204,6 +1276,7 @@ impl Game {
             twisters: Default::default(),
             quakes: Default::default(),
             scars: Default::default(),
+            studio: Default::default(),
             map,
         };
         let (sx, sy) = g.map.start;
@@ -1219,66 +1292,7 @@ impl Game {
             .collect();
         for (v, x, y, fl) in npcs {
             let id = g.nid();
-            let vd = &VENDORS[v];
-            let nm = if v == V_STALL {
-                // named for what their stall sells
-                let k = g.map.stall_kind(x + 1, y).unwrap_or(0);
-                // (in the souq, with the names of the desert)
-                let names = if g.map.in_shabwa(x, y) {
-                    desert_folk(V_FOLK).0
-                } else {
-                    vd.names
-                };
-                format!("{} {}", g.rng.pick(names), crate::pack::t(STALL_TITLES[k]))
-            } else if g.map.in_hold(x, y) && !dwarf_folk(v).0.is_empty() {
-                // the dwarves of the hold
-                let (names, title, _) = dwarf_folk(v);
-                let n = g.rng.pick(names);
-                if title.is_empty() {
-                    n.to_string()
-                } else {
-                    format!("{n} {}", crate::pack::t(title))
-                }
-            } else if g.map.in_shabwa(x, y) && !desert_folk(v).0.is_empty() {
-                // the people of the desert's stone city
-                let (names, title, _) = desert_folk(v);
-                let n = g.rng.pick(names);
-                if title.is_empty() {
-                    n.to_string()
-                } else {
-                    format!("{n} {}", crate::pack::t(title))
-                }
-            } else if g.map.in_astra(x, y) && !star_folk(v).0.is_empty() {
-                // the star-folk of Asterhal
-                let (names, title, _) = star_folk(v);
-                let n = g.rng.pick(names);
-                if title.is_empty() {
-                    n.to_string()
-                } else {
-                    format!("{n} {}", crate::pack::t(title))
-                }
-            } else if let Some((names, title, _)) = empire_folk(&g.map, v, x, y) {
-                // the empires' people: Romans, and the people of China
-                let n = g.rng.pick(names);
-                if title.is_empty() {
-                    n.to_string()
-                } else {
-                    format!("{n} {}", crate::pack::t(title))
-                }
-            } else if g.map.in_raj(x, y) && !south_folk(v).0.is_empty() {
-                // the southern cities' own people
-                let (names, title, _) = south_folk(v);
-                let n = g.rng.pick(names);
-                if title.is_empty() {
-                    n.to_string()
-                } else {
-                    format!("{n} {}", crate::pack::t(title))
-                }
-            } else if vd.title.is_empty() {
-                g.rng.pick(vd.names).to_string()
-            } else {
-                format!("{} {}", g.rng.pick(vd.names), vd.title)
-            };
+            let nm = g.name_folk(v, x, y);
             // a post set down on a lamp, a barrel or a mushroom: the nearest
             // open ground instead, so no one stands inside a lamp post
             let (x, y) = if fl == 0 && !g.map.passable(x, y) {
@@ -1327,6 +1341,7 @@ impl Game {
             g.ents[i].dir8 = (k as u8 * 3) % 8;
             g.ents[i].anim.vdir = g.ents[i].dir8;
         }
+        g.lay_plans();
         g.build_minimap();
         g.snap_camera();
         g
@@ -1824,6 +1839,11 @@ impl Game {
         self.shake = (self.shake - dt * 4.0).max(0.0);
         self.clock += dt;
         if !self.created {
+            return;
+        }
+        // in the build studio the world stands still
+        if self.studio.on {
+            self.studio_tick(dt);
             return;
         }
         // (the console's timescale runs the clock and the world's slow

@@ -211,3 +211,74 @@ body.arrowcursor #c { cursor: none; }
 #conline button { background: #2a2016; border: 1px solid #5a4424; border-radius: 3px; min-width: 32px; height: 30px; padding: 0 6px; }
 #fps { position: fixed; left: 50%; transform: translateX(-50%); top: calc(6px + var(--safe-t)); z-index: 55; pointer-events: none;
   font: bold 12px "Courier New", monospace; color: #9f9; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+
+/* ---- the build studio (web/studio.js): tools above and below the world */
+body.studio #hud, body.studio #win { display: none !important; }
+body.studio #c { cursor: crosshair !important; }
+#studio { position: fixed; inset: 0; z-index: 20; pointer-events: none; font-size: 13px; }
+#studio button, #studio select, #easel button, #easel select, #easel input { font: inherit; color: var(--ink); background: #2a2016;
+  border: 1px solid #6a5028; border-radius: 4px; min-height: 36px; padding: 4px 9px; }
+#studio button.on, #easel button.on { background: #6a4a1c; border-color: var(--gold); color: #fff4d0; }
+#studio button.go, #easel button.go { background: #7a5420; border-color: var(--gold); color: #fff4d0; }
+#studio button:disabled, #easel button:disabled { opacity: .35; }
+#studio button:focus-visible, #easel button:focus-visible, #studio select:focus-visible, #easel select:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.sttop, .stbot { position: absolute; left: 0; right: 0; pointer-events: auto; background: #17110b; }
+.sttop { top: 0; padding: calc(6px + var(--safe-t)) 6px 6px; display: flex; gap: 5px; align-items: center; overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid var(--edge); }
+.sttop > * { flex: none; white-space: nowrap; }
+.sttop .go { margin-left: auto; }
+.stbot { bottom: 0; padding: 6px 0 calc(6px + var(--safe-b)); border-top: 1px solid var(--edge); }
+.strow { display: flex; gap: 5px; align-items: center; padding: 0 6px; overflow-x: auto; scrollbar-width: none; }
+.strow::-webkit-scrollbar, .sttop::-webkit-scrollbar { display: none; }
+.strow > * { flex: none; white-space: nowrap; }
+.strow i { opacity: .8; }
+.sttools button { flex: 1 0 auto; display: flex; gap: 5px; align-items: center; justify-content: center; }
+.sttools small { font-size: 11px; }
+@media (max-width: 560px) { #studio .sttools button { flex: 1 1 0; min-width: 0; padding: 3px 2px; flex-direction: column; gap: 0; line-height: 1.25; } }
+.stopts { min-height: 44px; }
+.stname { color: var(--gold); }
+.stfl { display: inline-flex; align-items: center; gap: 4px; }
+.sttop .stfl b { min-width: 44px; }
+.sttop { font-size: 12px; }
+#studio .sttop button { padding: 4px 8px; min-width: 34px; }
+.stfl b { min-width: 52px; text-align: center; font-weight: normal; }
+.sttabs { gap: 2px; border-bottom: 1px solid #4a3820; }
+#studio .sttabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; opacity: .75; }
+#studio .sttabs button.on { border-bottom-color: var(--gold); color: var(--gold); opacity: 1; }
+.stitems { display: flex; gap: 5px; padding: 6px 6px 0; overflow-x: auto; height: 96px; -webkit-overflow-scrolling: touch; }
+#studio .stcard { flex: none; width: 74px; height: 86px; padding: 3px 2px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+#studio .stcard.word { height: 44px; width: auto; max-width: 150px; justify-content: center; padding: 0 12px; }
+.stcard small { font-size: 11px; line-height: 1.1; max-height: 2.2em; overflow: hidden; text-align: center; }
+.stcard .pic { width: 52px; height: 52px; flex: none; }
+.stcard .plus { display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--gold); }
+.stnote { position: absolute; left: 50%; top: calc(62px + var(--safe-t)); transform: translateX(-50%); max-width: 92vw; padding: 7px 12px;
+  background: rgba(20,15,10,.95); border: 1px solid var(--edge); border-radius: 4px; text-align: center; }
+.stnote.warn { border-color: #d05a3a; }
+.stsheet { position: absolute; inset: 0; z-index: 3; pointer-events: auto; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; }
+.stsheet .gump { width: min(88vw, 340px); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+#studio .stsheet button { text-align: left; padding: 9px 12px; }
+.stsheet small { display: block; opacity: .75; }
+/* on a wide screen the tools stand beside the world, not under it */
+@media (min-width: 800px) {
+  .stbot { top: calc(49px + var(--safe-t)); right: auto; width: 340px; display: flex; flex-direction: column; border-top: 0; border-right: 1px solid var(--edge); padding-top: 8px; }
+  .strow { flex-wrap: wrap; flex: none; padding: 0 10px; }
+  #studio .sttools button { padding: 4px 6px; }
+  .stopts { min-height: 84px; align-content: center; }
+  .strow i { white-space: normal; flex: 0 1 auto; }
+  #studio .sttabs button { min-height: 30px; }
+  .stitems { flex: 1; height: auto; min-height: 0; flex-wrap: wrap; align-content: flex-start; padding: 8px 10px; overflow-x: hidden; overflow-y: auto; }
+  .stnote { left: calc(50% + 170px); }
+}
+
+/* the easel: a picture drawn pixel by pixel in the game's own colours */
+#easel { position: fixed; inset: 0; z-index: 40; background: #17120c; display: flex; flex-direction: column; gap: 6px; font-size: 13px;
+  padding: calc(8px + var(--safe-t)) 0 calc(8px + var(--safe-b)); }
+#easel .eahead { flex-wrap: wrap; overflow: visible; }
+#easel input { flex: 1 1 130px; min-width: 0; font-size: 16px; user-select: text; -webkit-user-select: text; }
+#easel select { min-width: 0; max-width: 46vw; }
+.eastage { flex: 1; min-height: 120px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.eacv { touch-action: none; cursor: crosshair; box-shadow: 0 0 0 1px var(--edge); }
+.eapal { display: grid; grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); gap: 2px; padding: 0 6px; max-height: 26vh; overflow-y: auto; }
+#easel .eapal button { min-height: 26px; padding: 0; border: 1px solid #000; border-radius: 2px; }
+#easel .eapal button.on { outline: 2px solid #fff; outline-offset: -1px; border-color: #000; position: relative; z-index: 1; }
+.eafoot { justify-content: flex-end; }

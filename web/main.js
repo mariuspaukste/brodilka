@@ -945,7 +945,7 @@ const CUR_RETICLE = [curReticle(0), curReticle(1)];
   } catch (_) { /* the system's arrow will do */ }
 })();
 function drawCursor(c) {
-  if (!fineMouse || !mouseAt || !ex || !ex.avatar_sx || !$('create').classList.contains('hidden')) return;
+  if (Studio.on || !fineMouse || !mouseAt || !ex || !ex.avatar_sx || !$('create').classList.contains('hidden')) return;
   const mx = mouseAt[0], my = mouseAt[1];
   const X = Math.round(mx / pix), Y = Math.round(my / pix);
   c.setTransform(1, 0, 0, 1, 0, 0);
@@ -1031,6 +1031,8 @@ function applySee() { if (ex && ex.set_see) ex.set_see(SEE_SIZES[see.size], see.
 function setSee(v) { see = v; lsSet(SEE_KEY, JSON.stringify(see)); applySee(); }
 const seeLabel = () => `👁 See-through: ${SEE_NAMES[see.size]}`;
 function cmd(s) {
+  // the build studio's panel is web/studio.js
+  if (s === 'studio') s = 'st:enter';
   if (s === 'seethrough') { setSee({ ...see, size: (see.size + 1) % 4 }); refreshUI(true); return; }
   // sound is the host's own (web/audio.js)
   if (s === 'sound') { if (typeof Sound !== 'undefined') Sound.toggle(); refreshUI(true); return; }
@@ -1345,7 +1347,7 @@ function refreshUI(force) {
   if (!ex) return;
   const hv = ex.hud_ver(), uv = ex.ui_ver();
   if (force || hv !== hudVer) { hudVer = hv; renderHud(JSON.parse(outStr(ex.hud_json()))); }
-  if (force || uv !== uiVer) { uiVer = uv; renderUI(JSON.parse(outStr(ex.ui_json()))); }
+  if (force || uv !== uiVer) { uiVer = uv; renderUI(JSON.parse(outStr(ex.ui_json()))); if (typeof Studio !== 'undefined') Studio.refresh(); }
 }
 function renderHud(h) {
   lastHud = h;
@@ -1825,8 +1827,12 @@ function setupCreate(u) {
 const pointers = new Map();
 let pinchD = 0;
 function rel(e) { return [e.clientX, e.clientY / ASPECT]; }
+// in the build studio the view is moved by two fingers, or by the mouse
+// with its middle or right button
+let panAt = null;
 canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
+  if (Studio.on && e.pointerType === 'mouse' && e.button !== 0) { panAt = rel(e); return; }
   pointers.set(e.pointerId, rel(e));
   if (pointers.size === 1) ex.ptr_down(...rel(e));
   else { ex.ptr_cancel(); pinchD = pinchDist(); }
@@ -1834,8 +1840,11 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointerleave', () => { mouseAt = null; });
 canvas.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse') mouseAt = rel(e);
-  if (!pointers.has(e.pointerId)) return;
+  if (panAt) { const p = rel(e); ex.studio_pan(p[0] - panAt[0], p[1] - panAt[1]); panAt = p; return; }
+  if (!pointers.has(e.pointerId)) { if (Studio.on && e.pointerType === 'mouse') ex.studio_hover(...rel(e)); return; }
+  const mid = Studio.on && pointers.size === 2 ? pinchMid() : null;
   pointers.set(e.pointerId, rel(e));
+  if (mid) { const m = pinchMid(); ex.studio_pan(m[0] - mid[0], m[1] - mid[1]); }
   if (pointers.size === 1) ex.ptr_move(...rel(e));
   else if (pointers.size === 2) {
     const d = pinchDist();
@@ -1844,15 +1853,20 @@ canvas.addEventListener('pointermove', (e) => {
   }
 });
 function up(e) {
+  if (panAt && !pointers.has(e.pointerId)) { panAt = null; return; }
   if (!pointers.has(e.pointerId)) return;
   const wasSingle = pointers.size === 1;
   pointers.delete(e.pointerId);
   if (wasSingle) { ex.ptr_up(...rel(e)); refreshUI(); }
 }
 canvas.addEventListener('pointerup', up);
-canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); ex.ptr_cancel(); });
+canvas.addEventListener('pointercancel', (e) => { panAt = null; pointers.delete(e.pointerId); ex.ptr_cancel(); });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); ex.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1); }, { passive: false });
+function pinchMid() {
+  const p = [...pointers.values()];
+  return [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2];
+}
 function pinchDist() {
   const p = [...pointers.values()];
   return p.length < 2 ? 0 : Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
@@ -1878,8 +1892,10 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault(); conOpen(!conShown()); return;
   }
   if (!ex || !created || e.target.tagName === 'INPUT') return;
+  if (Studio.on && Studio.key(e)) return;
   if (bmOpen && e.code === 'Escape') { closeBigMap(); return; }
   if (KEYMAP[e.code]) { keyBits |= KEYMAP[e.code]; ex.keys(keyBits); e.preventDefault(); return; }
+  if (Studio.on) return;
   const k = e.code;
   if (k === 'Tab') { e.preventDefault(); cmd('war'); }
   else if (k === 'KeyB') cmd('bandage');
@@ -1982,6 +1998,11 @@ function conRun(line) {
     return;
   }
   if (!ex) { conPrint('! the realm is not loaded'); return; }
+  if (w === 'studio' || w === 'build') {
+    // the plan's file is the host's
+    const m = Studio.console((line.split(/\s+/)[1] || '').toLowerCase());
+    if (m !== null) { if (m) conPrint(m); return; }
+  }
   let out;
   try { out = outStr(ex.console(writeIn(line))); } catch (e) { out = '! ' + e; }
   if (out) conPrint(out);
@@ -2247,6 +2268,7 @@ async function boot() {
   const { instance } = await WebAssembly.instantiate(bytes, imports);
   ex = instance.exports;
   await usePack();
+  await Studio.load();
   loadShow('Shaping the land…', 0.35);
   await nextPaint();
   ex.init(WORLD_SEED);

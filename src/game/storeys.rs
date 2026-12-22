@@ -156,7 +156,7 @@ impl Game {
     pub fn ent_visible(&self, e: &Ent) -> bool {
         if e.k == EK::Player {
             // (in the carriage, out of sight)
-            return self.pl.aboard.is_none();
+            return self.pl.aboard.is_none() && !self.studio.on;
         }
         let (x, y) = e.tile();
         // nothing in another realm is seen

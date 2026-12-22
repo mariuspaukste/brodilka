@@ -112,5 +112,26 @@ if (baked === 0) fail('no sprites baked');
   if (!con('nonsense').startsWith('!')) fail('console error');
   if (!out(ex.console_complete(input('wea'))).startsWith('weather')) fail('console completion');
 }
+// the build studio: open it, paint a tile, undo it, read the plan back
+{
+  const con = (s) => out(ex.console(input(s)));
+  const st = () => JSON.parse(out(ex.studio_json()));
+  if (con('studio').startsWith('!') || !st().on) fail('studio does not open');
+  const cat = JSON.parse(out(ex.studio_catalog()));
+  if (cat.length < 200) fail('studio catalogue: ' + cat.length);
+  for (let n = 0; n < cat.length; n++) if ((ex.studio_thumb(n) > 0) !== cat[n].pic) fail('studio picture: ' + cat[n].name);
+  cmd('st:item:' + cat.findIndex((c) => c.name === 'Sand'));
+  if (con('tp 141 111').startsWith('!')) fail('studio tp'); // a meadow
+  ex.ptr_down(195, 325); ex.ptr_up(195, 325);
+  ex.frame(0.016);
+  if (st().undo !== 1 || !out(ex.studio_plan(0)).includes('\nrow ')) fail('studio stroke');
+  cmd('st:undo');
+  if (out(ex.studio_plan(0)).includes('\nrow ')) fail('studio undo');
+  const b = enc.encode('plan 1\nrow 5 5 2.0.0.1.0.9.0\nnonsense\n');
+  new Uint8Array(ex.memory.buffer, ex.pack_buf(b.length), b.length).set(b);
+  if (!out(ex.studio_load(b.length, 1)).includes('nonsense')) fail('studio plan');
+  cmd('st:leave');
+  if (st().on) fail('studio does not shut');
+}
 console.log(`atlases baked: ${baked}`);
 console.log('SMOKE OK');

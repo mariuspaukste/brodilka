@@ -326,6 +326,7 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `house` · `house build` · `house go` (or `tp house`) | where your house stands; raise one where you stand, as a deed would, without the deed; go to its gate |
 | `bloodmoon` | tonight the moon rises red (toggle) |
 | `carriage [phaeton\|traction\|course]` | a steam carriage of your own set down beside you (in Velaquara); `course` sets the Proving Ground out again |
+| `studio` · `studio export` · `studio import` · `studio reset` · `studio info` | the build studio: see below |
 | `seethrough <off\|small\|medium\|large> [n%]` | the circle of transparency about you: its size, and how much of what stands in front shows inside it (default medium, 30%) |
 | `fpscap auto` · `fpscap <n>` | draw about n frames a second: on a phone never more, on a computer never fewer, as its screen's refresh divides; on phones *auto* (60 while you move or fight, 30 at rest), 60 elsewhere; 0 for no cap: lower runs cooler |
 | `canvas gpu` · `canvas memory` | where the world is painted (after a reload): on the graphics card, as on phones, or in plain memory, as on computers |
@@ -334,6 +335,52 @@ The console's switches (god, speed, timescale) are not saved; `fpscap`, `canvas`
 script each takes and the screen's refresh rate, and names the GPU. Commands run
 in `src/game/console.rs`; the console itself is the host's, in
 `web/main.js`.
+
+### The build studio
+
+`studio` in the console (or **Build** at the foot of the Help window) opens it:
+the same view of the same world, held still and lit by noon, with tools to
+change it. Drag to look about; pinch or scroll to zoom; two fingers (or the
+mouse's right button) move the view whatever tool is in hand. `tp <place>`
+works while it is open.
+
+| Tab | Holds |
+|---|---|
+| Ground | grass, dirt, paving, sand, water, bridge, boards, rock; raise, lower, level off, slope |
+| Nature | every tree, plant, stone and crop, of any land, anywhere |
+| Houses | twenty-one kinds of wall: drag a house out corner to corner, one to five storeys, furnished as a home, flat, lodging or store, or bare; tap a standing house to change its walls |
+| Alter | storeys added and taken off, doors, inner walls and archways, a storey furnished anew or emptied, a house pulled down (the land's own too) |
+| Shops | the eight trades, ready furnished, keeper and all, in any walls |
+| Walls | castle, fort, mud, Roman and Great Wall, gates, fences, hedges; in a line, or *All round* a rectangle |
+| Furniture, Town | things one at a time, turned either way; rugs dragged out; signs with words of one's own, and names on the map |
+| Folk, Beasts | townsfolk by trade, and any creature |
+| Drawn | pixel art of one's own |
+
+*Erase* takes things away (a tap: people too), *Pick* takes what is tapped as
+the thing to build with, *Copy* takes a piece of the world, whole houses and
+folk included, to set down elsewhere. *Roofs* lifts every roof, ▲▼ go up
+and down the storeys of the house in the middle of the view, and all is undone
+with ↶ while the studio is open. Keys: V look, B build, E erase, P pick,
+C copy, R turn, Z and Shift+Z undo and redo, [ ] brush, Page Up and Page Down
+storeys, WASD or arrows move.
+
+**Where it is kept.** The world is still made from its seed; what is changed
+is a *plan* laid over it (`src/world/plan.rs`): the tiles, houses and folk
+touched, as plain text. It is kept in the browser, for every character there.
+*⋯ → Export the plan* (`studio export`) gives it as `plan.txt`; put in the
+repository as `web/studio/plan.txt` it is part of the world for everyone. A
+browser's own plan lies over that one.
+
+**Pixel art.** The game's own art stays in code: small models baked to pixels
+as the game starts (`src/bake.rs`). For what is quicker drawn by hand the
+studio has an easel: up to 128 × 128 pixels in the game's own 256 colours,
+from nothing or from any of the game's things, standing or lying on the ground.
+These are text too, rows of palette numbers in the plan, so they are kept,
+exported and read in a diff with the rest (`src/bake/art.rs`).
+
+Not to be changed: the railway, the moongates and other ways between realms,
+and the player's own house (which goes with the character, not the plan). The
+code is `src/game/studio.rs`, `src/render/studio.rs` and `web/studio.js`.
 
 ### Keeping it smooth (and the phone cool)
 

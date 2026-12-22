@@ -229,6 +229,18 @@ pub const O_CLOCK: u8 = 107;
 /// a hanging on the wall
 pub const O_TAPESTRY: u8 = 108;
 
+/// one of the baked pictures of things (`bake::P_*`, by the tile's `res`),
+/// set down by the build studio wherever it is wanted, whatever the land
+/// would grow there; the second is walked through (`world/plan.rs`)
+pub const O_PROP: u8 = 109;
+pub const O_PROP_SOFT: u8 = 110;
+/// a picture drawn in the studio (`bake/art.rs`; its id in the tile's
+/// `res`), and one that is walked through or over
+pub const O_ART: u8 = 111;
+pub const O_ART_SOFT: u8 = 112;
+/// the last kind of object there is
+pub const O_LAST: u8 = O_ART_SOFT;
+
 /// A rug laid on a storey of a house (under whatever stands on it):
 /// tiles x0..=x1, y0..=y1, its colours `pal` (`render/rooms.rs`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -403,12 +415,15 @@ pub fn size(o: u8) -> (i32, f32) {
         O_FLAGPOLE => (1, 3.0),
         O_RUBBLE => (1, 0.3),
         O_KICKER => (1, 0.0),
+        O_PROP | O_PROP_SOFT => (1, 4.0),
+        O_ART => (1, 2.0),
         _ => (1, 0.6),
     }
 }
 /// style bit: furniture faces down-left (mirrored) instead of down-right
 pub const FACE_S: u8 = 0x80;
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct Building {
     pub x: i32,
     pub y: i32,
@@ -474,6 +489,7 @@ pub fn thin_style(style: u8) -> bool {
 
 /// An upper storey: its objects (walls round the edge, furniture, stairs)
 /// over the building's footprint, row by row.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Floor {
     pub o: Vec<u8>,
     pub style: Vec<u8>,
@@ -841,6 +857,8 @@ pub fn blocks(o: u8) -> bool {
             | O_BEARRUG
             | O_PELT
             | O_RUBBLE
+            | O_PROP_SOFT
+            | O_ART_SOFT
     ) && !on_wall(o)
 }
 
@@ -1694,16 +1712,7 @@ impl Map {
     /// As `thin_walls`, thinning only the buildings from `first` on (those
     /// put up after the rest were thinned); all are indexed again.
     pub fn thin_walls_from(&mut self, first: usize) {
-        self.bld = vec![0; N];
-        for (k, b) in self.buildings.iter().enumerate() {
-            for y in b.y..b.y + b.h {
-                for x in b.x..b.x + b.w {
-                    if inb(x, y) {
-                        self.bld[idx(x, y)] = k as u16 + 1;
-                    }
-                }
-            }
-        }
+        self.index_buildings();
         for k in first..self.buildings.len() {
             if !self.buildings[k].thin() {
                 continue;
@@ -1778,6 +1787,20 @@ impl Map {
         self.compose_rooms();
         for k in first..self.buildings.len() {
             self.place_stairs(k);
+        }
+    }
+
+    /// Which building each tile is in.
+    pub fn index_buildings(&mut self) {
+        self.bld = vec![0; N];
+        for (k, b) in self.buildings.iter().enumerate() {
+            for y in b.y..b.y + b.h {
+                for x in b.x..b.x + b.w {
+                    if inb(x, y) {
+                        self.bld[idx(x, y)] = k as u16 + 1;
+                    }
+                }
+            }
         }
     }
 
@@ -2335,6 +2358,7 @@ mod forts;
 pub mod house;
 pub mod monastery;
 mod morvaine;
+pub mod plan;
 pub mod railway;
 mod realms;
 mod rooms;
@@ -3411,7 +3435,7 @@ pub fn mini_color(m: &Map, i: usize) -> [u8; 4] {
         (_, O_KIOSK) | (_, O_BANDSTAND) => 0x3a6a4aff,
         (_, O_TESTWALL) => 0x7a4a3aff,
         (_, O_SANDBAG) => 0x8a7450ff,
-        (_, O_TREE) => 0x2e5a22ff,
+        (_, O_TREE | O_PROP_SOFT) => 0x2e5a22ff,
         (_, O_BAMBOO) => 0x6a8a2aff,
         (_, O_CROP) => 0x9a8a3aff,
         (T_WATER, _) => 0x2a5582ff,

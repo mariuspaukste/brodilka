@@ -294,6 +294,10 @@ impl Game {
         seen: Option<&Seen>,
         z: f32,
     ) {
+        // (in the build studio no one is there to be seen)
+        if self.studio.on {
+            return;
+        }
         if !front || from >= c.cmd.len() {
             return;
         }

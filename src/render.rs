@@ -24,6 +24,7 @@ pub use see::{see, set_see, SEE_SIZES};
 mod snow;
 mod south;
 mod stairs;
+mod studio;
 mod terrace;
 mod train;
 mod twister;
@@ -177,6 +178,8 @@ pub struct GroundCache {
     zoomed: u32,
     /// tiles whose ground changed: their chunks are drawn again
     stale: Vec<(i32, i32)>,
+    /// the houses changed: their roofs are drawn again
+    stale_roofs: bool,
     /// roofs drawn once into host canvases (see `roof_cached`)
     roofs: std::cell::RefCell<RoofCache>,
 }
@@ -296,6 +299,10 @@ impl GroundCache {
     pub fn stale_tiles(&mut self, tiles: &[(i32, i32)]) {
         self.stale.extend_from_slice(tiles);
     }
+    /// Mark every roof to be drawn again.
+    pub fn stale_roofs(&mut self) {
+        self.stale_roofs = true;
+    }
 }
 impl Default for GroundCache {
     fn default() -> Self {
@@ -307,6 +314,7 @@ impl Default for GroundCache {
             frame: 0,
             zoomed: 0,
             stale: vec![],
+            stale_roofs: false,
             roofs: Default::default(),
         }
     }
@@ -1011,6 +1019,11 @@ impl Game {
             }
             self.ground.key = key;
             self.ground.zoomed = frame;
+        }
+        if std::mem::take(&mut self.ground.stale_roofs) {
+            for (_, r) in self.ground.roofs.get_mut().map.drain() {
+                c.chunk_free(r.id);
+            }
         }
         {
             let settled = frame.wrapping_sub(self.ground.zoomed) >= CHUNK_SETTLE;
@@ -2807,6 +2820,19 @@ impl Game {
             self.sprites.great = Some(id);
             self.sprites.pending.push_back((id, atlas));
         }
+        // the pictures drawn in the studio, when there are new ones
+        if std::mem::take(&mut self.studio.art_stale) {
+            if let Some(id) = self.studio.art_id.take() {
+                self.sprites.evicted.push_back(id);
+            }
+            if !self.studio.arts.is_empty() {
+                let id = self.sprites.next;
+                self.sprites.next += 1;
+                self.studio.art_id = Some(id);
+                let atlas = bake::art::bake_art(&self.studio.arts);
+                self.sprites.pending.push_back((id, atlas));
+            }
+        }
         // the steam carriages, a frame or so at a time (`render/carriage.rs`)
         if self.near_cars() {
             self.bake_cars(1.0);
@@ -3501,7 +3527,7 @@ impl Game {
         let house = self.house_shapes(z);
         // (none of it under the ground or out among the stars: no open sky)
         let (qx, qy) = self.ents[0].tile();
-        let sky = !self.map.below(qx, qy) && !self.map.in_void(qx, qy);
+        let sky = !self.map.below(qx, qy) && !self.map.in_void(qx, qy) && !self.studio.bright();
         let layer = sky && self.outdoors_begin(c, &house);
         // drifting fog banks, thick and dark in the Shadow
         let gv = self.gloom_view;
@@ -3648,6 +3674,9 @@ impl Game {
                 0x000000ff,
             );
             c.alpha(1.0);
+        }
+        if self.studio.on {
+            self.studio_overlay(c, z, t);
         }
     }
 
@@ -4252,6 +4281,9 @@ impl Game {
 
     /// What the shop sign at a tile says.
     fn sign_label(&self, x: i32, y: i32) -> Option<&'static str> {
+        if let Some(s) = self.studio.sign_at(x, y) {
+            return Some(s);
+        }
         self.map
             .buildings
             .iter()
@@ -4652,6 +4684,14 @@ impl Game {
             O_KICKER => return self.kicker_tile(c, x, y, z),
             // a house's inner walls (`render/rooms.rs`)
             O_PARTWALL | O_ARCH => return self.inner_wall(c, o, x, y, sx, sy, style, z),
+            // set down by the studio (`render/studio.rs`)
+            O_PROP | O_PROP_SOFT => {
+                let res = self.map.res[idx(x, y)];
+                return self.planned_prop(c, res as usize, x, y, sx, sy, style, z, t, lights);
+            }
+            O_ART | O_ART_SOFT => {
+                return self.planned_art(c, self.map.res[idx(x, y)], sx, sy, style, z);
+            }
             _ => {}
         }
         // the hatch in Gloamhold's keep
@@ -5924,6 +5964,10 @@ impl Game {
     fn roof(&self, c: &mut Canvas, b: &Building, z: f32) {
         #[cfg(test)]
         ROOFS_DRAWN.with(|r| r.borrow_mut().push((b.x, b.y)));
+        // the build studio may lift them all
+        if self.studio.on && !self.studio.roofs {
+            return;
+        }
         // a house burnt out, or unroofed by a tornado, has no roof
         // (`game/blaze.rs`, `game/twister.rs`)
         if !self.map.open.is_empty() {
@@ -7696,6 +7740,8 @@ impl Game {
         }
         match self.floor_view() {
             Some((pb, f)) if pb == b => f + 1,
+            // (nor, its roof lifted in the studio, the storeys above)
+            _ if self.studio.on && !self.studio.roofs => 1,
             _ => self.map.buildings[b].storeys(),
         }
     }

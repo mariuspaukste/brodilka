@@ -668,6 +668,7 @@ impl Game {
                 w.foot("See-through", "seethrough");
                 // the developer's console is the host's too
                 w.foot("Console", "console");
+                w.foot("Build", "studio");
                 w
             }
             Win::Chronicle => {
@@ -1323,6 +1324,7 @@ impl Game {
         let arg = |k: usize| a.get(k).copied().unwrap_or("");
         let num = |k: usize| a.get(k).and_then(|s| s.parse::<i64>().ok()).unwrap_or(0);
         match a[0] {
+            "st" => self.studio_cmd(cmd.get(3..).unwrap_or("")),
             "create" => {
                 // create:name:f|m:hair:template[:s1:s2:s3]
                 let custom = [num(5) as usize, num(6) as usize, num(7) as usize];

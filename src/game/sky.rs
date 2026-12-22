@@ -61,7 +61,12 @@ impl Game {
     /// How dark it is from the hour, 0 (day) to about 0.65 (deep night), and
     /// the colour the light takes.
     pub fn daylight(&self) -> (f32, u32) {
-        let f = (self.time / DAY).fract();
+        // (the build studio may be worked in by noon's light at any hour)
+        let f = if self.studio.bright() {
+            0.25
+        } else {
+            (self.time / DAY).fract()
+        };
         let ease = |a: f32| 0.5 - 0.5 * (a.clamp(0.0, 1.0) * std::f32::consts::PI).cos();
         const NIGHT: f32 = 0.52;
         // under the red moon the dark is the colour of old blood
@@ -285,6 +290,9 @@ impl Game {
     /// The weather now, and how far it has come in (0..1): it fades in at
     /// the start of its spell and out at the end, unless the next is the same.
     pub fn weather(&self) -> (Weather, f32) {
+        if self.studio.bright() {
+            return (Weather::Clear, 0.0);
+        }
         if let Some(w) = self.force_weather {
             return (w, 1.0);
         }

@@ -39,6 +39,7 @@ jobs:
           cp target/wasm32-unknown-unknown/release/brodilka.wasm dist/
           # stamp the script with this build, so browsers fetch the new one
           sed -i "s|src=\"main.js\"|src=\"main.js?v=${GITHUB_SHA::8}\"|" dist/index.html
+          sed -i "s|src=\"studio.js\"|src=\"studio.js?v=${GITHUB_SHA::8}\"|; s|href=\"style.css\"|href=\"style.css?v=${GITHUB_SHA::8}\"|" dist/index.html
           grep -n 'main.js' dist/index.html
           ls -la dist
       - uses: actions/upload-artifact@v7

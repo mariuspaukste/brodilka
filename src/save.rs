@@ -132,11 +132,12 @@ impl Game {
                 pl.lamp_fuel, pl.lamp_off as u8, pl.starlamp as u8
             ),
         );
-        kv(
-            "pos",
-            format!("{},{}", p.x.round() as i32, p.y.round() as i32),
-        );
-        kv("floor", p.fl.to_string());
+        kv("pos", {
+            // (in the build studio the player waits where they left off)
+            let (x, y, _) = self.studio.back.unwrap_or((p.x, p.y, p.fl));
+            format!("{},{}", x.round() as i32, y.round() as i32)
+        });
+        kv("floor", self.studio.back.map_or(p.fl, |b| b.2).to_string());
         kv("hp", p.hp.to_string());
         kv("mana", p.mana.to_string());
         kv("time", (self.time as i64).to_string());
