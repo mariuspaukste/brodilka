@@ -681,10 +681,15 @@ fn stand(g: &mut Game, x: i32, y: i32) {
     run(g, 0.7);
 }
 /// Watch a scene out, giving these answers.
+#[track_caller]
 fn watch(g: &mut Game, answers: &[&str]) {
     let mut a = answers.iter();
     run(g, 0.2);
-    assert!(g.in_scene());
+    assert!(
+        g.in_scene(),
+        "no scene: {answers:?}, {:?}",
+        g.journal.back()
+    );
     for _ in 0..200 {
         match g.scene.as_ref().map(|s| s.hold.clone()) {
             None => break,
@@ -700,7 +705,13 @@ fn watch(g: &mut Game, answers: &[&str]) {
         }
         run(g, 0.1);
     }
-    assert!(!g.in_scene() && a.next().is_none());
+    well(g);
+    let left = a.next();
+    assert!(
+        !g.in_scene() && left.is_none(),
+        "{:?}, {left:?} not asked",
+        g.scene.as_ref().map(|s| s.hold.clone())
+    );
     well(g);
 }
 
@@ -709,7 +720,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (5, 13));
+        assert_eq!((p.quests.len(), p.folk.len()), (8, 19));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -752,6 +763,23 @@ fn the_shipped_quests_stand_in_both_worlds() {
             (20, 867),
             (23, 875),
             (117, 833),
+            // the bakery, the Moonwell, the Glass Oasis
+            (98, 79),
+            (98, 80),
+            (99, 88),
+            (211, 84),
+            (211, 85),
+            (211, 86),
+            (211, 90),
+            (211, 364),
+            (211, 374),
+            (203, 371),
+            (219, 359),
+            (211, 376),
+            (206, 372),
+            (208, 373),
+            (205, 374),
+            (210, 372),
         ] {
             open(x, y, "a place in a quest");
         }
@@ -1035,6 +1063,155 @@ fn the_tenth_fathom_is_played() {
         assert_eq!(g.tales.how(5), 2);
         let i = g.person("Isaura Venn").unwrap();
         assert_eq!(g.tales.away.contains(&g.ents[i].id), gone);
+        well(&g);
+    }
+}
+
+#[test]
+fn the_loaf_on_the_sill_is_played() {
+    for (word, how) in [("Which war", "rest"), ("Carry on", "watch")] {
+        let mut g = shipped(1997);
+        dusk(&mut g, false);
+        let hidden = |g: &Game| {
+            let i = g.person("Corporal Wat Harrow").unwrap();
+            g.tales.away.contains(&g.ents[i].id)
+        };
+        assert!(hidden(&g));
+        talk(&mut g, "Marta Oatley");
+        say(&mut g, "that sill");
+        assert!(say(&mut g, "sit up").contains("poker"));
+        say(&mut g, "Farewell");
+        stand(&mut g, 97, 79);
+        watch(&mut g, &["Sit down"]);
+        run(&mut g, 0.7);
+        watch(&mut g, &["A friend"]);
+        assert!(g.clock_hour() >= 22.0);
+        assert_eq!(g.tales.kept[&6].stage, 2);
+        talk(&mut g, "Marta Oatley");
+        assert!(say(&mut g, "The thief").contains("dead soldier"));
+        talk(&mut g, "Corporal Wat Harrow");
+        assert!(say(&mut g, "rations").contains("Warm"));
+        say(&mut g, word);
+        if how == "rest" {
+            say(&mut g, "Thou art relieved");
+            run(&mut g, 0.1);
+            watch(&mut g, &[]);
+        }
+        assert_eq!(g.tales.how(6), 2, "{how}");
+        assert_eq!(hidden(&g), how == "rest");
+        assert!(g.pl.count(item_idx("waybread")) >= 2);
+        // by day there is nobody
+        dusk(&mut g, false);
+        run(&mut g, 2.5);
+        assert!(hidden(&g));
+        dusk(&mut g, true);
+        run(&mut g, 2.5);
+        assert_eq!(hidden(&g), how == "rest");
+        talk(&mut g, "Marta Oatley");
+        assert!(!say(&mut g, "Speak of the corporal").is_empty());
+        well(&g);
+    }
+}
+
+#[test]
+fn the_moon_that_does_not_look_up_is_played() {
+    for (word, how, prize) in [
+        ("wait with thee", "dawn", "moonblade"),
+        ("Come home now", "home", "moonpetal"),
+        ("Stay", "free", "starglass"),
+    ] {
+        let mut g = shipped(640);
+        dusk(&mut g, true);
+        let silme = |g: &Game| {
+            let i = g.person("Silme").unwrap();
+            !g.tales.away.contains(&g.ents[i].id)
+        };
+        assert!(!silme(&g));
+        talk(&mut g, "Ailinel");
+        say(&mut g, "watch the water");
+        say(&mut g, "Reflections");
+        say(&mut g, "Farewell");
+        for (x, y) in [(211, 76), (211, 86)] {
+            assert!(matches!(g.map.obj(x, y), O_PROP | O_PROP_SOFT));
+            g.quest_use(x, y);
+            watch(&mut g, &[]);
+        }
+        talk(&mut g, "Ailinel");
+        say(&mut g, "reflection");
+        say(&mut g, "Has anyone asked");
+        assert!(silme(&g));
+        talk(&mut g, "Silme");
+        say(&mut g, "left thy well");
+        say(&mut g, word);
+        if how == "dawn" {
+            run(&mut g, 0.1);
+            watch(&mut g, &[]);
+            assert!((7.0..9.0).contains(&g.clock_hour()));
+        }
+        if how != "free" {
+            assert!(!silme(&g));
+            assert_eq!(g.map.obj(211, 80), O_NONE);
+            stand(&mut g, 211, 84);
+            watch(&mut g, &[]);
+            slay(&mut g, "the dark in the well");
+            watch(&mut g, &[]);
+            assert_eq!(
+                g.map.cell(idx(211, 80)).res as usize,
+                crate::bake::P_MOONWATER
+            );
+        }
+        assert_eq!((g.tales.how(7), silme(&g)), (2, how == "free"));
+        assert!(g.pl.count(item_idx(prize)) > 0);
+        for (who, ask) in [
+            ("Ailinel", "Speak of the well"),
+            ("Silme", "How is the world"),
+        ] {
+            if who == "Ailinel" || how == "free" {
+                talk(&mut g, who);
+                assert!(!say(&mut g, ask).is_empty());
+            }
+        }
+        well(&g);
+    }
+}
+
+#[test]
+fn a_star_by_appointment_is_played() {
+    for (word, how, prize) in [
+        ("Give it", "hers", "starcloak"),
+        ("Plant it", "tree", "rosetea"),
+        ("Keep it", "kept", "starglass"),
+    ] {
+        let mut g = shipped(1997);
+        dusk(&mut g, false);
+        g.quest_use(211, 363);
+        run(&mut g, 0.1);
+        assert!(!g.in_scene());
+        talk(&mut g, "Zaynab al-Rasad");
+        say(&mut g, "What is that machine");
+        say(&mut g, "blow away");
+        say(&mut g, "Farewell");
+        // guessed at, it wakes what is under the sand
+        g.quest_use(211, 363);
+        watch(&mut g, &["Guess", "The lion", "Seven", "Dawn"]);
+        assert_eq!(g.tales.kept[&8].stage, 1);
+        for (x, y) in [(203, 371), (219, 359), (211, 376)] {
+            stand(&mut g, x, y);
+            watch(&mut g, &[]);
+        }
+        talk(&mut g, "Idris");
+        assert!(say(&mut g, "About those leaves").contains("Eight"));
+        say(&mut g, "Farewell");
+        g.quest_use(211, 363);
+        watch(&mut g, &["The scorpion", "Seven", "Midnight", word]);
+        assert_eq!(g.tales.how(8), 2, "{how}");
+        assert!(g.pl.count(item_idx(prize)) > 0);
+        assert_eq!(
+            g.map.cell(idx(206, 372)).res as usize,
+            crate::bake::P_SPIRE + 1
+        );
+        talk(&mut g, "Zaynab al-Rasad");
+        assert!(!say(&mut g, "Speak of the star").is_empty());
         well(&g);
     }
 }

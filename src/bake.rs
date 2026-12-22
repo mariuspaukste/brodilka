@@ -24,6 +24,7 @@ pub mod treefolk;
 mod trees;
 mod tropic;
 mod vela;
+mod wonders;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
@@ -4203,7 +4204,20 @@ pub const P_SCREEN: usize = 209;
 pub const P_CLOCK: usize = 210;
 pub const P_TAPESTRY: usize = 211;
 pub const P_COFFIN: usize = 212; // shut, its lid slid aside
-pub const N_PROPS: usize = 214;
+                                 // the Moonwell's and the Glass Oasis's (`bake/wonders.rs`)
+pub const P_MOONARCH: usize = 214;
+pub const P_MOONFLOWER: usize = 215; // two clumps
+pub const P_ELFLAMP: usize = 217;
+pub const P_SWANLADY: usize = 218;
+pub const P_STARMOSAIC: usize = 219;
+pub const P_MOONMOSAIC: usize = 220;
+pub const P_SPIRE: usize = 221; // sea-green, rose, amber
+pub const P_STARWHEEL: usize = 224; // eight frames of its turning
+pub const P_DESERTROSE: usize = 232;
+pub const P_WATERLILY: usize = 233;
+pub const P_GLASSTREE: usize = 234;
+pub const P_MOONWATER: usize = 235; // the moon's face on still water
+pub const N_PROPS: usize = 236;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4268,6 +4282,7 @@ fn prop(kind: usize) -> Figure {
         || empire::build(kind, &mut p, &mut b)
         || vela::build(kind, &mut p, &mut b)
         || rooms::build(kind, &mut p, &mut b)
+        || wonders::build(kind, &mut p, &mut b)
     {
         return Figure {
             prims: p,

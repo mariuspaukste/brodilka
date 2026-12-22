@@ -900,6 +900,8 @@ const Studio = (() => {
     }
 
     // ---- someone
+    const ROBES = [['', 'Whatever their trade wears'], ['e8ecf8', 'White robe'], ['9cb4d8', 'Pale blue robe'], ['2c4a8c', 'Deep blue robe'], ['6a3a8c', 'Violet robe'], ['9c2c30', 'Red robe'], ['c87830', 'Saffron robe'], ['3c7a4c', 'Green robe'], ['7a5a3c', 'Brown robe'], ['24242c', 'Black robe']];
+    const HAIRS = [['', 'Their own'], ['f0ecdc', 'White'], ['c8d8f4', 'Silver'], ['e8c468', 'Fair'], ['c8582c', 'Red'], ['6a4428', 'Brown'], ['1c181c', 'Black'], ['8c8c94', 'Grey']];
     function person(id, text) {
       const line = text.split('\n').find((l) => l.startsWith('folk ')) || '';
       const [head, name = '', day = '', ...says] = line.slice(5).split(' | ');
@@ -908,14 +910,18 @@ const Studio = (() => {
         trade: +who.slice(4), name: name.trim(),
         says: says.map((t) => t.trim()).filter((t) => t && t[0] !== '$'),
         face: +((says.find((t) => t.startsWith('$face ')) || '').slice(6)) || 0,
+        dress: (says.find((t) => t.startsWith('$dress ')) || '').slice(7).split(' ').concat('', '').slice(0, 2).map((c) => c.replace('-', '')),
         sells: (says.find((t) => t.startsWith('$sells ')) || '').slice(7).split(',').map((t) => t.trim()).filter(Boolean),
         day: day.split(',').map((d) => d.trim().split(' ').map(Number)).filter((d) => d.length === 3),
       };
+      const dress = () => (p.dress.some(Boolean) ? ` | $dress ${p.dress.map((c) => c || '-').join(' ')}` : '');
+      // a colour not on the list (written by hand) is kept
+      const shades = (l, c) => (!c || l.some((o) => o[0] === c) ? l : [...l, [c, `#${c}`]]);
       // how they look, as the game draws them
       let figT = 0;
       const cv = mk('canvas');
       function figure() {
-        const n = big('studio_figure', `folk npc:${p.trade} ${x} ${y} 0 | ${p.name} |  | $face ${p.face}\n`);
+        const n = big('studio_figure', `folk npc:${p.trade} ${x} ${y} 0 | ${p.name} |  | $face ${p.face}${dress()}\n`);
         const w = n & 0xffff, h = n >>> 16;
         cv.hidden = !n;
         if (!n) return;
@@ -964,6 +970,8 @@ const Studio = (() => {
           field('Name', input(p.name, (v) => { p.name = v; clearTimeout(figT); figT = setTimeout(figure, 250); }, 'Marta', 40)),
           field('Who they are', pick(list, p.trade, (v) => { p.trade = +v; figure(); }, 'Trade'), 'Their clothes, and what they buy and sell.'),
           field('Their face', faceRow(), 'Every name has its own; there are others for each.'),
+          field('Their robe', pick(shades(ROBES, p.dress[0]), p.dress[0], (v) => { p.dress[0] = v; figure(); }, 'Robe')),
+          field('Their hair', pick(shades(HAIRS, p.dress[1]), p.dress[1], (v) => { p.dress[1] = v; figure(); }, 'Hair')),
           field('What they say', words),
           field('Their day', days, p.day.length ? 'They walk from each place to the next at its hour. Only on the ground floor.' : 'With none, they stay about where they stand.'),
           field('Their own wares', wares, p.sells.length ? 'At the usual prices.' : 'With none, they sell what their trade does, if anything.'),
@@ -974,7 +982,7 @@ const Studio = (() => {
         ]);
       };
       const keepIt = () => {
-        const line = `person ${id}\nfolk npc:${p.trade} ${x} ${y} ${fl} | ${p.name} | ${p.day.map((d) => d.slice(0, 3).join(' ')).join(', ')}${p.says.map((t) => ' | ' + t).join('')}${p.face ? ` | $face ${p.face}` : ''}${p.sells.some(Boolean) ? ` | $sells ${p.sells.filter(Boolean).join(',')}` : ''}\n`;
+        const line = `person ${id}\nfolk npc:${p.trade} ${x} ${y} ${fl} | ${p.name} | ${p.day.map((d) => d.slice(0, 3).join(' ')).join(', ')}${p.says.map((t) => ' | ' + t).join('')}${p.face ? ` | $face ${p.face}` : ''}${dress()}${p.sells.some(Boolean) ? ` | $sells ${p.sells.filter(Boolean).join(',')}` : ''}\n`;
         const ok = big('studio_take_', line);
         refreshUI(true);
         if (ok) close();

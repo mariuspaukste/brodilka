@@ -280,6 +280,35 @@ pub fn catalog() -> &'static [Thing] {
                 ("Bush", strewn(O_BUSH, 0, 0)),
                 ("Bougainvillea", plant(P_BOUGAIN)),
                 ("Flowers", strewn(O_FLOWERS, 0, 0)),
+                ("Moonflowers", plant(P_MOONFLOWER)),
+                ("Moonflowers, tall", plant(P_MOONFLOWER + 1)),
+                ("Desert rose", plant(P_DESERTROSE)),
+                (
+                    "Water lily",
+                    Act::Thing {
+                        o: O_PROP_SOFT,
+                        style: 0,
+                        res: P_WATERLILY as u8,
+                        turn: false,
+                        strew: true,
+                        water: true,
+                    },
+                ),
+                (
+                    "Moon on the water",
+                    Act::Thing {
+                        o: O_PROP_SOFT,
+                        style: 0,
+                        res: P_MOONWATER as u8,
+                        turn: false,
+                        strew: false,
+                        water: true,
+                    },
+                ),
+                ("Tree of glass", prop(P_GLASSTREE)),
+                ("Glass spire", prop(P_SPIRE)),
+                ("Glass spire, rose", prop(P_SPIRE + 1)),
+                ("Glass spire, amber", prop(P_SPIRE + 2)),
                 ("Fern", plant(P_FERN)),
                 ("Mushrooms", strewn(O_MUSHROOM, 0, 0)),
                 ("Boulder", strewn(O_BOULDER, 0, 0)),
@@ -498,6 +527,22 @@ pub fn catalog() -> &'static [Thing] {
                 ("Red lantern", prop(P_LANTERN)),
                 ("Twin iron lamp", prop(P_VLAMP)),
                 ("Northern lamp", prop(P_LAMP)),
+                ("Elven lantern", prop(P_ELFLAMP)),
+                (
+                    "Moonstone arch",
+                    Act::Thing {
+                        o: O_PROP_SOFT,
+                        style: 0,
+                        res: P_MOONARCH as u8,
+                        turn: true,
+                        strew: false,
+                        water: false,
+                    },
+                ),
+                ("Swan lady", prop(P_SWANLADY)),
+                ("Star mosaic", plant(P_STARMOSAIC)),
+                ("Moon mosaic", plant(P_MOONMOSAIC)),
+                ("Star-machine", prop(P_STARWHEEL)),
                 ("Camp fire", styled(O_FIRE, 0)),
                 ("Well", styled(O_WELL, 0)),
                 ("Fountain", styled(O_FOUNTAIN, 0)),
@@ -1261,6 +1306,7 @@ impl Game {
         };
         let mut e = Ent::new(1, EK::Npc(v), f.info.name.clone(), f.x, f.y, 500);
         e.look = face_of(&f.info).unwrap_or(1);
+        e.dress = f.info.dress;
         let l = self.look_for_ent(&e)?;
         let mut a = bake::new_atlas(&l);
         bake::bake_frame(&l, &mut a, 0);
@@ -1291,6 +1337,7 @@ impl Game {
         };
         // (the same face each time the world is made)
         e.look = face_of(&f.info).unwrap_or_else(|| self.rng.next_u32());
+        e.dress = f.info.dress;
         e.ai_t = self.rng.f() * 5.0;
         e.fl = f.fl;
         e.anim.vz = self.map.surface(f.x, f.y) + f.fl as f32 * crate::render::STOREY;

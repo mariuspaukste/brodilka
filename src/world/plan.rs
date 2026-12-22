@@ -20,6 +20,8 @@
 //!                                     and, of a townsman, what they are called,
 //!                                     where they are from each hour on, and what
 //!                                     they say (`$face <n>`: which of their faces;
+//!                                     `$dress <robe> <hair>`: the colours of
+//!                                     them, rrggbb, or - for their own;
 //!                                     `$sells <item>,...`: their own wares)
 //! quest <id> <title>                  a quest (`game/script.rs`): as filled in
 //! form <key> <words>                  on the form it was made with, or as
@@ -127,6 +129,8 @@ pub struct Info {
     pub day: Vec<(u8, i32, i32)>,
     /// which of the faces that go with the name
     pub face: u8,
+    /// a robe of this colour, and hair of that; 0 for what is theirs
+    pub dress: [u32; 2],
     /// what they sell, by the items' ids, in place of their trade's wares
     pub sells: Vec<String>,
 }
@@ -150,6 +154,13 @@ impl Info {
         }
         if self.face > 0 {
             let _ = write!(s, " | $face {}", self.face);
+        }
+        if self.dress != [0; 2] {
+            let c = self.dress.map(|c| match c {
+                0 => "-".to_string(),
+                _ => format!("{:06x}", c >> 8),
+            });
+            let _ = write!(s, " | $dress {} {}", c[0], c[1]);
         }
         if !self.sells.is_empty() {
             let _ = write!(s, " | $sells {}", self.sells.join(","));
@@ -179,10 +190,16 @@ impl Info {
         day.sort();
         day.dedup_by_key(|d| d.0);
         day.truncate(DAY_N);
-        let (mut says, mut face, mut sells) = (vec![], 0, vec![]);
+        let (mut says, mut face, mut sells, mut dress) = (vec![], 0, vec![], [0; 2]);
         for l in p.filter(|l| !l.is_empty()) {
             if let Some(n) = l.strip_prefix("$face ") {
                 face = n.trim().parse().ok()?;
+            } else if let Some(v) = l.strip_prefix("$dress ") {
+                for (d, c) in dress.iter_mut().zip(v.split_whitespace()) {
+                    if c != "-" {
+                        *d = u32::from_str_radix(c, 16).ok().filter(|c| *c < 1 << 24)? << 8 | 0xff;
+                    }
+                }
             } else if let Some(v) = l.strip_prefix("$sells ") {
                 // (an item there is no more is left out)
                 let v = v.split(',').map(str::trim);
@@ -197,6 +214,7 @@ impl Info {
             says,
             day,
             face,
+            dress,
             sells,
         })
     }
@@ -1291,6 +1309,7 @@ mod tests {
                 says: vec!["\"Good morrow.\"".into(), "My cat, he's gone!".into()],
                 day: vec![(6, 14, 9), (20, 30, 31)],
                 face: 3,
+                dress: [0, 0xf0e0a0ff],
                 sells: vec!["bread".into(), "healpotion".into()],
             },
         });

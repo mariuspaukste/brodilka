@@ -17,6 +17,7 @@ fn grows(k: usize) -> bool {
         | bake::P_PALM..=121
         | bake::P_SPRING..=170
         | bake::P_ROYALPALM..=203
+        | bake::P_MOONFLOWER..=216
         | bake::P_FERN)
 }
 
@@ -58,10 +59,41 @@ impl Game {
                 k += ((t * 9.0) as usize + (x * 3 + y) as usize) % 4;
                 glow(c, 31.0, 0xffa050ff);
             }
+            // what shines of itself, by day faintly
+            bake::P_ELFLAMP => glow(c, 40.0, if lit { 0x9ce8dcff } else { 0x3a5a56ff }),
+            bake::P_MOONARCH if lit => glow(c, 70.0, 0x6484b0ff),
+            bake::P_SWANLADY if lit => glow(c, 56.0, 0x3c4c60ff),
+            bake::P_STARWHEEL => {
+                k += (t * 3.0) as usize % 8;
+                glow(c, 46.0, if lit { 0xffc860ff } else { 0x6a5020ff });
+            }
             bake::P_LANTERN => k = bake::P_LANTERN_OUT,
             bake::P_VLAMP => k = bake::P_VLAMP_OUT,
             bake::P_LAMP => k = bake::P_LAMP_OUT,
             _ => {}
+        }
+        // smaller lights, breathing slowly, each in its own time
+        let small = match k {
+            _ if k == bake::P_MOONFLOWER || k == bake::P_MOONFLOWER + 1 => {
+                Some((12.0, 60.0, 0x5c74b0ff))
+            }
+            bake::P_MOONWATER => Some((2.0, 150.0, 0xb8ccf8ff)),
+            bake::P_WATERLILY => Some((4.0, 45.0, 0xa8b8f0ff)),
+            _ if k == bake::P_SPIRE => Some((26.0, 90.0, 0x48d8c8ff)),
+            _ if k == bake::P_SPIRE + 1 => Some((22.0, 80.0, 0xf078a8ff)),
+            _ if k == bake::P_SPIRE + 2 => Some((24.0, 85.0, 0xf8b048ff)),
+            bake::P_GLASSTREE => Some((44.0, 120.0, 0xb0b0f0ff)),
+            _ => None,
+        };
+        if let (Some((up, reach, col)), true) = (small, lit) {
+            let own = (x * 5 + y * 11) as f32;
+            let k = 0.75 + 0.25 * (t * 1.1 + own).sin();
+            c.outline(0, 0.0);
+            c.alpha(0.4 * k);
+            c.glow(sx, sy - up * z, reach * 0.3 * z, col);
+            c.alpha(1.0);
+            c.outline(INK, self.pix.max(z));
+            lights.push((sx, sy - up * z, reach, super::shade(col, k)));
         }
         let (ax, ay) = bake::PROP_ANCHOR;
         let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);

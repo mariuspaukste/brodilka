@@ -330,6 +330,8 @@ pub struct Ent {
     pub id: u32,
     pub k: EK,
     pub name: String,
+    /// a robe and hair of these colours, whatever their trade wears (`Info`)
+    pub dress: [u32; 2],
     pub x: f32,
     pub y: f32,
     pub path: Vec<(i32, i32)>,
@@ -389,6 +391,7 @@ impl Ent {
             id,
             k,
             name,
+            dress: [0; 2],
             x: x as f32,
             y: y as f32,
             path: vec![],
@@ -5159,7 +5162,7 @@ impl Game {
                     self.msg("You eat the fish, hot and crisp-skinned.", C_SYS);
                     self.touch_ui();
                 }
-                "ale" | "bread" | "wine" => {
+                "ale" | "bread" | "wine" | "waybread" | "moonpetal" | "rosetea" => {
                     let id = self.pl.pack[k].id;
                     self.pl.take(id, 1);
                     let (hp, line) = match d.id {
@@ -5174,10 +5177,21 @@ impl Game {
                                 "A fine red. You feel you have forgotten something, and do not mind.",
                             ]),
                         ),
+                        "waybread" => (25, "You unfold the leaf and eat. One bite would do; you have two. The road seems shorter."),
+                        "moonpetal" => (0, "The petal melts on your tongue like snow, and something behind your eyes grows clear."),
+                        "rosetea" => (12, "Hot, sweet, and a little like smoke. Whatever ailed you thinks better of it."),
                         _ => (6, "You eat the bread. Dense, dark and filling."),
                     };
+                    let (petal, tea) = (d.id == "moonpetal", d.id == "rosetea");
                     let p = self.pm();
                     p.hp = (p.hp + hp).min(p.mhp);
+                    // the Moonwell's flower clears the head, the desert's the blood
+                    if petal {
+                        p.mana = (p.mana + 25).min(p.mmana);
+                    }
+                    if tea {
+                        p.combat.poison = 0;
+                    }
                     self.msg(line, C_SYS);
                     self.touch_ui();
                 }
@@ -6048,13 +6062,13 @@ mod tests {
             // the pub keeps shelves of ale and bread, and they can be eaten and drunk
             g.create("Drinker", false, 0, "warrior", [0, 0, 0]);
             g.ents[0].hp = 5;
-            for id in ["ale", "bread"] {
+            for id in ["ale", "bread", "waybread"] {
                 g.pl.add(Item::new(item_idx(id), 1));
                 let k = g.pl.pack.iter().position(|i| i.def().id == id).unwrap();
                 g.use_item(k);
                 assert!(!g.pl.pack.iter().any(|i| i.def().id == id));
             }
-            assert_eq!(g.ents[0].hp, 13);
+            assert_eq!(g.ents[0].hp, 38);
         }
     }
 

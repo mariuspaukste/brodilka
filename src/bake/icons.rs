@@ -85,6 +85,12 @@ pub const ICONS: &[&str] = &[
     "powderkeg",
     "torch",
     "bucket",
+    "moonpetal",
+    "waybread",
+    "rosetea",
+    "starglass",
+    "moonblade",
+    "starcloak",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -846,6 +852,189 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             m.ball((-0.25, -0.24), 0.06, IRON, Mat::Metal);
         }
         "robe" => m.torso(color, Mat::Matte, true),
+        "starcloak" => {
+            m.torso(color, Mat::Matte, true);
+            // stars sewn on it, thicker towards the hem
+            for (h, v, r) in [
+                (-0.12, 0.18, 0.018),
+                (0.1, 0.06, 0.022),
+                (-0.05, -0.08, 0.016),
+                (0.2, -0.16, 0.02),
+                (-0.22, -0.22, 0.026),
+                (0.04, -0.3, 0.03),
+                (0.27, -0.38, 0.026),
+                (-0.12, -0.42, 0.024),
+                (-0.32, -0.44, 0.02),
+            ] {
+                m.seg3([h, v, 0.13], [h, v, 0.13], r, r, 0xf4ecc0ff, Mat::Metal);
+            }
+            m.seg3(
+                [-0.05, 0.3, 0.12],
+                [0.05, 0.3, 0.12],
+                0.03,
+                0.03,
+                GOLD,
+                Mat::Metal,
+            );
+        }
+        "moonblade" => {
+            m.sword((-0.35, -0.35), (R2, R2), 0.92, 0.05, 0.05);
+            // the light along its edge, and a moonstone in the hilt
+            for i in 0..6 {
+                let t = 0.12 + i as f32 * 0.12;
+                let (h, v) = (-0.35 + R2 * t * 0.92, -0.35 + R2 * t * 0.92);
+                m.seg3(
+                    [h, v, 0.05],
+                    [h + 0.05, v + 0.05, 0.05],
+                    0.014,
+                    0.012,
+                    0xa8d0ffff,
+                    Mat::Metal,
+                );
+            }
+            m.seg3(
+                [-0.35, -0.35, 0.05],
+                [-0.35, -0.35, 0.05],
+                0.055,
+                0.055,
+                0x9cc8ffff,
+                Mat::Metal,
+            );
+        }
+        "moonpetal" => {
+            for i in 0..5 {
+                let a = std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / 5.0;
+                let (c, s) = (a.cos(), a.sin());
+                m.seg(
+                    (c * 0.08, s * 0.08),
+                    (c * 0.27, s * 0.27),
+                    0.05,
+                    0.125,
+                    0xb8ccffff,
+                    Mat::Matte,
+                );
+                m.seg3(
+                    [c * 0.1, s * 0.1, 0.11],
+                    [c * 0.3, s * 0.3, 0.1],
+                    0.012,
+                    0.02,
+                    0xf0f4ffff,
+                    Mat::Matte,
+                );
+            }
+            m.seg3(
+                [0.0, 0.0, 0.1],
+                [0.0, 0.0, 0.1],
+                0.075,
+                0.075,
+                0xf0d880ff,
+                Mat::Metal,
+            );
+        }
+        "waybread" => {
+            // a pale cake in a folded leaf, tied across
+            m.slab((0.0, 0.06, 0.0), 0.26, 0.2, 0.05, 0xe8d8a8ff, Mat::Matte);
+            m.plate(
+                -0.36,
+                0.06,
+                |v| 0.36 - (v + 0.16).abs() * 0.5,
+                0x4e8a3eff,
+                Mat::Matte,
+                0.07,
+            );
+            m.seg3(
+                [0.0, -0.36, 0.09],
+                [0.0, 0.06, 0.09],
+                0.016,
+                0.016,
+                0x9cc878ff,
+                Mat::Matte,
+            );
+            for s in [-1.0f32, 1.0] {
+                for v in [-0.26, -0.12] {
+                    m.seg3(
+                        [0.0, v, 0.08],
+                        [s * 0.22, v + 0.12, 0.08],
+                        0.01,
+                        0.01,
+                        0x86b868ff,
+                        Mat::Matte,
+                    );
+                }
+            }
+            m.seg3(
+                [-0.3, -0.02, 0.1],
+                [0.3, -0.02, 0.1],
+                0.018,
+                0.018,
+                0xc8a860ff,
+                Mat::Matte,
+            );
+        }
+        "rosetea" => {
+            m.plate(
+                -0.26,
+                0.04,
+                |v| 0.13 + (v + 0.26).max(0.0).sqrt() * 0.3,
+                0x3a8a96ff,
+                Mat::Metal,
+                0.05,
+            );
+            m.seg(
+                (-0.1, -0.31),
+                (0.1, -0.31),
+                0.035,
+                0.035,
+                0x2a6a76ff,
+                Mat::Metal,
+            );
+            m.seg3(
+                [-0.24, 0.05, 0.03],
+                [0.24, 0.05, 0.03],
+                0.035,
+                0.035,
+                0xe06a78ff,
+                Mat::Matte,
+            );
+            // a rose afloat in it, and the steam
+            for (h, r, col) in [(0.0, 0.1, 0xf08aa0ff), (0.0, 0.06, 0xd04a68ff)] {
+                m.seg3([h, 0.13, 0.1], [h, 0.13, 0.1], r, r, col, Mat::Matte);
+            }
+            m.seg(
+                (-0.13, 0.26),
+                (-0.06, 0.4),
+                0.018,
+                0.01,
+                0xe8ecf0ff,
+                Mat::Matte,
+            );
+            m.seg(
+                (0.13, 0.24),
+                (0.18, 0.38),
+                0.018,
+                0.01,
+                0xe8ecf0ff,
+                Mat::Matte,
+            );
+        }
+        "starglass" => {
+            for (a, b, r, col) in [
+                ((-0.02, -0.34), (0.06, 0.42), 0.13, 0x58d0d8ff),
+                ((-0.2, -0.34), (-0.3, 0.14), 0.09, 0x3aa0c8ff),
+                ((0.2, -0.34), (0.32, 0.06), 0.08, 0x8ae0c8ff),
+            ] {
+                let (a, b): ((f32, f32), (f32, f32)) = (a, b);
+                m.seg(a, b, r, 0.01, col, Mat::Metal);
+                m.seg3(
+                    [a.0 - r * 0.3, a.1 + 0.05, r],
+                    [b.0 - 0.01, b.1 - 0.1, 0.02],
+                    0.014,
+                    0.008,
+                    0xf0ffffff,
+                    Mat::Metal,
+                );
+            }
+        }
         "leather" => m.torso(color, Mat::Hair, false),
         "ringmail" | "chainmail" | "mythrilmail" => {
             m.torso(color, Mat::Metal, false);

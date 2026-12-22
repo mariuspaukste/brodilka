@@ -361,7 +361,8 @@ works while it is open.
 | Drawn | pixel art of one's own |
 | Quests | what the people of the world want done, and those people |
 
-*Look*, tapping someone, makes a person of them: a name, a face, what they
+*Look*, tapping someone, makes a person of them: a name, a face, a robe
+and hair of any of some colours, what they
 say, wares of their own, and a day of their own, a place for each hour. *Erase* takes things away (a tap: people too), *Move* drags a thing or a person
 elsewhere, *Pick* takes what is tapped as
 the thing to build with, *Copy* takes a piece of the world, whole houses and
@@ -405,14 +406,26 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Five come with the game (`web/studio/plan.txt`), to be played and to be taken
+Eight come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
 several ends, wrong ones among them; *The Tree That Forgot*, a song in three
-parts to be gathered from the three elven towns; and *The Tenth Fathom*, of a
-surveyor who went into Saltgrave, which goes by how much of his book is read.
+parts to be gathered from the three elven towns; *The Tenth Fathom*, of a
+surveyor who went into Saltgrave, which goes by how much of his book is read;
+*The Loaf on the Sill*, of who buys bread by night in the first town with a
+dead king's money; *The Moon Does Not Look Up*, of a reflection that has walked
+away; and *A Star by Appointment*, of a machine with three rings to be set.
 The tests play them through (`src/game/script/tests.rs`).
+
+The last two are set in places laid out in the same plan, to be gone to for
+their own sake: **the Moonwell** (`tp 211 86`), a pool on the slopes above the
+elven valley, ringed with moonstone arches and flowers that light after dark,
+and **the Glass Oasis** (`tp 211 371`), where lightning has turned the desert
+to coloured glass about a lagoon with a brass star-machine in it. What they are
+made of (`src/bake/wonders.rs`) is in the studio's Nature and Town. Moonpetals,
+waybread, rose tea, starglass, a moonsilver sword and a cloak of stars are to
+be had by the quests; the baker and the tea boy sell some.
 
 *Help* in the editor lists all a script can do: creatures, people sent about,
 places reached or touched, hours, things built and cleared in the world, and

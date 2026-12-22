@@ -2,7 +2,52 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, five quests to play and to take apart (Quests, in the studio).
+# So far, eight quests to play and to take apart (Quests, in the studio).
+#
+# Two places to go to for their own sake: the Moonwell, above the elven
+# valley, and the Glass Oasis, in the deep desert.
+place 211 80 The Moonwell
+place 211 363 The Glass Oasis
+row 71 210 2.0.0.1.1.120.12 2.0.0.1.1.155.12 2.0.0.1.1.52.12
+row 72 207 2.0.0.1.1.202.12 2.0.0.1.1.245.12 2.0.0.1.1.79.12 2.0.0.1.1.46.12 2.0.0.1.0.34.12 2.0.0.1.1.10.12 2.0.0.1.1.205.12 2.0.0.1.1.148.12 2.0.0.1.1.30.12
+row 73 206 2.0.0.1.1.113.12 2.0.0.1.1.184.12 2.0.0.1.0.141.12 2.109.0.1.0.88.100 2.0.0.1.0.54.12 2.0.0.1.0.134.12 2.0.0.1.0.109.12 2.109.0.1.0.13.100 2.0.0.1.0.133.12 2.0.0.1.1.139.12 2.0.0.1.1.99.12
+row 74 205 2.0.0.1.1.84.12 2.110.0.1.0.158.216 2.109.0.1.0.148.101 2.110.0.1.0.190.215 2.0.0.1.0.44.12 2.0.0.1.0.172.12 2.110.0.1.0.198.94 2.110.0.1.0.127.215 2.110.0.1.0.91.215 2.110.0.1.0.126.215 2.109.0.1.0.242.100 2.110.0.1.0.143.215 2.0.0.1.1.45.12
+row 75 204 2.0.0.1.1.153.12 2.0.0.1.0.3.12 2.0.0.1.0.149.12 2.110.0.1.0.159.215 2.110.0.1.0.99.216 2.0.0.1.0.211.12 2.0.0.1.0.216.12 2.110.0.1.0.147.214 2.110.0.1.0.220.94 2.0.0.1.0.231.12 2.110.0.1.0.82.215 2.0.0.1.0.119.12 2.0.0.1.0.156.12 2.110.0.1.0.132.94 2.0.0.1.1.22.12
+row 76 203 2.0.0.1.1.41.12 2.0.0.1.1.23.12 2.0.0.1.0.236.12 2.0.0.1.0.143.12 2.109.0.1.0.241.217 2.0.0.1.0.175.12 4.0.0.1.0.74.12 4.0.0.1.0.100.12 4.109.0.1.0.34.218 4.0.0.1.0.211.12 4.0.0.1.0.103.12 2.0.0.1.0.225.12 2.109.0.1.0.141.217 2.110.0.1.0.94.216 2.109.0.1.0.182.100 2.0.0.1.1.223.12 2.0.0.1.1.164.12
+row 77 203 2.0.0.1.1.101.12 2.0.0.1.0.165.12 2.109.0.1.0.51.101 2.0.0.1.0.31.12 2.0.0.1.0.117.12 4.0.0.1.0.142.12 4.0.0.1.0.121.12 0.0.0.1.0.62.12 0.0.0.1.0.169.12 0.0.0.1.0.90.12 4.0.0.1.0.148.12 4.0.0.1.0.235.12 2.0.0.1.0.13.12 2.0.0.1.0.21.12 2.0.0.1.0.182.12 2.110.0.1.0.42.215 2.0.0.1.1.146.12
+row 78 203 2.0.0.1.1.167.12 2.109.0.1.0.9.101 2.110.0.1.0.165.94 2.0.0.1.0.147.12 4.0.0.1.0.164.12 4.0.0.1.0.78.12 0.0.0.1.0.210.12 0.110.0.1.0.39.233 0.0.0.1.0.150.12 0.110.0.1.0.98.233 0.0.0.1.0.227.12 4.0.0.1.0.149.12 4.0.0.1.0.69.12 2.0.0.1.0.128.12 2.0.0.1.0.195.12 2.109.0.1.0.81.101 2.0.0.1.1.169.12
+row 79 202 2.0.0.1.1.4.12 2.0.0.1.1.186.12 2.0.0.1.0.22.12 2.0.0.1.0.232.12 2.110.0.1.0.86.216 4.0.0.1.0.186.12 0.0.0.1.0.185.12 0.0.0.1.0.148.12 0.0.0.1.0.49.12 0.0.0.1.0.224.12 0.0.0.1.0.106.12 0.0.0.1.0.217.12 0.0.0.1.0.106.12 4.0.0.1.0.58.12 2.0.0.1.0.30.12 2.0.0.1.0.31.12 2.0.0.1.0.28.12 2.0.0.1.1.86.12 2.0.0.1.1.76.12
+row 80 202 2.0.0.1.1.20.12 2.0.0.1.0.251.12 2.0.0.1.0.127.12 2.110.0.1.0.164.216 2.110.128.1.0.18.214 4.0.0.1.0.62.12 0.0.0.1.0.149.12 0.0.0.1.0.209.12 0.0.0.1.0.102.12 0.0.0.1.0.244.12 0.0.0.1.0.103.12 0.0.0.1.0.123.12 0.0.0.1.0.224.12 4.0.0.1.0.210.12 2.110.128.1.0.251.214 2.0.0.1.0.18.12 2.0.0.1.0.112.12 2.0.0.1.0.215.12 2.0.0.1.1.227.12
+row 81 202 2.0.0.1.1.127.12 2.0.0.1.1.219.12 2.0.0.1.0.110.12 2.0.0.1.0.255.12 2.110.0.1.0.96.94 4.0.0.1.0.16.12 0.0.0.1.0.18.12 0.110.0.1.0.130.233 0.0.0.1.0.129.12 0.0.0.1.0.124.12 0.0.0.1.0.106.12 0.110.0.1.0.118.233 0.0.0.1.0.213.12 4.0.0.1.0.133.12 2.110.0.1.0.72.215 2.110.0.1.0.166.216 2.110.0.1.0.26.215 2.0.0.1.1.161.12 2.0.0.1.1.59.12
+row 82 203 2.0.0.1.1.206.12 2.109.0.1.0.20.101 2.110.0.1.0.253.94 2.110.0.1.0.198.216 4.0.0.1.0.47.12 4.0.0.1.0.220.12 0.0.0.1.0.107.12 0.110.0.1.0.84.233 0.0.0.1.0.172.12 0.0.0.1.0.151.12 0.0.0.1.0.241.12 4.0.0.1.0.161.12 4.0.0.1.0.215.12 2.0.0.1.0.110.12 2.0.0.1.0.137.12 2.109.0.1.0.173.101 2.0.0.1.1.200.12
+row 83 203 2.0.0.1.1.254.12 2.110.0.1.0.38.216 2.0.0.1.0.143.12 2.0.0.1.0.97.12 2.0.0.1.0.22.12 4.0.0.1.0.202.12 4.0.0.1.0.65.12 0.0.0.1.0.137.12 0.0.0.1.0.30.12 0.0.0.1.0.85.12 4.0.0.1.0.237.12 4.0.0.1.0.241.12 2.0.0.1.0.206.12 2.0.0.1.0.199.12 2.0.0.1.0.111.12 2.0.0.1.0.1.12 2.0.0.1.1.108.12
+row 84 203 2.0.0.1.1.80.12 2.0.0.1.1.6.12 2.0.0.1.0.131.12 2.110.0.1.0.59.94 2.109.0.1.0.202.217 2.0.0.1.0.195.12 4.0.0.1.0.113.12 4.0.0.1.0.27.12 4.0.0.1.0.103.12 4.0.0.1.0.82.12 4.0.0.1.0.169.12 2.110.0.1.0.241.216 2.109.0.1.0.225.217 2.0.0.1.0.13.12 2.0.0.1.0.40.12 2.0.0.1.1.17.12 2.0.0.1.1.57.12
+row 85 204 2.0.0.1.1.250.12 2.110.0.1.0.131.215 2.0.0.1.0.71.12 2.0.0.1.0.21.12 2.110.0.1.0.185.94 2.110.0.1.0.40.94 4.0.0.1.0.5.12 4.110.0.1.0.152.220 4.0.0.1.0.177.12 2.110.0.1.0.38.215 2.110.0.1.0.43.216 2.0.0.1.0.232.12 2.0.0.1.0.195.12 2.0.0.1.0.105.12 2.0.0.1.1.159.12
+row 86 205 2.0.0.1.1.198.12 2.0.0.1.0.119.12 2.0.0.1.0.249.12 2.0.0.1.0.204.12 2.0.0.1.0.48.12 4.0.0.1.0.39.12 4.110.0.1.0.58.214 4.0.0.1.0.187.12 2.0.0.1.0.222.12 2.110.0.1.0.212.215 2.110.0.1.0.227.216 2.110.0.1.0.34.216 2.0.0.1.1.100.12
+row 87 206 2.0.0.1.1.154.12 2.0.0.1.1.245.12 2.0.0.1.0.216.12 2.110.0.1.0.60.216 4.0.0.1.0.85.12 4.0.0.1.0.190.12 4.0.0.1.0.83.12 2.0.0.1.0.90.12 2.0.0.1.0.76.12 2.0.0.1.1.167.12 2.0.0.1.1.253.12
+row 88 207 2.0.0.1.1.173.12 2.0.0.1.1.132.12 2.0.0.1.1.2.12 4.0.0.1.1.86.12 4.0.0.1.0.2.12 4.0.0.1.1.159.12 2.0.0.1.1.61.12 2.0.0.1.1.56.12 2.0.0.1.1.249.12
+row 89 210 4.0.0.1.1.247.12 4.0.0.1.1.38.12 4.0.0.1.1.125.12
+row 353 209 1.0.0.0.0.237.12 1.0.0.0.0.191.12 1.0.0.0.0.136.12 1.0.0.0.0.70.12 1.110.0.0.0.95.232
+row 354 206 1.0.0.0.0.3.12 1.0.0.0.0.173.12 1.0.0.0.0.237.12 1.0.0.0.0.41.12 1.0.0.0.0.171.12 1.0.0.0.0.20.12 1.0.0.0.0.194.12 1.0.0.0.0.86.12 1.0.0.0.0.231.12 1.0.0.0.0.216.12 1.0.0.0.0.80.12
+row 355 205 1.0.0.0.0.86.12 1.0.0.0.0.121.12 1.0.0.0.0.26.12 1.0.0.0.0.56.12 1.0.0.0.0.67.12 1.0.0.0.0.32.12 1.0.0.0.0.196.12 1.109.0.0.0.52.222 1.0.0.0.0.149.12 1.0.0.0.0.104.12 1.0.0.0.0.114.12 1.110.0.0.0.215.232 1.0.0.0.0.44.12
+row 356 204 1.0.0.0.0.136.12 1.0.0.0.0.107.12 1.110.0.0.0.203.232 1.0.0.0.0.143.12 1.109.0.0.0.174.223 1.0.0.0.0.22.12 1.109.0.0.0.102.221 1.0.0.0.0.2.12 1.0.0.0.0.210.12 1.0.0.0.0.28.12 1.109.0.0.0.193.221 1.0.0.0.0.251.12 1.0.0.0.0.71.12 1.0.0.0.0.12.12 1.0.0.0.0.121.12
+row 357 203 1.0.0.0.0.217.12 1.109.0.0.0.57.221 1.0.0.0.0.1.12 1.0.0.0.0.62.12 1.109.0.0.0.101.221 1.0.0.0.0.103.12 1.0.0.0.0.169.12 2.0.0.0.0.4.12 2.0.0.0.0.42.12 2.109.0.0.0.68.198 1.0.0.0.0.8.12 1.110.0.0.0.43.232 1.0.0.0.0.254.12 1.109.0.0.0.101.221 1.0.0.0.0.215.12 1.0.0.0.0.35.12 1.0.0.0.0.203.12
+row 358 202 1.0.0.0.0.98.12 1.0.0.0.0.47.12 1.0.0.0.0.74.12 1.0.0.0.0.88.12 1.109.0.0.0.21.221 1.110.0.0.0.27.232 2.109.0.0.0.138.234 2.0.0.0.0.76.12 2.0.0.0.0.137.12 0.0.0.0.0.17.12 0.0.0.0.0.62.12 2.0.0.0.0.206.12 1.0.0.0.0.121.12 1.0.0.0.0.82.12 1.0.0.0.0.22.12 1.109.0.0.0.187.223 1.0.0.0.0.44.12 1.0.0.0.0.177.12 1.0.0.0.0.56.12
+row 359 202 1.0.0.0.0.187.12 1.0.0.0.0.231.12 1.0.0.0.0.107.12 1.109.0.0.0.205.222 1.110.0.0.0.101.232 2.0.0.0.0.9.12 2.0.0.0.0.194.12 0.0.0.0.0.168.12 0.0.0.0.0.0.12 0.0.0.0.0.221.12 0.0.0.0.0.57.12 0.0.0.0.0.109.12 2.110.0.0.0.113.94 1.0.0.0.0.227.12 1.109.0.0.0.138.234 1.0.0.0.0.166.12 1.110.0.0.0.45.232 1.0.0.0.0.157.12 1.110.0.0.0.145.232
+row 360 202 1.0.0.0.0.52.12 1.0.0.0.0.28.12 1.109.0.0.0.13.221 1.0.0.0.0.195.12 1.0.0.0.0.219.12 2.110.0.0.0.254.94 0.0.0.0.0.177.12 0.110.0.0.0.127.233 0.0.0.0.0.33.12 0.0.0.0.0.217.12 0.0.0.0.0.118.12 0.110.0.0.0.49.233 2.110.0.0.0.205.94 1.0.0.0.0.190.12 1.0.0.0.0.189.12 1.0.0.0.0.71.12 1.0.0.0.0.148.12 1.0.0.0.0.87.12 1.0.0.0.0.132.12
+row 361 201 1.0.0.0.0.15.12 1.0.0.0.0.25.12 1.0.0.0.0.88.12 1.0.0.0.0.134.12 1.0.0.0.0.84.12 2.109.0.0.0.61.118 0.0.0.0.0.75.12 0.0.0.0.0.6.12 0.0.0.0.0.24.12 0.0.0.0.0.31.12 0.0.0.0.0.230.12 0.0.0.0.0.106.12 0.0.0.0.0.199.12 0.0.0.0.0.150.12 2.0.0.0.0.7.12 2.0.0.0.0.181.12 1.0.0.0.0.145.12 1.0.0.0.0.72.12 1.109.0.0.0.246.222 1.0.0.0.0.142.12 1.0.0.0.0.70.12
+row 362 201 1.0.0.0.0.44.12 1.110.0.0.0.151.232 1.0.0.0.0.60.12 1.0.0.0.0.33.12 1.109.0.0.0.215.198 2.0.0.0.0.231.12 0.0.0.0.0.72.12 0.0.0.0.0.196.12 0.0.0.0.0.86.12 10.0.0.0.0.140.12 10.110.0.0.0.253.219 10.0.0.0.0.178.12 0.0.0.0.0.50.12 0.0.0.0.0.24.12 0.0.0.0.0.141.12 2.0.0.0.0.65.12 2.0.0.0.0.88.12 1.109.0.0.0.43.118 1.0.0.0.0.83.12 1.110.0.0.0.113.232 1.0.0.0.0.6.12
+row 363 201 1.110.0.0.0.103.232 1.0.0.0.0.90.12 1.0.0.0.0.242.12 1.109.0.0.0.233.222 1.0.0.0.0.198.12 2.110.0.0.0.42.94 2.110.0.0.0.88.94 0.0.0.0.0.246.12 0.0.0.0.0.134.12 10.110.0.0.0.34.219 10.109.0.0.0.14.224 10.110.0.0.0.223.219 0.0.0.0.0.158.12 0.0.0.0.0.33.12 0.0.0.0.0.153.12 0.0.0.0.0.32.12 2.0.0.0.0.114.12 1.110.0.0.0.70.232 1.0.0.0.0.52.12 1.0.0.0.0.51.12 1.0.0.0.0.251.12
+row 364 201 1.0.0.0.0.232.12 1.109.0.0.0.30.221 1.0.0.0.0.250.12 1.0.0.0.0.27.12 1.0.0.0.0.14.12 2.0.0.0.0.191.12 0.0.0.0.0.124.12 0.110.0.0.0.234.233 0.0.0.0.0.118.12 10.0.0.0.0.190.12 10.0.0.0.0.253.12 10.0.0.0.0.124.12 0.0.0.0.0.18.12 0.110.0.0.0.43.233 0.0.0.0.0.24.12 0.0.0.0.0.209.12 2.0.0.0.0.208.12 1.0.0.0.0.35.12 1.110.0.0.0.41.232 1.0.0.0.0.96.12 1.0.0.0.0.17.12
+row 365 201 1.110.0.0.0.92.232 1.110.0.0.0.43.232 1.0.0.0.0.33.12 1.109.0.0.0.15.234 1.0.0.0.0.181.12 2.0.0.0.0.240.12 0.0.0.0.0.243.12 0.0.0.0.0.13.12 0.0.0.0.0.38.12 0.0.0.0.0.170.12 7.0.0.0.0.43.12 0.0.0.0.0.164.12 0.0.0.0.0.4.12 0.0.0.0.0.237.12 0.0.0.0.0.229.12 2.0.0.0.0.76.12 1.109.0.0.0.197.234 1.0.0.0.0.244.12 1.110.0.0.0.70.232 1.0.0.0.0.54.12 1.0.0.0.0.178.12
+row 366 202 1.0.0.0.0.118.12 1.110.0.0.0.231.232 1.0.0.0.0.66.12 1.0.0.0.0.98.12 2.109.0.0.0.113.118 0.0.0.0.0.55.12 0.0.0.0.0.56.12 0.110.0.0.0.26.233 0.0.0.0.0.61.12 7.0.0.0.0.38.12 0.0.0.0.0.42.12 0.110.0.0.0.190.233 0.0.0.0.0.53.12 2.0.0.0.0.12.12 2.0.0.0.0.239.12 1.0.0.0.0.102.12 1.0.0.0.0.189.12 1.0.0.0.0.41.12 1.0.0.0.0.120.12
+row 367 202 1.0.0.0.0.2.12 1.110.0.0.0.131.232 1.109.0.0.0.101.223 1.0.0.0.0.7.12 2.0.0.0.0.224.12 0.0.0.0.0.129.12 0.0.0.0.0.11.12 0.0.0.0.0.52.12 0.0.0.0.0.213.12 7.0.0.0.0.29.12 0.0.0.0.0.128.12 0.0.0.0.0.243.12 2.0.0.0.0.161.12 2.0.0.0.0.112.12 1.0.0.0.0.30.12 1.0.0.0.0.140.12 1.109.0.0.0.67.221 1.0.0.0.0.153.12 1.110.0.0.0.19.232
+row 368 202 1.0.0.0.0.95.12 1.0.0.0.0.180.12 1.0.0.0.0.206.12 1.0.0.0.0.3.12 1.0.0.0.0.154.12 2.0.0.0.0.48.12 2.110.0.0.0.15.94 2.0.0.0.0.162.12 2.0.0.0.0.224.12 2.0.0.0.0.126.12 2.0.0.0.0.213.12 2.0.0.0.0.164.12 2.0.0.0.0.251.12 1.0.0.0.0.177.12 1.0.0.0.0.204.12 1.0.0.0.0.220.12 1.0.0.0.0.106.12 1.0.0.0.0.40.12 1.110.0.0.0.141.232
+row 369 203 1.0.0.0.0.154.12 1.0.0.0.0.236.12 1.0.0.0.0.238.12 1.0.0.0.0.233.12 1.0.0.0.0.225.12 1.0.0.0.0.197.12 1.0.0.0.0.95.12 1.0.0.0.0.168.12 1.0.0.0.0.205.12 1.0.0.0.0.30.12 1.110.0.0.0.166.232 1.0.0.0.0.47.12 1.110.0.0.0.87.232 1.110.0.0.0.162.232 1.0.0.0.0.13.12 1.0.0.0.0.96.12 1.0.0.0.0.108.12
+row 370 204 1.0.0.0.0.186.12 1.0.0.0.0.70.12 1.0.0.0.0.43.12 1.0.0.0.0.172.12 1.0.0.0.0.228.12 1.8.0.0.0.197.0 1.0.0.0.0.108.12 1.0.0.0.0.171.12 1.0.0.0.0.38.12 1.0.0.0.0.9.12 1.109.0.0.0.215.217 1.0.0.0.0.240.12 1.0.0.0.0.116.12 1.0.0.0.0.165.12 1.0.0.0.0.50.12
+row 371 205 1.0.0.0.0.237.12 1.0.0.0.0.1.12 1.7.0.0.0.145.0 1.0.0.0.0.105.12 1.0.0.0.0.36.12 1.0.0.0.0.114.12 1.0.0.0.0.5.12 1.0.0.0.0.161.12 1.0.0.0.0.21.12 1.0.0.0.0.46.12 1.0.0.0.0.76.12 1.0.0.0.0.168.12 1.0.0.0.0.83.12
+row 372 206 1.0.0.0.0.49.12 1.110.0.0.0.206.232 1.0.0.0.0.202.12 1.0.0.0.0.199.12 1.0.0.0.0.69.12 1.0.0.0.0.182.12 1.0.0.0.0.183.12 1.0.0.0.0.138.12 1.110.0.0.0.103.232 1.0.0.0.0.164.12 1.0.0.0.0.197.12
+row 373 209 1.0.0.0.0.93.12 1.0.0.0.0.91.12 1.0.0.0.0.87.12 1.0.0.0.0.4.12 1.0.0.0.0.156.12
 #
 # A Letter to Velaquara, by the square where the game begins: made with the
 # form. It leads to the city.
@@ -910,3 +955,556 @@ lua   fame(200)
 lua   journal "The singing has stopped. Edmund Venn did not come up with the others. Go back to his sister."
 lua   mark("Isaura Venn", sister:spot())
 lua end)
+# The Loaf on the Sill, in the town where the game begins: written in Lua.
+folk npc:6 96 79 0 | Marta Oatley | | Mind the tray, it is hot. | Yesterday's is half price, and twice as useful. | $face 3 | $dress c87830 e8c468 | $sells bread,waybread
+folk npc:5 99 88 0 | Corporal Wat Harrow | | All quiet.
+quest 6 The Loaf on the Sill
+lua -- The Loaf on the Sill: who takes a loaf every night, and pays for it with a
+lua -- coin three hundred years old?
+lua
+lua local baker   = person "Marta Oatley"
+lua local soldier = person "Corporal Wat Harrow"
+lua
+lua local SILL = spot(98, 79)
+lua local POST = spot(99, 88)
+lua
+lua if not keep.walks then soldier:hide() end
+lua
+lua baker:topic(function()
+lua   if done() then return "Speak of the corporal" end
+lua   return begun() and "The thief" or "Thou lookest at that sill very hard"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "rest" and "\"I still put one out,\" says Marta. \"Nobody takes it. The sparrows are getting fat as geese. It would feel wrong to stop.\""
+lua       or "\"Every night, and always the right money. He told me on Thursday that it wanted salt.\" She folds her arms. \"Three hundred years, and it is the salt.\"")
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "\"A soldier,\" says Marta. \"A dead soldier. And I have been putting out the burnt ones.\" She takes a loaf from the back, where the good ones are, and wraps it as if it were for a christening."
+lua     if not keep.loaf then keep.loaf = true give "a loaf with salt on it" end
+lua     say "\"Give him that. And tell him... I do not know what one tells them. Thou wilt think of something.\""
+lua     journal "Take Marta's good loaf to the corporal at his post, south of the bakery, after dark. What he is to be told is thy affair."
+lua     mark("the corporal's post", POST)
+lua     return
+lua   end
+lua   if begun() then
+lua     say "\"After dark, by the sill there. I put it out at nine, and when I look again there is only the coin.\""
+lua     return
+lua   end
+lua   say "\"I put a loaf there to cool. Every night. And every night somebody has it.\" She lowers her voice. \"And pays! That is what I cannot stand. If it were only stealing, I would know what to think.\""
+lua   say "She has a row of coins, on a cloth. They are thin, and black, and the king on them is nobody that thou hast heard of. \"The priest says that he has been dead three hundred years. He says it buys two loaves, that did. I owe somebody eleven loaves.\""
+lua   if choose("I will sit up and watch the sill", "It is good bread. Take the money") == 1 then
+lua     stage(1)
+lua     journal "Somebody takes a loaf each night from Marta Oatley's sill, and leaves an old king's coin. Watch by the sill after dark."
+lua     mark("the baker's sill", SILL)
+lua     say "\"There is a stool,\" says Marta. \"And there is a poker. I do not know which one thou wilt want.\""
+lua   else
+lua     say "\"It is not the money,\" says Marta. \"It is the not knowing.\""
+lua   end
+lua end)
+lua
+lua local sitting
+lua local function vigil()
+lua   if sitting then return end
+lua   sitting = true
+lua   keep.walks = true
+lua   scene(function()
+lua     camera(SILL)
+lua     say "The town puts itself out, window by window. The loaf smells of everything that was ever all right."
+lua     sound "bell"
+lua     say "A little after eleven it grows cold, and it smells of rain. It is not raining."
+lua     soldier:show()
+lua     soldier:go(spot(98, 80))
+lua     say "He has a pike, and a coat that was some colour once. He looks up the street, and down it, as one who has been told to. Then he takes the loaf; and he counts a coin out on the sill, and squares it to the edge."
+lua     soldier:face(hero)
+lua     soldier:say "Who goes there?"
+lua     local n = choose("A friend", "Who asks?", "Put down the loaf")
+lua     if n == 1 then
+lua       soldier:say "Pass, friend. Mind how you go. They are camped just over the hill."
+lua     elseif n == 2 then
+lua       soldier:say "Harrow. Corporal. South picket. I was told to hold till I am relieved."
+lua     else
+lua       say "He looks at it. He looks, for the first time, a little ashamed."
+lua       soldier:say "It is paid for. I would not leave the post, only they have not sent up the rations."
+lua     end
+lua     hero:say "How long hast thou been on watch, corporal?"
+lua     soldier:say "Since supper."
+lua     say "He goes back down the street, between the houses, keeping to a wall that is not there any more."
+lua     soldier:go(POST)
+lua     wait(1)
+lua     camera()
+lua     stage(2)
+lua     journal "It is Corporal Wat Harrow, of the south picket, who was told to hold till he is relieved, and never was. Tell Marta."
+lua     mark("Marta Oatley", baker:spot())
+lua   end)
+lua end
+lua
+lua every(0.5, function()
+lua   if stage() ~= 1 or not near(SILL, 3) then keep.late = nil return end
+lua   if night() then vigil() return end
+lua   if keep.late then return end
+lua   keep.late = true
+lua   scene(function()
+lua     say "The sill is warm. There is flour in the cracks of it, and one black coin that Marta has missed."
+lua     if choose("Sit down and wait for the night", "Come back later") == 1 then
+lua       fade(1)
+lua       till(22.5)
+lua       fade(0)
+lua     end
+lua   end)
+lua end)
+lua
+lua -- (he stands his watch by night, and by day there is nobody)
+lua every(2, function()
+lua   if not keep.walks or keep.ending == "rest" then return end
+lua   if night() then soldier:show() else soldier:hide() end
+lua end)
+lua
+lua soldier:topic(function()
+lua   if done() then return "All quiet?" end
+lua   return stage() == 2 and has "a loaf with salt on it" and "I have brought thy rations"
+lua end, function()
+lua   if done() then
+lua     say "\"All quiet,\" says the corporal. \"They have not tried it tonight.\" He thinks. \"I do not believe they will. We must have frightened them.\""
+lua     return
+lua   end
+lua   say "He takes the loaf in both hands. \"Warm,\" he says. \"They have never sent it up warm.\""
+lua   local n = choose("The war is over, corporal. Thou art relieved", "Carry on, corporal", "Which war was it?")
+lua   if n == 3 then
+lua     say "He opens his mouth to tell thee. One sees him go through it like a man going through his pockets. \"There was a bridge,\" he says. \"I was to stop them getting to the houses.\""
+lua     say "\"They did not get to the houses?\" He looks at them: the lit window, the washing, a cat. \"No,\" he says. \"No, they did not, did they?\""
+lua     n = choose("They never did. Thou art relieved", "Not while thou art here. Carry on")
+lua   end
+lua   take "a loaf with salt on it"
+lua   if n == 1 then
+lua     scene(function()
+lua       soldier:face(hero)
+lua       say "He stands up quite straight. It has been so long that it takes him two tries."
+lua       soldier:say "Did we win?"
+lua       hero:say "There are children asleep in every house behind thee."
+lua       soldier:say "Oh, that is good. That is very good. Then I will just sit down."
+lua       say "He leans the pike on the wall that is not there. It falls, and rings on the stones; and there is nobody, and half a loaf."
+lua       sound "bell"
+lua       keep.ending = "rest"
+lua       soldier:hide()
+lua       give("silver", 2) give("gold", 120) give("waybread", 2)
+lua       fame(80) karma(300)
+lua       finish "Corporal Harrow of the south picket has been relieved. He held it three hundred years, and lost nobody."
+lua     end)
+lua   else
+lua     say "\"Sir,\" says the corporal, and he turns about, and looks at the dark as if it owed him money."
+lua     say "\"It is a comfort,\" he says over his shoulder, \"to know somebody is up.\" He could mean either of you."
+lua     keep.ending = "watch"
+lua     give("waybread", 5) give("gold", 80)
+lua     fame(80) karma(100)
+lua     finish "The town has a south picket again. There has not been a burglary since, and Marta Oatley bakes one more than she sells."
+lua   end
+lua end)
+# The Moon Does Not Look Up, at the Moonwell: written in Lua.
+folk npc:12 208 83 0 | Ailinel | | Hush. I am listening to it. | One does get fond of a thing that only looks up. | $face 4 | $dress 9cb4d8 e8c468
+folk npc:12 216 368 0 | Silme | | It goes all the way round! | $face 6 | $dress e8ecf8 c8d8f4
+quest 7 The Moon Does Not Look Up
+lua -- The Moon Does Not Look Up: the light has gone out of the elves' well, on
+lua -- its own two feet.
+lua --
+lua -- `keep.ending` is what became of her: "dawn" (she saw the sun come up, and
+lua -- went home), "home" (she went home that night), or "free" (she stayed).
+lua -- The well's moon is only there once the tale has put it there.
+lua
+lua local keeper = person "Ailinel"
+lua local moon   = person "Silme"
+lua
+lua local WELL  = spot(211, 80)
+lua local BRINK = spot(211, 84)
+lua local LADY  = spot(211, 76)
+lua local GATE  = spot(211, 86)
+lua local GLASS = spot(216, 368)   -- where she stands, by the water in the desert
+lua
+lua -- (she is not to be seen till she is looked for, nor by those who come after)
+lua if stage() < 2 or keep.cup or (done() and keep.ending ~= "free") then moon:hide() end
+lua
+lua local function clues() return (keep.lady and 1 or 0) + (keep.prints and 1 or 0) end
+lua
+lua keeper:topic(function()
+lua   if done() then return "Speak of the well" end
+lua   if not begun() then return "Why dost thou watch the water?" end
+lua   return "The moon's reflection"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "dawn" and "\"She looks up, now. The old ones say she never did. As if she knew somebody.\""
+lua       or keep.ending == "home" and "\"She is there, and she is very bright. I have thought once or twice that she looks past me. It is only water.\""
+lua       or "\"I still come. One gets into the way of it.\" She trails her fingers in the dark pool. \"It is very good for seeing the stars, thou knowest. They were always too shy before.\"")
+lua     return
+lua   end
+lua   if not begun() then
+lua     say "\"Because it is empty.\" She does not look round. \"The moon goes over, every night, as she should. She looks down. And there is nothing looking up.\""
+lua     say "\"There has been a moon in this well since before there was a word for either. I had one thing to do. I was to see that it was still there in the morning.\""
+lua     if choose("Reflections do not walk off", "I am sorry for thy loss") == 1 then
+lua       stage(1)
+lua       journal "The moon's reflection has gone out of the Moonwell. Look about the pool: the swan lady at its head, and the arch over the path."
+lua       mark("the Moonwell", WELL)
+lua       say "\"No,\" says Ailinel. \"That is what I said. Then I looked at the path.\" And she looks at it now, and away. \"I am the keeper. I should like someone else to say it.\""
+lua     else
+lua       say "\"Thou art kind,\" she says, in the voice of one who has been left holding a lead."
+lua     end
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     if clues() < 2 then
+lua       say(keep.lady and "\"She was listening? Then something was said to her.\" She thinks about it, and does not like it. \"And the path?\""
+lua         or keep.prints and "\"So they are prints. Yes. I had hoped for otters.\" She folds her hands. \"Ask the swan lady. She sees everything that comes out of the water.\""
+lua         or "\"The swan lady stands at the head of the pool. The path goes out under the arch. Look at both, and tell me I am foolish.\"")
+lua       return
+lua     end
+lua     say "She hears it through. \"South,\" she says. \"Barefoot. Because a traveller sat on the edge of my well, and told somebody about the sun.\""
+lua     say "\"There is a place, a very long way south, where the lightning struck the sands and they went to glass. They say all lost light gets there in the end. It has so many ways to go, and nowhere it can leave by.\""
+lua     if choose("I will bring her home", "Has anyone asked what she wants?") == 2 then
+lua       say "Ailinel opens her mouth, and it stays so. \"No,\" she says at last. \"No. Nobody has. Ask her. And then bring her home.\""
+lua       keep.asked = true
+lua     end
+lua     stage(2)
+lua     moon:show()
+lua     journal "The reflection has walked south, to where lost light goes: the Glass Oasis, in the deep desert. She will be easiest to find by night."
+lua     mark("the Glass Oasis", GLASS)
+lua     give("waybread", 3)
+lua     say "She gives thee bread for the road, wrapped in a leaf. \"It keeps. I baked it for her. I do not know what I was thinking.\""
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say(keep.cup and "She sees the cup, and gets up too fast. \"Is that... Go on. Go on. At the brink, there. I cannot do it; my hands are shaking.\""
+lua       or "\"South, in the sands, where the glass is. By night, I should think. By day thou wouldst look straight through her.\"")
+lua     return
+lua   end
+lua   say "\"There is something in my well,\" says Ailinel, quite quietly, \"and it is not her.\""
+lua end)
+lua
+lua on.use(LADY, function()
+lua   if stage() ~= 1 then return end
+lua   scene(function()
+lua     camera(LADY)
+lua     say "The swan lady looks at the water, as she was carved to. There is a dry patch by her foot, the size of someone sitting."
+lua     say "Scratched there, small, with a wet finger that has silvered the stone: a circle, with lines coming out of it all round. A child draws the sun like that; or someone who has only had it described."
+lua     keep.lady = true
+lua     camera()
+lua     if clues() == 2 then journal "Someone told the moon's reflection about the sun, and she has gone to look for it, southward. Tell Ailinel." mark("Ailinel", keeper:spot()) end
+lua   end)
+lua end)
+lua
+lua on.use(GATE, function()
+lua   if stage() ~= 1 then return end
+lua   scene(function()
+lua     camera(GATE)
+lua     say "Under the arch the flags are wet. Bare feet, narrow, a long stride; and in each print there stands a little light, as rain stands in a hoofmark."
+lua     say "They go out by the path, and turn south. They do not hurry. In one place they have gone twice round a flower."
+lua     keep.prints = true
+lua     camera()
+lua     if clues() == 2 then journal "Someone told the moon's reflection about the sun, and she has gone to look for it, southward. Tell Ailinel." mark("Ailinel", keeper:spot()) end
+lua   end)
+lua end)
+lua
+lua -- --------------------------------------------------------------- the glass
+lua
+lua local function cup(how)
+lua   keep.cup = how
+lua   give "a cup of moonlight"
+lua   moon:hide()
+lua   journal "The moon's reflection is in the cup, and weighs nothing. Pour it back at the brink of the Moonwell."
+lua   mark("the brink of the Moonwell", BRINK)
+lua end
+lua
+lua moon:topic(function()
+lua   if done() then return keep.ending == "free" and "How is the world?" or nil end
+lua   return stage() == 2 and not keep.cup and "Thou hast left thy well"
+lua end, function()
+lua   if done() then
+lua     say "\"There is so much of it! It has a back! Didst thou know that everything has a back?\" She has sand to the elbows. \"I have been watching a beetle since Tuesday.\""
+lua     return
+lua   end
+lua   if not keep.met then
+lua     keep.met = true
+lua     say "She is looking at her own hand against the glass, first the one side of it and then the other. \"I was told there would be somebody,\" she says. \"There is always somebody. Thou art the right way up! Forgive me. Everyone I ever saw was standing on their head.\""
+lua     say "\"A man sat on the edge of my well to take a stone out of his shoe. He said, What a night, but give me the sun. And he told me. That it is warm. That it makes the shadows, and they go round.\""
+lua     say "\"I have never seen it. How should I? I am only there when it is not.\" She looks to the east, where there is nothing yet. \"They say that I would not last, in it. Is that so?\""
+lua   else
+lua     say "\"Thou hast come back,\" says Silme. \"I did think that I would see it by myself. But I find I would rather there were two of us.\""
+lua   end
+lua   local n = choose("I will wait with thee for the sun", "The well is dark. Come home now", "Then do not go back. Stay", "Let me think on it")
+lua   if n == 1 then
+lua     scene(function()
+lua       camera(GLASS)
+lua       fade(1)
+lua       moon:go(GLASS)
+lua       wait(1)
+lua       till(5)
+lua       fade(0)
+lua       moon:face(spot(222, 366))
+lua       moon:say "What if it is not as he said?"
+lua       hero:say "It is not as anybody says."
+lua       say "First the glass knows. The tips of the spires go rose, one after another, as if somebody were lighting them."
+lua       till(6)
+lua       sound "glass"
+lua       say "Then all of it at once: green and amber and red, thrown right across the sand; and the water; and her face."
+lua       moon:say "Oh, it is LOUD."
+lua       say "She holds up her hand to it. One can see the dunes through the palm, and then through the arm. She does not take it down."
+lua       moon:say "The shadow. Look. I have one. Look, it goes..."
+lua       wait(1)
+lua       till(7)
+lua       say "There is a cup by the water, that was not there, and something in it that does not spill. It is warm."
+lua       cup "dawn"
+lua       camera()
+lua     end)
+lua   elseif n == 2 then
+lua     say "She looks at the east a little longer. \"Yes,\" she says. \"It was only that I should have liked to know.\""
+lua     say "She gives thee her hand, and it is a cup; and what is in it is quite still, and very bright, and does not say anything all the way home."
+lua     cup "home"
+lua   elseif n == 3 then
+lua     say "\"Can one do that?\" says Silme. And then, as one tries the ice: \"I am staying.\" Nothing happens. A star goes out in the water, and she does not even look round."
+lua     say "\"Tell the one who sits with me. Tell her that it was not anything she did. She has a nice voice. She used to say good night.\""
+lua     say "She takes a splinter of something from her hair, and gives it thee. \"I do not think I need to shine, if I am to be a person. Do they mind, if one does not?\""
+lua     keep.ending = "free"
+lua     give("starglass", 2) give("moonpetal", 2)
+lua     karma(100) fame(100)
+lua     finish "The moon's reflection has gone to live in the desert, and is learning about beetles. The Moonwell is dark, and Ailinel sits by it."
+lua   else
+lua     say "\"I am not going anywhere,\" she says. She considers this, and laughs. \"I am! I might! What a thing.\""
+lua   end
+lua end)
+lua
+lua -- ---------------------------------------------------------------- the well
+lua
+lua local function pour()
+lua   scene(function()
+lua     till(23)
+lua     camera(WELL)
+lua     say "Thou tiltest the cup. What runs out of it makes no sound, and goes on for much longer than a cup should."
+lua     take "a cup of moonlight"
+lua     build("Moon on the water", WELL)
+lua     sound "heal"
+lua     say "Out in the middle, something round and white turns over, like one settling down to sleep; and opens its eyes."
+lua     keeper:face(WELL)
+lua     if keep.cup == "dawn" then
+lua       keeper:say "She is... is that a freckle?"
+lua       say "She is the colour of the moon, and a very little warmer. All the lilies have turned to face her. They have never done that."
+lua       say "By thy hand on the brink lies a sword, wet, as if someone had passed it up. It is long and pale, and there is a small sun scratched on the pommel: a circle, with lines coming out all round."
+lua       give "moonblade" give("moonpetal", 3)
+lua       fame(250) karma(300)
+lua       keep.ending = "dawn"
+lua       camera()
+lua       finish "The moon is back in her well, and has seen the sun. She is said to be the only one who has, of all that family."
+lua     else
+lua       keeper:say "There. There she is. Good night, my dear."
+lua       say "The light lies on the water, white and whole and in its place. It is exactly as it was. That is the only thing one could say of it."
+lua       give("gold", 500) give("moonpetal", 5)
+lua       fame(200) karma(100)
+lua       keep.ending = "home"
+lua       camera()
+lua       finish "The moon is back in her well. She looks up, every night. Now and then, towards morning, she looks east."
+lua     end
+lua   end)
+lua end
+lua
+lua on.reach(BRINK, 1, function()
+lua   if stage() ~= 2 or not keep.cup then return end
+lua   stage(3)
+lua   scene(function()
+lua     camera(WELL)
+lua     say "The water is black. It has not one star in it, though the sky is full. A well does not stand empty; it had only stood without her."
+lua     sound "moan"
+lua     shake(1)
+lua     keeper:say "Get back from the edge. Get back!"
+lua     foes("voidwraith", 1, BRINK, "the dark in the well")
+lua     journal "The dark has moved into the empty well. Drive it out, and pour the moonlight back."
+lua     camera()
+lua   end)
+lua end)
+lua
+lua on.slain("the dark in the well", function()
+lua   if stage() == 3 and foes_left "the dark in the well" == 0 then pour() end
+lua end)
+lua -- (the pouring broken off by leaving the game)
+lua if stage() == 3 and foes_left "the dark in the well" == 0 then stage(2) end
+# A Star by Appointment, at the Glass Oasis: written in Lua.
+folk npc:6 212 371 0 | Zaynab al-Rasad | | Carry the four. No. | Do not stand on Tuesday. I have it all laid out. | $face 3 | $dress 2c4a8c 8c8c94
+folk npc:6 209 372 0 | Idris | | Tea? | She has not slept. She says it is the stars. | $face 1 | $sells rosetea,moonpetal
+quest 8 A Star by Appointment
+lua -- A Star by Appointment: a machine that knows when a star will fall, and the
+lua -- three rings that have to be set to ask it.
+lua --
+lua -- What they are to be set to is in three leaves of a notebook. Nothing stops
+lua -- anyone from guessing. The machine has opinions about guessing.
+lua
+lua local watcher = person "Zaynab al-Rasad"
+lua local boy     = person "Idris"
+lua
+lua local MACHINE = spot(211, 363)
+lua local DUNE    = spot(203, 371)
+lua local ROCKS   = spot(219, 359)
+lua local SOUTH   = spot(211, 376)
+lua local FALL    = spot(206, 372)   -- where the star comes down
+lua local FIRE    = spot(210, 372)
+lua
+lua local LEAF = { "a leaf marked with one ring", "a leaf marked with two rings", "a leaf marked with three rings" }
+lua local function leaves()
+lua   local n = 0
+lua   for _, l in ipairs(LEAF) do if has(l) then n = n + 1 end end
+lua   return n
+lua end
+lua
+lua watcher:topic(function()
+lua   if done() then return "Speak of the star" end
+lua   return begun() and "The machine" or "What is that machine?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "hers" and "\"I have it by my bed. It hums. My grandmother used to hum. I do not say it is the same tune.\""
+lua       or keep.ending == "tree" and "\"She has a new branch,\" says Zaynab, and it takes thee a moment to see that she means the tree. \"The next is in two hundred and six years. I have written it down for somebody.\""
+lua       or "\"I saw it fall,\" she says. \"That was the thing I came for. Truly. I only wish that I had held it once.\"")
+lua     return
+lua   end
+lua   if not begun() then
+lua     say "\"That is an appointment,\" says Zaynab al-Rasad. \"With a star. My grandmother built it to say when the next would fall, and where. She was never wrong. She died one day short, and it stopped.\""
+lua     say "\"It has three rings, and they must be set: to a beast, to a number, to an hour. She wrote it all in her book. And eleven days ago Idris used the book to light the fire.\""
+lua     boy:say "It was only the back pages!"
+lua     if choose("Did nothing of it blow away?", "Good luck with it") == 1 then
+lua       stage(1)
+lua       lay(LEAF[1], DUNE)
+lua       lay(LEAF[2], ROCKS)
+lua       lay(LEAF[3], SOUTH)
+lua       foes("scorpion", 2, ROCKS, "a glass-backed scorpion")
+lua       journal "Three leaves of the notebook blew off over the dunes about the Glass Oasis. When thou hast read them, set the three rings of the machine."
+lua       mark("the Glass Oasis", MACHINE)
+lua       say "\"Three leaves. Everywhere.\" She waves at a good deal of desert. \"One is by the spires, and I can see it from here. So can the scorpions. I am an astronomer.\""
+lua     else
+lua       say "\"It is not luck,\" says Zaynab, \"it is arithmetic,\" and goes back to being unable to do it."
+lua     end
+lua     return
+lua   end
+lua   if leaves() < 3 then
+lua     say(leaves() == 0 and "\"The leaves went that way. And that way. The third went up, and I lost sight of it.\""
+lua       or leaves() == 1 and "\"One! She wrote as she talked, thou seest. She never could say a thing straight out if there was a way round it.\""
+lua       or "\"Two. The third will be south, I think; it was the last to come down.\"")
+lua   else
+lua     say "\"All three!\" She reads them with her lips moving, and then looks at thee over the top. \"I know what they mean. I think I know. But I have wanted it for so long that I do not trust myself. Set it as thou readest it.\""
+lua   end
+lua end)
+lua
+lua boy:topic(function() return begun() and not done() and "About those leaves" end, function()
+lua   if has(LEAF[2]) then
+lua     say "He reads it upside down, over thy arm. \"The old one trod on it? That was my uncle's story. It had all its legs before my uncle.\" He counts on his fingers, and has to put the teapot down. \"Eight. They have eight. The claws are arms. Everyone knows that.\""
+lua   else
+lua     say "\"It was cold,\" says Idris. \"And she said that the back of the book was all wrong anyway. She says so every night.\" He pours thee something pink. \"It is roses. It is good for being shouted at.\""
+lua     if not keep.tea then keep.tea = true give "rosetea" end
+lua   end
+lua end)
+lua
+lua local WORDS = {
+lua   "\"First ring: the BEAST. Not the camel, who told everybody. Not the lion, who is never at home. Set it to the one who lies under every stone, and hopes that thou wilt sit down.\"",
+lua   "\"Second ring: the NUMBER. As many as it goes upon; less the one that old Hamid trod on.\"",
+lua   "\"Third ring: the HOUR. Not noon, when a man stands on his own shadow. Not dusk, when it runs away from him. The hour that has two days pulling at it, and belongs to neither.\"",
+lua }
+lua for i, l in ipairs(LEAF) do
+lua   on.found(l, function()
+lua     scene(function()
+lua       say "The hand is small and quick, and leans forward as if into a wind."
+lua       say(WORDS[i])
+lua       if leaves() == 3 then
+lua         journal "All three leaves are found. Set the rings of the star-machine: a beast, a number, an hour."
+lua         mark("the star-machine", MACHINE)
+lua       end
+lua     end)
+lua   end)
+lua end
+lua
+lua -- ------------------------------------------------------------- the machine
+lua
+lua -- (still in the scene that the rings were set in)
+lua local function falls()
+lua   stage(2)
+lua   camera(MACHINE)
+lua   say "The rings drop into their places, one, two, three, with a sound like a key in a good lock. And the whole of it begins to turn."
+lua   sound "glass"
+lua   watcher:say "It is tonight. It is TONIGHT. Idris! Not the book!"
+lua   fade(1)
+lua   till(23.5)
+lua   fade(0)
+lua   watcher:face(hero)
+lua   say "Nobody speaks. The fire is let die. Every pane of glass in that place has a small sky in it, and thou findest that thou art watching all of them."
+lua   till(0)
+lua   sound "bell"
+lua   boy:say "Nothing is hap..."
+lua   camera(FALL)
+lua   sound "roar"
+lua   shake(2)
+lua   fade(1, 0)
+lua   wait(1)
+lua   clear(FALL)
+lua   build("Glass spire, rose", FALL)
+lua   fade(0, 2)
+lua   sound "glass"
+lua   say "Where there was sand there is a flower of glass, still ticking as it cools. In the heart of it something the size of an egg gives off a light that is no colour thou hast a word for."
+lua   watcher:say "To the minute. She was right to the minute."
+lua   say "It comes away in thy hand. It is not hot. It is, if anything, shy."
+lua   local n = choose("Give it to Zaynab", "Plant it. The glass should have a heart", "Keep it. Thou art owed for scorpions")
+lua   if n == 1 then
+lua     say "She does not take it, at first. She washes her hands, and dries them, and washes them again."
+lua     watcher:say "I have her cloak. She said it was for whoever kept the appointment. I always thought that she meant me."
+lua     say "It is blue, and heavier than it looks, and there are stars on it. They are in the right places. One is new."
+lua     give "starcloak"
+lua     fame(200) karma(300)
+lua     keep.ending = "hers"
+lua     camera()
+lua     finish "The star fell where it was expected. Zaynab al-Rasad has it, and thou hast her grandmother's cloak."
+lua   elseif n == 2 then
+lua     hero:walk(spot(205, 374))
+lua     say "Thou coverest it over, as one does with a bulb. Zaynab makes a small noise, and then does not make another."
+lua     clear(spot(208, 373))
+lua     build("Tree of glass", spot(208, 373))
+lua     sound "spell"
+lua     say "It comes up before the sand has settled: a trunk like poured water, and leaves that ring. By the time the kettle boils it has fruit on it. Idris is given one, and told not to eat it. He eats it."
+lua     give("starglass", 2) give("rosetea", 3)
+lua     fame(250) karma(200)
+lua     keep.ending = "tree"
+lua     camera()
+lua     finish "There is one tree more at the Glass Oasis. It rings the hours, and is right to the minute."
+lua   else
+lua     watcher:say "Of course. Of course. Thou didst find the leaves."
+lua     say "She writes down the time. She underlines it twice, and puts away the pen, and looks at the place where the star was."
+lua     give("starglass", 5) give("gold", 200)
+lua     fame(100) karma(-100)
+lua     keep.ending = "kept"
+lua     camera()
+lua     finish "The star fell where it was expected, and thou hast it in thy pack, in five pieces, as it did not care for the pack."
+lua   end
+lua end
+lua
+lua on.use(MACHINE, function()
+lua   if not begun() then tell "Brass rings, as high as a man, and all of them a hair's breadth from moving." return end
+lua   if stage() ~= 1 then return end
+lua   scene(function()
+lua     camera(MACHINE)
+lua     if leaves() < 3 then
+lua       say "Three rings, and round each of them small pictures, and numbers, and the hours. Thou hast not all of the leaves. One might always guess."
+lua       if choose("Guess", "Leave it be") == 2 then camera() return end
+lua     end
+lua     say "The first ring has beasts on it, worn bright by a thumb."
+lua     local a = choose("The camel", "The lion", "The scorpion", "The hare")
+lua     say "The second has numbers."
+lua     local b = choose("Four", "Six", "Seven", "Eight")
+lua     say "The third has the hours."
+lua     local c = choose("Dawn", "Noon", "Dusk", "Midnight")
+lua     camera()
+lua     if a == 3 and b == 3 and c == 4 then
+lua       falls()
+lua     else
+lua       sound "groan"
+lua       local right = (a == 3 and 1 or 0) + (b == 3 and 1 or 0) + (c == 4 and 1 or 0)
+lua       say(right == 0 and "The machine thinks about it, and all three rings spin back, rather faster than they need to."
+lua         or right == 1 and "One ring stays where it was put. The other two spin back, and the machine gives a cough of green dust."
+lua         or "Two of the rings hold. The third shivers, and slips; and the machine makes a noise like an old lady being patient.")
+lua       say "Something under the sand has been woken by the noise."
+lua       if foes_left "a woken scorpion" == 0 then foes("scorpion", 1, FIRE, "a woken scorpion") end
+lua     end
+lua   end)
+lua end)
+lua
+lua -- (the star broken off by leaving the game: it can be asked for again)
+lua if stage() == 2 then stage(1) end

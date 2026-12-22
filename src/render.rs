@@ -341,7 +341,7 @@ const GLOOM: u32 = 0x160b20ff;
 fn weapon_of(id: Option<&str>) -> Weapon {
     match id {
         Some("dagger") | Some("katana") | Some("broadsword") | Some("longsword")
-        | Some("mythrilsword") => Weapon::Sword,
+        | Some("mythrilsword") | Some("moonblade") => Weapon::Sword,
         Some("hatchet") => Weapon::Axe,
         Some("mace") | Some("warhammer") => Weapon::Mace,
         Some("pickaxe") => Weapon::Pick,
@@ -1765,6 +1765,17 @@ impl Game {
         self.look_for_ent(&self.ents[i])
     }
     pub fn look_for_ent(&self, e: &Ent) -> Option<Look> {
+        let mut l = self.own_look(e)?;
+        if e.dress[0] != 0 {
+            l.body = e.dress[0];
+            l.robe = true;
+        }
+        if e.dress[1] != 0 {
+            l.hair = e.dress[1];
+        }
+        Some(l)
+    }
+    fn own_look(&self, e: &Ent) -> Option<Look> {
         let skin = 0xe0b090ff;
         match e.k {
             EK::Player => {
@@ -1790,7 +1801,7 @@ impl Game {
                 };
                 let mut l = Look::human(skin, body, 0x3a3040ff);
                 l.role = 0;
-                l.robe = arm == Some("robe");
+                l.robe = matches!(arm, Some("robe" | "starcloak"));
                 l.metal_body = matches!(
                     arm,
                     Some("ringmail") | Some("chainmail") | Some("platemail") | Some("mythrilmail")
@@ -6583,7 +6594,7 @@ impl Game {
                 let robe = pl
                     .armor
                     .as_ref()
-                    .map(|a| a.def().id == "robe")
+                    .map(|a| matches!(a.def().id, "robe" | "starcloak"))
                     .unwrap_or(false);
                 let weapon = match pl.weapon.as_ref().map(|w| w.def().id) {
                     None => 0,

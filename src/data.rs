@@ -841,6 +841,68 @@ static ITEMS_DEF: &[ItemDef] = &[
         color: 0xd8d0b8ff,
         ..B
     },
+    // the Moonwell's and the Glass Oasis's (`web/studio/plan.txt`)
+    ItemDef {
+        id: "moonpetal",
+        name: "moonpetal",
+        k: K::Consumable,
+        price: 40,
+        stack: true,
+        icon: "🌸",
+        ..B
+    },
+    ItemDef {
+        id: "waybread",
+        name: "leaf of waybread",
+        k: K::Consumable,
+        price: 35,
+        stack: true,
+        icon: "🍃",
+        plural: "leaves of waybread",
+        ..B
+    },
+    ItemDef {
+        id: "rosetea",
+        name: "cup of desert rose tea",
+        k: K::Consumable,
+        price: 30,
+        stack: true,
+        icon: "🍵",
+        plural: "cups of desert rose tea",
+        ..B
+    },
+    ItemDef {
+        id: "starglass",
+        name: "shard of starglass",
+        k: K::Resource,
+        price: 120,
+        stack: true,
+        icon: "🔷",
+        plural: "shards of starglass",
+        ..B
+    },
+    ItemDef {
+        id: "moonblade",
+        name: "moonsilver sword",
+        k: K::Weapon,
+        skill: SWORDS,
+        dmg: (11, 26),
+        speed: 2.6,
+        price: 1600,
+        icon: "⚔️",
+        color: 0xc8dcffff,
+        ..B
+    },
+    ItemDef {
+        id: "starcloak",
+        name: "cloak of stars",
+        k: K::Armor,
+        ar: 30,
+        price: 900,
+        icon: "🌌",
+        color: 0x2c3a7eff,
+        ..B
+    },
     ItemDef {
         id: "signet",
         name: "tarnished signet ring",
