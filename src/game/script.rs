@@ -34,7 +34,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 58] = [
+const FUNCS: [&str; 60] = [
     "print",
     "say",
     "choose",
@@ -93,6 +93,8 @@ const FUNCS: [&str; 58] = [
     "_fortune",
     "read",
     "_quiet",
+    "_truce",
+    "picture",
 ];
 
 const PRELUDE: &str = r#"
@@ -807,8 +809,8 @@ impl Host for Hand<'_> {
                 }
                 out = num(self.kept().stage as f64);
             }
-            "begun" => out = b(self.kept().begun),
-            "done" => {
+            "begun" | "done" => {
+                let begun = name == "begun";
                 out = b(if a.has(0) {
                     let t = a.text(0)?.to_lowercase();
                     let q = self
@@ -820,7 +822,10 @@ impl Host for Hand<'_> {
                     let Some(q) = q else {
                         return Err(format!("there is no quest called '{}'", a.text(0)?).into());
                     };
-                    self.g.tales.kept.get(&q.id).is_some_and(|k| k.done)
+                    let k = self.g.tales.kept.get(&q.id);
+                    k.is_some_and(|k| if begun { k.begun } else { k.done })
+                } else if begun {
+                    self.kept().begun
                 } else {
                     self.kept().done
                 })
@@ -1297,9 +1302,34 @@ impl Host for Hand<'_> {
             "_quiet" => {
                 // a hostile place settles down to this strength, and stays
                 let (id, n) = (a.text(0)?.to_string(), a.num(1)? as f32);
-                for s in self.g.sim.sites.iter_mut().filter(|s| s.id == id) {
+                let sim = &mut self.g.sim;
+                for s in sim.sites.iter_mut().filter(|s| s.id == id) {
                     s.base = s.base.min(n);
                     s.strength = s.strength.min(n);
+                    // (and so does whoever sends it its people)
+                    if let Some(r) = s.region.map(|r| &mut sim.regions[r]) {
+                        r.min = r.min.min(n);
+                        r.strength = r.strength.min(n);
+                    }
+                }
+            }
+            // the orcs let the player by, unless struck
+            "_truce" => self.g.truce = a.get(0).truthy(),
+            "picture" => {
+                // picture(id): a plate held up over the scene; picture() again
+                if self.mode != Mode::Scene {
+                    return Err("'picture' is for a scene: scene(function() ... end)".into());
+                }
+                let id = if a.has(0) {
+                    a.text(0)?.to_string()
+                } else {
+                    String::new()
+                };
+                if !id.is_empty() && !crate::bake::plates::known(&id) {
+                    return Err(format!("there is no picture called '{id}'").into());
+                }
+                if let Some(s) = &mut self.g.scene {
+                    s.pic = id;
                 }
             }
             "_on" => self.hook(&a)?,
@@ -1799,6 +1829,7 @@ impl Game {
         self.tales.scenes.clear();
         self.scene_over();
         self.tales.sent.clear();
+        self.truce = false;
         self.tales.list.clear();
         let all: Vec<PlanQuest> = (self.tales.want.iter())
             .chain(&self.tales.town)

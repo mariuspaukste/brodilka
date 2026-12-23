@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, fourteen quests to play and to take apart (Quests, in the studio).
+# So far, fifteen quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -2278,6 +2278,8 @@ lua end, function()
 lua   if done() then
 lua     if keep.ending == "said" then
 lua       say "\"Forty schools have it now,\" says Ysolde. \"They shout it. I stood under a window at Hollowbrook, on Monday, and thirty of them got to the ninth, and they simply SHOUTED it.\" She has to take her spectacles off. \"I hope that he is not trying to sleep.\""
+lua     elseif kept("The Stone in Her Shoe", "ending") == "dog" then
+lua       say "\"He READ it,\" says Ysolde. \"The school-book. He got as far as himself, and he said, 'Is that all right? It seems a lot.' And then he found a mistake in Queen Edlin.\""
 lua     elseif keep.ending == "night" then
 lua       say "\"I dream of it sometimes,\" says Ysolde. \"Not the door. The bit where he asks what they call that star.\""
 lua     else
@@ -2427,9 +2429,12 @@ lua     say "\"One cannot,\" says Ederic. \"It has to be someone who knows quite
 lua     hero:say("I am " .. hero.name .. ".")
 lua     say "The stone is not heavy, when it is pushed from both sides."
 lua     fade(1)
+lua     picture()
 lua     say "It is a long way down, and there is a passage, and a door that is not there. Thou settest thy back against it. It asks thee, all night, very quietly, what thou art called; and all night thou tellest it."
+lua     picture "the stars"
 lua     say "And up above, on the hill, thou canst hear him. He is asking the name of a star. He is asking it of a dog. There is no dog up there that belongs to anybody. It sounds as if there are several."
 lua     till(6)
+lua     picture()
 lua     sound "bell"
 lua     say "He comes down when the lamp is nearly out. He has grass all over him. \"It ran home,\" he says. \"That is the end of it! It was so SIMPLE. It ran all the way home, and they had left the door on the latch.\""
 lua     say "And he shoos thee out, and puts his back where thine has been, like somebody getting into a warm bed."
@@ -2445,15 +2450,17 @@ lua
 lua local function rite()
 lua   scene(function()
 lua     camera(STONE)
+lua     picture "the stone"
 lua     say "There is a flat stone in the midst of the howes, with a hole in it as big as a coin. Somebody has cut dogs all the way round it. In the middle, where a name was, it is quite smooth."
 lua     say "The lamp takes at the first spark, as if it had been kept trimmed. It is very still. One could swear that the hill was holding its breath."
 lua     local names = { "Osric", "Emeric", "Ederic", "Edmer", "Aldric" }
 lua     local n = choose("Say: Osric", "Say: Emeric", "Say: Ederic", "Say: Edmer", "Say: Aldric", "Say nothing yet")
-lua     if n == 6 then camera() keep.wait = true return end
+lua     if n == 6 then picture() camera() keep.wait = true return end
 lua     hero:say(names[n] .. ".")
 lua     if n == 3 then
 lua       sound "spell"
 lua       met()
+lua       picture()
 lua       camera()
 lua       return
 lua     end
@@ -2462,6 +2469,7 @@ lua            "\"No,\" says somebody, a long way down. \"No, I do not think... 
 lua            "\"That is how it starts,\" says somebody, a long way down, quite eagerly; and then he is not there any more.",
 lua            "Somebody, a long way down, says it over to himself, to see if it fits. It does not. And then he is not there any more." })[n])
 lua     say "But there is something else down there that is listening for names, and that one was nobody's. It comes up through the stone to see if thou hast any more."
+lua     picture()
 lua     sound "moan"
 lua     shake(1)
 lua     camera()
@@ -2487,19 +2495,290 @@ lua         keep.wait = nil
 lua       end
 lua     end)
 lua   elseif done() and night() and not keep.wait and day() >= (keep.last or 0) + 3 then
+lua     -- (not while his sister is being fetched; nor if he has gone out)
+lua     local how = kept("The Stone in Her Shoe", "ending")
+lua     if how == "dog" or begun "The Stone in Her Shoe" and not how then return end
 lua     -- (and ever after: one thing that has happened)
 lua     keep.wait = true
 lua     keep.last = day()
 lua     scene(function()
 lua       camera(STONE)
+lua       picture "the stone"
 lua       say "\"Oh, good evening!\" says the hill. \"Has anything happened?\""
+lua       if how == "door" then say "\"It is thy MOVE,\" says somebody else. \"Tell them to wait.\"" end
 lua       local n = choose("I have been walking. I will tell thee where", "The price of wool is up", "Not a thing. It was a very ordinary day")
 lua       if n == 1 then say "He wants all of it. He wants to know what was at the side of the road."
 lua       elseif n == 2 then say "\"Is it?\" says Ederic, with deep satisfaction. \"It was up LAST time.\""
 lua       else say "\"Was it?\" says Ederic. He says nothing for a little. \"Was it really? Tell me about that,\" he says." end
 lua       karma(40)
 lua       heal()
+lua       picture()
 lua       camera()
 lua     end)
 lua   end
+lua end)
+# The Stone in Her Shoe, which goes on from The Ninth King: the other side of
+# the hill. Written in Lua; its scenes hold up plates (`picture`).
+folk npc:6 44 118 0 | Grashka the ganger | | Tea's at four. It is always four, down there. | Mind the tub. | Two hundred and thirty-eight years without an accident. Well. Without a big one. | $as orc
+folk npc:6 35 82 0 | Maerwyn | | One gets out of the way of weather. | $face 2 | $dress 5a2c4c b8602c
+folk npc:6 37 82 0 | Ederic | | What is that one called? | It came UP. Look at it. | $face 4 | $dress d8d0c0 7a4c28
+folk npc:6 36 83 0 | the black dog | | *thumps its tail; there is no sound* | *yawns: there are stars in it* | $as dog | $dress 0c0c18 14142a
+quest 15 The Stone in Her Shoe
+lua -- The Stone in Her Shoe: Maerwyn is coming round by the back.
+lua
+lua local ysolde  = person "Ysolde Penhallow"
+lua local grashka = person "Grashka the ganger"
+lua local maerwyn = person "Maerwyn"
+lua local ederic  = person "Ederic"
+lua local dog     = person "the black dog"
+lua
+lua local STONE = spot(124, 30)
+lua local ADIT  = spot(40, 126)
+lua local MOUTH = spot(42, 126)
+lua
+lua -- who is where, as the ending left them
+lua local function settle()
+lua   if not done() then
+lua     maerwyn:hide() ederic:hide() dog:hide()
+lua     if keep.tally then _truce(true) end
+lua     return
+lua   end
+lua   _truce(true)
+lua   _quiet("orcs", 24)
+lua   if keep.ending == "dog" then
+lua     _quiet("graveyard", 8)
+lua     maerwyn:show() maerwyn:go(spot(35, 82))
+lua     ederic:show() ederic:go(spot(37, 82))
+lua     dog:show() dog:go(spot(36, 83))
+lua   elseif keep.ending == "front" then
+lua     maerwyn:show() maerwyn:go(spot(125, 40))
+lua     ederic:hide() dog:hide()
+lua   else
+lua     maerwyn:hide() ederic:hide() dog:hide()
+lua   end
+lua end
+lua settle()
+lua
+lua ysolde:topic(function()
+lua   if not done "The Ninth King" then return end
+lua   if done() then return "And his sister?" end
+lua   if stage() == 0 then return "He had a sister" end
+lua   return "The spade"
+lua end, function()
+lua   if done() then
+lua     if keep.ending == "dog" then
+lua       say "\"They came to tea,\" says Ysolde faintly. \"All three. He asked the name of the TEAPOT. She mended the window. And it lay on my foot, under the table, and it is not warm, and it is not cold; and I could not have moved for a kingdom.\""
+lua     elseif keep.ending == "front" then
+lua       say "\"She comes down for ink,\" says Ysolde. \"She reads him the paper of an evening, through the hole. She does all the voices.\""
+lua     else
+lua       say "\"There were two chairs,\" says Ysolde. \"Down there. Thou saidst that she had made two chairs.\" She thinks about it. \"I am so glad about the chairs.\""
+lua     end
+lua     return
+lua   end
+lua   if stage() > 0 then
+lua     say(stage() == 1 and "\"By night, at the stone,\" says Ysolde. \"Ask him if he has heard digging.\"" or "\"The War-camp of Vathmor, in the south-west,\" says Ysolde. \"There must be SOME way of knocking.\"")
+lua     return
+lua   end
+lua   say "\"I have been reading all night,\" says Ysolde, and one can see that she has. \"There was a girl who took ship for Velaquara, with nothing but a spade. There is a Witch in Vathmor, whose orcs are for ever digging. And there is a man in Suryagarh who worked out how long it would take.\""
+lua   say "\"I did the sum again, with this year in it,\" she says. She turns the paper round. \"It comes to Thursday.\""
+lua   say "\"She thinks that she is letting him out. But that is not a wall, at the back of him. It is the only thing that is not a DOOR. If she comes through it there will be two ways in, and one of him.\""
+lua   if choose("Then somebody must tell her to stop", "She has waited six hundred years. Let her dig") == 1 then
+lua     stage(1)
+lua     journal "Maerwyn, the Witch of Vathmor, has been digging toward her brother for two hundred years and more, and is nearly through; and that would open the hill from behind. Ask Ederic what to say to her: at the stone on the Howe-downs, by night."
+lua     mark("the stone on the Howe-downs", STONE)
+lua     say "\"She will not listen to thee,\" says Ysolde. \"I should not. Somebody comes every fifty years, I expect, to tell her that he says to stop. Get something from HIM. Something that nobody else could know.\""
+lua   else
+lua     say "\"I know,\" says Ysolde. \"I KNOW. I thought that, too, till about four this morning.\""
+lua   end
+lua end)
+lua
+lua local function ask()
+lua   scene(function()
+lua     camera(STONE)
+lua     picture "the stone"
+lua     say "\"I was hoping that it would be thee,\" says Ederic. \"There is somebody knocking at the back. I thought that it was the other thing, being clever. But it stops for tea.\""
+lua     hero:say "It is Maerwyn."
+lua     say "One would have said that nothing could be quieter than that hill. It is quieter."
+lua     say "\"With a SPADE,\" says Ederic at last. \"Oh, Mae.\" And then thou hearest him think of it. \"She must not. It is thin there. If it goes there will be two doors; I have only the one back.\""
+lua     say "\"I told her a lie, the night that I came down. She had her boots on first. She was always first. I said, thou hast a stone in thy shoe; and she sat down on the step to look. And I went past her.\""
+lua     say "\"There was never any stone,\" says the ninth king. \"She will have been so ANGRY. Tell her that. Tell her to come round by the front.\""
+lua     picture()
+lua     camera()
+lua     stage(2)
+lua     journal "Ederic went down in his sister's place, by telling her that there was a stone in her shoe. There never was. Take her that, to the War-camp of Vathmor in the south-west, before she digs through."
+lua     mark("the War-camp of Vathmor", grashka:spot())
+lua   end)
+lua end
+lua
+lua grashka:topic(function()
+lua   if done() then return "How is the digging?" end
+lua   if stage() < 2 then return "What art thou digging for?" end
+lua   if keep.tally then return "Which way was it?" end
+lua   return "I must see the Witch"
+lua end, function()
+lua   if done() then
+lua     if keep.ending == "door" then say "\"We finished it,\" says Grashka. \"To the day. She came along the whole line and shook hands. Knew all the names. Then she went in, and we built it up again behind her, very neat.\" She sniffs. \"There is talk of a canal.\""
+lua     else say "\"Two hundred and thirty-eight years,\" says Grashka, \"and it was a hand's breadth off, and then, stop. Well. We have asked her if there is anybody else she wants fetched.\"" end
+lua     return
+lua   end
+lua   if stage() < 2 then
+lua     say "She is eating an onion. \"Herself's brother,\" says the orc. \"He is stuck. What dost thou mean, war? The young ones go up and rob people, of a Saturday. We are a MINE.\""
+lua     return
+lua   end
+lua   if keep.tally then say "\"Straight on, south, and down. There is a hand painted over it. Mind thy head: everybody says that they will.\"" return end
+lua   say "\"HERSELF,\" says the orc. She has a brass tally round her neck, worn as thin as a leaf. \"She is at the face. We are through on Thursday. My gran's gran cut the first sod.\""
+lua   say "She looks thee over. \"Nobody goes down without being asked the question. It is safety. Thou art below; and the props begin to creak. What dost thou do?\""
+lua   local n = choose("Run", "Listen", "Tell them that they are doing very well")
+lua   if n == 1 then say "\"Correct,\" says Grashka. \"Thou wouldst not believe how many stop and draw a sword.\""
+lua   elseif n == 2 then say "\"That was my uncle Mog,\" says Grashka. \"Great listener.\" She takes off her hat for a moment. \"RUN. Say it back to me. Good.\""
+lua   else say "Grashka looks at thee for some time. \"I do that,\" she says, very low. \"I thought that it was only me.\"" end
+lua   keep.tally = true
+lua   _truce(true)
+lua   stage(3)
+lua   journal "Grashka the ganger has given thee a brass tally, and the orcs of Vathmor will let thee by, if thou strikest none of them. The mouth of the mine is on the east side of the camp, straight south of her."
+lua   mark("the Witch's mine", MOUTH)
+lua   say "She hangs the tally about thy neck. \"That is so as we know who to dig for. Show it, and none of them will touch thee. Hit one, and I never met thee.\""
+lua end)
+lua
+lua -- (the mine's mouth is there to be seen, from when it is first heard of)
+lua local function mouth()
+lua   if keep.mouth then return end
+lua   keep.mouth = true
+lua   build("Witch's adit", ADIT)
+lua end
+lua
+lua local function close(how, words)
+lua   keep.ending = how
+lua   picture()
+lua   fade(0)
+lua   camera()
+lua   finish(words)
+lua   settle()
+lua end
+lua
+lua local function named()
+lua   say "\"What is it CALLED?\" says Maerwyn."
+lua   say "Nobody has ever asked. Thou canst feel it not knowing. On the other side of the stone Ederic has stopped breathing."
+lua   say "\"I never thought,\" he says. \"I have stood here for six hundred years and told it my name. I never once... It is only polite.\" And he turns about; and for the first time since the count of years began he does not have his back to it."
+lua   picture "the nameless"
+lua   say "It has no idea how to be looked at. It tries being as big as the hill. It tries being nowhere. Then it sees how the two of them are standing, with a hand out, low down, and it remembers something. It has been told a story, over and over, all this time, by somebody who thought that he was talking to himself."
+lua   say "It was a story about a dog."
+lua   local n = choose("Call it Wymond, after thy brother", "Call it Thursday", "Ask it which it likes")
+lua   if n == 1 then keep.dog = "Wymond"
+lua     say "\"WYMOND!\" says Maerwyn, and she laughs, and it has rust on it. \"Oh, he would be furious.\" It puts up one ear."
+lua   elseif n == 2 then keep.dog = "Thursday"
+lua     say "\"Thursday,\" says Ederic, trying it. \"Here, Thursday!\" And it comes. It falls over its feet: it has not had feet before."
+lua   else keep.dog = "Yes"
+lua     say "They tell it all the names they know. It takes until the lamp is low. It likes every one; it thumps the dark with the end of itself, at each, a little harder. \"Yes,\" says Ederic, \"yes, but WHICH?\" And at that it gets up and comes to him; and so that is its name."
+lua   end
+lua   sound "bell"
+lua   say "Behind it there is a wall. It is quite a good wall, and there are roots in it. There is not anything behind the wall but hill."
+lua   say "\"I do not know what one does now,\" says the ninth king of Ardun. \"I had got used to it.\" And Maerwyn, who is six hundred years old, takes one step over the stones, and hits him, hard, in the arm; and then neither of them says anything for a long time."
+lua   fade(1)
+lua   till(9)
+lua   picture "the oak"
+lua   say "He would not go anywhere till he had seen the oak. He walked round it twice. He has put his hand on it, and has not taken it away. \"They all said that it was a stick,\" he says."
+lua   say "There was, it turns out, a stone in her shoe. She has had it out, and looked at it. It must have got in on the way up."
+lua   heal()
+lua   give("gold", 600) give("starglass", 2) fame(600) karma(800)
+lua   close("dog", "Nothing that was under the Howe-downs is called " .. keep.dog .. ", and has been taught to sit. Ederic and Maerwyn are to be found by the Midsummer Oak, at Hollowbrook, any day that it is fine; and most that it is not.")
+lua end
+lua
+lua local function face()
+lua   scene(function()
+lua     camera(ADIT)
+lua     fade(1)
+lua     picture "the workings"
+lua     say "It goes down for an hour. It is the best-kept mine in the world. There is a lamp at every frame, of green glass, and each of them leans; and the orcs touch their hats to the tally, and one offers thee half an onion."
+lua     say "Somebody has written up the years on the props. The first are in chalk, and shaky. After a while they are painted on, with flowers."
+lua     picture "the witch"
+lua     say "The Witch of Vathmor has red hair, and one white lock, and clay to the elbows. She does not look round. \"If he says to stop,\" says Maerwyn, \"thou mayst go back up and say that I said no. That was the last one. And the one before.\""
+lua     say "There are glasses all round the wall. There is a hill with snow on it in one of them, and in one the oak. There is a table, laid for two. It has been dusted every day for two hundred years."
+lua     say "\"Well?\" she says. \"He sent thee? Everybody is sent by him. What had I in my shoe?\""
+lua     local n = choose("A stone", "Nothing. There was never any stone", "A nail")
+lua     if n ~= 2 then
+lua       say "\"So the ballad says,\" says Maerwyn. \"I wrote the ballad.\" She whistles; and two large orcs, with every politeness, carry thee up to the daylight and set thee on thy feet."
+lua       picture()
+lua       fade(0)
+lua       camera()
+lua       journal "That was not the answer. What did Ederic say about the stone in his sister's shoe? Go down again when thou hast thought."
+lua       keep.out = true
+lua       return
+lua     end
+lua     say "She puts down the spade. She has to look where to put it, as though it had been part of her hand."
+lua     say "\"I KNEW it,\" says Maerwyn. \"I sat on that step, and I had my shoe off, and I felt all round inside it. And I looked up. I have been six hundred years telling myself that there might have been.\""
+lua     hero:say "He says, come round by the front."
+lua     picture "the last wall"
+lua     say "She takes thee to the face. It is a hand's breadth thick. She lays her palm on it; and says, not loud, as one would at a bedroom door: \"Ned?\""
+lua     say "\"Mae,\" says the wall. \"Do not lean on it. Hast thou EATEN?\""
+lua     say "And under both of their voices there is the other thing, breathing in. It has heard that there is going to be another door."
+lua     local t = { "Leave the wall be. Come round by the front, and talk to him", "Go through, and stand beside him; and wall it up behind thee" }
+lua     if read "tables" or read "door" or read "well" then t[3] = "It eats names. Has it none of its own?" end
+lua     n = choose(t)
+lua     if n == 3 then named() return end
+lua     if n == 1 then
+lua       say "It is the hardest thing that she has done, and she has bought years from a man who sold them. She takes up the clay, and mends the place where her hand was."
+lua       say "\"He has had it all his own way, I suppose,\" says Maerwyn. \"Being BRAVE. Very well. I shall come and sit on his roof, and he shall hear about it.\""
+lua       say "She walks it in a night. When thou comest up with her she is lying flat on her face on the stone, with her boots in the grass, talking; and now and then she stops, and listens, and kicks her feet."
+lua       heal()
+lua       give("gold", 600) give("starglass", 1) fame(450) karma(700)
+lua       close("front", "Maerwyn of Vathmor has given up her mine a hand's breadth short, and come round by the front. She lives by the south gate of the Howe-downs, and tells her brother one thing that has happened every night; and generally several.")
+lua     else
+lua       say "\"I did think of it,\" says Maerwyn. \"I made two chairs.\" She goes and gets them."
+lua       say "They take the wall down in the time that it takes to say a name twice. The dark comes up to look; and there are two of them, back to back, who know quite well who they are. It never had a chance. It sits down again."
+lua       say "The orcs build it up behind her, a stone at a time, and each of them says good-bye by name. The last that is heard is Ederic. \"Hast thou brought the BOARD?\" he says."
+lua       heal()
+lua       give("gold", 600) give("ruby", 2) fame(450) karma(700)
+lua       close("door", "There are two to mind the door, now, under the Howe-downs. It is a great deal easier with two. On still nights one can hear the pieces being set out.")
+lua     end
+lua   end)
+lua end
+lua
+lua every(1, function()
+lua   if done() then return end
+lua   if stage() >= 2 then mouth() end
+lua   if stage() == 1 and near(STONE, 4) then
+lua     if keep.wait then return end
+lua     keep.wait = true
+lua     if night() then ask() return end
+lua     scene(function()
+lua       say "It is only a stone, by day. But if one lies down, with an ear to it, there is something: tick, tick, tick; and then, about four, it stops, and one would say that there were cups."
+lua       if choose("Wait here for the dark", "Come back by night") == 1 then
+lua         fade(1)
+lua         till(22)
+lua         fade(0)
+lua         keep.wait = nil
+lua       end
+lua     end)
+lua   elseif stage() == 3 and near(MOUTH, 3) then
+lua     if keep.wait then return end
+lua     keep.wait = true
+lua     face()
+lua   else
+lua     keep.wait = nil
+lua   end
+lua end)
+lua
+lua -- (Vathmor would gather its strength again, left to itself)
+lua every(60, function() if done() then _quiet("orcs", 24) end end)
+lua
+lua maerwyn:topic(function() return done() and "How is he?" end, function()
+lua   if keep.ending == "dog" then
+lua     say "\"He has asked the miller what he calls each of his SACKS,\" says Maerwyn. She has a bottle in her hands, new, still warm. She holds it up. It does not lean. \"I do not know what I shall do with myself,\" she says, as if it were the best thing that had ever happened to anyone."
+lua   else
+lua     say "\"He is well. He is insufferable. He wants to know if there are still ducks.\" She has made a chair out of pit-props. \"I had a speech,\" says Maerwyn. \"I had it by heart. Six hundred years! And then he asked if I had eaten.\""
+lua   end
+lua end)
+lua ederic:topic(function() return done() and "What do they call that one?" end, function()
+lua   local t = {
+lua     "\"That is a CHAFFINCH,\" says Ederic. \"There used not to be so many. Or I used not to look.\"",
+lua     "He does not answer. He has his face turned up, and his eyes shut. It has begun, very slightly, to rain.",
+lua     "\"I still wake up and put my back against something,\" he says. \"It is generally Mae.\"",
+lua     "\"Nine kings,\" says Ederic, \"and then me, and then all the rest. I was only king for the one evening! I had meant to do something about the roads.\"",
+lua   }
+lua   say(t[day() % #t + 1])
+lua end)
+lua dog:topic(function() return done() and keep.ending == "dog" and "Good " .. keep.dog end, function()
+lua   say "It leans on thee. It is like being leaned on by the space between two stars. After a while thou findest that thou hast told it thy name; and it does not do anything about it. It only seems to like to know."
+lua   heal()
 lua end)

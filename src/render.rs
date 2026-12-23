@@ -1807,7 +1807,10 @@ impl Game {
         } else if e.k == EK::Player && self.pl.riding {
             1.35
         } else {
-            e.mon().map(|m| m.size).unwrap_or(1.0)
+            e.guise
+                .map(|m| &MONS[m])
+                .or(e.mon())
+                .map_or(1.0, |m| m.size)
         }
     }
 
@@ -1817,6 +1820,16 @@ impl Game {
     }
     pub fn look_for_ent(&self, e: &Ent) -> Option<Look> {
         let mut l = self.own_look(e)?;
+        if e.guise.is_some() {
+            if e.dress[0] != 0 {
+                (l.skin, l.body, l.legs, l.boots) =
+                    (e.dress[0], e.dress[0], e.dress[0], e.dress[0]);
+            }
+            if e.dress[1] != 0 {
+                (l.hair, l.patch) = (e.dress[1], e.dress[1]);
+            }
+            return Some(l);
+        }
         if e.dress[0] != 0 {
             l.body = e.dress[0];
             l.robe = true;
@@ -1828,7 +1841,7 @@ impl Game {
     }
     fn own_look(&self, e: &Ent) -> Option<Look> {
         let skin = 0xe0b090ff;
-        match e.k {
+        match e.guise.map_or(e.k, EK::Mon) {
             EK::Player => {
                 let pl = &self.pl;
                 if pl.ghost {
@@ -3203,7 +3216,7 @@ impl Game {
             }
             return (Anim::Walk, ph);
         }
-        if e.say.t > 0.0 && matches!(e.k, EK::Npc(_)) {
+        if e.say.t > 0.0 && matches!(e.k, EK::Npc(_)) && e.guise.is_none() {
             return (Anim::Talk, cyc(1.2));
         }
         if fighting {

@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (14, 33));
+        assert_eq!((p.quests.len(), p.folk.len()), (15, 37));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -1745,5 +1745,116 @@ fn the_ninth_king_is_named_and_answered() {
         talk(&mut h, "Ysolde Penhallow");
         assert!(say(&mut h, "school-book").len() > 60);
         well(&h);
+    }
+}
+
+#[test]
+fn the_stone_in_her_shoe_is_played_to_its_three_ends() {
+    for (seed, last, with, how) in [
+        (
+            1997,
+            vec!["Leave the wall be"],
+            "round by the front",
+            "front",
+        ),
+        (
+            640,
+            vec!["Go through, and stand"],
+            "two to mind the door",
+            "door",
+        ),
+        (
+            640,
+            vec!["none of its own", "which it likes"],
+            "is called Yes",
+            "dog",
+        ),
+        (
+            1997,
+            vec!["none of its own", "Thursday"],
+            "is called Thursday",
+            "dog",
+        ),
+    ] {
+        let mut g = shipped(seed);
+        let topics = talk(&mut g, "Ysolde Penhallow");
+        assert!(!topics.iter().any(|t| t.contains("sister")), "{topics:?}");
+        g.ui_cmd("close");
+        let k = g.tales.kept.entry(14).or_default();
+        (k.begun, k.done, k.stage) = (true, true, 5);
+        g.pl.read = Game::read_of("tables");
+        talk(&mut g, "Ysolde Penhallow");
+        assert!(say(&mut g, "He had a sister").contains("Thursday"));
+        say(&mut g, "somebody must tell her");
+        bye(&mut g);
+        howe(&mut g);
+        watch(&mut g, &[]);
+        assert_eq!(g.tales.kept[&15].stage, 2);
+        // the orc at the edge of the camp, and the way in
+        talk(&mut g, "Grashka the ganger");
+        assert!(!g.truce);
+        assert!(say(&mut g, "I must see the Witch").contains("creak"));
+        say(&mut g, "Run");
+        bye(&mut g);
+        assert!(g.truce);
+        run(&mut g, 1.2);
+        assert_ne!(g.map.obj(40, 126), O_NONE);
+        // the wrong thing said, and then the right one
+        stand(&mut g, 42, 126);
+        run(&mut g, 1.2);
+        watch(&mut g, &["A nail"]);
+        stand(&mut g, 44, 119);
+        run(&mut g, 1.2);
+        stand(&mut g, 42, 126);
+        run(&mut g, 1.2);
+        let mut a = vec!["never any stone"];
+        a.extend(last);
+        watch(&mut g, &a);
+        let line = g.save();
+        let mut h = shipped(seed);
+        assert!(h.load(&line));
+        for g in [&mut g, &mut h] {
+            run(g, 0.4);
+            well(g);
+            let q = &g.tales.kept[&15];
+            assert!(q.done && q.journal.contains(with), "{how}: {}", q.journal);
+            assert!(g.truce && g.sim.sites[1].strength <= 24.1);
+            let seen = |g: &Game, n: &str| {
+                let i = g.person(n).unwrap();
+                !g.tales.away.contains(&g.ents[i].id)
+            };
+            assert_eq!(seen(g, "Maerwyn"), how != "door");
+            assert_eq!(seen(g, "Ederic"), how == "dog");
+            assert_eq!(seen(g, "the black dog"), how == "dog");
+            if how != "door" {
+                talk(g, "Maerwyn");
+                assert!(say(g, "How is he").len() > 60);
+                bye(g);
+            }
+            if how == "dog" {
+                talk(g, "the black dog");
+                assert!(say(g, "Good ").contains("leans on thee"));
+                bye(g);
+            }
+            talk(g, "Ysolde Penhallow");
+            assert!(say(g, "And his sister").len() > 60);
+            bye(g);
+        }
+    }
+}
+
+#[test]
+fn the_orcs_let_one_by_who_is_told_to_pass() {
+    for truce in [false, true] {
+        let mut g = shipped(640);
+        g.truce = truce;
+        let orc = MONS.iter().position(|m| m.id == "orc").unwrap();
+        let id = g.nid();
+        let e = Ent::new(id, EK::Mon(orc), "an orc".into(), 34, 120, 55);
+        g.ents.push(e);
+        stand(&mut g, 36, 121);
+        run(&mut g, 8.0);
+        let o = g.ents.iter().find(|e| e.id == id).unwrap();
+        assert_eq!(o.combat.target == 0, truce);
     }
 }

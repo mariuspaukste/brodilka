@@ -307,29 +307,40 @@ impl Art {
     }
 }
 
-/// The plate of the book with this id: `W` by `H`, RGBA.
+/// The books' plates by their ids, and those held up in quests' scenes.
+const PLATES: [(&str, fn() -> Art); 23] = [
+    ("kings", || kings(false)),
+    // (once somebody has put him back)
+    ("kings+", || kings(true)),
+    ("daybook", fire),
+    ("howes", howes),
+    ("courtesy", pool),
+    ("door", door),
+    ("promises", promise),
+    ("passenger", ship),
+    ("letters", letters),
+    ("invoice", casks),
+    ("tables", eclipse),
+    ("cure", sickroom),
+    ("well", well),
+    ("envoy", envoy),
+    ("ninth", examiner),
+    ("rubbing", rubbing),
+    ("the stone", stone),
+    ("the stars", stars),
+    ("the workings", workings),
+    ("the witch", witch),
+    ("the last wall", wall),
+    ("the nameless", nameless),
+    ("the oak", oak),
+];
+pub fn known(id: &str) -> bool {
+    PLATES.iter().any(|p| p.0 == id)
+}
+/// The plate of this id: `W` by `H`, RGBA.
 pub fn plate(id: &str) -> Option<Vec<u8>> {
-    let a = match id {
-        "kings" => kings(false),
-        // (once somebody has put him back)
-        "kings+" => kings(true),
-        "daybook" => fire(),
-        "howes" => howes(),
-        "courtesy" => pool(),
-        "door" => door(),
-        "promises" => promise(),
-        "passenger" => ship(),
-        "letters" => letters(),
-        "invoice" => casks(),
-        "tables" => eclipse(),
-        "cure" => sickroom(),
-        "well" => well(),
-        "envoy" => envoy(),
-        "ninth" => examiner(),
-        "rubbing" => rubbing(),
-        _ => return None,
-    };
-    Some(a.done())
+    let p = PLATES.iter().find(|p| p.0 == id)?;
+    Some(p.1().done())
 }
 
 /// Ten arches with a king in each; the ninth has nobody.
@@ -1541,5 +1552,591 @@ fn rubbing() -> Art {
             );
         }
     }
+    a
+}
+
+// ------------------------------------------------- held up in quests' scenes
+
+impl Art {
+    /// Dug earth or rock: courses of stones, darker away from (lx, ly).
+    fn rock(&mut self, seed: u32, lit: u32, dark: u32, lx: f32, ly: f32, reach: f32) {
+        let (a, b) = (rgb(lit), rgb(dark));
+        for y in 0..H as i32 {
+            for x in 0..W as i32 {
+                let row = y / 7;
+                let u = x + (hash(row, 0, seed) * 11.0) as i32;
+                let one = hash(u / 11, row, seed ^ 5);
+                let edge = u % 11 == 0 || y % 7 == 0;
+                let d = (x as f32 - lx).hypot((y as f32 - ly) * 1.2) / reach;
+                let t = d + (one - 0.5) * 0.4 + edge as i32 as f32 * 0.35;
+                self.px[y as usize * W + x as usize] = mix(a, b, t);
+            }
+        }
+    }
+    /// An orc at work, `h` high, a pick over the shoulder or a lamp in hand.
+    fn orc(&mut self, x: f32, y: f32, h: f32, side: f32, cloth: u32) {
+        self.one(x, y, h, side * 0.06, 0x3a4a2a, 0x5f8a3a, 0x3a5a28, side);
+        self.poly(
+            &[
+                (x - h * 0.17, y - h * 0.1),
+                (x - h * 0.13, y - h * 0.55),
+                (x + h * 0.13, y - h * 0.55),
+                (x + h * 0.17, y - h * 0.1),
+            ],
+            cloth,
+        );
+        // the head, broad, green, with the tusks up
+        let (hx, hy) = (x + side * h * 0.09, y - h * 0.9);
+        self.oval(hx, hy, h * 0.12, h * 0.11, 0x5f8a3a);
+        self.oval(
+            hx - side * h * 0.03,
+            hy - h * 0.07,
+            h * 0.13,
+            h * 0.06,
+            0xc89830,
+        );
+        self.dot(hx + side * h * 0.06, hy, 0x1a1010);
+        self.dot(hx + side * h * 0.09, hy + h * 0.06, 0xf0ead0);
+        self.dot(hx + side * h * 0.05, hy + h * 0.06, 0xf0ead0);
+    }
+    /// The black dog that has no inside: a hole of that shape, with stars.
+    fn hole_dog(&mut self, x: f32, y: f32, s: f32, dir: f32) {
+        for (dx, dy) in [(1.0f32, 0.0f32), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
+            self.dog(x + dx, y + dy, s, dir, 0x7480b8);
+        }
+        self.dog(x, y, s, dir, 0x04040a);
+        for k in 0..(s * 0.5) as i32 {
+            let (u, v) = (hash(k, 1, 77) - 0.5, hash(k, 2, 77));
+            self.dot(x + u * s * 0.8, y - s * (0.4 + v * 0.2), 0xc8d0f0);
+        }
+        self.dot(x + s * 0.55 * dir, y - s * 0.86, 0xf0ecd0);
+    }
+}
+
+/// The flat stone from close to, dogs round it, and a light in the hole.
+fn stone() -> Art {
+    let mut a = Art::new(0x0e1424, 0x2a3850);
+    a.stars(70, 40.0, 161);
+    a.hills(46.0, 12.0, 50.0, 162, 0x26343c, 0x141c22);
+    a.hills(70.0, 5.0, 26.0, 163, 0x2e4434, 0x141e18);
+    a.oval(88.0, 78.0, 70.0, 23.0, 0x2a3038);
+    a.oval(88.0, 74.0, 70.0, 23.0, 0x6a727c);
+    a.oval(88.0, 74.0, 64.0, 20.0, 0x7c848c);
+    for k in 0..11 {
+        let t = k as f32 / 11.0 * TAU;
+        let (x, y) = (88.0 + t.cos() * 53.0, 77.0 + t.sin() * 15.5);
+        a.dog(x, y, 9.0, if t.sin() > 0.0 { -1.0 } else { 1.0 }, 0x4a525c);
+    }
+    for k in 0..70 {
+        let (x, y) = (62.0 + hash(k, 1, 164) * 52.0, 68.0 + hash(k, 2, 164) * 12.0);
+        a.dot(x, y, 0x98a0a6);
+    }
+    // the hole as big as a coin, and what comes up out of it
+    for y in 2..74 {
+        let up = (74 - y) as f32 / 72.0;
+        let half = 2.5 + up * 11.0;
+        for x in 70..107 {
+            let d = (x as f32 - 88.0).abs() / half;
+            if let Some(p) = a.at(x, y).filter(|_| d < 1.0) {
+                *p = mix(
+                    *p,
+                    rgb(0xffd890),
+                    (1.0 - d * d) * (1.0 - up).powf(0.8) * 0.7,
+                );
+            }
+        }
+    }
+    a.glow(88.0, 74.0, 22.0, 0xffb050, 0.8);
+    a.oval(88.0, 74.0, 3.6, 1.8, 0xfff0b0);
+    for k in 0..22 {
+        a.dot(
+            80.0 + hash(k, 3, 164) * 16.0,
+            18.0 + hash(k, 4, 164) * 52.0,
+            0xffe8b0,
+        );
+    }
+    a.one(24.0, 100.0, 46.0, 0.12, 0x4a2c34, 0x9a5c48, 0x2a1c18, 1.0);
+    a.lamp(40.0, 72.0, 34.0);
+    a.line((29.0, 74.0), (39.0, 68.0), 2.6, 0x9a5c48);
+    a
+}
+
+/// One night off: on his back in the grass, with other people's dogs.
+fn stars() -> Art {
+    let mut a = Art::new(0x0a1028, 0x34486c);
+    for k in 0..260 {
+        // the Milky Way, over the hill
+        let t = hash(k, 1, 171);
+        let w = (hash(k, 2, 171) + hash(k, 3, 171) - 1.0) * 26.0;
+        let (x, y) = (t * 190.0 - 6.0, 66.0 - t * 62.0 + w);
+        a.dot(x, y, [0x6a78a8, 0xa8b0d8, 0xf0ecd8][k as usize % 3]);
+    }
+    a.glow(60.0, 40.0, 60.0, 0x5a68a8, 0.6);
+    a.glow(130.0, 16.0, 56.0, 0x6a68a8, 0.6);
+    a.stars(120, 70.0, 172);
+    for (x, y) in [(30.0f32, 18.0f32), (118.0, 44.0), (150.0, 60.0)] {
+        a.rect(x - 2.0, y, 5.0, 1.0, 0xc8d4f0);
+        a.rect(x, y - 2.0, 1.0, 5.0, 0xc8d4f0);
+        a.dot(x, y, 0xffffff);
+    }
+    a.line((100.0, 10.0), (124.0, 20.0), 1.0, 0xf0ecd8);
+    a.hills(84.0, 14.0, 110.0, 173, 0x34543c, 0x101c18);
+    for k in 0..120 {
+        let x = hash(k, 5, 171) * 176.0;
+        let y = 84.0 + hash(k, 6, 171) * 18.0;
+        a.line(
+            (x, y),
+            (x + 1.0, y - 4.0),
+            1.0,
+            [0x2a4632, 0x4a7048][k as usize % 2],
+        );
+    }
+    // him, and an arm up at a star
+    a.poly(
+        &[
+            (66.0, 92.0),
+            (68.0, 85.0),
+            (96.0, 84.0),
+            (112.0, 89.0),
+            (112.0, 93.0),
+        ],
+        0xd8d0c0,
+    );
+    a.poly(
+        &[(68.0, 86.0), (96.0, 84.5), (110.0, 88.5), (96.0, 88.0)],
+        0xf4ecdc,
+    );
+    a.oval(61.0, 86.0, 6.0, 5.0, 0x7a4c28);
+    a.oval(62.5, 85.0, 4.4, 4.2, 0xe0b894);
+    a.line((74.0, 86.0), (82.0, 68.0), 2.6, 0xf4ecdc);
+    a.line((82.0, 68.0), (84.0, 62.0), 1.6, 0xe0b894);
+    a.dog(42.0, 95.0, 16.0, 1.0, 0x6a4a30);
+    a.dog(126.0, 96.0, 15.0, -1.0, 0x9a8468);
+    a.dog(144.0, 92.0, 11.0, -1.0, 0x3a3430);
+    a.dog(22.0, 90.0, 10.0, 1.0, 0xb8a890);
+    a
+}
+
+/// Two hundred years' digging: props, rails, lamps of leaning glass, and
+/// orcs who are proud of it.
+fn workings() -> Art {
+    let mut a = Art::new(0, 0);
+    a.rock(181, 0x8a5c3c, 0x1c1412, 92.0, 46.0, 88.0);
+    a.poly(
+        &[
+            (20.0, 104.0),
+            (34.0, 24.0),
+            (60.0, 10.0),
+            (122.0, 10.0),
+            (146.0, 24.0),
+            (160.0, 104.0),
+        ],
+        0x2a1c16,
+    );
+    a.poly(
+        &[
+            (80.0, 60.0),
+            (81.0, 42.0),
+            (86.0, 38.0),
+            (94.0, 38.0),
+            (99.0, 42.0),
+            (100.0, 60.0),
+        ],
+        0xffd890,
+    );
+    a.poly(
+        &[(20.0, 104.0), (80.0, 60.0), (100.0, 60.0), (160.0, 104.0)],
+        0x5a3c28,
+    );
+    a.glow(90.0, 50.0, 60.0, 0xffa040, 0.55);
+    // the frames, going away
+    for k in 0..5 {
+        let f = [1.0f32, 0.72, 0.52, 0.38, 0.28][k];
+        let (l, r) = (90.0 - 62.0 * f, 90.0 + 62.0 * f);
+        let (t, b) = (50.0 - 38.0 * f, 58.0 + 44.0 * f);
+        let c = [0x4a3020, 0x5e3e28, 0x7a5232, 0x9a6a40, 0xc08a50][k];
+        let w = 9.0 * f;
+        a.rect(l, t, w, b - t, c);
+        a.rect(r - w, t, w, b - t, c);
+        a.rect(l - 3.0 * f, t - 2.0, r - l + 6.0 * f, w, c);
+        a.line((l + w, t + w * 2.4), (l + w * 2.4, t + w), 2.0 * f + 1.0, c);
+        a.line((r - w, t + w * 2.4), (r - w * 2.4, t + w), 2.0 * f + 1.0, c);
+    }
+    for s in [-1.0f32, 1.0] {
+        a.line(
+            (90.0 + s * 3.0, 60.0),
+            (90.0 + s * 22.0, 104.0),
+            1.6,
+            0xa8a49c,
+        );
+    }
+    for k in 0..7 {
+        let t = (k as f32 / 7.0).powf(1.7);
+        a.rect(
+            90.0 - 5.0 - 22.0 * t,
+            61.0 + 42.0 * t,
+            10.0 + 44.0 * t,
+            1.0 + 2.0 * t,
+            0x3a2418,
+        );
+    }
+    // a tub of spoil, those who push it, one with a pick, one with his tea
+    a.poly(
+        &[(78.0, 84.0), (75.0, 70.0), (107.0, 70.0), (104.0, 84.0)],
+        0x4a4e56,
+    );
+    a.poly(
+        &[
+            (75.0, 70.0),
+            (82.0, 63.0),
+            (92.0, 65.0),
+            (100.0, 62.0),
+            (107.0, 70.0),
+        ],
+        0x8a6a4c,
+    );
+    a.rect(75.0, 70.0, 32.0, 2.0, 0x7a8088);
+    a.oval(82.0, 86.0, 3.4, 3.4, 0x1a1614);
+    a.oval(100.0, 86.0, 3.4, 3.4, 0x1a1614);
+    a.orc(120.0, 96.0, 34.0, -1.0, 0x6a3a2a);
+    a.orc(58.0, 98.0, 36.0, 1.0, 0x3a4a6a);
+    a.line((62.0, 78.0), (52.0, 58.0), 2.0, 0x8a5c34);
+    a.line((44.0, 62.0), (60.0, 55.0), 2.0, 0xa8b0b8);
+    a.oval(148.0, 98.0, 9.0, 6.0, 0x3a2a20);
+    a.orc(147.0, 95.0, 25.0, -1.0, 0x7a6a34);
+    a.rect(137.0, 80.0, 4.0, 4.0, 0xe8e0c8);
+    a.dot(138.0, 77.0, 0xd8d0c0);
+    a.dot(139.0, 75.0, 0xa8a090);
+    for (x, y, r) in [
+        (42.0f32, 30.0f32, 34.0f32),
+        (138.0, 30.0, 34.0),
+        (66.0, 38.0, 20.0),
+        (114.0, 38.0, 20.0),
+    ] {
+        a.glow(x, y, r, 0x90e0b0, 1.2);
+        a.line((x, y - 6.0), (x, y - 12.0), 1.0, 0x1a1210);
+        let s = r / 12.0;
+        a.poly(
+            &[
+                (x - s, y + s * 1.6),
+                (x - s * 0.4, y - s * 1.8),
+                (x + s * 0.9, y - s * 1.7),
+                (x + s * 1.4, y + s * 1.4),
+            ],
+            0x9ce0b8,
+        );
+        a.dot(x, y, 0xf4ffe8);
+    }
+    a
+}
+
+/// Her own place, under the hill: glass, and a chair nobody has sat in.
+fn witch() -> Art {
+    let mut a = Art::new(0, 0);
+    a.rock(191, 0x6a5470, 0x18121c, 100.0, 60.0, 96.0);
+    // round glasses on the wall, and what is in each
+    for (x, y, r, k) in [
+        (26.0f32, 28.0f32, 13.0f32, 0),
+        (58.0, 20.0, 10.0, 1),
+        (150.0, 26.0, 14.0, 2),
+        (122.0, 16.0, 8.0, 3),
+        (160.0, 60.0, 9.0, 1),
+    ] {
+        a.oval(x, y, r + 2.0, r + 2.0, 0x8a6428);
+        let c = [0x24405c, 0x5a2a20, 0x2a4a34, 0x8890b0][k];
+        a.oval(x, y, r, r, c);
+        match k {
+            0 => {
+                a.poly(
+                    &[
+                        (x - 11.0, y + 7.0),
+                        (x - 2.0, y - 3.0),
+                        (x + 3.0, y - 3.0),
+                        (x + 11.0, y + 7.0),
+                    ],
+                    0xc8d4e8,
+                );
+                a.rect(x - 1.0, y - 5.0, 3.0, 2.0, 0x5a6474);
+            }
+            1 => {
+                a.rect(x - 4.0, y - 1.0, 8.0, 6.0, 0x1a1010);
+                a.poly(
+                    &[(x - 4.0, y - 1.0), (x, y - 7.0), (x + 4.0, y - 1.0)],
+                    0xff9030,
+                );
+            }
+            2 => a.tree(x, y + 9.0, 19.0, 0x2e5a34, 0x4a7a40, 0x86a858, 192),
+            _ => a.oval(x, y, 3.0, 3.0, 0xf0ecd0),
+        }
+        a.line(
+            (x - r * 0.6, y - r * 0.3),
+            (x - r * 0.1, y - r * 0.8),
+            1.0,
+            0xe8f0f8,
+        );
+    }
+    a.rect(0.0, 88.0, 176.0, 16.0, 0x2c2024);
+    for k in 0..40 {
+        a.rect(
+            hash(k, 1, 193) * 176.0,
+            89.0 + hash(k, 2, 193) * 14.0,
+            6.0,
+            1.0,
+            0x3e2e32,
+        );
+    }
+    // the furnace, with a bottle on the pipe
+    a.poly(
+        &[
+            (4.0, 90.0),
+            (6.0, 62.0),
+            (14.0, 54.0),
+            (30.0, 54.0),
+            (38.0, 62.0),
+            (40.0, 90.0),
+        ],
+        0x6a4a40,
+    );
+    a.oval(22.0, 74.0, 9.0, 8.0, 0xffb040);
+    a.oval(22.0, 75.0, 6.0, 5.0, 0xfff0b0);
+    a.glow(22.0, 74.0, 60.0, 0xff8a30, 1.1);
+    // a table, laid for two, and years and years of bottles
+    a.rect(112.0, 74.0, 50.0, 3.0, 0x7a5232);
+    a.rect(116.0, 77.0, 3.0, 17.0, 0x5a3a24);
+    a.rect(155.0, 77.0, 3.0, 17.0, 0x5a3a24);
+    a.oval(122.0, 73.0, 5.0, 1.4, 0xe8e0c8);
+    a.oval(150.0, 73.0, 5.0, 1.4, 0xe8e0c8);
+    for k in 0..6 {
+        let x = 129.0 + k as f32 * 3.0;
+        a.rect(
+            x,
+            67.0 + (k % 3) as f32,
+            2.0,
+            7.0 - (k % 3) as f32,
+            [0x3a7a6a, 0x5a6aa8, 0xa86a4a][k % 3],
+        );
+    }
+    a.rect(163.0, 70.0, 3.0, 26.0, 0x5a3a24);
+    a.rect(156.0, 84.0, 10.0, 2.0, 0x7a5232);
+    // Maerwyn: red hair gone white in one lock; the spade
+    a.one(80.0, 100.0, 60.0, 0.0, 0x40203c, 0x8a3c50, 0xb8602c, -1.0);
+    a.poly(
+        &[
+            (81.0, 38.0),
+            (87.0, 40.0),
+            (92.0, 62.0),
+            (88.0, 66.0),
+            (82.0, 52.0),
+        ],
+        0xb8602c,
+    );
+    a.poly(
+        &[(82.0, 40.0), (84.0, 40.0), (88.0, 62.0), (86.0, 62.0)],
+        0xf0e8e0,
+    );
+    a.dot(75.0, 45.0, 0x1a1418);
+    a.line((66.0, 100.0), (63.0, 52.0), 2.0, 0xa8784c);
+    a.poly(
+        &[
+            (59.0, 52.0),
+            (67.0, 51.0),
+            (66.0, 38.0),
+            (63.0, 34.0),
+            (60.0, 39.0),
+        ],
+        0xb8c0c8,
+    );
+    a.line((73.0, 66.0), (65.0, 68.0), 4.0, 0x8a3c50);
+    a.oval(65.0, 68.0, 2.4, 2.4, 0xd8ac88);
+    a.glow(76.0, 52.0, 34.0, 0xffa050, 0.35);
+    a
+}
+
+/// The hill cut through: she on this side of a hand's breadth of stone, he
+/// on that; and behind him, nothing.
+fn wall() -> Art {
+    let mut a = Art::new(0, 0);
+    a.rock(201, 0x7a5a48, 0x1e1614, 70.0, 60.0, 84.0);
+    a.poly(
+        &[
+            (0.0, 96.0),
+            (0.0, 34.0),
+            (26.0, 26.0),
+            (70.0, 30.0),
+            (74.0, 96.0),
+        ],
+        0x3a2620,
+    );
+    a.poly(
+        &[
+            (84.0, 96.0),
+            (84.0, 34.0),
+            (104.0, 28.0),
+            (134.0, 32.0),
+            (136.0, 96.0),
+        ],
+        0x242838,
+    );
+    // what is behind the door
+    for y in 0..H as i32 {
+        for x in 134..W as i32 {
+            let d = (x - 134) as f32 / 9.0 + (wave(y as f32 / 7.0, 202) - 0.5) * 1.4;
+            if let Some(p) = a.at(x, y) {
+                *p = mix(*p, rgb(0x000000), d);
+            }
+        }
+    }
+    a.glow(38.0, 62.0, 52.0, 0x90e0b0, 0.8);
+    a.glow(104.0, 66.0, 40.0, 0xffb050, 1.1);
+    // she, her hand flat to the wall
+    a.one(52.0, 95.0, 52.0, 0.06, 0x40203c, 0x8a3c50, 0xb8602c, 1.0);
+    a.poly(
+        &[
+            (50.0, 42.0),
+            (45.0, 46.0),
+            (43.0, 64.0),
+            (48.0, 66.0),
+            (53.0, 52.0),
+        ],
+        0xb8602c,
+    );
+    a.line((57.0, 62.0), (71.0, 56.0), 4.0, 0x8a3c50);
+    a.line((72.0, 58.0), (73.0, 50.0), 3.0, 0xd8ac88);
+    a.line((22.0, 96.0), (28.0, 60.0), 2.0, 0xa8784c);
+    a.poly(
+        &[
+            (25.0, 60.0),
+            (32.0, 61.0),
+            (32.0, 49.0),
+            (29.0, 46.0),
+            (26.0, 49.0),
+        ],
+        0xb8c0c8,
+    );
+    // he, his back to the dark, his arms out, and turning his head
+    a.one(120.0, 95.0, 50.0, 0.1, 0x8a8478, 0xd8d0c0, 0x7a4c28, -1.0);
+    a.line((126.0, 62.0), (133.0, 44.0), 3.6, 0xd8d0c0);
+    a.line((126.0, 66.0), (134.0, 84.0), 3.6, 0xd8d0c0);
+    a.line((118.0, 62.0), (92.0, 56.0), 3.6, 0xd8d0c0);
+    a.line((91.0, 58.0), (87.0, 52.0), 3.0, 0xe0b894);
+    a.lamp(103.0, 90.0, 16.0);
+    // roots at the top, and the stone with its hole, far up
+    for k in 0..9 {
+        let x = 8.0 + k as f32 * 15.0;
+        a.line(
+            (x, 0.0),
+            (
+                x + hash(k, 1, 203) * 12.0 - 6.0,
+                12.0 + hash(k, 2, 203) * 16.0,
+            ),
+            1.0,
+            0x4a3a28,
+        );
+    }
+    a.line((112.0, 0.0), (112.0, 30.0), 1.0, 0xffe0a0);
+    a
+}
+
+/// It is asked what it is called; and comes to see who is asking.
+fn nameless() -> Art {
+    let mut a = Art::new(0, 0);
+    a.rock(211, 0x6a5a5c, 0x161218, 88.0, 74.0, 92.0);
+    a.poly(
+        &[
+            (34.0, 104.0),
+            (34.0, 36.0),
+            (52.0, 12.0),
+            (88.0, 3.0),
+            (124.0, 12.0),
+            (142.0, 36.0),
+            (142.0, 104.0),
+        ],
+        0x020206,
+    );
+    // stars in there, where there was never anything to have a star
+    for k in 0..46 {
+        let (x, y) = (42.0 + hash(k, 1, 212) * 92.0, 12.0 + hash(k, 2, 212) * 60.0);
+        a.dot(x, y, [0x3a4468, 0x8890c0, 0xf0ecd8][k as usize % 3]);
+    }
+    a.rect(0.0, 92.0, 176.0, 12.0, 0x3a3034);
+    a.poly(
+        &[(34.0, 92.0), (142.0, 92.0), (150.0, 104.0), (26.0, 104.0)],
+        0x1c181e,
+    );
+    a.hole_dog(84.0, 96.0, 48.0, 1.0);
+    a.glow(24.0, 66.0, 40.0, 0xffb050, 0.9);
+    a.glow(156.0, 66.0, 40.0, 0x90e0b0, 0.8);
+    a.one(20.0, 101.0, 46.0, 0.02, 0x8a8478, 0xe8e0d0, 0x7a4c28, 1.0);
+    a.line((25.0, 74.0), (40.0, 84.0), 3.4, 0xe8e0d0);
+    a.oval(42.0, 85.0, 2.4, 2.0, 0xe0b894);
+    a.one(
+        158.0, 101.0, 46.0, -0.02, 0x40203c, 0x8a3c50, 0xb8602c, -1.0,
+    );
+    a.poly(
+        &[(158.0, 54.0), (163.0, 58.0), (165.0, 74.0), (160.0, 76.0)],
+        0xb8602c,
+    );
+    a.lamp(8.0, 84.0, 14.0);
+    a
+}
+
+/// The Midsummer Oak, that they all said was a stick.
+fn oak() -> Art {
+    let mut a = Art::new(0x5a8cb8, 0xf0d8a0);
+    for k in 0..12 {
+        let (x, y) = (hash(k, 1, 221) * 176.0, 8.0 + hash(k, 2, 221) * 24.0);
+        a.oval(x, y, 14.0, 3.6, 0xe8e4dc);
+    }
+    a.hills(64.0, 14.0, 50.0, 222, 0x8aa888, 0x6a9064);
+    a.hills(76.0, 8.0, 34.0, 223, 0x7aa850, 0x3e6a34);
+    // a village, a mill
+    for (x, w) in [(14.0f32, 13.0f32), (32.0, 10.0), (150.0, 12.0)] {
+        a.rect(x, 62.0, w, 8.0, 0xe0d0b0);
+        a.poly(
+            &[(x - 2.0, 62.0), (x + w / 2.0, 54.0), (x + w + 2.0, 62.0)],
+            0x9a5a3c,
+        );
+        a.rect(x + 3.0, 65.0, 2.0, 2.0, 0x3a2a24);
+    }
+    a.tree(94.0, 92.0, 104.0, 0x2a5a30, 0x4a8438, 0x90b850, 224);
+    a.poly(
+        &[(84.0, 94.0), (89.0, 62.0), (100.0, 62.0), (106.0, 94.0)],
+        0x5a3e28,
+    );
+    a.poly(
+        &[(95.0, 94.0), (96.0, 62.0), (100.0, 62.0), (106.0, 94.0)],
+        0x8a6440,
+    );
+    a.oval(94.0, 95.0, 58.0, 5.0, 0x3a6430);
+    // two with their backs to it, a chess-board between, and the dog
+    let sit = |a: &mut Art, x: f32, side: f32, gown: u32, lit: u32, hair: u32| {
+        a.one(x, 95.0, 27.0, 0.0, gown, lit, hair, side);
+        a.poly(
+            &[
+                (x, 95.0),
+                (x, 88.0),
+                (x + side * 14.0, 90.0),
+                (x + side * 17.0, 95.0),
+            ],
+            lit,
+        );
+    };
+    sit(&mut a, 58.0, 1.0, 0x8a8478, 0xe8e0d0, 0x7a4c28);
+    sit(&mut a, 112.0, -1.0, 0x5a2c4c, 0xa84c60, 0xb8602c);
+    a.poly(
+        &[(78.0, 96.0), (81.0, 92.0), (94.0, 92.0), (92.0, 96.0)],
+        0xe8dcc0,
+    );
+    for k in 0..5 {
+        a.rect(
+            81.0 + k as f32 * 2.6,
+            90.0 + (k % 2) as f32,
+            1.0,
+            3.0,
+            if k % 2 == 0 { 0x2a1c18 } else { 0xfff8e8 },
+        );
+    }
+    a.hole_dog(142.0, 98.0, 17.0, -1.0);
+    a.glow(150.0, 30.0, 80.0, 0xffd080, 0.12);
     a
 }

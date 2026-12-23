@@ -347,6 +347,8 @@ pub struct Ent {
     pub name: String,
     /// a robe and hair of these colours, whatever their trade wears (`Info`)
     pub dress: [u32; 2],
+    /// a townsman with this creature's figure
+    pub guise: Option<usize>,
     pub x: f32,
     pub y: f32,
     pub path: Vec<(i32, i32)>,
@@ -421,6 +423,7 @@ impl Ent {
             k,
             name,
             dress: [0; 2],
+            guise: None,
             x: x as f32,
             y: y as f32,
             path: vec![],
@@ -1018,6 +1021,8 @@ pub struct Game {
     pub gloom_view: f32,
     /// the player stands in deep Shadow
     pub in_shadow: bool,
+    /// the orcs of Vathmor let the player by (a quest's doing)
+    pub truce: bool,
     /// tenths of the land under the Shadow, as last told (-1: not yet)
     pub shadow_band: i32,
     /// bumped when the minimap changes, so the host redraws the radar
@@ -1279,6 +1284,7 @@ impl Game {
             shadow_t: 0.0,
             gloom_view: 0.0,
             in_shadow: false,
+            truce: false,
             shadow_band: -1,
             mini_ver: 0,
             forest_view: 0.0,
@@ -4027,7 +4033,11 @@ impl Game {
         }
         // acquire / drop target: at peace, the player may go unseen (a
         // Perception roll against their Stealth, `game/dice.rs`)
+        // (nor by those who have been told to let them pass)
+        let truce =
+            self.truce && !told && self.ents[i].march == 0 && crate::sim::site_of(d.id) == 1;
         if !ghost
+            && !truce
             && self.ents[i].combat.target == 0
             && self.ents[i].calm_t <= 0.0
             && pd < 7.0

@@ -448,7 +448,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Thirteen come with the game (`web/studio/plan.txt`), to be played and to be taken
+Fifteen come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -462,7 +462,8 @@ away; *A Star by Appointment*, of a machine with three rings to be set; and
 they ended (`kept("A Star by Appointment", "ending")`). In China: *The
 Eight-Legged Essay*, of an examination paper sold in Chang'an before the day;
 *The Weaver's Reflection*, after the old tale of the white snake, in Suzhou;
-*The Cold Kiln*, at Jingdezhen; *The Ninth King*, at Thornmere; and, made with the form, *A Hold Half Empty*,
+*The Cold Kiln*, at Jingdezhen; *The Ninth King*, at Thornmere, and
+*The Stone in Her Shoe*, which goes on from it into Vathmor; and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The tests play them through (`src/game/script/tests.rs`).
 
@@ -925,6 +926,12 @@ through is kept with the character. The text is `src/books/ardun.txt`, the
 code `src/game/books.rs`. *The Ninth King*, from Ysolde Penhallow outside the
 House of Records, is the quest that needs them; a quest can ask
 `read "daybook"`, whether a book has been read, by its id in that file.
+
+*The Stone in Her Shoe* follows from it: the Witch of Vathmor's side, down her
+mine under the War-camp (its mouth is among the studio's *Great works*), with
+three ends. In a scene, `picture "the workings"` holds a plate up over the
+world (`PLATES` in `src/bake/plates.rs`; `picture()` puts it down), and one of
+the plan's folk may go about in a creature's figure: `$as orc`.
 
 ## The Library of Velaquara
 

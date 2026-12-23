@@ -33,6 +33,8 @@ pub struct Scene {
     pub cam: Option<(f32, f32)>,
     /// how dark the screen is to be, and how fast
     pub fade: (f32, f32),
+    /// the plate held up over it (`bake/plates.rs`), if any
+    pub pic: String,
     skip: bool,
     /// steps done, and seconds, since skipping
     steps: u32,
@@ -89,6 +91,7 @@ impl Game {
             hold: Hold::None,
             cam: None,
             fade: (0.0, 1.0),
+            pic: String::new(),
             skip: false,
             steps: 0,
         });
@@ -240,6 +243,12 @@ impl Game {
             Hold::Choice(v) => ("", "", v.iter().map(|a| esc(a)).collect()),
             _ => ("", "", vec![]),
         };
-        format!("[{},{},[{}]]", esc(who), esc(words), asks.join(","))
+        format!(
+            "[{},{},[{}],{}]",
+            esc(who),
+            esc(words),
+            asks.join(","),
+            esc(&s.pic)
+        )
     }
 }

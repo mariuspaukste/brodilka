@@ -12,7 +12,7 @@ pub const T_TOWNS: usize = 128;
 /// the market places, by land (`LOOKS`), and then the landmarks
 pub const T_MARKET: usize = 0;
 pub const T_MARK: usize = 5;
-pub const N_TOWNS: usize = 10;
+pub const N_TOWNS: usize = 11;
 /// which look each of the `economy::LANDS` has
 pub const LOOKS: [usize; 6] = [0, 0, 1, 2, 3, 4];
 pub const TOWN_NAMES: [&str; N_TOWNS] = [
@@ -26,6 +26,8 @@ pub const TOWN_NAMES: [&str; N_TOWNS] = [
     "Hill shrine",
     "Lantern tower",
     "Victory column",
+    // (and one that no town would have: `studio/plan.txt`)
+    "Witch's adit",
 ];
 
 const WOOD: u32 = 0x7a5432ff;
@@ -76,7 +78,8 @@ fn picture(k: usize) -> (P, B) {
         6 => beacon(pp, bb),
         7 => shrine(pp, bb),
         8 => lantern_tower(pp, bb),
-        _ => column(pp, bb),
+        9 => column(pp, bb),
+        _ => adit(pp, bb),
     }
     if k >= T_MARK {
         // (a landmark is to be seen from the next valley)
@@ -1246,6 +1249,160 @@ fn column(p: &mut P, b: &mut B) {
                 Mat::Metal,
             );
         }
+    }
+}
+
+/// The mouth of the Witch's mine: a hill of spoil with a door in it, framed
+/// in trunks, a tub on its rails, and her leaning lamps of green glass.
+fn adit(p: &mut P, b: &mut B) {
+    const EARTH: [u32; 4] = [0x5a4a3cff, 0x6a5644ff, 0x4a3c32ff, 0x766250ff];
+    // the hill behind, heaped of lumps
+    for k in 0..150 {
+        let f = |n: u32| (((k as u32 * 2_654_435_761u32) >> (n * 7)) & 127) as f32 / 127.0;
+        let (a, r) = (k as f32 * 2.399, (k as f32 / 150.0).sqrt());
+        let (x, y) = (-0.35 + a.cos() * r * 0.92, a.sin() * r * 1.12);
+        let h = 1.75 * (1.0 - r * r).max(0.0) + 0.08;
+        ball(
+            p,
+            [x, y, h * 0.85],
+            0.22 + 0.12 * f(1),
+            EARTH[k % 4],
+            Mat::Matte,
+        );
+        if k % 3 == 0 {
+            ball(p, [x, y, h * 0.4], 0.3, EARTH[(k + 1) % 4], Mat::Matte);
+        }
+    }
+    // the way in, dark, and its frame of trunks
+    bx0(
+        b,
+        [0.52, 0.0, 0.5],
+        [0.2, 0.42, 0.5],
+        0x0c0a0cff,
+        Mat::Matte,
+    );
+    for y in [-0.5f32, 0.5] {
+        pr(
+            p,
+            [0.76, y, 0.0],
+            [0.7, y * 0.9, 1.16],
+            0.1,
+            0.085,
+            WOOD_DK,
+            Mat::Wood,
+        );
+        pr(
+            p,
+            [0.76, y * 0.86, 0.78],
+            [0.74, y * 0.4, 1.1],
+            0.05,
+            0.05,
+            WOOD,
+            Mat::Wood,
+        );
+    }
+    pr(
+        p,
+        [0.74, -0.72, 1.2],
+        [0.74, 0.72, 1.22],
+        0.11,
+        0.1,
+        WOOD,
+        Mat::Wood,
+    );
+    pr(
+        p,
+        [0.6, -0.6, 1.36],
+        [0.6, 0.6, 1.36],
+        0.09,
+        0.09,
+        WOOD_LT,
+        Mat::Wood,
+    );
+    // a board over it, with a hand painted on
+    bx0(b, [0.86, 0.0, 1.42], [0.03, 0.26, 0.13], WOOD_LT, Mat::Wood);
+    ball(p, [0.9, 0.0, 1.4], 0.06, 0xb83a28ff, Mat::Matte);
+    for k in 0..4 {
+        let u = (k as f32 - 1.5) * 0.045;
+        pr(
+            p,
+            [0.9, u, 1.44],
+            [0.9, u * 1.3, 1.52],
+            0.014,
+            0.014,
+            0xb83a28ff,
+            Mat::Matte,
+        );
+    }
+    // the rails, and a tub of spoil
+    for y in [-0.17f32, 0.17] {
+        pr(
+            p,
+            [0.7, y, 0.05],
+            [1.62, y, 0.05],
+            0.022,
+            0.022,
+            IRON,
+            Mat::Metal,
+        );
+    }
+    for k in 0..5 {
+        let x = 0.82 + k as f32 * 0.19;
+        pr(
+            p,
+            [x, -0.25, 0.02],
+            [x, 0.25, 0.02],
+            0.03,
+            0.03,
+            WOOD_DK,
+            Mat::Wood,
+        );
+    }
+    bx0(b, [1.32, 0.0, 0.3], [0.2, 0.17, 0.14], IRON, Mat::Metal);
+    for k in 0..9 {
+        let a = k as f32 * 2.4;
+        let q = [1.32 + a.cos() * 0.12, a.sin() * 0.1, 0.47];
+        ball(p, q, 0.075, EARTH[k % 4], Mat::Matte);
+    }
+    for (x, y) in [(1.2f32, 0.19f32), (1.44, 0.19), (1.2, -0.19), (1.44, -0.19)] {
+        ball(p, [x, y, 0.11], 0.07, DARK, Mat::Metal);
+    }
+    // the lamps, of glass that leans
+    for y in [-0.68f32, 0.68] {
+        pr(
+            p,
+            [0.92, y, 0.0],
+            [0.92, y, 0.86],
+            0.03,
+            0.025,
+            WOOD_DK,
+            Mat::Wood,
+        );
+        pr(
+            p,
+            [0.92, y, 0.88],
+            [0.94, y + 0.05, 1.04],
+            0.085,
+            0.06,
+            0x9ce0b8ff,
+            Mat::Glow,
+        );
+        ball(p, [0.95, y + 0.06, 1.1], 0.04, IRON, Mat::Metal);
+    }
+    barrel(p, 0.85, -1.0);
+    // spades, a good many, all worn
+    for k in 0..3 {
+        let y = 0.92 + k as f32 * 0.1;
+        pr(
+            p,
+            [0.98, y, 0.02],
+            [0.7, y + 0.04, 0.72],
+            0.02,
+            0.02,
+            WOOD_LT,
+            Mat::Wood,
+        );
+        ball(p, [0.99, y, 0.06], 0.055, IRON, Mat::Metal);
     }
 }
 

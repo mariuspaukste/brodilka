@@ -1584,6 +1584,7 @@ impl Game {
         let mut e = Ent::new(1, EK::Npc(v), f.info.name.clone(), f.x, f.y, 500);
         e.look = face_of(&f.info).unwrap_or(1);
         e.dress = f.info.dress;
+        e.guise = MONS.iter().position(|m| m.id == f.info.guise);
         let l = self.look_for_ent(&e)?;
         let mut a = bake::new_atlas(&l);
         bake::bake_frame(&l, &mut a, 0);
@@ -1615,6 +1616,7 @@ impl Game {
         // (the same face each time the world is made)
         e.look = face_of(&f.info).unwrap_or_else(|| self.rng.next_u32());
         e.dress = f.info.dress;
+        e.guise = MONS.iter().position(|m| m.id == f.info.guise);
         e.ai_t = self.rng.f() * 5.0;
         e.fl = f.fl;
         e.anim.vz = self.map.surface(f.x, f.y) + f.fl as f32 * crate::render::STOREY;

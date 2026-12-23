@@ -380,3 +380,10 @@ body.scene #hud, body.scene #win { display: none !important; }
   #win.book .head { grid-column: 2; }
   #win.book:not(:has(.plate)) .head { grid-column: 1 / -1; }
 }
+
+/* a plate held up over a scene (`picture`, in a quest) */
+#scpic { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; margin: 10px; container-type: size; }
+#scpic:not(:empty) { box-shadow: 0 0 0 10px rgba(8,6,4,.82); background: rgba(8,6,4,.82); }
+#scpic .plate { image-rendering: pixelated; aspect-ratio: 176 / 104; box-sizing: border-box; width: min(100cqw, 100cqh * 1.692, 760px); border: 3px solid #5a3a1c; outline: 1px solid #c89a48; animation: plate .5s ease-out; }
+@keyframes plate { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #scpic .plate { animation: none; } }

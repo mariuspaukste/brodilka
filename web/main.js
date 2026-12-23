@@ -1334,8 +1334,11 @@ function showScene(sc) {
   $('scene').classList.toggle('hidden', !sc);
   const box = $('scwords');
   box.textContent = '';
-  if (!sc) return;
-  const [who, words, asks] = sc;
+  if (!sc) { $('scpic').textContent = ''; return; }
+  const [who, words, asks, pic] = sc;
+  // (a plate held up over it: the last stays till another, or none)
+  const up = $('scpic'), cv = pic ? plateOf(pic) : null;
+  if (up.firstChild !== cv) { up.textContent = ''; if (cv) up.appendChild(cv); }
   if (who) box.appendChild(el('b', '', who));
   if (words) box.appendChild(el('span', '', words));
   asks.forEach((a, n) => box.appendChild(btn(a, `scene:pick:${n}`)));
