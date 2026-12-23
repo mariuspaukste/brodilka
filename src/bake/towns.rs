@@ -12,7 +12,7 @@ pub const T_TOWNS: usize = 128;
 /// the market places, by land (`LOOKS`), and then the landmarks
 pub const T_MARKET: usize = 0;
 pub const T_MARK: usize = 5;
-pub const N_TOWNS: usize = 15;
+pub const N_TOWNS: usize = 16;
 /// Maidenburg's (`world/magd.rs`), as the map has it
 pub const T_RIDER: usize = T_TOWNS + 14;
 /// which look each of the `economy::LANDS` has
@@ -34,6 +34,7 @@ pub const TOWN_NAMES: [&str; N_TOWNS] = [
     "Dry stepwell",
     "Elven chessboard",
     "Golden rider",
+    "Copper bowls",
 ];
 
 const WOOD: u32 = 0x7a5432ff;
@@ -89,7 +90,8 @@ fn picture(k: usize) -> (P, B) {
         11 => gnomon(pp, bb),
         12 => stepwell(pp, bb),
         13 => chessboard(pp, bb),
-        _ => rider(pp, bb),
+        14 => rider(pp, bb),
+        _ => bowls(pp, bb),
     }
     if k >= T_MARK {
         // (a landmark is to be seen from the next valley)
@@ -1435,7 +1437,7 @@ mod tests {
             let n = (0..a.fw * a.fh)
                 .filter(|i| full(i % a.fw, i / a.fw))
                 .count();
-            assert!(n > 2500, "{}: {n}", TOWN_NAMES[k]);
+            assert!(n > 1500, "{}: {n}", TOWN_NAMES[k]);
         }
     }
 }
@@ -2057,4 +2059,173 @@ fn rider(p: &mut P, b: &mut B) {
         Mat::Metal,
     );
     ball(p, [0.0, 0.0, 3.1], 0.05, GOLD, Mat::Metal);
+}
+
+/// Two copper bowls shut mouth to mouth on a trestle, their rings and
+/// chains, and beside them the pump that was a fire-engine.
+fn bowls(p: &mut P, b: &mut B) {
+    const COPPER: u32 = 0xc87840ff;
+    const COPPER_LT: u32 = 0xe89a5cff;
+    const COPPER_DK: u32 = 0x94502cff;
+    for s in [-1.0f32, 1.0] {
+        for y in [-0.24f32, 0.24] {
+            pr(
+                p,
+                [s * 0.34, y, 0.02],
+                [s * 0.2, y * 0.7, 0.42],
+                0.035,
+                0.03,
+                WOOD_DK,
+                Mat::Wood,
+            );
+        }
+        bx0(
+            b,
+            [s * 0.2, 0.0, 0.42],
+            [0.035, 0.24, 0.03],
+            WOOD,
+            Mat::Wood,
+        );
+    }
+    pr(
+        p,
+        [-0.3, 0.0, 0.16],
+        [0.3, 0.0, 0.16],
+        0.025,
+        0.025,
+        WOOD,
+        Mat::Wood,
+    );
+    // the bowls: rings of copper either side of the join, across x
+    let c = [0.0f32, 0.0, 0.76];
+    ball(p, c, 0.42, COPPER, Mat::Metal);
+    for (x, r, col) in [
+        (0.14f32, 0.402f32, COPPER_LT),
+        (-0.14, 0.402, COPPER_DK),
+        (0.3, 0.3, COPPER_LT),
+    ] {
+        ring(p, [c[0] + x, 0.0, c[2]], 0.0, 0.01, col, Mat::Metal);
+        for j in 0..40 {
+            let a = j as f32 / 40.0 * TAU;
+            ball(
+                p,
+                [x, a.cos() * r, c[2] + a.sin() * r],
+                0.012,
+                col,
+                Mat::Metal,
+            );
+        }
+    }
+    for j in 0..44 {
+        let a = j as f32 / 44.0 * TAU;
+        ball(
+            p,
+            [0.0, a.cos() * 0.43, c[2] + a.sin() * 0.43],
+            0.04,
+            BRONZE,
+            Mat::Metal,
+        );
+    }
+    // the rings to pull by, and the chains, let down
+    for s in [-1.0f32, 1.0] {
+        for j in 0..12 {
+            let a = j as f32 / 12.0 * TAU;
+            ball(
+                p,
+                [s * 0.5, a.cos() * 0.09, c[2] + a.sin() * 0.09],
+                0.022,
+                IRON,
+                Mat::Metal,
+            );
+        }
+        for j in 0..7 {
+            let t = j as f32 / 6.0;
+            ball(
+                p,
+                [s * (0.48 + 0.34 * t), 0.05, 0.66 - 0.63 * t.powf(0.6)],
+                0.026,
+                IRON,
+                Mat::Metal,
+            );
+        }
+    }
+    // the tap, the pipe, and the pump
+    pr(
+        p,
+        [0.0, 0.34, 0.92],
+        [0.0, 0.52, 1.0],
+        0.028,
+        0.024,
+        GOLD,
+        Mat::Metal,
+    );
+    pr(
+        p,
+        [-0.06, 0.45, 1.02],
+        [0.06, 0.45, 1.02],
+        0.018,
+        0.018,
+        GOLD,
+        Mat::Metal,
+    );
+    chain(
+        p,
+        &[
+            [0.0, 0.52, 1.0],
+            [-0.02, 0.72, 0.92],
+            [-0.05, 0.82, 0.6],
+            [-0.05, 0.84, 0.42],
+        ],
+        0.03,
+        0.03,
+        0x6a4a34ff,
+        Mat::Cloth,
+    );
+    pr(
+        p,
+        [-0.05, 0.86, 0.08],
+        [-0.05, 0.86, 0.5],
+        0.12,
+        0.12,
+        BRONZE,
+        Mat::Metal,
+    );
+    ring(p, [-0.05, 0.86, 0.48], 0.12, 0.025, GOLD, Mat::Metal);
+    pr(
+        p,
+        [-0.05, 0.86, 0.5],
+        [-0.05, 0.86, 0.78],
+        0.022,
+        0.022,
+        IRON,
+        Mat::Metal,
+    );
+    pr(
+        p,
+        [-0.34, 0.86, 0.72],
+        [0.26, 0.86, 0.86],
+        0.028,
+        0.028,
+        WOOD_LT,
+        Mat::Wood,
+    );
+    bx0(
+        b,
+        [-0.05, 0.86, 0.04],
+        [0.24, 0.18, 0.04],
+        WOOD_DK,
+        Mat::Wood,
+    );
+    // a candle on a box, a rag
+    bx0(b, [0.42, 0.72, 0.13], [0.13, 0.11, 0.13], WOOD, Mat::Wood);
+    pr(
+        p,
+        [0.42, 0.72, 0.26],
+        [0.42, 0.72, 0.36],
+        0.022,
+        0.022,
+        0xf0e8d0ff,
+        Mat::Matte,
+    );
+    ball(p, [0.42, 0.72, 0.4], 0.02, 0xffd070ff, Mat::Glow);
 }

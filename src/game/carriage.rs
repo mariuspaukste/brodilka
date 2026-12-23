@@ -2252,7 +2252,11 @@ mod tests {
         }
         assert!(stopped, "still going {}", car(&g, id).along());
         run(&mut g, 1.2);
-        assert!(car(&g, id).along() < -0.5, "not backing {}", car(&g, id).along());
+        assert!(
+            car(&g, id).along() < -0.5,
+            "not backing {}",
+            car(&g, id).along()
+        );
         g.keys = 0;
     }
 

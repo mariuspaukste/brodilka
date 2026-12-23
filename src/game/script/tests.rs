@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (17, 43));
+        assert_eq!((p.quests.len(), p.folk.len()), (18, 55));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -2037,4 +2037,104 @@ fn the_twelfth_game_is_finished_in_three_ways() {
     use crate::bake::plates::known;
     assert!(known("board:7k/7p/7P/3r2Q1/8/8/5PPP/6K1"));
     assert!(!known("board:7k/7p/7P/3r2Q1/8/8/5PPP") && !known("board:9/8/8/8/8/8/8/x7"));
+}
+
+#[test]
+fn eight_horses_pull_and_the_bowls_hold() {
+    for (seed, last, with) in [
+        (640, "Let Anna try", "with one finger"),
+        (1997, "Leave it as it is", "nobody has opened them"),
+        (640, "There is a black dog", "found a good home"),
+    ] {
+        let mut g = shipped(seed);
+        let gone = |g: &Game, n: &str| g.tales.away.contains(&g.ents[g.person(n).unwrap()].id);
+        if last.contains("dog") {
+            let k = g.tales.kept.entry(15).or_default();
+            (k.begun, k.done) = (true, true);
+            let k = g.tales.at(15).unwrap();
+            let keep = g.tales.list[k]
+                .lua
+                .as_ref()
+                .unwrap()
+                .globals
+                .borrow()
+                .gets("keep");
+            let Value::Table(keep) = keep else { panic!() };
+            keep.borrow_mut().sets("ending", Value::str("dog"));
+        }
+        dusk(&mut g, false);
+        stand(&mut g, 213, 125);
+        run(&mut g, 1.0);
+        assert_ne!(g.map.obj(215, 127), O_NONE);
+        assert!(gone(&g, "Bruno") && gone(&g, "the grey"));
+        talk(&mut g, "Burgomaster Gereke");
+        assert!(say(&mut g, "What are the bowls").contains("eight horses"));
+        assert!(say(&mut g, "What holds them").contains("leaning on us"));
+        say(&mut g, "Yes. I should");
+        bye(&mut g);
+        talk(&mut g, "Canon Albrecht");
+        say(&mut g, "about a candle");
+        assert!(say(&mut g, "grandmother").contains("leak"));
+        talk(&mut g, "Canon Albrecht");
+        say(&mut g, "about a candle");
+        assert!(say(&mut g, "where is the harm").contains("pound of wax"));
+        bye(&mut g);
+        for (order, answer) in [
+            ("Max, Grete", "wall down"),
+            ("Lise, Max", "Hollowbrook"),
+            ("Max, Lise, Grete", "NOTICE"),
+        ] {
+            talk(&mut g, "Brandt the carter");
+            say(&mut g, "they bite");
+            assert!(say(&mut g, order).contains(answer), "{order}");
+            bye(&mut g);
+        }
+        assert_eq!(g.tales.kept[&18].stage, 2);
+        talk(&mut g, "Burgomaster Gereke");
+        say(&mut g, "I have the wax");
+        bye(&mut g);
+        if seed == 640 {
+            watch(&mut g, &["The great rivet", "It breathes"]);
+        } else {
+            watch(&mut g, &["Where the pipe"]);
+        }
+        talk(&mut g, "Burgomaster Gereke");
+        say(&mut g, "It is time");
+        say(&mut g, "Send for the horses");
+        bye(&mut g);
+        watch(&mut g, &[last]);
+        let q = &g.tales.kept[&18];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        assert!(!gone(&g, "Bruno"));
+        let there: Vec<_> = (g.ents.iter())
+            .filter(|e| {
+                e.guise.is_some() && (205.0..226.0).contains(&e.x) && !e.name.contains("dog")
+            })
+            .collect();
+        assert_eq!(there.len(), 8);
+        for who in [
+            "Burgomaster Gereke",
+            "Canon Albrecht",
+            "Brandt the carter",
+            "Little Anna",
+        ] {
+            let t = talk(&mut g, who);
+            assert!(say(&mut g, &t[0]).len() > 40);
+            bye(&mut g);
+        }
+        // put away by night, and out again on the fifth day
+        tonight(&mut g);
+        run(&mut g, 2.2);
+        assert!(gone(&g, "Bruno"));
+        let day = (g.time / crate::sim::DAY).floor() as i64;
+        g.time = ((day / 5 + 1) * 5) as f32 * crate::sim::DAY + 0.26 * crate::sim::DAY;
+        stand(&mut g, 213, 125);
+        run(&mut g, 9.0);
+        assert!(!gone(&g, "Bruno"));
+        assert!(g
+            .journal
+            .iter()
+            .any(|l| l.1.contains("Eight horses give it up")));
+        well(&g);
+    }
 }

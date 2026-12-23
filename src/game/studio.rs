@@ -1585,6 +1585,7 @@ impl Game {
         e.look = face_of(&f.info).unwrap_or(1);
         e.dress = f.info.dress;
         e.guise = MONS.iter().position(|m| m.id == f.info.guise);
+        e.size = f.info.size;
         let l = self.look_for_ent(&e)?;
         let mut a = bake::new_atlas(&l);
         bake::bake_frame(&l, &mut a, 0);
@@ -1617,6 +1618,7 @@ impl Game {
         e.look = face_of(&f.info).unwrap_or_else(|| self.rng.next_u32());
         e.dress = f.info.dress;
         e.guise = MONS.iter().position(|m| m.id == f.info.guise);
+        e.size = f.info.size;
         e.ai_t = self.rng.f() * 5.0;
         e.fl = f.fl;
         e.anim.vz = self.map.surface(f.x, f.y) + f.fl as f32 * crate::render::STOREY;

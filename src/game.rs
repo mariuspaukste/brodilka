@@ -349,6 +349,8 @@ pub struct Ent {
     pub dress: [u32; 2],
     /// a townsman with this creature's figure
     pub guise: Option<usize>,
+    /// how tall a townsman is, in hundredths; 0 for as they come
+    pub size: u8,
     pub x: f32,
     pub y: f32,
     pub path: Vec<(i32, i32)>,
@@ -424,6 +426,7 @@ impl Ent {
             name,
             dress: [0; 2],
             guise: None,
+            size: 0,
             x: x as f32,
             y: y as f32,
             path: vec![],

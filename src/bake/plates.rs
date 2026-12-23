@@ -308,7 +308,7 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 28] = [
+const PLATES: [(&str, fn() -> Art); 31] = [
     ("kings", || kings(false)),
     // (once somebody has put him back)
     ("kings+", || kings(true)),
@@ -338,6 +338,9 @@ const PLATES: [(&str, fn() -> Art); 28] = [
     ("the drums", drums),
     ("the twelfth game", twelfth),
     ("the apples", apples),
+    ("the bowls", bowls),
+    ("eight horses", horses),
+    ("the tap", tap),
 ];
 pub fn known(id: &str) -> bool {
     if let Some(men) = id.strip_prefix("board:") {
@@ -2828,5 +2831,344 @@ fn apples() -> Art {
     a.line((106.0, 100.0), (103.0, 92.0), 2.2, 0xf0f0ec);
     a.dot(100.0, 92.0, 0xe08030);
     a.dot(101.0, 92.0, 0xe08030);
+    a
+}
+
+impl Art {
+    /// A cart-horse in its collar, hauling toward `dir`, feet at (x, y).
+    fn horse(&mut self, x: f32, y: f32, s: f32, dir: f32, coat: u32, dark: u32) {
+        let at = |u: f32, v: f32| (x + u * s * dir, y - v * s);
+        // (leaning into it: the hind legs driven back, the fore folded under)
+        for (u0, u1, u2, c) in [
+            (-0.4f32, -0.66f32, -0.78f32, dark),
+            (0.3, 0.16, 0.0, dark),
+            (-0.34, -0.5, -0.66, coat),
+            (0.38, 0.46, 0.3, coat),
+        ] {
+            self.line(at(u0, 0.48), at(u1, 0.24), s * 0.13, c);
+            self.line(at(u1, 0.24), at(u2, 0.03), s * 0.09, c);
+            self.oval(at(u2, 0.03).0, at(u2, 0.03).1, s * 0.08, s * 0.05, 0xe8dcc8);
+        }
+        self.poly(
+            &[
+                at(-0.56, 0.5),
+                at(-0.6, 0.72),
+                at(-0.4, 0.86),
+                at(-0.05, 0.76),
+                at(0.32, 0.8),
+                at(0.5, 0.6),
+                at(0.4, 0.42),
+                at(-0.1, 0.38),
+            ],
+            coat,
+        );
+        self.poly(
+            &[
+                at(-0.5, 0.78),
+                at(-0.4, 0.85),
+                at(-0.05, 0.76),
+                at(0.3, 0.79),
+                at(0.1, 0.7),
+                at(-0.3, 0.74),
+            ],
+            mixed(coat, 0xffffff, 0.2),
+        );
+        // neck down, head out and low
+        self.poly(
+            &[
+                at(0.22, 0.8),
+                at(0.5, 0.94),
+                at(0.76, 0.86),
+                at(0.72, 0.7),
+                at(0.46, 0.54),
+            ],
+            coat,
+        );
+        self.poly(
+            &[
+                at(0.66, 0.9),
+                at(0.8, 0.88),
+                at(1.02, 0.62),
+                at(0.94, 0.52),
+                at(0.7, 0.68),
+            ],
+            coat,
+        );
+        self.poly(&[at(0.68, 0.88), at(0.68, 1.02), at(0.78, 0.9)], dark);
+        self.poly(
+            &[
+                at(0.16, 0.84),
+                at(0.5, 1.0),
+                at(0.7, 0.94),
+                at(0.5, 0.86),
+                at(0.24, 0.7),
+            ],
+            dark,
+        );
+        self.dot(at(0.82, 0.76).0, at(0.82, 0.76).1, 0x140c0a);
+        self.line(at(-0.58, 0.72), at(-0.84, 0.46), s * 0.1, dark);
+        // the collar, the trace
+        self.line(at(0.32, 0.86), at(0.46, 0.46), s * 0.1, 0xa83c2c);
+        self.line(at(0.4, 0.6), at(-0.9, 0.56), 1.0, 0x2a2018);
+    }
+    /// The two bowls, shut, `r` round, on nothing (a trestle goes under).
+    fn shut_bowls(&mut self, x: f32, y: f32, r: f32) {
+        self.oval(x, y, r, r, 0x7a3c20);
+        self.oval(x - r * 0.05, y - r * 0.06, r * 0.93, r * 0.92, 0xb8683a);
+        self.oval(x - r * 0.18, y - r * 0.24, r * 0.62, r * 0.55, 0xd88a50);
+        self.oval(x - r * 0.32, y - r * 0.42, r * 0.24, r * 0.16, 0xffd8a8);
+        self.rect(x - r * 0.09, y - r * 1.04, r * 0.18, r * 2.08, 0x8a7440);
+        self.rect(x - r * 0.05, y - r * 1.04, r * 0.05, r * 2.08, 0xd8b868);
+        for s in [-1.0f32, 1.0] {
+            self.oval(x + s * r * 1.12, y, r * 0.17, r * 0.2, 0x3a3a42);
+            self.oval(x + s * r * 1.12, y, r * 0.09, r * 0.11, 0x8a8478);
+        }
+    }
+}
+fn mixed(a: u32, b: u32, t: f32) -> u32 {
+    let c = mix(rgb(a), rgb(b), t);
+    (c[0] as u32) << 16 | (c[1] as u32) << 8 | c[2] as u32
+}
+
+/// By candle: the flame bows, where the air goes in.
+fn bowls() -> Art {
+    let mut a = Art::new(0x3a2c28, 0x201612);
+    for k in 0..12 {
+        a.rect(0.0, k as f32 * 8.0, 176.0, 1.0, 0x2c201c);
+    }
+    // a window on the river, tools on the wall, papers
+    a.rect(12.0, 10.0, 34.0, 36.0, 0x5a3c28);
+    a.rect(14.0, 12.0, 30.0, 32.0, 0x7ab0c8);
+    a.rect(14.0, 34.0, 30.0, 10.0, 0x3a6a88);
+    a.rect(28.0, 12.0, 2.0, 32.0, 0x5a3c28);
+    a.poly(&[(18.0, 34.0), (26.0, 34.0), (22.0, 22.0)], 0xe8e0d0);
+    for (k, x) in [116.0f32, 126.0, 136.0, 148.0, 160.0]
+        .into_iter()
+        .enumerate()
+    {
+        a.line((x, 10.0), (x, 28.0 + (k % 3) as f32 * 4.0), 2.0, 0x7a5434);
+        a.oval(x, 30.0 + (k % 3) as f32 * 4.0, 4.0, 3.0, 0x9098a0);
+    }
+    a.rect(0.0, 90.0, 176.0, 14.0, 0x4a3424);
+    a.poly(
+        &[(56.0, 92.0), (68.0, 76.0), (74.0, 76.0), (66.0, 92.0)],
+        0x6a4628,
+    );
+    a.poly(
+        &[(116.0, 92.0), (104.0, 76.0), (98.0, 76.0), (106.0, 92.0)],
+        0x6a4628,
+    );
+    a.rect(60.0, 74.0, 52.0, 4.0, 0x8a5c34);
+    a.shut_bowls(86.0, 49.0, 26.0);
+    // the tap, the pipe, the pump
+    a.rect(83.0, 18.0, 6.0, 7.0, 0xd8b050);
+    a.rect(79.0, 17.0, 14.0, 2.0, 0xe8c868);
+    a.line((87.0, 18.0), (108.0, 12.0), 3.0, 0x6a4830);
+    a.line((108.0, 12.0), (134.0, 40.0), 3.0, 0x6a4830);
+    a.line((134.0, 40.0), (140.0, 62.0), 3.0, 0x6a4830);
+    a.rect(132.0, 60.0, 16.0, 32.0, 0xb08444);
+    a.rect(134.0, 60.0, 4.0, 32.0, 0xe0b868);
+    a.rect(130.0, 58.0, 20.0, 3.0, 0xe0b868);
+    a.rect(139.0, 44.0, 2.0, 15.0, 0x80868e);
+    a.line((120.0, 50.0), (160.0, 40.0), 3.0, 0x9a7040);
+    a.one(166.0, 98.0, 48.0, -0.1, 0x5a4a38, 0x8a7050, 0x5a3c28, -1.0);
+    a.line((161.0, 66.0), (156.0, 42.0), 3.0, 0x8a7050);
+    // Gereke, with the candle at the joint; and it bows
+    a.one(40.0, 98.0, 56.0, 0.14, 0x24242c, 0x4c4c58, 0xc8c0b0, 1.0);
+    a.poly(
+        &[(43.0, 58.0), (54.0, 58.0), (52.0, 63.0), (44.0, 63.0)],
+        0xf0ece0,
+    );
+    a.line((50.0, 66.0), (72.0, 34.0), 4.0, 0x4c4c58);
+    a.oval(73.0, 32.0, 2.6, 2.4, 0xd8ac88);
+    a.rect(73.0, 20.0, 3.0, 11.0, 0xf4ecd8);
+    a.glow(76.0, 17.0, 44.0, 0xffb050, 1.1);
+    a.poly(
+        &[(73.0, 20.0), (77.0, 20.0), (82.0, 15.0), (77.0, 14.0)],
+        0xfff0a0,
+    );
+    // and somebody of about seven, who has seen it
+    a.one(18.0, 99.0, 27.0, 0.0, 0x9c3424, 0xd85038, 0xe8c468, 1.0);
+    a.line((21.0, 82.0), (29.0, 74.0), 2.0, 0xd8ac88);
+    a
+}
+
+/// Four on this side and four on that.
+fn horses() -> Art {
+    let mut a = Art::new(0x5a98c8, 0xe8d8b0);
+    for k in 0..12 {
+        a.oval(
+            hash(k, 1, 501) * 176.0,
+            8.0 + hash(k, 2, 501) * 24.0,
+            15.0,
+            3.6,
+            0xf0ece4,
+        );
+    }
+    // the cathedral over the roofs
+    a.rect(24.0, 34.0, 46.0, 30.0, 0xb0a48c);
+    a.poly(
+        &[(20.0, 36.0), (30.0, 22.0), (70.0, 22.0), (72.0, 36.0)],
+        0x4c5a6c,
+    );
+    for x in [70.0f32, 90.0] {
+        a.rect(x, 18.0, 15.0, 46.0, 0xc4b89c);
+        a.rect(x + 10.0, 18.0, 5.0, 46.0, 0x9a8e78);
+        a.poly(
+            &[(x - 1.0, 18.0), (x + 7.5, -4.0), (x + 16.0, 18.0)],
+            0xb0a48c,
+        );
+        for r in 0..4 {
+            a.rect(x + 3.0, 22.0 + r as f32 * 10.0, 2.0, 6.0, 0x34404c);
+            a.rect(x + 7.0, 22.0 + r as f32 * 10.0, 2.0, 6.0, 0x34404c);
+        }
+    }
+    for (x, w, c) in [
+        (0.0f32, 30.0f32, 0x9a4630),
+        (108.0, 34.0, 0xa85034),
+        (140.0, 40.0, 0x8c3e2c),
+    ] {
+        a.rect(x, 48.0, w, 20.0, 0xe0d0b0);
+        a.poly(
+            &[
+                (x - 3.0, 50.0),
+                (x + 6.0, 36.0),
+                (x + w - 6.0, 36.0),
+                (x + w + 3.0, 50.0),
+            ],
+            c,
+        );
+        for k in 0..(w / 9.0) as i32 {
+            a.rect(x + 4.0 + k as f32 * 9.0, 53.0, 3.0, 5.0, 0x3a3028);
+            a.line(
+                (x + k as f32 * 9.0, 50.0),
+                (x + 9.0 + k as f32 * 9.0, 66.0),
+                1.0,
+                0x6a4a30,
+            );
+        }
+        // (some of them up on the ridge)
+        for k in 0..3 {
+            let px = x + 8.0 + k as f32 * 8.0;
+            a.one(
+                px,
+                37.0,
+                8.0,
+                0.0,
+                CROWD[(k as usize + x as usize) % 7],
+                0xd8c8a8,
+                0x3a2a20,
+                1.0,
+            );
+        }
+    }
+    a.rect(0.0, 66.0, 176.0, 38.0, 0x9a8c78);
+    for k in 0..130 {
+        let (x, y) = (hash(k, 3, 502) * 176.0, 72.0 + hash(k, 4, 502) * 32.0);
+        a.rect(x, y, 4.0, 1.0, [0x847662, 0xb0a28c][k as usize % 2]);
+    }
+    for k in 0..30 {
+        let x = 3.0 + k as f32 * 6.0;
+        let y = 72.0 + (k % 3) as f32 * 1.5;
+        let c = CROWD[k as usize * 3 % 7];
+        a.one(
+            x,
+            y,
+            14.0,
+            0.0,
+            c,
+            mixed(c, 0xffffff, 0.3),
+            [0x3a2a20, 0x8a6a40, 0xc8c0b0][k as usize % 3],
+            if x < 88.0 { 1.0 } else { -1.0 },
+        );
+    }
+    // the bowls, and the chains as straight as rulers
+    a.line((4.0, 83.0), (172.0, 83.0), 1.0, 0x2a2420);
+    a.line((4.0, 84.0), (172.0, 84.0), 1.0, 0x5a544c);
+    let coats = [
+        (0x7a4a2c, 0x3a2418),
+        (0xb88a5c, 0xe8d8b8),
+        (0x4a3428, 0x1c1410),
+        (0x8a8480, 0x4c4844),
+    ];
+    for (k, x) in [13.0f32, 32.0, 50.0, 67.0].into_iter().enumerate() {
+        let (c, d) = coats[k];
+        a.horse(x, 99.0 - (k % 2) as f32 * 2.0, 21.0, -1.0, c, d);
+        let (c, d) = coats[(k + 2) % 4];
+        a.horse(176.0 - x, 97.0 + (k % 2) as f32 * 2.0, 21.0, 1.0, c, d);
+    }
+    a.shut_bowls(88.0, 84.0, 7.0);
+    for k in 0..16 {
+        let s = if k % 2 == 0 { 1.0 } else { -1.0 };
+        a.dot(
+            88.0 + s * (18.0 + hash(k, 5, 503) * 66.0),
+            98.0 + hash(k, 6, 503) * 5.0,
+            0xffd860,
+        );
+    }
+    a.one(84.0, 104.0, 15.0, 0.0, 0x24242c, 0x5c5c68, 0xc8c0b0, 1.0);
+    a
+}
+
+/// One finger; and it breathes in.
+fn tap() -> Art {
+    let mut a = Art::new(0x6aa4cc, 0xf0dcb4);
+    for k in 0..26 {
+        let (x, c) = (k as f32 * 7.0, CROWD[k as usize * 2 % 7]);
+        a.one(
+            x,
+            74.0 + (k % 2) as f32 * 3.0,
+            34.0 + (k % 3) as f32 * 2.0,
+            0.0,
+            mixed(c, 0xc8c0b0, 0.35),
+            mixed(c, 0xf0e8d8, 0.55),
+            [0x5a4a3c, 0xa08860, 0xc8c0b0][k as usize % 3],
+            if x < 88.0 { 1.0 } else { -1.0 },
+        );
+    }
+    a.rect(0.0, 76.0, 176.0, 28.0, 0x9a8c78);
+    for k in 0..70 {
+        let (x, y) = (hash(k, 1, 511) * 176.0, 78.0 + hash(k, 2, 511) * 25.0);
+        a.rect(x, y, 5.0, 1.0, [0x847662, 0xb0a28c][k as usize % 2]);
+    }
+    a.poly(
+        &[(72.0, 100.0), (84.0, 84.0), (90.0, 84.0), (82.0, 100.0)],
+        0x6a4628,
+    );
+    a.poly(
+        &[(138.0, 100.0), (126.0, 84.0), (120.0, 84.0), (128.0, 100.0)],
+        0x6a4628,
+    );
+    a.rect(76.0, 82.0, 58.0, 4.0, 0x8a5c34);
+    // everything near is being breathed in: hats, a leaf, somebody's paper
+    for k in 0..34 {
+        let t = hash(k, 3, 512) * TAU;
+        let r = 14.0 + hash(k, 4, 512) * 52.0;
+        let (x, y) = (105.0 + t.cos() * r, 24.0 + t.sin() * r * 0.7);
+        let (dx, dy) = (t.cos() * 7.0, t.sin() * 5.0);
+        if y < 74.0 {
+            a.line((x, y), (x + dx, y + dy), 1.0, 0xf4f4f0);
+        }
+    }
+    a.shut_bowls(105.0, 56.0, 27.0);
+    // (and there is light in the join)
+    a.rect(103.0, 28.0, 4.0, 56.0, 0xfff4c0);
+    a.glow(105.0, 54.0, 40.0, 0xffe0a0, 0.5);
+    a.rect(102.0, 22.0, 6.0, 8.0, 0xd8b050);
+    a.rect(96.0, 20.0, 18.0, 3.0, 0xf0d070);
+    // Anna, on her box
+    a.rect(52.0, 80.0, 26.0, 20.0, 0x8a6440);
+    a.rect(56.0, 62.0, 20.0, 18.0, 0x9c7448);
+    a.rect(52.0, 80.0, 26.0, 2.0, 0xb08858);
+    a.rect(56.0, 62.0, 20.0, 2.0, 0xc09868);
+    a.line((52.0, 82.0), (78.0, 99.0), 1.0, 0x6a4a2c);
+    a.line((76.0, 64.0), (56.0, 79.0), 1.0, 0x6a4a2c);
+    a.one(66.0, 62.0, 34.0, 0.08, 0xa83424, 0xe05c40, 0xe8c468, 1.0);
+    a.line((64.0, 32.0), (59.0, 42.0), 2.6, 0xe8c468);
+    a.line((72.0, 39.0), (94.0, 24.0), 3.0, 0xe05c40);
+    a.line((93.0, 25.0), (98.0, 21.0), 2.0, 0xe0b490);
+    // Gereke, sitting down
+    a.one(156.0, 101.0, 44.0, 0.0, 0x24242c, 0x5c5c68, 0xc8c0b0, -1.0);
+    a.line((150.0, 72.0), (152.0, 60.0), 3.0, 0x5c5c68);
     a
 }

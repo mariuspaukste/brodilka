@@ -23,6 +23,7 @@
 //!                                     `$dress <robe> <hair>`: the colours of
 //!                                     them, rrggbb, or - for their own;
 //!                                     `$as <creature>`: with its figure;
+//!                                     `$size <n>`: so many hundredths as tall;
 //!                                     `$sells <item>,...`: their own wares)
 //! quest <id> <title>                  a quest (`game/script.rs`): as filled in
 //! form <key> <words>                  on the form it was made with, or as
@@ -134,6 +135,8 @@ pub struct Info {
     pub dress: [u32; 2],
     /// the creature whose figure they have, by its id; empty, their own
     pub guise: String,
+    /// how tall, in hundredths (a child); 0 for as they come
+    pub size: u8,
     /// what they sell, by the items' ids, in place of their trade's wares
     pub sells: Vec<String>,
 }
@@ -168,6 +171,9 @@ impl Info {
         if !self.guise.is_empty() {
             let _ = write!(s, " | $as {}", self.guise);
         }
+        if self.size > 0 {
+            let _ = write!(s, " | $size {}", self.size);
+        }
         if !self.sells.is_empty() {
             let _ = write!(s, " | $sells {}", self.sells.join(","));
         }
@@ -197,7 +203,7 @@ impl Info {
         day.dedup_by_key(|d| d.0);
         day.truncate(DAY_N);
         let (mut says, mut face, mut sells, mut dress) = (vec![], 0, vec![], [0; 2]);
-        let mut guise = String::new();
+        let (mut guise, mut size) = (String::new(), 0);
         for l in p.filter(|l| !l.is_empty()) {
             if let Some(n) = l.strip_prefix("$face ") {
                 face = n.trim().parse().ok()?;
@@ -209,6 +215,8 @@ impl Info {
                 }
             } else if let Some(v) = l.strip_prefix("$as ") {
                 guise = MONS.iter().find(|m| m.id == v.trim())?.id.to_string();
+            } else if let Some(v) = l.strip_prefix("$size ") {
+                size = v.trim().parse().ok().filter(|n| (40..=130).contains(n))?;
             } else if let Some(v) = l.strip_prefix("$sells ") {
                 // (an item there is no more is left out)
                 let v = v.split(',').map(str::trim);
@@ -225,6 +233,7 @@ impl Info {
             face,
             dress,
             guise,
+            size,
             sells,
         })
     }
@@ -1379,6 +1388,7 @@ mod tests {
                 face: 3,
                 dress: [0, 0xf0e0a0ff],
                 guise: "orc".into(),
+                size: 66,
                 sells: vec!["bread".into(), "healpotion".into()],
             },
         });

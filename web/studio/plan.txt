@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, seventeen quests to play and to take apart (Quests, in the studio).
+# So far, eighteen quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -3353,5 +3353,283 @@ lua     keep.move = true
 lua     give(MOVE)
 lua     tell "Something has slipped out of the back of 'A Courtesy to the Short-lived': a small square of paper, folded in four, and sealed with an E."
 lua     gather()
+lua   end
+lua end)
+# Eight Horses, at Maidenburg: written in Lua, after the famous trial of the
+# two bowls. A leak to find by candle, a team to put in order, and horses.
+folk npc:6 214 124 0 | Burgomaster Gereke | | Mind the pump. | Has anybody a rag? | It is quite simple. Nobody believes that. | $face 4 | $dress 24242c c8c0b0
+folk npc:6 208 118 0 | Canon Albrecht | | Thirty-one candles. There were thirty-three. | Nature does not allow it. | $face 8 | $dress 6a2430 8c8c94
+folk npc:6 204 128 0 | Brandt the carter | | Whoa. | They are cleverer than me. It is only that they are not interested. | $face 3 | $dress 7a5a3c 5a4030
+folk npc:6 217 124 0 | Little Anna | | Is it STILL shut? | I am nearly seven. | $face 6 | $dress c84a34 e8c468 | $size 68
+folk npc:6 207 127 0 | Max | | *blows through his nose* | $as horse | $dress 7a4a2c 3a2418
+folk npc:6 209 127 0 | Lise | | *has not heard* | $as horse | $dress b88a5c e8d8b8
+folk npc:6 211 127 0 | Grete | | *looks at thy sleeve* | $as horse | $dress 4a3428 1c1410
+folk npc:6 213 127 0 | Bruno | | *sighs* | $as horse | $dress 6a3a24 2a1810
+folk npc:6 217 127 0 | Frieda | | *stamps* | $as horse | $dress a8784c 4a3020
+folk npc:6 219 127 0 | Hannes | | *is asleep* | $as horse | $dress 3a2c26 14100e
+folk npc:6 221 127 0 | Klara | | *flicks an ear* | $as horse | $dress c8a878 f0e4cc
+folk npc:6 223 127 0 | the grey | | *has seen horses made a fuss of before* | $as horse | $dress 98948c 5a5650
+quest 18 Eight Horses
+lua -- Eight Horses: what is in the bowls is nothing, and nobody can get it out.
+lua
+lua local mayor  = person "Burgomaster Gereke"
+lua local canon  = person "Canon Albrecht"
+lua local brandt = person "Brandt the carter"
+lua local anna   = person "Little Anna"
+lua
+lua local BOWLS = spot(215, 127)
+lua local WAX = "a lump of altar wax"
+lua local TEAM = {
+lua   { person "Max", 207, -2 }, { person "Lise", 209, -2 }, { person "Grete", 211, -2 }, { person "Bruno", 213, -2 },
+lua   { person "Frieda", 217, 2 }, { person "Hannes", 219, 2 }, { person "Klara", 221, 2 }, { person "the grey", 223, 2 },
+lua }
+lua local out
+lua local function team(on)
+lua   if out == on then return end
+lua   out = on
+lua   for _, h in ipairs(TEAM) do
+lua     if on then h[1]:show() h[1]:go(spot(h[2], 127)) else h[1]:hide() end
+lua   end
+lua end
+lua team(false)
+lua
+lua local function raise()
+lua   if keep.built or not near(BOWLS, 50) then return end
+lua   keep.built = true
+lua   build("Copper bowls", BOWLS)
+lua end
+lua raise()
+lua every(0.5, raise)
+lua
+lua local function ready()
+lua   if stage() ~= 1 or not (keep.team and has(WAX)) then return end
+lua   stage(2)
+lua   journal "There is wax to seal the bowls, and Brandt's horses know their order. Go back to Burgomaster Gereke, in the old market of Maidenburg."
+lua   mark("Burgomaster Gereke", mayor:spot())
+lua end
+lua
+lua mayor:topic(function()
+lua   if done() then return "What is it doing now?" end
+lua   if stage() == 0 then return "What are the bowls for?" end
+lua   if stage() == 2 then return "I have the wax, and the horses" end
+lua   if stage() == 3 then return "It is time" end
+lua   return "The bowls"
+lua end, function()
+lua   if done() then
+lua     if keep.ending == "child" then say "\"I have written it all down,\" says Gereke. \"Sixteen pages, with plates. And at the end I have put: To open, ask a child.\" He considers it. \"The Academy has written back to ask which child.\""
+lua     elseif keep.ending == "shut" then say "\"It has been shut for some time now,\" says Gereke. \"The Canon comes and looks at it in the evenings. We play draughts on the top. He has stopped saying that there is nothing in it.\""
+lua     else say "\"I have been in correspondence,\" says the Burgomaster, \"with every learned man in the North, and I have not been able to put the dog in ANY of it.\"" end
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "He is the Burgomaster of Maidenburg, and he has oil to the elbows. In front of him, on a trestle, are two great copper bowls, mouth to mouth, and something that has been a fire-engine."
+lua     say "\"One puts them together,\" says Gereke. \"So. And one pumps out what is inside. Not water. AIR. One goes on pumping. And at the end of it there are two bowls, with nothing between them.\" He lowers his voice. \"And then one cannot get them apart.\""
+lua     say "\"Not I. Not the smith. The Canon says that there is no such thing as nothing, and that I have been drinking. So on market day, at noon, I shall have eight horses to it: four on this side, four on that. If I can stop it leaking. If the carter can stop them biting.\""
+lua     if choose("I will see to the leak and the horses", "What holds them together?") == 2 then
+lua       say "\"THAT,\" says Gereke, and points at the sky, and at the market, and at the end of thy nose. \"All of that. It is leaning on us. It always has been. We are only used to it.\" He looks at thee with great hope. \"Wilt thou help?\""
+lua       if choose("Yes. I should like to see that", "I should like to sit down") == 2 then
+lua         say "\"People do,\" says Gereke. \"It is quite usual.\""
+lua         return
+lua       end
+lua     end
+lua     stage(1)
+lua     journal "Burgomaster Gereke of Maidenburg has two copper bowls with nothing in them, and wants eight horses to try to pull them apart. He needs good wax for the seal: Canon Albrecht has it, before the cathedral. And Brandt the carter, by the west wall, cannot get his team into order."
+lua     mark("Canon Albrecht", canon:spot())
+lua     say "\"I want WAX,\" says Gereke. \"Not tallow. Altar wax. The Canon has thirty-three candles, and he counts them. And have a word with Brandt, by the west wall. He has had them in every order there is, he says, and one of them goes home.\""
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say(has(WAX) and "\"That is the stuff,\" says Gereke, sniffing it. \"And the horses? Brandt is over by the west wall. One can hear him.\"" or "\"Altar wax,\" says Gereke; \"from the Canon. I would ask him myself, only that he and I are not speaking. We are not speaking every day, from eleven till noon.\"")
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "He has the ox-hide ring soaked in it before thou hast let go. \"Now pump,\" says Gereke. \"And I shall go round with a candle. It leaks, thou seest; somewhere; and I am too fond of it to see where.\""
+lua     scene(function()
+lua       camera(BOWLS)
+lua       picture "the bowls"
+lua       say "Thou pumpest. It is easy, and then it is not; and it gets no harder. Somewhere the air is going back in as fast as thou canst take it out. He carries the candle all round the bowls, and thou watchest the flame."
+lua       say "At the rim, where the two meet, it stands up straight. At the brass tap it stands up straight. By the great rivet it leans well over, away from the copper, toward the river; and it was doing that before it got there."
+lua       say "Where the pipe goes into the tap it stands up straight; and then, as thou drawest the handle back, it bows, quite slightly, TOWARD the pipe; and stands up again."
+lua       local n = choose("The rim", "The great rivet", "Where the pipe goes in", "The tap")
+lua       if n ~= 3 then
+lua         say(({ "He waxes the rim again. He pumps. Nothing; or rather, not nothing. \"No,\" says Gereke. \"It stood up STRAIGHT there.\"",
+lua           "\"That is the wind,\" says Gereke, when he has thought. \"It comes up from the river. A leak would not push, wouldst thou say? A leak would pull.\"", "",
+lua           "He takes the tap to pieces, and puts it together. \"No,\" he says. \"And now I have one screw over.\"" })[n])
+lua         say "He wipes his forehead, and leaves a good deal of oil on it. \"Again,\" says Gereke; and goes round with the candle."
+lua         say "The rim: straight. The tap: straight. The rivet: over toward the river, with all the washing. The pipe: straight; and, each time that the handle is drawn, a little bow."
+lua         if choose("Where the pipe goes in. It breathes with the pump", "The rivet, surely") == 2 then
+lua           say "\"It is the PIPE,\" says a voice, from about the level of thy elbow. It is a very small girl in a red dress. \"It nods when you pull. I have been saying so all WEEK.\""
+lua         end
+lua       end
+lua       sound "creak"
+lua       say "He packs it with wax, and binds it, and thou pumpest; and it is hard, and then it is very hard; and then the handle will not come back at all. And the copper gives one small deep sound, like somebody making up his mind."
+lua       say "It is quite silent. Gereke takes hold of the upper bowl by its ring, and leans back with all his weight. He is a large man. He might as well be leaning on the cathedral."
+lua       say "\"There,\" he whispers. \"There is nothing in it. There really is.\""
+lua       picture()
+lua       camera()
+lua       stage(3)
+lua       journal "The bowls are pumped out, and hold. The horses are to try them at noon, in the old market of Maidenburg. Tell Burgomaster Gereke when it is time."
+lua       mark("Burgomaster Gereke", mayor:spot())
+lua     end)
+lua     return
+lua   end
+lua   say "\"I have put on a clean collar,\" says Gereke. There is oil on it. \"Is it noon?\""
+lua   if choose("It is noon. Send for the horses", "Not yet") == 2 then
+lua     say "\"No,\" says Gereke. \"No. One should enjoy this part.\""
+lua     return
+lua   end
+lua   scene(function()
+lua     fade(1)
+lua     till(12)
+lua     team(true)
+lua     camera(BOWLS)
+lua     wait(1)
+lua     fade(0)
+lua     say "All Maidenburg is in the market. They are on the walls; they are on the roof of the bank; there is a boy on the Golden Rider, up behind the emperor. The Canon has come. He has come, he says, for the exercise."
+lua     say "Brandt goes down the line, and says something in every ear. Four on this side; and Bruno next to the copper, with his eyes shut. Four on that. The chains come up off the stones."
+lua     brandt:say "Hup!"
+lua     sound "shout"
+lua     for _, h in ipairs(TEAM) do h[1]:go(spot(h[2] + h[3], 127)) end
+lua     wait(1.5)
+lua     shake(1)
+lua     picture "eight horses"
+lua     sound "groan"
+lua     say "Eight horses lie down into their collars. The chains go as straight as rulers. Somebody's hat falls off the bank. There are sparks, from the shoes; there is a noise, very low, that is either the copper or the crowd."
+lua     shake(2)
+lua     say "It goes on until thou canst not bear it. And in the middle of it, quite still, not so much as trembling, hang two bowls, that a cook might have in a kitchen, with nothing between them."
+lua     say "Then Bruno opens one eye, and sits down."
+lua     sound "thud"
+lua     say "There is such a shout that the rooks go up from both the towers. Gereke is not shouting. He has his hand on the copper, as one would on a dog. And the Canon is looking at it with his mouth a little open; and he says, not to anybody: \"But then there is ROOM.\""
+lua     picture()
+lua     say "It is some time before it comes to anyone that it is still shut."
+lua     local t = { "Let Anna try", "Leave it as it is. It has earned it" }
+lua     if kept("The Stone in Her Shoe", "ending") == "dog" then t[3] = "There is a black dog sitting in front of it" end
+lua     local n = choose(t)
+lua     if n == 1 then
+lua       say "\"Can I?\" says Anna. She is nearly seven. She has been asking since Tuesday. They stand her on a box. She does not take hold of the rings. She looks at it; and she puts out one finger, and turns the little brass tap."
+lua       sound "wind"
+lua       picture "the tap"
+lua       say "It breathes in. It is quite a long breath. Everybody hears it; a good many of them hold their own. And the upper bowl slides off, and goes round and round upon the stones, on its rim, slower and slower, and lies down."
+lua       say "\"It only wanted to be let IN,\" says Anna."
+lua       say "Eight horses look at her. Gereke has sat down on the box. He is laughing so much that he has to be hit on the back, by the Canon, who seems to be glad of the opportunity."
+lua       keep.ending = "child"
+lua     elseif n == 2 then
+lua       say "\"Leave it SHUT?\" says Gereke. He walks round it. \"I had meant to... There is a tap.\" He looks at the tap. He does not touch it."
+lua       say "\"One could put things in there,\" says the Canon slowly. \"If one were tired of them. There is room.\" He takes off his spectacles. \"I had a quarrel with my brother,\" he says. \"I have had it for thirty years. I do not know why I say so.\""
+lua       say "And he leans over, and says something, very low, to the copper, where it is shut. It does not make any answer. He stands up; and one would have said that he had put down a sack. And behind him there is somebody else, waiting; and after that there is a queue."
+lua       keep.ending = "shut"
+lua     else
+lua       say "Nobody saw it come. It is black, and one does not care to look into the middle of it. It has its head on one side. It is looking at the bowls as a dog does look at a door, when there is somebody that it knows on the other side."
+lua       say "It puts its nose to the place where they join."
+lua       sound "bell"
+lua       say "They come apart like a bun. There is something about the size of a fist sitting in the lower one. It is the same black. It has not got its eyes open yet. It has a tail, about which it is uncertain."
+lua       say "\"There was nothing in there,\" says Gereke, very faintly. \"I am QUITE sure that there was nothing in there.\""
+lua       say "\"Yes,\" thou sayest. The big one has picked it up by the scruff, with great care. It looks round at the Burgomaster. He says afterward that he was thanked."
+lua       keep.ending = "dog"
+lua     end
+lua     heal()
+lua     give("gold", 550) give("starglass", 1) fame(450) karma(350)
+lua     keep.day = day()
+lua     camera()
+lua     unmark()
+lua     finish(({ child = "Eight horses could not part the bowls of Maidenburg, and Little Anna did it with one finger. They try it again every fifth day, at noon, in the old market; and it is always her turn.",
+lua       shut = "Eight horses could not part the bowls of Maidenburg, and nobody has opened them since. People go and tell them things. Every fifth day, at noon, the horses try again, so as to be sure.",
+lua       dog = "Eight horses could not part the bowls of Maidenburg. There was nothing in them, and it has been found a good home. Every fifth day, at noon, they try it again; and the Burgomaster looks inside first." })[keep.ending])
+lua   end)
+lua end)
+lua
+lua canon:topic(function()
+lua   if done() then return "Is there such a thing as nothing?" end
+lua   if stage() == 1 and not has(WAX) then return "I am come about a candle" end
+lua   return "What dost thou think of the bowls?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "shut" and "\"My brother came on Friday,\" says the Canon. \"We could neither of us remember what it was about.\" He looks across the market, at the copper. \"I have asked for it back,\" he says; \"just to see; and there is nothing in there at all.\""
+lua       or "\"I preached upon it,\" says the Canon. \"I said: consider how full the world is; and that somebody has gone to all the trouble of leaving a little room. I was a good deal moved. Three people were awake.\"")
+lua     return
+lua   end
+lua   if stage() ~= 1 or has(WAX) then
+lua     say "\"I think that they are two bowls,\" says the Canon. \"I think that he is a clever man, who has not been to bed. There is NO such thing as nothing. It would be extremely untidy.\""
+lua     return
+lua   end
+lua   say "\"No,\" says the Canon. \"It is for the pump. Do not tell me that it is for thy grandmother; the last one said so. There is no such thing as nothing, and he shall not have my wax to make it with.\""
+lua   local t = { "It is for my grandmother", "Then where is the harm in his looking for it?", "One candle? Thou hast thirty-three" }
+lua   if done "The Ninth King" then t[4] = "There is. I have leaned against the door of it, all but" end
+lua   local n = choose(t)
+lua   if n == 1 then
+lua     say "\"She must be a very large woman,\" says the Canon, \"with a leak.\""
+lua     return
+lua   elseif n == 3 then
+lua     say "\"Thirty-ONE,\" says the Canon. \"That is what I am saying.\""
+lua     return
+lua   elseif n == 2 then
+lua     say "He opens his mouth. One can see him go all round it, looking for the way in. \"If it is not there,\" says the Canon slowly, \"he will not find it. And if he does find it...\" He looks quite frightened; and then, for a moment, about ten years old. \"I should want to be THERE,\" he says."
+lua   else
+lua     say "He looks at thee for a long time. He is not a stupid man. \"Up on the howes,\" says the Canon. \"One hears things. Yes.\" He goes and gets it himself. His hand is not quite steady. \"He keeps his very SMALL, I hope?\" he says. \"The Burgomaster? One would want to keep it small.\""
+lua   end
+lua   give(WAX)
+lua   say "It is a good pound of wax, out of the box behind the altar. \"I shall come on market day,\" says the Canon. \"For the exercise.\""
+lua   if not keep.team then mark("Brandt the carter", brandt:spot()) end
+lua   ready()
+lua end)
+lua
+lua brandt:topic(function()
+lua   if done() then return "How are the horses?" end
+lua   if stage() == 1 and not keep.team then return "I hear that they bite" end
+lua   return "Those are fine horses"
+lua end, function()
+lua   if done() then
+lua     say "\"They get an apple each,\" says Brandt, \"and there is Bruno gets two, for sitting down. I said to him: it is only the once, we shall say that you were tired. He does it every time now. There are people come from Thornmere to see him do it.\""
+lua     return
+lua   end
+lua   if stage() ~= 1 or keep.team then
+lua     say "\"They are,\" says Brandt. \"They know it, too. That is most of the trouble.\""
+lua     return
+lua   end
+lua   say "\"The far four are good as gold,\" says the carter. \"It is my own four. One behind another, thou seest: and then the bowls. Now. MAX goes in front, or he goes home. He cannot abide to look at a tail.\""
+lua   say "\"BRUNO is the heavy one: he goes last, next to the load. GRETE bites whoever is in front of her. And if anybody bites Max he kicks, and then it is all to do again.\" He counts on his fingers. \"LISE is deaf, and as far as I can find out she has no feeling in her behind.\""
+lua   say "\"From the front, then,\" says Brandt. \"I have had them in every order there is.\""
+lua   local r = { "Max, Grete, Lise, Bruno", "Max, Lise, Grete, Bruno", "Lise, Max, Grete, Bruno", "Max, Lise, Bruno, Grete" }
+lua   local n = choose(r)
+lua   if n ~= 2 then
+lua     say(({ "\"Then Grete has Max,\" says Brandt; \"and Max has the wall down. We did that one Tuesday.\"", "", "\"Max looking at Lise's tail?\" says Brandt. \"He would be in Hollowbrook by supper.\"", "\"And who is next to the load?\" says Brandt. \"Grete? She weighs no more than a letter. And she would bite Bruno; and Bruno would notice, by about Thursday.\"" })[n])
+lua     return
+lua   end
+lua   keep.team = true
+lua   say "He says it over. He says it over again, with his finger. \"Grete bites Lise,\" says Brandt; \"and LISE...\" A great slow light comes up in his face. \"Does not NOTICE,\" he breathes. \"Eleven years I have had that horse.\""
+lua   say "\"Market day, then,\" says the carter. \"Noon. I shall do their manes.\""
+lua   if not has(WAX) then mark("Canon Albrecht", canon:spot()) end
+lua   ready()
+lua end)
+lua
+lua anna:topic(function()
+lua   if done() then return keep.ending == "child" and "How is it done?" or "Is it still shut?" end
+lua   return "What art thou looking at?"
+lua end, function()
+lua   if done() then
+lua     if keep.ending == "child" then say "\"You turn the tap,\" says Anna. She has explained this to four professors. \"It wants to come in. You would.\""
+lua     elseif keep.ending == "shut" then say "\"I told it about the jug,\" says Anna. \"It has not told ANYBODY.\""
+lua     else say "\"It is called Bun,\" says Anna. \"It is going to be as big as a church. Ederic said that I could visit.\"" end
+lua     return
+lua   end
+lua   say "\"The bowls,\" says Anna. \"He never lets me have a go. He says that I am not strong enough.\" She looks at the smith, who has just had a go; and at the bowls. \"I do not think that it is that sort of shut,\" says Anna."
+lua end)
+lua
+lua -- Every fifth day, at noon, they try again.
+lua every(2, function()
+lua   if not done() then return end
+lua   local on = day() % 5 == 0 and hour() >= 11.5 and hour() < 14 and near(BOWLS, 60)
+lua   if keep.day == day() then on = hour() < 14 end
+lua   if on ~= (out or false) then team(on) end
+lua   if on and hour() >= 12 and keep.pull ~= day() and near(BOWLS, 14) then
+lua     keep.pull = day()
+lua     brandt:say "Hup!"
+lua     sound "shout"
+lua     for _, h in ipairs(TEAM) do h[1]:go(spot(h[2] + h[3], 127)) end
+lua     after(5, function()
+lua       sound "thud"
+lua       tell(keep.ending == "child" and "Eight horses give it up. Little Anna turns the tap." or keep.ending == "dog" and "Eight horses give it up. The Burgomaster looks inside, and lets out his breath." or "Eight horses give it up. It is still shut.")
+lua       for _, h in ipairs(TEAM) do h[1]:go(spot(h[2], 127)) end
+lua     end)
 lua   end
 lua end)
