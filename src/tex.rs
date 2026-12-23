@@ -68,6 +68,10 @@ pub const TEX_VLAWN: u32 = 40;
 pub const TEX_SHELL: u32 = 41;
 pub const TEX_STUCCO: u32 = 42;
 pub const TEX_VFLOOR: u32 = 43;
+/// a bridge's deck: weathered boards laid along either axis
+/// (`render/bridge.rs`)
+pub const TEX_DECK_X: u32 = 44;
+pub const TEX_DECK_Y: u32 = 45;
 
 pub struct Texture {
     pub w: usize,
@@ -1350,6 +1354,8 @@ pub fn textures() -> Vec<Texture> {
         shell(),
         stucco(),
         vfloor(),
+        planks(0x6e5236, true, 5),
+        planks(0x6e5236, false, 9),
     ];
     // all but the water and the skies are shaded in steps, as on a pixel
     // artist's ramp, not in smooth gradients
@@ -1582,7 +1588,7 @@ mod tests {
     #[test]
     fn textures_are_periodic_sized() {
         let t = textures();
-        assert_eq!(t.len(), TEX_VFLOOR as usize + 1);
+        assert_eq!(t.len(), TEX_DECK_Y as usize + 1);
         for x in t.iter() {
             assert_eq!(x.rgba.len(), x.w * x.h * 4);
             assert_eq!(x.w % 64, 0);

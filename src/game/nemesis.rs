@@ -9,7 +9,10 @@
 //!   (up to five times): hardier, and its blows land heavier; and it learns
 //!   something of the killing: to poison its blows (*venomous*), to heal on
 //!   your blood (*ravenous*), to shrug off blows (*thick-hided*), or to hunt
-//!   you the more often (*relentless*).
+//!   you the more often (*relentless*). On a newcomer it does not grow so
+//!   (`Game::mettle`): killing them teaches it nothing.
+//! - **It goes off with its prize**: for a while after a killing it is not
+//!   there, and what the player dropped may be fetched.
 //! - **It waits, and it hunts**: it is always found about its haunt when you
 //!   come near; and out in the night, far from it, it may pick up your trail
 //!   and come for you wherever you are (sooner under the red moon).
@@ -29,6 +32,10 @@ pub const MAX_LEVEL: u32 = 5;
 const HAUNT_R: f32 = 30.0;
 /// It goes back to its haunt when the player is this far off.
 const LOSE_R: f32 = 45.0;
+
+/// How long it leaves the place alone after a killing, from when the player
+/// is alive again: time to fetch what one dropped.
+const TRUCE: f32 = 150.0;
 
 /// What it may learn, as bits of `Nemesis::traits`.
 pub const VENOMOUS: u8 = 1;
@@ -76,6 +83,8 @@ pub struct Nemesis {
     pub hunt_t: f32,
     /// the player has been told they are near its haunt
     pub warned: bool,
+    /// seconds it keeps away, gone off with what it took (`TRUCE`)
+    pub sated: f32,
 }
 
 const FIRST: [&str; 14] = [
@@ -140,6 +149,7 @@ impl Nemesis {
             traits: f.get(6).and_then(|t| t.parse().ok()).unwrap_or(0),
             hunt_t: 240.0,
             warned: false,
+            sated: 0.0,
         })
     }
 }
@@ -226,23 +236,31 @@ impl Game {
         };
         let take = gold / 2;
         let (x, y) = self.ents[0].tile();
+        // (how much there is to be learned from killing this one)
+        let most = [1, 3, MAX_LEVEL][self.mettle() as usize];
         if self.ents[i].spawner == NEMESIS {
             let n = self.nemesis.as_mut().unwrap();
-            n.level = (n.level + 1).min(MAX_LEVEL);
+            let grows = n.level < most;
+            n.level = n.level.max((n.level + 1).min(most));
             n.gold += take;
             n.haunt = (x, y);
+            n.sated = TRUCE;
             let (name, level) = (n.name.clone(), n.level);
             Self::nemesis_body(&mut self.ents[i], level);
             self.msg(
-                &format!(
-                    "{name} stands over thy body and laughs. It grows stronger for thy death."
-                ),
+                &if grows {
+                    format!(
+                        "{name} stands over thy body and laughs. It grows stronger for thy death."
+                    )
+                } else {
+                    format!("{name} stands over thy body and laughs.")
+                },
                 C_WARN,
             );
             // and it learns something it hasn't yet
             let traits = self.nemesis.as_ref().unwrap().traits;
             let new: Vec<_> = TRAITS.iter().filter(|t| traits & t.0 == 0).collect();
-            if !new.is_empty() {
+            if !new.is_empty() && most > 1 {
                 let &&(bit, _, line) = self.rng.pick(&new);
                 self.nemesis.as_mut().unwrap().traits |= bit;
                 self.msg(line, C_WARN);
@@ -267,6 +285,7 @@ impl Game {
                 traits: 0,
                 hunt_t: 240.0,
                 warned: true,
+                sated: TRUCE,
             });
             let id = self.ents[i].id;
             self.night_folk.retain(|&f| f != id);
@@ -341,6 +360,24 @@ impl Game {
             return;
         }
         let (hx, hy) = n.haunt;
+        if n.sated > 0.0 {
+            let said = n.sated == TRUCE;
+            let name = n.name.clone();
+            self.nemesis.as_mut().unwrap().sated -= dt;
+            if let Some(i) = self.nemesis_ent() {
+                // (unless it is about the player's ears already)
+                if self.ents[i].combat.target != self.ents[0].id {
+                    self.ents[i].dead = true;
+                }
+            }
+            if said {
+                self.msg(
+                    &format!("{name} has gone off for now. What thou didst drop still lies where thou didst fall: fetch it while thou canst."),
+                    C_LORE,
+                );
+            }
+            return;
+        }
         let (px, py) = (self.ents[0].x, self.ents[0].y);
         let (tx, ty) = self.ents[0].tile();
         let same_realm = self.map.realm(hx, hy) == self.map.realm(tx, ty);
@@ -550,8 +587,23 @@ mod tests {
         assert_eq!(g.ents[w].mhp, 56);
         let corpse = g.corpses.iter().find(|c| c.player).unwrap();
         assert_eq!(corpse.gold, 200);
-        // it kills again, and grows
+        // it goes off for a while, and the corpse may be come back to
         g.resurrect();
+        g.nemesis_tick(0.1);
+        assert!(g.nemesis_ent().is_none(), "gone off with its prize");
+        for _ in 0..(TRUCE * 10.0) as i32 + 2 {
+            g.nemesis_tick(0.1);
+        }
+        let w = g.nemesis_ent().expect("back at its haunt");
+        // from a newcomer it learns nothing
+        g.last_foe = (g.ents[w].id, g.clock);
+        g.damage_player_for_test(10_000);
+        let n = g.nemesis.clone().unwrap();
+        assert_eq!((n.level, n.traits), (1, 0));
+        // it kills one who knows how to fight, and grows
+        g.resurrect();
+        g.pl.skills[SWORDS] = 900;
+        g.pl.skills[TACTICS] = 600;
         g.pl.gold = 100;
         g.ents[0].hp = g.ents[0].mhp;
         g.last_foe = (g.ents[w].id, g.clock);
@@ -587,6 +639,7 @@ mod tests {
             traits: 0,
             hunt_t: 240.0,
             warned: false,
+            sated: 0.0,
         });
         g.nemesis_tick(0.1);
         let i = g.nemesis_ent().expect("about its haunt");

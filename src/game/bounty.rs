@@ -35,6 +35,12 @@ const NORTH: &[(&str, u32, i64, &str)] = &[
         150,
         "Mongbats in the eaves of every barn. Clear them.",
     ),
+    (
+        "slime",
+        5,
+        160,
+        "Slimes have come up out of the ditches. They take the lambs.",
+    ),
 ];
 const TROPICS: &[(&str, u32, i64, &str)] = &[
     (
@@ -50,7 +56,7 @@ const DESERT: &[(&str, u32, i64, &str)] = &[
     (
         "scorpion",
         5,
-        240,
+        400,
         "Scorpions in the caravans' bedrolls. Kill them.",
     ),
     ("jackal", 8, 200, "Jackals worry the camels at night."),
@@ -97,6 +103,16 @@ const CHINA: &[(&str, u32, i64, &str)] = &[
     ),
 ];
 
+/// What a creature asks of whoever goes after it, as `Game::mettle` has it.
+/// (`examples/duel.rs` shows how newcomers fare against each.)
+fn hardness(id: &str) -> u8 {
+    match id {
+        "tiger" | "troll" => 2,
+        "spider" | "orc" | "orcarcher" | "scorpion" | "barbarian" | "nomad" | "bandit" => 1,
+        _ => 0,
+    }
+}
+
 /// A bounty set: (creature id, wanted, slain so far, gold).
 pub type Bounty = (String, u32, u32, i64);
 
@@ -134,14 +150,81 @@ impl Game {
             self.touch_ui();
             return;
         }
+        // what they may be trusted with, of what is to be found hereabouts
+        // (and the first errand of all is never a pack of wolves)
+        let mettle = self.mettle();
+        let new = mettle == 0 && self.pl.fame < 80;
         let board = self.bounty_board();
-        let (id, want, gold, why) = board[self.rng.range(0, board.len() as i32) as usize];
+        let mut may: Vec<_> = (board.iter())
+            .filter(|b| {
+                // (with a lich over them, even bones are no work for a
+                // newcomer)
+                !(new && b.0 == "wolf")
+                    && self
+                        .bounty_lair(b.0)
+                        .is_some_and(|(_, bad)| hardness(b.0).max(bad as u8) <= mettle)
+            })
+            .collect();
+        if may.is_empty() {
+            may = board.iter().collect();
+            may.sort_by_key(|b| hardness(b.0));
+            may.truncate(1);
+        }
+        let (id, want, gold, why) = **self.rng.pick(&may);
         self.quests.bounty = Some((id.to_string(), want, 0, gold));
+        let at = (self.bounty_lair(id))
+            .map(|(at, _)| format!(" Look to the {}.", self.compass_to(at)))
+            .unwrap_or_default();
         self.msg(
-            &format!("\"{why} Slay {want} and there's {gold} gold in it for thee.\""),
+            &format!("\"{why} Slay {want} and there's {gold} gold in it for thee.{at}\""),
             C_LORE,
         );
         self.touch_ui();
+    }
+    /// It is not for them: another may be asked for.
+    pub(crate) fn leave_bounty(&mut self) {
+        if self.quests.bounty.take().is_some() {
+            self.msg("\"As thou wilt. Somebody else shall see to it.\"", C_SYS);
+            self.touch_ui();
+        }
+    }
+
+    /// How far a guard trusts the player to come back alive: 0 for a
+    /// newcomer, 1, or 2 for one who may be sent after trolls.
+    pub(super) fn mettle(&self) -> u8 {
+        let pl = &self.pl;
+        let arm = [SWORDS, MACE, WRESTLING, ARCHERY, MAGERY]
+            .map(|s| pl.sk(s))
+            .into_iter()
+            .fold(0.0, f32::max);
+        let all = arm + pl.sk(TACTICS) / 3.0 + pl.mhp() as f32 / 4.0 + pl.ar() as f32 / 2.0;
+        (all >= 95.0) as u8 + (all >= 125.0) as u8
+    }
+    /// The nearest place where such a creature lives without anything much
+    /// worse beside it or on the way; or, if there is none, the nearest, and
+    /// true.
+    pub fn bounty_lair(&self, id: &str) -> Option<((i32, i32), bool)> {
+        let (mi, (px, py)) = (mon_idx(id), self.ents[0].tile());
+        let here = self.map.realm(px, py);
+        (self.spawners.iter())
+            .filter(|s| s.mon == mi && self.map.realm(s.x, s.y) == here)
+            .map(|s| {
+                // (nor any on the way there)
+                let bad = self.spawners.iter().any(|o| {
+                    let d = &MONS[o.mon];
+                    let worse = !d.passive
+                        && !d.domestic
+                        && (d.hp > MONS[mi].hp.max(50) || hardness(d.id) > hardness(id));
+                    let near = |x: i32, y: i32, r: i32| (o.x - x).pow(2) + (o.y - y).pow(2) < r * r;
+                    worse
+                        && (near(s.x, s.y, 16)
+                            || (3..=10).any(|k| {
+                                near(px + (s.x - px) * k / 10, py + (s.y - py) * k / 10, 16)
+                            }))
+                });
+                ((s.x, s.y), bad)
+            })
+            .min_by_key(|&((x, y), bad)| (bad, (x - px).pow(2) + (y - py).pow(2)))
     }
 
     /// A creature slain by the player (or their beast): it counts toward
@@ -167,22 +250,28 @@ impl Game {
 
     /// The bounty's line and button for a guard's window.
     pub(crate) fn bounty_talk(&self) -> (Option<String>, (String, String)) {
+        let ask = "quest:bounty".to_string();
         match &self.quests.bounty {
-            None => (None, ("Ask for work".into(), "bounty".into())),
+            None => (None, ("Ask for work".into(), ask)),
             Some((id, want, got, gold)) if got >= want => (
                 Some(format!(
                     "\"Thou hast done it: {want} {}. {gold} gold is thine.\"",
                     plural_of(id)
                 )),
-                ("Claim the bounty".into(), "bounty".into()),
+                ("Claim the bounty".into(), ask),
             ),
-            Some((id, want, got, _)) => (
-                Some(format!(
-                    "\"The bounty on {}: {got} of {want}.\"",
-                    plural_of(id)
-                )),
-                ("Ask about it".into(), "bounty".into()),
-            ),
+            Some((id, want, got, _)) => {
+                let at = (self.bounty_lair(id))
+                    .map(|(at, _)| format!(" Look to the {}.", self.compass_to(at)))
+                    .unwrap_or_default();
+                (
+                    Some(format!(
+                        "\"The bounty on {}: {got} of {want}.{at}\"",
+                        plural_of(id)
+                    )),
+                    ("It is not for me".into(), "quest:nobounty".into()),
+                )
+            }
         }
     }
 }
@@ -210,7 +299,25 @@ mod tests {
     fn a_guard_sets_a_bounty_and_pays_it() {
         let mut g = Game::new(1997);
         g.create("Wren", false, 0, "warrior", [0, 0, 0]);
-        g.ask_bounty();
+        // as the player does it, by the button in a guard's window
+        let i = g.teller(V_GUARD).unwrap_or_else(|| {
+            let i = g.ents.iter().position(|e| {
+                let (x, y) = e.home;
+                e.k == EK::Npc(V_GUARD) && g.map.trade_town(x, y) == Some(crate::economy::TOWN)
+            });
+            i.expect("a guard")
+        });
+        let (x, y) = g.ents[i].tile();
+        (g.ents[0].x, g.ents[0].y) = (x as f32, y as f32 + 1.0);
+        let press = |g: &mut Game| {
+            let (_, asks) = g.quest_talk(i, V_GUARD);
+            g.ui_cmd(&asks[0].1);
+        };
+        press(&mut g);
+        assert!(g.quests.bounty.is_some(), "the button does nothing");
+        press(&mut g);
+        assert!(g.quests.bounty.is_none(), "it can be left");
+        press(&mut g);
         let (id, want, got, gold) = g.quests.bounty.clone().expect("a bounty");
         assert_eq!(got, 0);
         // the wrong creature does not count
@@ -231,9 +338,57 @@ mod tests {
         assert!(h.load(&s));
         assert_eq!(h.quests.bounty, g.quests.bounty);
         let before = g.pl.gold;
-        g.ask_bounty();
+        press(&mut g);
         assert_eq!(g.pl.gold, before + gold);
         assert!(g.quests.bounty.is_none());
         assert!(g.tale_rows().iter().all(|r| !r.0.starts_with("Bounty")));
+    }
+
+    #[test]
+    fn a_newcomer_is_not_sent_after_trolls() {
+        for who in ["warrior", "mage", "rogue", "ranger"] {
+            let mut g = Game::new(640);
+            g.create("New", false, 0, who, [0, 0, 0]);
+            let mut asked = std::collections::BTreeSet::new();
+            for _ in 0..60 {
+                g.quests.bounty = None;
+                g.ask_bounty();
+                asked.insert(g.quests.bounty.clone().unwrap().0);
+            }
+            assert!(asked.iter().all(|id| hardness(id) == 0), "{who}: {asked:?}");
+            assert!(asked.len() >= 2, "{who}: {asked:?}");
+            // one who has been about is trusted with worse
+            g.pl.skills[SWORDS] = 900;
+            g.pl.skills[TACTICS] = 800;
+            g.pl.str_ = 80;
+            for _ in 0..60 {
+                g.quests.bounty = None;
+                g.ask_bounty();
+                asked.insert(g.quests.bounty.clone().unwrap().0);
+            }
+            assert!(asked.contains("troll"), "{asked:?}");
+        }
+    }
+
+    #[test]
+    fn a_healer_mends_the_poor_for_nothing() {
+        let mut g = Game::new(640);
+        g.create("New", false, 0, "warrior", [0, 0, 0]);
+        let i = (g.ents.iter())
+            .position(|e| e.k == EK::Npc(V_HEALER))
+            .unwrap();
+        let (x, y) = g.ents[i].tile();
+        (g.ents[0].x, g.ents[0].y) = (x as f32, y as f32 + 1.0);
+        g.pl.pack.clear();
+        g.pl.gold = 3;
+        g.ents[0].hp = 10;
+        g.ui_cmd("tend");
+        assert_eq!((g.ents[0].hp, g.pl.gold), (g.ents[0].mhp, 3));
+        assert_eq!(g.pl.count(item_idx("bandage")), 6);
+        g.pl.gold = 500;
+        g.ents[0].hp = 10;
+        g.ui_cmd("tend");
+        assert!(g.ents[0].hp == g.ents[0].mhp && g.pl.gold < 500);
+        assert_eq!(g.pl.count(item_idx("bandage")), 6);
     }
 }

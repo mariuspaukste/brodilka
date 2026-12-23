@@ -2135,12 +2135,44 @@ impl Map {
         }
     }
 
+    /// The corner of a water tile that a bridge decks over, being in the
+    /// crook of two of its tiles, where it goes askew (corner k of a tile
+    /// lies between the sides to -y, +x, +y and -x, in that order, k-1 and
+    /// k): 4 for all of it, with the bridge on three sides, or with no water
+    /// beyond.
+    pub fn crook(&self, x: i32, y: i32) -> Option<usize> {
+        let at = |x: i32, y: i32| if inb(x, y) { self.t[idx(x, y)] } else { T_VOID };
+        if at(x, y) != T_WATER {
+            return None;
+        }
+        let near = [(0, -1), (1, 0), (0, 1), (-1, 0)].map(|(dx, dy)| at(x + dx, y + dy));
+        let k = (0..4).find(|&k| near[(k + 3) % 4] == T_BRIDGE && near[k] == T_BRIDGE)?;
+        if near[(k + 1) % 4] == T_WATER && near[(k + 2) % 4] == T_WATER {
+            Some(k)
+        } else if near.contains(&T_WATER) && near.iter().filter(|&&t| t == T_BRIDGE).count() < 3 {
+            // (one side is the bank: half of it still, as the land's own
+            // edge is)
+            Some(k)
+        } else {
+            Some(4)
+        }
+    }
+
     /// Finish the terraces of rows `y0..y1` once the flat places are set:
     /// bridges at water level, no ledge over one level high, mountains on
     /// the ground beside them, and slopes along the roads and at some
     /// ledge feet.
     pub(super) fn terrace_finish(&mut self, y0: i32, y1: i32) {
         let land = |t: u8| t != T_WATER && t != T_MOUNT;
+        // a hole in a bridge, or between it and its bank, is boarded over
+        let holes: Vec<usize> = (y0..y1)
+            .flat_map(|y| (0..W).map(move |x| (x, y)))
+            .filter(|&(x, y)| self.crook(x, y) == Some(4) && self.o[idx(x, y)] == O_NONE)
+            .map(|(x, y)| idx(x, y))
+            .collect();
+        for i in holes {
+            self.t[i] = T_BRIDGE;
+        }
         // bridges and their banks sit at water level
         for i in idx(0, y0)..idx(0, y1) {
             if self.t[i] == T_BRIDGE {
@@ -3624,6 +3656,9 @@ impl Map {
                 self.o[idx(fx, by + h)] = O_FLOWERS;
             }
         }
+        if vendor == V_PROV {
+            self.o[idx(dx + 1, by + h)] = O_SIGN;
+        }
         let back = |x: i32| (x, by + 1, true);
         let mut items: Vec<((i32, i32, bool), u8)> = if vendor == V_BARKEEP {
             vec![
@@ -3640,6 +3675,16 @@ impl Map {
                 ((bx + w - 2, by + 2, true), O_STOOL),
                 ((bx + w - 2, by + 3, true), O_PLANT),
             ]
+        } else if vendor == V_PROV {
+            // the village shop: goods to the ceiling
+            vec![
+                (back(bx + 1), O_SHELF),
+                (back(bx + 3), O_SHELF),
+                (back(bx + w - 2), O_BARREL),
+                ((bx + 1, by + 2, true), O_SACKS),
+                ((bx + 1, by + h - 2, true), O_CRATE),
+                ((bx + w - 2, by + h - 2, true), O_SACKS),
+            ]
         } else {
             vec![
                 (back(bx + 1), O_SHELF),
@@ -3654,7 +3699,7 @@ impl Map {
         if w >= 7 {
             items.push((back(bx + 2), O_TABLE));
         }
-        if vendor != V_BARKEEP && w >= 7 {
+        if !matches!(vendor, V_BARKEEP | V_PROV) && w >= 7 {
             // each home keeps its crockery or its clothes by the back wall
             let o = if (bx + by) % 2 == 0 {
                 O_DRESSER
@@ -3816,7 +3861,9 @@ impl Map {
         let mut homes = 0;
         for (bx, by) in spots {
             if homes < 8 && self.village_room(bx, by, 7, 5) {
-                self.burrow(bx, by, 7, 5, V_VILLAGER);
+                // (the nearest to the green keeps the shop)
+                let who = if homes == 0 { V_PROV } else { V_VILLAGER };
+                self.burrow(bx, by, 7, 5, who);
                 homes += 1;
             }
         }

@@ -2645,7 +2645,13 @@ impl Game {
             let weary = if self.in_shadow { 0.6 } else { 1.0 };
             // a shrine's blessing closes wounds twice as fast
             let blessed = if self.blessed() { 2.0 } else { 1.0 };
-            self.pl.hp_t += dt * weary * blessed;
+            // and within the walls of a town one mends in peace
+            let peace = !self.pl.war && {
+                let (x, y) = self.ents[0].tile();
+                self.map.homely(x, y)
+            };
+            let peace = if peace { 3.0 } else { 1.0 };
+            self.pl.hp_t += dt * weary * blessed * peace;
             if self.pl.hp_t > 5.0 {
                 self.pl.hp_t = 0.0;
                 // (the Grave Rot keeps wounds open: `rot.rs`)
@@ -3515,6 +3521,38 @@ impl Game {
             C_SYS,
         );
         self.win = Win::None;
+        self.touch_ui();
+    }
+
+    /// What a healer asks for closing the player's wounds: nothing of the
+    /// poor.
+    pub fn tend_price(&self) -> i64 {
+        let ask = ((self.ents[0].mhp - self.ents[0].hp) as i64 / 3).max(1);
+        if self.pl.gold < 50 {
+            0
+        } else {
+            ask
+        }
+    }
+    pub(crate) fn tend(&mut self) {
+        let price = self.tend_price();
+        if self.pl.ghost || self.ents[0].hp >= self.ents[0].mhp || self.pl.rot > 0.0 {
+            return;
+        }
+        self.pl.gold -= price;
+        self.ents[0].hp = self.ents[0].mhp;
+        let clean = item_idx("bandage");
+        if price == 0 && self.pl.count(clean) == 0 {
+            self.pl.add(Item::new(clean, 6));
+            self.msg(
+                "\"There. And take these: thou hast nothing, and the road is long.\" (6 bandages)",
+                C_GOOD,
+            );
+        } else {
+            self.msg("The healer washes thy wounds and closes them.", C_GOOD);
+        }
+        self.sfx_me(sfx::S_COIN);
+        self.hud_ver += 1;
         self.touch_ui();
     }
 

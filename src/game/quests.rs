@@ -783,7 +783,7 @@ impl Game {
     }
 
     /// The near teller of `v`, to speak a line over their head.
-    fn teller(&self, v: usize) -> Option<usize> {
+    pub(super) fn teller(&self, v: usize) -> Option<usize> {
         let (px, py) = (self.ents[0].x, self.ents[0].y);
         self.ents
             .iter()
@@ -818,6 +818,7 @@ impl Game {
                 _ => {}
             },
             "bounty" if self.teller(V_GUARD).is_some() => self.ask_bounty(),
+            "nobounty" if self.teller(V_GUARD).is_some() => self.leave_bounty(),
             "verse" => self.ask_verse(),
             "idol" => {
                 let Some(i) = self.teller(V_HEALER) else {

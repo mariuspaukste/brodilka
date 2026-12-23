@@ -921,7 +921,8 @@ mod tests {
         assert!(g.hour() >= WAKE, "dawn, at {} after {secs} s", g.hour());
         let deep = (WAKE - HOLD) * DAY * NIGHT_SLOW;
         assert!(
-            secs > deep && secs < deep + 0.05 * DAY + 5.0,
+            // (the clock stands a moment at every hard blow)
+            secs > deep && secs < deep + 0.05 * DAY + 8.0,
             "{secs} s of night"
         );
         assert!(g

@@ -9,6 +9,7 @@ use std::collections::{HashMap, VecDeque};
 
 mod blast;
 mod blaze;
+mod bridge;
 pub mod carriage;
 mod castle;
 mod desert;
@@ -785,6 +786,9 @@ impl Game {
     /// The ground's texture on a tile: the tropics have their own, and the
     /// North's grass and earth follow the season.
     fn ground_tex(&self, x: i32, y: i32, t: u8) -> u32 {
+        if t == T_BRIDGE {
+            return self.deck_tex(x, y);
+        }
         // a field's furrows
         if t == T_DIRT && self.map.obj(x, y) == O_CROP {
             return TEX_FIELD;
@@ -1736,6 +1740,7 @@ impl Game {
                 }
             }
         }
+        self.bridges_ground(c, s0, s1, d0, d1);
         // ---- the Shadow, laid over the land it holds (baked into the chunks,
         // which are drawn again where it moves)
         for s in s0..=s1 {
@@ -3510,6 +3515,13 @@ impl Game {
                 }
                 oi += 1;
             }
+            // the near rails of the bridges, before whoever is on them
+            for d in d0..=d1 {
+                let (x, y) = ((s + d) / 2, (s - d) / 2);
+                if (s + d) & 1 == 0 && self.seen(x, y) && self.near_rail(x, y) {
+                    self.bridge_front(c, x, y, z);
+                }
+            }
             // roofs close over everything inside once their front corner is
             // reached; one whose front corner lies below the last row drawn
             // may still reach up into view, over the bottom of the screen,
@@ -3745,8 +3757,6 @@ impl Game {
         z: f32,
         _t: f32,
     ) {
-        let hw = 32.0 * z + 0.7;
-        let hh = 16.0 * z + 0.7;
         let lz = LH * z;
         let cn = self.map.corners(x, y);
         let base = self.map.level(x, y) as f32;
@@ -3767,17 +3777,6 @@ impl Game {
             let pts = self.diamond(sx, sy, &cn);
             self.pat(c, self.ground_tex(x, y, tl), base * lz);
             c.poly(&pts);
-            if tl == T_BRIDGE {
-                let sy = sy - base * lz;
-                c.fill(0x00000050);
-                let (a, b) = (sx - hw * 0.5, sy - hh * 0.5);
-                c.poly(&[
-                    (a, b),
-                    (a + 3.0 * z, b - 1.5 * z),
-                    (a + hw + 3.0 * z, b + hh - 1.5 * z),
-                    (a + hw, b + hh),
-                ]);
-            }
         }
         self.ledges(c, x, y, sx, sy, &cn, z);
     }

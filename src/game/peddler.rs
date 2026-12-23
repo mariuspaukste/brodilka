@@ -183,6 +183,7 @@ mod tests {
             traits: 0,
             hunt_t: 240.0,
             warned: false,
+            sated: 0.0,
         });
         g.burn_lure();
         assert!(g.nemesis_ent().is_some());

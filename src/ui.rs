@@ -900,6 +900,14 @@ impl Game {
                         w.foot("Set out the course again", "coursereset");
                     }
                 }
+                let p0 = &self.ents[0];
+                if v == V_HEALER && p0.hp < p0.mhp && self.pl.rot <= 0.0 && !self.fallen() {
+                    let l = match self.tend_price() {
+                        0 => "Tend my wounds".to_string(),
+                        p => format!("Tend my wounds · {p} gp"),
+                    };
+                    w.foot(&l, "tend");
+                }
                 if v == V_HEALER && self.pl.kiss > 0.0 {
                     w.head.push(
                         "\"That mark on thy throat. Quickly, before the bells: silver and holy water.\"".into(),
@@ -1701,6 +1709,11 @@ impl Game {
             "cleanse" => {
                 if self.near_npc(V_HEALER) {
                     self.healer_cleanse();
+                }
+            }
+            "tend" => {
+                if self.near_npc(V_HEALER) && !self.fallen() {
+                    self.tend();
                 }
             }
             "curerot" => {

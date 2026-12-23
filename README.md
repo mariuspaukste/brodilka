@@ -43,7 +43,9 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   Kanakpur and Cthulhu wakes, until it sinks again or someone drives him
   back into the deep.
 - **Death** turns you into a ghost and leaves your belongings on your corpse;
-  find a healer or an ankh shrine, then run back for your things.
+  find a healer or an ankh shrine, then run back for your things. A healer
+  also tends your wounds, for nothing if you have next to nothing, and you
+  mend three times as fast within a town's walls.
 - **Karak Dhum**, a dwarf hold hewn into the eastern range: a gate through
   the rock, granite halls along a street, the King's hall, a great forge and
   the mines.
@@ -1678,7 +1680,17 @@ orc archers shooting at carts, the graveyard's restless dead, a tiger
 taking goats at the jungle's edge, scorpions in the caravans' bedrolls) and
 say how many and for what gold. Kills by you or your beasts count; the
 journal keeps the tally, and any guard pays out when it is done. One at a
-time; claim it and ask for another.
+time; claim it and ask for another, or say it is not for you.
+
+They judge who asks: a newcomer is sent after mongbats and slimes, one who
+can fight after wolves, orcs and spiders, and only the hardened after trolls
+and tigers. The guard says which way to look, for the nearest den with
+nothing much worse beside it or on the way there.
+
+`cargo run --release --example duel` shows how newcomers of each calling fare
+against each creature, and `cargo run --release --example life -- 640 fight 3`
+(or `trade`, or `vans`) plays a new character's first days, to see what there
+is to live on.
 
 ## A house of your own
 
@@ -2094,10 +2106,12 @@ the wild brings you down (not a fall, the cold, or a tale's own monster) it
 takes a name and an epithet (*Skragoth Red-Maw*, *Heskul the Patient*),
 tears half the gold from your corpse and carries it off, and keeps the
 place of the killing as its **haunt**. It is your bane until it is slain:
-- it is always about its haunt when you come near (and it may be standing
-  over your corpse when you run back for your things);
+- it goes off with its prize first: for some two and a half minutes after you
+  are raised it is not there, and you can fetch your things;
+- after that it is always about its haunt when you come near;
 - each time it kills you again it grows (up to five times): hardier, its
-  blows heavier, and it takes half of your gold again;
+  blows heavier, and it takes half of your gold again (from a newcomer it
+  learns nothing, and stays as it was);
 - out in the night, far from its haunt, it may pick up your trail and come
   for you, sooner under the red moon;
 - the folk talk of it and say which way it prowls, and the big map marks
@@ -2382,10 +2396,18 @@ west to the sea, one from the eastern uplands to the south-eastern shore.
 Where a road crosses one there is a bridge, and fords here and there keep the
 land beyond them within reach.
 
+A bridge (`src/render/bridge.rs`) is a deck of boards laid across the way, on
+a beam and piles standing in the water with its shade under it, and a rail
+down either side, the near one drawn before whoever is crossing. It is built
+as the land builds: rough timber in the North, posts and slack rope in the
+tropics, vermilion rails on stone piers in China, a stone parapet over arches
+in the Roman land. Where a road crosses askew its steps are cut off and the
+rail runs along the cut.
+
 West of the town, along a lane, the small folk live in a village of burrow
 houses: earthen walls dug into turf mounds, round doors and round lit windows,
 a chimney pot smoking on each mound and a flower bed by every door. There is an
-inn, a mill whose wheel turns in the river beside it, and a great tree hung
+inn, a shop, a mill whose wheel turns in the river beside it, and a great tree hung
 with lanterns over the tables on the green. The village is a peaceful place: a
 thick hedge runs all round it, its gates are shut to beasts like any door, a
 hayward keeps the gate, nothing spawns inside, and no Shadow falls there. The
