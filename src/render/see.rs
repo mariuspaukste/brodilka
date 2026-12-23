@@ -10,8 +10,10 @@
 //!
 //! Its size and strength are the player's to set (the See-through button in
 //! the help window, or `seethrough` in the console); the host keeps them.
-//! The host draws each thing it cuts once, into a layer, and lays that down
-//! through the circle's mask (op 24..25 in `web/main.js`).
+//! The host copies what is under the circle before what is in front is
+//! drawn, and lays it back over that afterwards (op 24..25 in
+//! `web/main.js`). Things in front one after another share one copy, with
+//! whatever is drawn between them that keeps clear of the circle.
 
 use super::*;
 use std::cell::Cell;
@@ -315,6 +317,8 @@ impl Game {
         if !front || from >= c.cmd.len() {
             return;
         }
+        // (what was drawn since the last look, before this)
+        self.lens_look(c, from, z);
         let u = &c.cmd[from..];
         let (drawn, chunk) = span_bounds(u);
         let span = match (drawn, seen) {
@@ -349,6 +353,14 @@ impl Game {
             return;
         };
         if !self.reaches_circle(span, z) {
+            // (whole roofs among it: its box is known here, and is clear)
+            c.lens.seen = c.cmd.len();
+            return;
+        }
+        if let Some(end) = c.lens.end.take() {
+            // on with the last one
+            c.cmd[end] = 26;
+            c.lens_end();
             return;
         }
         let head = [
@@ -364,6 +376,35 @@ impl Game {
         ];
         c.cmd.splice(from..from, head);
         c.lens_end();
+    }
+}
+
+impl Game {
+    /// Look over what has been drawn since the last look, up to command
+    /// `to`: if any of it is within the circle, or may be, the last cut is
+    /// over and the next is a new one.
+    fn lens_look(&self, c: &mut Canvas, to: usize, z: f32) {
+        if c.lens.end.is_none() || c.lens.seen >= to {
+            return;
+        }
+        let u = &c.cmd[c.lens.seen..to];
+        let near = |(x0, y0, x1, y1): (f32, f32, f32, f32)| {
+            // (its lines and ink have some width)
+            self.reaches_circle((x0 - 4.0, y0 - 4.0, x1 + 4.0, y1 + 4.0), z)
+        };
+        // one by one: together they may lie all round it
+        let (mut i, mut clear) = (0, true);
+        while i < u.len() && clear {
+            let end = i + 1 + op_len(u[i], u.get(i + 1).copied().unwrap_or(0));
+            // (what has no box of its own here may be anywhere)
+            clear = !matches!(u[i], 10 | 16..=19 | 21 | 24 | 25)
+                && !(u.get(i..end).and_then(|o| span_bounds(o).0)).is_some_and(near);
+            i = end;
+        }
+        if !clear {
+            c.lens.end = None;
+        }
+        c.lens.seen = to;
     }
 }
 
@@ -427,6 +468,49 @@ mod tests {
             at(&mut g, 80, 74);
         }
         assert_eq!(at(&mut g, 80, 74).1, 0, "a cut out in the open");
+    }
+
+    /// Walls and roofs in front of the player one after another are cut in
+    /// one go, and each cut begun is ended.
+    #[test]
+    fn a_house_in_front_is_one_cut_or_few() {
+        let mut g = Game::new(1997);
+        g.w = 390.0;
+        g.h = 650.0;
+        g.pix = 4.0 / 3.0;
+        g.apply_zoom();
+        g.create("R", false, 0, "warrior", [0, 0, 0]);
+        (g.ents[0].x, g.ents[0].y) = (80.0, 79.0);
+        g.snap_camera();
+        for _ in 0..12 {
+            g.render();
+            g.clock += 0.05;
+        }
+        let u = &g.cmds.cmd;
+        let (mut i, mut open, mut cuts, mut joined) = (0, false, 0, 0);
+        while i < u.len() {
+            match u[i] {
+                24 => {
+                    assert!(!open, "one within another");
+                    (open, cuts) = (true, cuts + 1);
+                }
+                25 => {
+                    assert!(open, "ended, not begun");
+                    open = false;
+                }
+                26 => {
+                    assert!(open, "joined to nothing");
+                    joined += 1;
+                }
+                _ => {}
+            }
+            i += 1 + op_len(u[i], u.get(i + 1).copied().unwrap_or(0));
+        }
+        println!("{cuts} cuts, {joined} joined");
+        assert!(
+            !open && joined > 0 && cuts <= 4,
+            "{cuts} cuts, {joined} joined"
+        );
     }
 
     #[test]

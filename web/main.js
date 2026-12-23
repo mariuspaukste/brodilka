@@ -105,10 +105,12 @@ function replay(ctx, U, F, S, texts) {
   };
   const base = ctx.getTransform();
   const outer = []; // while drawing into a chunk: the frame's own state
-  // the circle of transparency (ops 24..25, `src/render/see.rs`): what lies
-  // between is drawn once, into a layer, and laid down through the circle's
-  // mask: whole outside it, see-through within, so it fades as one thing
-  let veil = null, veilSkip = 0;
+  // the circle of transparency (ops 24..25, `src/render/see.rs`): what is
+  // under it is copied before the things in front are drawn, and laid back
+  // over them inside the circle, so they fade as one thing. (The copy is as
+  // small as the circle, however big the roof: on a phone each change of
+  // canvas and each pixel copied is heat.)
+  let lens = null, lensSkip = 0;
   ctx.globalAlpha = 1;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -255,18 +257,11 @@ function replay(ctx, U, F, S, texts) {
       case 12: {
         const x = F[i], y = F[i + 1], r = F[i + 2], c = U[i + 3];
         i += 4;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        const a = Math.min(1, baseAlpha) * 0.5;
-        g.addColorStop(0, rgbA(c, a));
-        g.addColorStop(1, rgbA(c, 0));
-        const fs = ctx.fillStyle, ga = ctx.globalAlpha, op2 = ctx.globalCompositeOperation;
-        ctx.globalAlpha = 1;
+        if (!(r > 0)) break;
+        const op2 = ctx.globalCompositeOperation;
         ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = g;
-        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        soft(ctx, 0, c, Math.min(1, baseAlpha) * 0.5, x, y, r, r);
         ctx.globalCompositeOperation = op2;
-        ctx.globalAlpha = ga;
-        ctx.fillStyle = fs;
         break;
       }
       case 16: {
@@ -297,15 +292,6 @@ function replay(ctx, U, F, S, texts) {
       case 18: {
         const cv = chunks.get(U[i]);
         if (cv) ctx.drawImage(cv, F[i + 1], F[i + 2], cv.width / base.a, cv.height / base.d);
-        if (cv && veil) {
-          // the box the circle lays down takes in all of the image
-          const cw = ctx.canvas.width, ch = ctx.canvas.height;
-          const x0 = Math.max(0, Math.floor(F[i + 1] * base.a + base.e)), y0 = Math.max(0, Math.floor(F[i + 2] * base.d + base.f));
-          const x1 = Math.min(cw, x0 + cv.width + 1), y1 = Math.min(ch, y0 + cv.height + 1);
-          const X1 = Math.max(veil.X0 + veil.W, x1), Y1 = Math.max(veil.Y0 + veil.H, y1);
-          veil.X0 = Math.min(veil.X0, x0); veil.Y0 = Math.min(veil.Y0, y0);
-          veil.W = X1 - veil.X0; veil.H = Y1 - veil.Y0;
-        }
         i += 3;
         break;
       }
@@ -339,76 +325,44 @@ function replay(ctx, U, F, S, texts) {
         const x = F[i], y = F[i + 1], rx = F[i + 2], ry = F[i + 3], c = U[i + 4];
         i += 5;
         if (rx <= 0 || ry <= 0) break;
-        const a = (c & 255) / 255;
-        const fs = ctx.fillStyle;
-        // the gradient at its true size, squashed only by the ellipse's
-        // own proportions (Safari draws a unit-radius gradient blown up by
-        // a large scale as a solid block), and filled as an ellipse so it
-        // can never show as a rectangle
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
-        g.addColorStop(0, rgbA(c, a.toFixed(3)));
-        g.addColorStop(0.45, rgbA(c, (a * 0.75).toFixed(3)));
-        g.addColorStop(1, rgbA(c, 0));
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(1, ry / rx);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(0, 0, rx, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-        ctx.fillStyle = fs;
+        soft(ctx, 1, c, ((c & 255) / 255) * ctx.globalAlpha, x, y, rx, ry);
         break;
       }
       case 24: {
         const L = { x: F[i], y: F[i + 1], r: F[i + 2], a: F[i + 3] };
-        const bx0 = F[i + 4], by0 = F[i + 5], bx1 = F[i + 6], by1 = F[i + 7];
         i += 8;
         // one inside another, or inside a chunk, is drawn plainly
-        if (veil || outer.length) { veilSkip++; break; }
-        // its box, in the buffer's pixels, with a pixel or two to spare
-        const cw = ctx.canvas.width, ch = ctx.canvas.height;
-        const X0 = Math.max(0, Math.floor(bx0 * base.a + base.e) - 2), Y0 = Math.max(0, Math.floor(by0 * base.d + base.f) - 2);
-        const X1 = Math.min(cw, Math.ceil(bx1 * base.a + base.e) + 2), Y1 = Math.min(ch, Math.ceil(by1 * base.d + base.f) + 2);
-        const g = X1 > X0 && Y1 > Y0 ? veilLayer(cw, ch) : null;
-        if (!g) { veilSkip++; break; }
-        // (all of it: a cached image put down may reach past the box)
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.globalCompositeOperation = 'source-over';
-        g.clearRect(0, 0, cw, ch);
-        g.setTransform(base);
-        g.imageSmoothingEnabled = false;
-        // drawn on with the same brush as the screen
-        g.fillStyle = ctx.fillStyle; g.strokeStyle = ctx.strokeStyle; g.lineWidth = ctx.lineWidth;
-        g.globalAlpha = ctx.globalAlpha; g.lineCap = ctx.lineCap; g.lineJoin = ctx.lineJoin;
-        veil = { main: ctx, X0, Y0, W: X1 - X0, H: Y1 - Y0, L };
-        ctx = g;
+        if (lens || outer.length) { lensSkip++; break; }
+        const cx = L.x * base.a + base.e, cy = L.y * base.d + base.f, rr = L.r * base.a;
+        const X0 = Math.max(0, Math.floor(cx - rr) - 1), Y0 = Math.max(0, Math.floor(cy - rr) - 1);
+        const W = Math.min(ctx.canvas.width, Math.ceil(cx + rr) + 1) - X0, H = Math.min(ctx.canvas.height, Math.ceil(cy + rr) + 1) - Y0;
+        const g = W > 0 && H > 0 ? lensLayer(W, H) : null;
+        if (!g) { lensSkip++; break; }
+        g.drawImage(ctx.canvas, X0, Y0, W, H, 0, 0, W, H);
+        lens = { X0, Y0, W, H, paths: lensPaths(cx, cy, rr), a: Math.max(0, Math.min(1, L.a)) };
         break;
       }
       case 25: {
-        if (veilSkip > 0) { veilSkip--; break; }
-        if (!veil) break;
-        const g = ctx, M = veil.main, { X0, Y0, W, H } = veil;
-        // the brush comes back as the layer left it
-        M.fillStyle = g.fillStyle; M.strokeStyle = g.strokeStyle; M.lineWidth = g.lineWidth;
-        M.globalAlpha = g.globalAlpha; M.globalCompositeOperation = g.globalCompositeOperation;
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.globalAlpha = 1;
-        g.globalCompositeOperation = 'destination-in';
-        g.drawImage(veilMask(g.canvas.width, g.canvas.height, base, veil.L), X0, Y0, W, H, X0, Y0, W, H);
-        g.globalCompositeOperation = 'source-over';
-        const ga = M.globalAlpha, op2 = M.globalCompositeOperation;
-        M.setTransform(1, 0, 0, 1, 0, 0);
-        M.globalAlpha = 1;
-        M.globalCompositeOperation = 'source-over';
-        M.drawImage(g.canvas, X0, Y0, W, H, X0, Y0, W, H);
-        M.setTransform(base);
-        M.globalAlpha = ga;
-        M.globalCompositeOperation = op2;
-        ctx = M;
-        veil = null;
+        if (lensSkip > 0) { lensSkip--; break; }
+        if (!lens) break;
+        const { X0, Y0, W, H, paths, a } = lens, rim = (1 + a) / 2;
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        // the whole circle halfway to the player's strength, then its middle
+        // all the way: what is in front shows (1 + a) / 2 at the rim, a within
+        ctx.clip(paths[0]);
+        ctx.globalAlpha = 1 - rim;
+        ctx.drawImage(lensCv, 0, 0, W, H, X0, Y0, W, H);
+        ctx.clip(paths[1]);
+        ctx.globalAlpha = 1 - a / rim;
+        ctx.drawImage(lensCv, 0, 0, W, H, X0, Y0, W, H);
+        ctx.restore();
+        lens = null;
         break;
       }
+      // (the end of one circle and the start of the next, made one)
+      case 26: break;
       default:
         console.warn('bad draw op', op, 'at', i - 1);
         if (batch) flush();
@@ -417,19 +371,54 @@ function replay(ctx, U, F, S, texts) {
   }
   if (batch) flush();
   if (lbatch) lflush();
-  if (veil) { ctx = veil.main; veil = null; }
   ctx.globalAlpha = 1;
 }
-// The circle of transparency's layer and mask, the size of the art buffer
-// (a few hundred pixels across). The mask is whole outside the circle, at
-// the player's strength within, and between the two in a thin ring at its
-// rim, on whole art pixels like everything else; it is made again only when
-// the circle moves.
-let veilCv = null, veilG = null, maskCv = null, maskG = null, maskKey = '';
-function veilLayer(w, h) {
-  if (!veilCv) veilCv = document.createElement('canvas');
-  if (veilCv.width !== w || veilCv.height !== h || !veilG) { veilCv.width = w; veilCv.height = h; veilG = ctxOrRoom(veilCv); }
-  return veilG;
+// Soft rounds of light, mist and smoke: dozens a frame, in few colours. A
+// gradient made afresh for each was a quarter of all the drawing, so each
+// colour's is made once, small, at full strength, on one sheet, and put down
+// from there at the size and strength wanted.
+const SOFT = 64, SOFT_ACROSS = 8;
+const softs = new Map();
+let softCv = null, softG = null;
+function soft(ctx, kind, c, a, x, y, rx, ry) {
+  // (to the palette's own fineness: five bits a channel)
+  const rgb = (c & 0xf8f8f800) >>> 0, key = rgb + kind;
+  let n = softs.get(key);
+  if (n === undefined) {
+    if (!softCv) { softCv = document.createElement('canvas'); softCv.width = softCv.height = SOFT * SOFT_ACROSS; softG = ctxOrRoom(softCv) || nowhere; }
+    if (softs.size >= SOFT_ACROSS * SOFT_ACROSS) softs.clear();
+    n = softs.size;
+    softs.set(key, n);
+    const X = (n % SOFT_ACROSS) * SOFT, Y = Math.floor(n / SOFT_ACROSS) * SOFT, h = SOFT / 2;
+    // (a clear pixel all round, so that none bleeds into the next)
+    const g = softG.createRadialGradient(X + h, Y + h, 0, X + h, Y + h, h - 1);
+    g.addColorStop(0, rgbA(c, 1));
+    if (kind) g.addColorStop(0.45, rgbA(c, 0.75));
+    g.addColorStop(1, rgbA(c, 0));
+    softG.clearRect(X, Y, SOFT, SOFT);
+    softG.fillStyle = g;
+    softG.fillRect(X, Y, SOFT, SOFT);
+  }
+  const ga = ctx.globalAlpha, k = SOFT / (SOFT - 2);
+  ctx.globalAlpha = Math.max(0, Math.min(1, a));
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(softCv, (n % SOFT_ACROSS) * SOFT, Math.floor(n / SOFT_ACROSS) * SOFT, SOFT, SOFT, x - rx * k, y - ry * k, rx * 2 * k, ry * 2 * k);
+  ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = ga;
+}
+// The circle of transparency: the copy of what is under it, and its edge,
+// stepped on whole art pixels like everything else, made again only when the
+// circle moves.
+let lensCv = null, lensG = null, lensKey = '', lensP = null;
+function lensLayer(w, h) {
+  if (!lensCv) lensCv = document.createElement('canvas');
+  if (lensCv.width < w || lensCv.height < h || !lensG) {
+    lensCv.width = Math.max(lensCv.width, w); lensCv.height = Math.max(lensCv.height, h);
+    lensG = ctxOrRoom(lensCv);
+    // (the world's canvas has nothing see-through: each copy covers the last)
+    if (lensG) lensG.imageSmoothingEnabled = false;
+  }
+  return lensG;
 }
 function lensRing(cx, cy, rr) {
   // a stepped circle: down its right edge row by row, up its left
@@ -445,32 +434,13 @@ function lensRing(cx, cy, rr) {
   }
   return right.concat(left.reverse());
 }
-function veilMask(w, h, base, L) {
-  const cx = L.x * base.a + base.e, cy = L.y * base.d + base.f, rr = L.r * base.a;
-  const key = `${w}x${h}|${Math.round(cx)}|${Math.round(cy)}|${rr.toFixed(1)}|${L.a}`;
-  if (!maskCv) maskCv = document.createElement('canvas');
-  if (maskCv.width !== w || maskCv.height !== h || !maskG) { maskCv.width = w; maskCv.height = h; maskG = ctxOrRoom(maskCv) || nowhere; maskKey = ''; }
-  if (key === maskKey) return maskCv;
-  maskKey = key;
-  const g = maskG;
+function lensPaths(cx, cy, rr) {
+  const key = `${Math.round(cx * 4)}|${Math.round(cy * 4)}|${rr.toFixed(1)}`;
+  if (key === lensKey) return lensP;
+  lensKey = key;
   const path = (pts) => { const p = new Path2D(); if (pts.length) { p.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) p.lineTo(pts[k][0], pts[k][1]); p.closePath(); } return p; };
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.globalCompositeOperation = 'source-over';
-  g.globalAlpha = 1;
-  g.clearRect(0, 0, w, h);
-  g.fillStyle = '#000';
-  g.fillRect(0, 0, w, h);
-  // the whole circle down to the ring's strength, then its middle down to
-  // the player's: alpha (1 + a) / 2 at the rim, a within
-  const a = Math.max(0, Math.min(1, L.a)), rim = (1 + a) / 2;
-  g.globalCompositeOperation = 'destination-out';
-  g.globalAlpha = 1 - rim;
-  g.fill(path(lensRing(cx, cy, rr)));
-  g.globalAlpha = rim > 0 ? 1 - a / rim : 1;
-  g.fill(path(lensRing(cx, cy, Math.min(rr - 2, rr * 0.82))));
-  g.globalCompositeOperation = 'source-over';
-  g.globalAlpha = 1;
-  return maskCv;
+  lensP = [path(lensRing(cx, cy, rr)), path(lensRing(cx, cy, Math.min(rr - 2, rr * 0.82)))];
+  return lensP;
 }
 // ------------------------------------------------------------------ VGA look
 // Textures and the 256-colour palette come from Rust (src/tex.rs).
@@ -797,7 +767,7 @@ function drawTexts(c, texts) {
   c.globalAlpha = 1;
 }
 // Low-resolution "VGA" buffer (~320 pixels across), scaled up with nearest-neighbour.
-let pix = 1, artK = 1;
+let pix = 1, artK = 1, textsWere = '';
 function present(U, F, S) {
   const lw = Math.ceil(canvas.width / artK), lh = Math.ceil(canvas.height / (artK * ASPECT));
   if (low.width !== lw || low.height !== lh) { low.width = lw; low.height = lh; }
@@ -815,6 +785,11 @@ function present(U, F, S) {
   replay(lctx, U, F, S, texts);
   if (gl && glProg) glPresent(lw, lh);
   else if (ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(low, 0, 0, lw, lh, 0, 0, lw * artK, lh * artK * ASPECT); }
+  // (words that stand as they stood are left alone: this layer lies over the
+  // whole screen, and touching it has the browser lay it down afresh)
+  const said = fineMouse || !font ? '' : tkey + JSON.stringify(texts);
+  if (said && said === textsWere) return;
+  textsWere = said;
   tctx.setTransform(1, 0, 0, 1, 0, 0);
   tctx.clearRect(0, 0, lw, lh);
   drawTexts(tctx, texts);
@@ -2021,7 +1996,7 @@ function conRun(line) {
       const n = v === 'auto' ? -1 : Math.max(0, Math.min(240, parseInt(v, 10) || 0));
       fpsCap = n; lsSet(FPS_KEY, String(n));
     }
-    const shown = fpsCap < 0 ? 'auto (60 moving, 30 at rest)' : fpsCap || 'off';
+    const shown = fpsCap < 0 ? 'auto (60 moving, 30 at rest, fewer left alone)' : fpsCap || 'off';
     conPrint(`fpscap ${shown} (fpscap auto | 30 | 60 | 0 for no cap; lower runs cooler)`);
     return;
   }
@@ -2121,19 +2096,27 @@ window.addEventListener('pagehide', saveGame);
 // Frames drawn per second, about (see `skipFrame`). A phone's screen may refresh 90 or 120
 // times a second, and drawing the world that often only heats it. On a
 // phone the cap is "auto" by default: 60 while you walk or fight (anything
-// less makes walking judder), 30 standing still (where it can't be seen).
+// less makes walking judder), 30 standing still (where it can't be seen), and
+// fewer yet when nobody has touched it for a while and nothing is afoot.
 // `fpscap` in the console changes it: auto (-1), a number, or 0 for none.
 const FPS_KEY = 'brodilka.fpscap';
 let fpsCap = (() => { const v = parseInt(lsGet(FPS_KEY), 10); return Number.isFinite(v) ? v : coarse ? -1 : 60; })();
 // the cap this frame: auto follows the game (Rust's `lively`)
-const capNow = () => fpsCap >= 0 ? fpsCap : ex && ex.lively && ex.lively() ? 60 : 30;
+const capNow = () => {
+  if (fpsCap >= 0) return fpsCap;
+  if (ex && ex.lively && ex.lively()) { touched = performance.now(); return 60; }
+  const idle = performance.now() - touched;
+  return idle < 20000 ? 30 : idle < 120000 ? 20 : 12;
+};
+let touched = performance.now();
 // any touch, click or key draws the very next frame, capped or not, so
 // the game answers at once
 let kicked = false;
-const kick = () => { kicked = true; };
+const kick = () => { kicked = true; touched = performance.now(); };
 window.addEventListener('pointerdown', kick, true);
 window.addEventListener('pointerup', kick, true);
 window.addEventListener('keydown', kick, true);
+window.addEventListener('pointermove', () => { touched = performance.now(); }, true);
 let last = performance.now(), frameNo = 0;
 // the time between two of the screen's own refreshes, as measured
 let tick = 1000 / 60, lastTick = 0;

@@ -244,6 +244,8 @@ pub const TALK_REACH: f32 = 6.0;
 /// business (tiles, chebyshev): the city is too full for all of it to move
 /// at once on a phone, and nobody sees past this.
 pub const VELA_AWAKE: i32 = 34;
+/// about as far as is seen on a phone
+const IN_VIEW: f32 = 18.0;
 /// beyond so many tiles from the player nobody is seen, on any screen; and
 /// the seconds between two turns of those who are there
 const FAR: i32 = 30;
@@ -1438,7 +1440,11 @@ impl Game {
             || p.anim.atk > 0.0
             || p.anim.hurt > 0.0
             || !self.blows.is_empty()
-            || !self.fx.is_empty()
+            // (what flies about out of sight, a guard's bolt across the town,
+            // is no reason to hurry)
+            || self.fx.iter().any(|f| {
+                p.dist(f.x0, f.y0) < IN_VIEW || p.dist(f.x1, f.y1) < IN_VIEW
+            })
             || self.shake > 0.0
             || self.hitstop > 0.0
             || (self.pl.war && p.combat.target != 0)
@@ -7664,6 +7670,31 @@ region = "dark"
             matches!(g.pl.pending, Pending::Gather(LUMBER, ..))
                 || matches!(g.pl.action, Action::Gather { skill: LUMBER, .. })
         );
+    }
+
+    #[test]
+    fn what_goes_on_out_of_sight_does_not_hurry_the_screen() {
+        let mut g = Game::new(640);
+        g.create("L", false, 0, "warrior", [0, 0, 0]);
+        g.fx.clear();
+        assert!(!g.lively());
+        let (x, y) = (g.ents[0].x, g.ents[0].y);
+        for (far, lively) in [(40.0, false), (5.0, true)] {
+            g.fx.clear();
+            g.fx.push(Fx {
+                kind: 0,
+                x0: x + far,
+                y0: y,
+                x1: x + far + 1.0,
+                y1: y,
+                tgt: 0,
+                t: 0.0,
+                dur: 1.0,
+                dmg: 0,
+                by_player: false,
+            });
+            assert_eq!(g.lively(), lively, "{far}");
+        }
     }
 
     #[test]

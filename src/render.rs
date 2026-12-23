@@ -375,6 +375,15 @@ pub struct Canvas {
     pub ink: f32,
     /// see-through things are drawn without ink lines, or they leave a wireframe
     pub mute_ink: bool,
+    /// the last cut of the circle of transparency (`render/see.rs`)
+    pub lens: Lens,
+}
+/// Where the last cut ended (its op 25), while the next may still be joined
+/// to it, and how far what came after has been looked over.
+#[derive(Clone, Copy, Default)]
+pub struct Lens {
+    pub end: Option<usize>,
+    pub seen: usize,
 }
 
 /// Words that follow op code `op` in the command buffer (`next` is the word
@@ -402,6 +411,7 @@ impl Canvas {
     pub fn clear(&mut self) {
         self.cmd.clear();
         self.strs.clear();
+        self.lens = Lens::default();
     }
     /// The box (x0, y0, x1, y1) its drawing covers, with room for its
     /// strokes and ink; None when it draws nothing.
@@ -736,9 +746,14 @@ impl Canvas {
     }
     /// The circle of transparency (`render/see.rs`): what is drawn after op
     /// 24 (x, y, r of the circle, the strength inside it, and the box
-    /// x0 y0 x1 y1 it all lies in) until `lens_end` is laid down whole
-    /// outside the circle and at that strength inside it.
+    /// x0 y0 x1 y1 of the first of it) until `lens_end` stands whole outside
+    /// the circle and at that strength inside it. (Op 26 is nothing: where
+    /// one cut ended before it was joined to the next.)
     pub fn lens_end(&mut self) {
+        self.lens = Lens {
+            end: Some(self.cmd.len()),
+            seen: self.cmd.len() + 1,
+        };
         self.cmd.push(25);
     }
     /// A soft-edged ellipse of colour `c` (its alpha at the middle), thinning

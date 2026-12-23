@@ -338,7 +338,7 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `lua <code>` | run a line of Lua as a quest would |
 | `studio` · `studio export` · `studio import` · `studio reset` · `studio info` | the build studio: see below |
 | `seethrough <off\|small\|medium\|large> [n%]` | the circle of transparency about you: its size, and how much of what stands in front shows inside it (default medium, 30%) |
-| `fpscap auto` · `fpscap <n>` | draw about n frames a second: on a phone never more, on a computer never fewer, as its screen's refresh divides; on phones *auto* (60 while you move or fight, 30 at rest), 60 elsewhere; 0 for no cap: lower runs cooler |
+| `fpscap auto` · `fpscap <n>` | draw about n frames a second: on a phone never more, on a computer never fewer, as its screen's refresh divides; on phones *auto* (60 while you move or fight, 30 at rest, 20 and then 12 when left alone a while), 60 elsewhere; 0 for no cap: lower runs cooler |
 | `canvas gpu` · `canvas memory` | where the world is painted (after a reload): on the graphics card, as on phones, or in plain memory, as on computers |
 
 The console's switches (god, speed, timescale) are not saved; `fpscap`, `canvas` and `seethrough` are. `fps` shows frames a second, the milliseconds of
@@ -494,8 +494,8 @@ replays every frame, so the work per frame is the length of that list.
 What doesn't move is drawn once into canvases the page keeps and only put
 down after: the ground in square chunks, and each roof whole (a town's roofs
 were nine tenths of the list, every shingle a polygon). A roof cut by the circle
-of transparency comes from the cache too: the page draws whatever the
-circle cuts once, into a layer, and lays it down through the circle's mask. Figures are baked into
+of transparency comes from the cache too: the page keeps a
+copy of what is under the circle and lays it back over whatever covers it. Figures are baked into
 sprite atlases; the loading screen bakes the props, the great trees and
 everyone in view first (`preload`), so play starts without stalls. Frames
 are capped (`fpscap`), the screen isn't kept for reading back, and atlases
@@ -2641,5 +2641,10 @@ What keeps a frame cheap, to be minded when adding to the game:
   never all at once.
 - A creature or a townsman gives up looking for a way sooner than the player
   does (`FOLK_MOST`).
+- On a phone a change of canvas, a copied pixel and a gradient made afresh are
+  dear. The circle of transparency copies only what is under it, once for a
+  whole run of things in front (`render/see.rs`); soft lights and smoke come
+  from one sheet of ready-made rounds (`soft` in `web/main.js`); the layer of
+  words is touched only when they change.
 - `cargo run --release --example perf` says what a frame costs, and which
   were the slowest; `PERF_AT=x,y` starts it elsewhere.
