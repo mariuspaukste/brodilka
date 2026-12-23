@@ -8,6 +8,10 @@ use crate::economy::{self, Book, Changes, FOUNDED, GOODS, KINDS, TOWNS, TOWN_WOR
 
 /// the quarter (`QUARTERS`) a town founded in each of the `LANDS` is built as
 const BUILT_AS: [usize; 6] = [3, 7, 0, 6, 6, 2];
+/// The walls houses have in one of the `LANDS`.
+pub(in crate::game) fn walls_of(land: usize) -> &'static [u8] {
+    QUARTERS[BUILT_AS[land]].1
+}
 /// how wide a founded town is, and how far from the next
 const WIDE: i32 = 24;
 const APART: i32 = 14;
@@ -396,11 +400,12 @@ impl Game {
                     .collect();
                 let (x, y) = self.map.city_mid(t);
                 format!(
-                    "{{\"t\":{t},\"word\":{},\"name\":{},\"land\":{},\"new\":{},\"x\":{x},\"y\":{y},\"people\":{},\"hands\":{},\"goods\":[{}],\"roads\":[{}],\"bad\":[{}]}}",
+                    "{{\"t\":{t},\"word\":{},\"name\":{},\"land\":{},\"new\":{},\"grown\":{},\"x\":{x},\"y\":{y},\"people\":{},\"hands\":{},\"goods\":[{}],\"roads\":[{}],\"bad\":[{}]}}",
                     esc(w),
                     esc(&cap(&economy::name(t))),
                     economy::land_of(t),
                     t >= FOUNDED,
+                    (t.checked_sub(FOUNDED)).map_or(0, |k| e.growth[k].size),
                     (me.people * 100.0).round(),
                     r2(b.hands[t]),
                     goods.join(","),

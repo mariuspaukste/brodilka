@@ -116,6 +116,13 @@ pub struct BakeJob {
     pub id: Option<u32>,
 }
 
+/// Which land's things a sheet has.
+#[derive(Clone, Copy, PartialEq)]
+enum Things {
+    China,
+    Warm,
+    Road,
+}
 /// Baked character atlases: baked on first sight, handed to the host once,
 /// dropped after a while off screen.
 pub struct SpriteCache {
@@ -133,6 +140,8 @@ pub struct SpriteCache {
     pub props: Option<u32>,
     /// China's two sheets (`bake/china.rs`)
     china: Option<(u32, u32)>,
+    /// and those of these being baked, a few pictures a frame
+    sheets: Vec<(Things, Vec<bake::china::Sheet>)>,
     warm: Option<(u32, u32)>,
     /// the North's wagons (`bake/road.rs`)
     road: Option<u32>,
@@ -160,6 +169,7 @@ impl Default for SpriteCache {
             jobs: vec![],
             props: None,
             china: None,
+            sheets: vec![],
             warm: None,
             road: None,
             great: None,
@@ -2770,7 +2780,10 @@ impl Game {
             // when a call finds nothing more to queue or finish
             let next = self.sprites.next;
             self.prebake();
-            if self.sprites.jobs.is_empty() && self.sprites.next == next {
+            if self.sprites.jobs.is_empty()
+                && self.sprites.sheets.is_empty()
+                && self.sprites.next == next
+            {
                 done = true;
                 break;
             }
@@ -2787,7 +2800,9 @@ impl Game {
     /// Figure frames still to bake for everyone in view, begun or not.
     fn unbaked(&self) -> u32 {
         let mut seen: Vec<u64> = vec![];
-        let mut left = 0;
+        let mut left: usize = (self.sprites.sheets.iter().flat_map(|s| &s.1))
+            .map(|s| s.left())
+            .sum();
         for j in &self.sprites.jobs {
             seen.push(j.key);
             left += bake::total_frames(&j.look) - j.done;
@@ -2831,6 +2846,34 @@ impl Game {
         want
     }
 
+    /// Go on with the sheets begun, for as long as a frame may; one that is
+    /// whole is handed over.
+    fn bake_sheets(&mut self) {
+        let t0 = crate::now_ms();
+        while let Some((what, v)) = self.sprites.sheets.first_mut() {
+            match v.iter_mut().find(|s| s.left() > 0) {
+                Some(s) => s.step(),
+                None => {
+                    let (what, v) = (*what, std::mem::take(v));
+                    self.sprites.sheets.remove(0);
+                    let id = self.sprites.next;
+                    self.sprites.next += v.len() as u32;
+                    for (k, s) in v.into_iter().enumerate() {
+                        self.sprites.pending.push_back((id + k as u32, s.whole()));
+                    }
+                    match what {
+                        Things::China => self.sprites.china = Some((id, id + 1)),
+                        Things::Warm => self.sprites.warm = Some((id, id + 1)),
+                        Things::Road => self.sprites.road = Some(id),
+                    }
+                }
+            }
+            if crate::now_ms() - t0 >= self.sprites.bake_ms {
+                break;
+            }
+        }
+    }
+
     /// Bake atlases for figures on screen that have none yet (a few per frame).
     fn prebake(&mut self) {
         // the player's own figure: baked through all its directions before
@@ -2851,53 +2894,37 @@ impl Game {
             self.sprites.great = Some(id);
             self.sprites.pending.push_back((id, atlas));
         }
-        // China's things, when there is anyone to see them
-        if self.sprites.china.is_none()
+        // the sheets of a land's own things, once there is anyone to see
+        // them: China's, those of Rome, the tropics and the desert, and the
+        // wagons, carts and laden elephants
+        let (px, py) = self.ents[0].tile();
+        let land = self.map.realm(px, py);
+        let sheets = &self.sprites.sheets;
+        let wants = |have: bool, what: Things| !have && !sheets.iter().any(|s| s.0 == what);
+        let china = wants(self.sprites.china.is_some(), Things::China)
             && (self.studio.on
-                || self.map.realm(self.ents[0].tile().0, self.ents[0].tile().1) == R_CHINA
+                || land == R_CHINA
                 // (the ships are among them, and the relief stall)
-                || self.map.in_vela(self.ents[0].tile().0, self.ents[0].tile().1)
-                    && self.convoys.iter().any(|c| !c.members.is_empty())
-                || self.posts.iter().any(|p| !p.ents.is_empty()))
-        {
-            let id = self.sprites.next;
-            self.sprites.next += 2;
-            self.sprites.china = Some((id, id + 1));
-            self.sprites
-                .pending
-                .push_back((id, bake::china::bake_small()));
-            self.sprites
-                .pending
-                .push_back((id + 1, bake::china::bake_great()));
-        }
-        // and those of Rome, the tropics and the desert
-        if self.sprites.warm.is_none()
-            && (self.studio.on
-                || matches!(
-                    self.map.realm(self.ents[0].tile().0, self.ents[0].tile().1),
-                    R_ROME | R_TROPICS | R_DESERT
-                ))
-        {
-            let id = self.sprites.next;
-            self.sprites.next += 2;
-            self.sprites.warm = Some((id, id + 1));
-            self.sprites
-                .pending
-                .push_back((id, bake::warm::bake_small()));
-            self.sprites
-                .pending
-                .push_back((id + 1, bake::warm::bake_great()));
-        }
-        // and the wagons, carts and laden elephants, when there is one about
-        if self.sprites.road.is_none()
+                || self.map.in_vela(px, py) && self.convoys.iter().any(|c| !c.members.is_empty())
+                || self.posts.iter().any(|p| !p.ents.is_empty()));
+        let warm = wants(self.sprites.warm.is_some(), Things::Warm)
+            && (self.studio.on || matches!(land, R_ROME | R_TROPICS | R_DESERT));
+        let road = wants(self.sprites.road.is_some(), Things::Road)
             && (self.convoys.iter())
-                .any(|c| c.way.0 >= crate::economy::TOWN && !c.members.is_empty())
-        {
-            let id = self.sprites.next;
-            self.sprites.next += 1;
-            self.sprites.road = Some(id);
-            self.sprites.pending.push_back((id, bake::road::bake()));
+                .any(|c| c.way.0 >= crate::economy::TOWN && !c.members.is_empty());
+        if china {
+            let two = vec![bake::china::small_sheet(), bake::china::great_sheet()];
+            self.sprites.sheets.push((Things::China, two));
         }
+        if warm {
+            let two = vec![bake::warm::small_sheet(), bake::warm::great_sheet()];
+            self.sprites.sheets.push((Things::Warm, two));
+        }
+        if road {
+            let one = vec![bake::road::sheet()];
+            self.sprites.sheets.push((Things::Road, one));
+        }
+        self.bake_sheets();
         // the pictures drawn in the studio, when there are new ones
         if std::mem::take(&mut self.studio.art_stale) {
             if let Some(id) = self.studio.art_id.take() {
@@ -3420,6 +3447,14 @@ impl Game {
             .ents
             .iter()
             .enumerate()
+            // (who is nowhere near the view first: they are most)
+            .filter(|(_, e)| {
+                let (s, d) = (e.x + e.y, e.x - e.y);
+                s > s0 as f32 - 14.0
+                    && s < s1 as f32 + 14.0
+                    && d > d0 as f32 - 14.0
+                    && d < d1 as f32 + 14.0
+            })
             .filter(|(_, e)| !e.dead && self.ent_visible(e))
             .map(|(i, e)| {
                 // (one high in the air is drawn over the low things in
@@ -3666,11 +3701,12 @@ impl Game {
         // ---- overhead texts, bars, floats (above everything)
         let tid = p.combat.target;
         for e in self.ents.iter() {
-            if e.dead || !self.ent_visible(e) {
-                continue;
-            }
+            // (where they are first: most are nowhere near)
             let (sx, sy) = self.scr_h(e.x, e.y, e.anim.vz);
             if sx < -100.0 || sx > self.w + 100.0 || sy < -100.0 || sy > self.h + 200.0 {
+                continue;
+            }
+            if e.dead || !self.ent_visible(e) {
                 continue;
             }
             let size = self.ent_size(e);
@@ -6031,9 +6067,15 @@ impl Game {
         }
         // none held past a roof it stands behind (north or west of a house
         // whose roof comes down before the one it waits for)
+        // (of the houses only those whose fronts are between)
+        let lo = held.keys().map(|&(x, y)| x + y).min().unwrap_or(0);
+        let hi = held.values().map(|&b| front(&bs[b])).max().unwrap_or(0);
+        let about: Vec<&Building> = (bs.iter())
+            .filter(|c| (lo..hi).contains(&front(c)))
+            .collect();
         held.retain(|&(x, y), bi| {
             let until = front(&bs[*bi]);
-            !bs.iter().any(|c| {
+            !about.iter().any(|c| {
                 let fc = front(c);
                 fc >= x + y
                     && fc < until

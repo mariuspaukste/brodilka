@@ -828,41 +828,17 @@ fn tusker(k: usize) -> (P, Vec<BoxP>) {
     (p, b)
 }
 
-pub fn bake() -> Atlas {
-    let (w, h) = (GREAT_FW * N_ROAD, GREAT_FH);
-    let mut rgba = vec![0u8; w * h * 4];
-    for k in 0..N_ROAD {
-        let (prims, boxes) = match k {
+pub fn sheet() -> super::china::Sheet {
+    super::china::Sheet::new(
+        N_ROAD,
+        N_ROAD,
+        (GREAT_FW, GREAT_FH),
+        ROAD_ANCHOR,
+        |k| match k {
             WAGON_WRECK => wreck(),
             OXCART..=8 => oxcart(k - OXCART),
             TUSKER.. => tusker(k - TUSKER),
             _ => wagon(k),
-        };
-        let fig = Figure {
-            prims,
-            boxes,
-            pitch: 0.0,
-            roll: 0.0,
-            lift: 0.0,
-        };
-        render_frame(
-            1.0,
-            ROAD_ANCHOR,
-            fig,
-            (1.0, 0.0),
-            &mut rgba,
-            w,
-            k * GREAT_FW,
-            0,
-            GREAT_FW,
-            GREAT_FH,
-        );
-    }
-    Atlas {
-        w,
-        h,
-        fw: GREAT_FW,
-        fh: GREAT_FH,
-        rgba,
-    }
+        },
+    )
 }

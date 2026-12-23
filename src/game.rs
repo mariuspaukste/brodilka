@@ -27,6 +27,7 @@ pub mod dolgrim;
 pub mod douse;
 pub mod elephant;
 pub mod graves;
+mod growth;
 pub mod hiding;
 pub mod house;
 pub mod karma;
@@ -243,6 +244,13 @@ pub const TALK_REACH: f32 = 6.0;
 /// business (tiles, chebyshev): the city is too full for all of it to move
 /// at once on a phone, and nobody sees past this.
 pub const VELA_AWAKE: i32 = 34;
+/// beyond so many tiles from the player nobody is seen, on any screen; and
+/// the seconds between two turns of those who are there
+const FAR: i32 = 30;
+const FAR_BEAT: f32 = 0.1;
+/// the tiles a creature or a townsman looks at for a way before giving up: a
+/// place that cannot be got to used to have half the land searched
+const FOLK_MOST: u32 = 8_000;
 
 /// A line written as one quotation, without its marks, to be spoken aloud
 /// (overhead speech carries no quotation marks).
@@ -386,6 +394,20 @@ pub struct Ent {
     pub loyal: f32,
     /// seconds spent waiting for someone in the way
     pub wait_t: f32,
+    /// time owed to one far off, who is not seen to every frame
+    pub owed: f32,
+    /// and how much of it they had this frame
+    pub turn: f32,
+}
+
+/// The nearest whole number: `round`, which is a call to a library (asked for
+/// where everyone stands, thousands of times a frame, it was a quarter of the
+/// game's work).
+#[inline]
+fn near_i(v: f32) -> i32 {
+    let v = v + 0.5;
+    let i = v as i32;
+    i - (i as f32 > v) as i32
 }
 
 impl Ent {
@@ -428,6 +450,8 @@ impl Ent {
             loyal: 0.0,
             notice_t: 0.0,
             wait_t: 0.0,
+            owed: 0.0,
+            turn: 0.0,
         }
     }
     /// 0 wild (or not a horse), 1 the player's own, 2 the stablemaster's
@@ -438,7 +462,7 @@ impl Ent {
         self.horse.map_or(0, |h| h.coat)
     }
     pub fn tile(&self) -> (i32, i32) {
-        (self.x.round() as i32, self.y.round() as i32)
+        (near_i(self.x), near_i(self.y))
     }
     pub fn dist(&self, x: f32, y: f32) -> f32 {
         ((self.x - x).powi(2) + (self.y - y).powi(2)).sqrt()
@@ -1103,6 +1127,8 @@ pub struct Game {
     pub quakes: quake::Quakes,
     /// what has been wrecked, to be mended (`game/rebuild.rs`)
     pub scars: rebuild::Scars,
+    /// the houses founded towns have built (`game/growth.rs`)
+    pub growth: growth::Growth,
     /// the build studio, and the plan it has made (`game/studio.rs`)
     pub studio: studio::Studio,
     /// the quests made in it (`game/script.rs`)
@@ -1312,6 +1338,7 @@ impl Game {
             twisters: Default::default(),
             quakes: Default::default(),
             scars: Default::default(),
+            growth: Default::default(),
             studio: Default::default(),
             tales: Default::default(),
             scene: None,
@@ -1942,7 +1969,14 @@ impl Game {
         // and in Velaquara, so full of people, only the streets about the
         // player: the rest wait where they stand until the player comes
         let reach = if here == R_VELA { VELA_AWAKE } else { i32::MAX };
+        self.ents[0].turn = dt;
+        // those out of sight, with no quarrel, have their time in tenths of
+        // a second, by turns: nobody sees them, and they are most of the
+        // world's folk
+        let beat = |t: f32, id: u32| (t / FAR_BEAT + id as f32 * 0.618).floor();
+        let (now, was) = (self.clock % 1000.0, self.clock % 1000.0 - dt);
         for i in 1..n {
+            self.ents[i].turn = 0.0;
             if self.ents[i].dead {
                 continue;
             }
@@ -1950,9 +1984,22 @@ impl Game {
             if self.map.realm(ex, ey) != here {
                 continue;
             }
-            if (ex - px).abs().max((ey - py).abs()) > reach && self.ents[i].combat.target == 0 {
+            let away = (ex - px).abs().max((ey - py).abs());
+            if away > reach && self.ents[i].combat.target == 0 {
                 continue;
             }
+            let e = &mut self.ents[i];
+            e.owed += dt;
+            if away > FAR
+                && e.combat.target == 0
+                && e.pet == 0
+                && e.down_t <= 0.0
+                && beat(now, e.id % 64) == beat(was, e.id % 64)
+            {
+                continue;
+            }
+            let dt = std::mem::take(&mut e.owed);
+            e.turn = dt;
             // (a caravan keeps its own places on the road)
             if !self.convoys.is_empty() && self.convoy_of(self.ents[i].id).is_some() {
                 continue;
@@ -1964,6 +2011,12 @@ impl Game {
             if !self.shows.is_empty() && self.in_show(self.ents[i].id) {
                 continue;
             }
+            // (one on a journey may have far to go)
+            self.map.pf_most = if self.ents[i].march != 0 {
+                PF_MOST
+            } else {
+                FOLK_MOST
+            };
             match self.ents[i].k {
                 // (in a scene the wild holds its breath)
                 EK::Mon(_) if self.in_scene() => {}
@@ -1975,9 +2028,15 @@ impl Game {
                 _ => {}
             }
         }
+        self.map.pf_most = PF_MOST;
         self.door_tick(dt);
         self.flight_tick(dt);
         for i in 0..self.ents.len() {
+            // (only those who had their turn)
+            let dt = self.ents[i].turn;
+            if dt <= 0.0 && i < n {
+                continue;
+            }
             // (one in the air has the height of their arc: `leap.rs`)
             if !self.flights.is_empty() && self.flight(self.ents[i].id).is_some() {
                 continue;
@@ -2015,6 +2074,7 @@ impl Game {
         self.blaze_tick(dt);
         self.storm_tick(dt);
         self.rebuild_tick(dt);
+        self.growth_tick(dt);
         self.blows_tick(dt);
         for f in self.floats.iter_mut() {
             f.t += dt;

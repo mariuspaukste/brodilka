@@ -3,6 +3,7 @@
 //! first wanted, as China's are (`bake/china.rs`): small things, and great
 //! ones (a merchant ship, a lighthouse, a harbour crane) in frames twice
 //! the size. In tiles, facing +x.
+use super::china::Sheet;
 use super::china::{arc, ball, bx, chain, deck, hull, pr, ring, sheet, B, P};
 use super::*;
 use crate::render::h2;
@@ -70,10 +71,10 @@ const IRON: u32 = 0x5a5e66ff;
 const LINEN: u32 = 0xe8dcc0ff;
 const GOATHAIR: u32 = 0x3a2e28ff;
 
-pub fn bake_small() -> Atlas {
+pub fn small_sheet() -> Sheet {
     sheet(N_WARM, PROP_FW, PROP_FH, PROP_ANCHOR, small)
 }
-pub fn bake_great() -> Atlas {
+pub fn great_sheet() -> Sheet {
     sheet(
         N_WARM_GREAT,
         GREAT_FW,
@@ -3290,8 +3291,8 @@ mod tests {
     fn no_picture_is_cut_off_by_its_frame() {
         let mut cut = vec![];
         for (what, a, n) in [
-            ("small", bake_small(), N_WARM),
-            ("great", bake_great(), N_WARM_GREAT),
+            ("small", small_sheet().whole(), N_WARM),
+            ("great", great_sheet().whole(), N_WARM_GREAT),
         ] {
             let cols = a.w / a.fw;
             for k in 0..n {

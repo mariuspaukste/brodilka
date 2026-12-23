@@ -161,12 +161,50 @@ pub(super) fn sheet(
     fh: usize,
     at: (f32, f32),
     f: fn(usize) -> (P, B),
-) -> Atlas {
-    let cols = COLS.min(n);
-    let (w, h) = (fw * cols, fh * n.div_ceil(cols));
-    let mut rgba = vec![0u8; w * h * 4];
-    for k in 0..n {
-        let (prims, boxes) = f(k);
+) -> Sheet {
+    Sheet::new(n, COLS.min(n), (fw, fh), at, f)
+}
+
+/// A sheet of pictures in the making: baked one at a time, so that coming
+/// into a new land never holds the game up.
+pub struct Sheet {
+    n: usize,
+    cols: usize,
+    at: (f32, f32),
+    f: fn(usize) -> (P, B),
+    done: usize,
+    atlas: Atlas,
+}
+impl Sheet {
+    pub(super) fn new(
+        n: usize,
+        cols: usize,
+        (fw, fh): (usize, usize),
+        at: (f32, f32),
+        f: fn(usize) -> (P, B),
+    ) -> Sheet {
+        let (w, h) = (fw * cols, fh * n.div_ceil(cols));
+        let rgba = vec![0u8; w * h * 4];
+        Sheet {
+            n,
+            cols,
+            at,
+            f,
+            done: 0,
+            atlas: Atlas { w, h, fw, fh, rgba },
+        }
+    }
+    /// How many pictures there are still to bake.
+    pub fn left(&self) -> usize {
+        self.n - self.done
+    }
+    /// Bake the next one.
+    pub fn step(&mut self) {
+        if self.left() == 0 {
+            return;
+        }
+        let k = self.done;
+        let (prims, boxes) = (self.f)(k);
         let fig = Figure {
             prims,
             boxes,
@@ -174,25 +212,33 @@ pub(super) fn sheet(
             roll: 0.0,
             lift: 0.0,
         };
+        let a = &mut self.atlas;
         render_frame(
             1.0,
-            at,
+            self.at,
             fig,
             (1.0, 0.0),
-            &mut rgba,
-            w,
-            (k % cols) * fw,
-            (k / cols) * fh,
-            fw,
-            fh,
+            &mut a.rgba,
+            a.w,
+            (k % self.cols) * a.fw,
+            (k / self.cols) * a.fh,
+            a.fw,
+            a.fh,
         );
+        self.done += 1;
     }
-    Atlas { w, h, fw, fh, rgba }
+    /// All of it, whatever is left baked at once.
+    pub fn whole(mut self) -> Atlas {
+        while self.left() > 0 {
+            self.step();
+        }
+        self.atlas
+    }
 }
-pub fn bake_small() -> Atlas {
+pub fn small_sheet() -> Sheet {
     sheet(N_CHINA, PROP_FW, PROP_FH, PROP_ANCHOR, small)
 }
-pub fn bake_great() -> Atlas {
+pub fn great_sheet() -> Sheet {
     sheet(N_CHINA_GREAT, GREAT_FW, GREAT_FH, CHINA_GREAT_ANCHOR, great)
 }
 /// the feet of the great ones: they are as wide as they are tall

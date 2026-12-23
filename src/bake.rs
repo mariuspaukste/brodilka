@@ -6367,17 +6367,29 @@ impl Raster {
         let x1 = ((cx + r).ceil().min(self.w as f32 - 1.0)).max(0.0) as usize;
         let y0 = ((cy - r).floor().max(0.0)) as usize;
         let y1 = ((cy + r).ceil().min(self.h as f32 - 1.0)).max(0.0) as usize;
+        let top = cz + r;
         for y in y0..=y1 {
-            for x in x0..=x1 {
+            let dy = (y as f32 + 0.5 - cy) / r;
+            if dy.abs() > 1.0 {
+                continue;
+            }
+            // (only the part of the row the disc is over)
+            let half = (1.0 - dy * dy).sqrt() * r + 1.0;
+            let a = x0.max((cx - half).max(0.0) as usize);
+            let b = x1.min((cx + half).max(0.0) as usize);
+            for x in a..=b {
+                let i = y * self.w + x;
+                // (nor what lies wholly behind)
+                if top <= self.depth[i] {
+                    continue;
+                }
                 let dx = (x as f32 + 0.5 - cx) / r;
-                let dy = (y as f32 + 0.5 - cy) / r;
                 let d2 = dx * dx + dy * dy;
                 if d2 > 1.0 {
                     continue;
                 }
                 let dz = (1.0 - d2).sqrt();
                 let z = cz + dz * r;
-                let i = y * self.w + x;
                 if z > self.depth[i] {
                     self.depth[i] = z;
                     self.nrm[i] = match vol {

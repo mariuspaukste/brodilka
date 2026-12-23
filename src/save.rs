@@ -77,6 +77,9 @@ impl Game {
         for l in self.tale_lines() {
             kv("tale", l);
         }
+        for l in self.growth_lines() {
+            kv("grown", l);
+        }
         kv("pets", self.pets_line());
         let emptied = self.emptied_under_chests();
         if !emptied.is_empty() {
@@ -218,6 +221,7 @@ impl Game {
         let mut lamp = false;
         let mut quests = None;
         let mut tales = vec![];
+        let mut grown: Vec<String> = vec![];
         let mut pets = String::new();
         let mut uchest: Vec<usize> = vec![];
         let mut nemesis = None;
@@ -266,6 +270,7 @@ impl Game {
                 "spells" => pl.spells = v.parse().unwrap_or(0),
                 "ghost" => pl.ghost = v == "1",
                 "tale" => tales.push(v.to_string()),
+                "grown" => grown.push(v.to_string()),
                 "van" => {
                     if pl.vans.len() < vans::MOST {
                         pl.vans.extend(vans::Van::load_line(v));
@@ -423,6 +428,8 @@ impl Game {
         if !ok {
             return false;
         }
+        // (before anyone is set down in one of them)
+        self.load_growth(&grown);
         // a save from before lanterns were carried: hand one over, filled
         if !lamp {
             for (id, q) in [("lantern", 1), ("oil", 2)] {

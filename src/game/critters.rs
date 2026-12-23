@@ -225,7 +225,7 @@ impl Game {
         let (x, y) = (self.ents[i].x, self.ents[i].y);
         let mut best: Option<(usize, f32)> = None;
         for (j, e) in self.ents.iter().enumerate() {
-            if j == i || e.dead || e.fl != 0 {
+            if (e.x - x).abs() > r || (e.y - y).abs() > r || j == i || e.dead || e.fl != 0 {
                 continue;
             }
             let EK::Mon(m) = e.k else { continue };
@@ -235,7 +235,7 @@ impl Game {
             } else {
                 md.id == id
             };
-            if !hit || (e.x - x).abs() > r || (e.y - y).abs() > r {
+            if !hit {
                 continue;
             }
             let dd = e.dist(x, y);

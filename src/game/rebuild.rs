@@ -138,6 +138,13 @@ impl Game {
         }
         let _ = house;
     }
+
+    /// What is ripe for mending is mended now.
+    #[cfg(test)]
+    pub(super) fn scars_now(&mut self) {
+        self.scars.check = 0.0;
+        self.rebuild_tick(0.0);
+    }
 }
 
 #[cfg(test)]

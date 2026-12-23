@@ -81,6 +81,20 @@ pub fn hull(u: &[u32]) -> Vec<(f32, f32)> {
         }
         i = a + n;
     }
+    // what lies well inside is no corner: only the rest are put in order
+    if pts.len() > 24 {
+        let far = |f: fn(&(f32, f32)) -> f32| {
+            let top = |a: &(f32, f32), b: &(f32, f32)| f(a).total_cmp(&f(b));
+            pts.iter().copied().max_by(top).unwrap_or_default()
+        };
+        let q = [far(|p| p.0), far(|p| p.1), far(|p| -p.0), far(|p| -p.1)];
+        pts.retain(|p| {
+            !(0..4).all(|k| {
+                let (a, b) = (q[k], q[(k + 1) % 4]);
+                (b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0) > 0.01
+            })
+        });
+    }
     pts.sort_by(|p, q| p.partial_cmp(q).unwrap_or(std::cmp::Ordering::Equal));
     pts.dedup();
     if pts.len() < 3 {

@@ -1009,6 +1009,7 @@ pub struct Drag {
 }
 
 mod ledger;
+pub(super) use ledger::walls_of;
 
 /// The part of a plan that is not tiles nor houses' own.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -1686,6 +1687,10 @@ impl Game {
         }
         self.studio_cancel();
         self.studio.on = false;
+        // (there may be more room for a town to grow, or less)
+        for g in &mut self.sim.economy.growth {
+            g.room = crate::economy::GROWN_MOST;
+        }
         self.tales.begin_anew();
         self.studio.undo.clear();
         self.studio.redo.clear();

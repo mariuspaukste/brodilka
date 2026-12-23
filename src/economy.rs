@@ -34,6 +34,8 @@ pub const GOODS: usize = 15;
 /// the studio (`FOUNDED` on)
 pub const FOUNDED: usize = 14;
 pub const TOWNS: usize = 18;
+/// the most families a founded town draws beyond those it began with
+pub const GROWN_MOST: u8 = 10;
 pub const GRAIN: usize = 0;
 pub const SILK: usize = 1;
 pub const TEA: usize = 2;
@@ -656,6 +658,26 @@ impl Town {
         }
     }
 }
+/// How a founded town has fared: the families drawn to it by its trade, how
+/// its fortunes lean just now, and how many it has room for (`game/growth.rs`
+/// finds that out).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Growth {
+    pub size: u8,
+    pub luck: f32,
+    pub room: u8,
+}
+impl Growth {
+    const NONE: Growth = Growth {
+        size: 0,
+        luck: 0.0,
+        room: GROWN_MOST,
+    };
+    /// What a day is worth, and what it takes to bring a family or drive one
+    /// away.
+    const COME: f32 = 2.0;
+    const GO: f32 = -3.0;
+}
 /// Goods on the road: where from and to, the day they were sent, what, how
 /// much, and the days left. All that goes one way on one day goes together:
 /// a caravan or a boat one may meet (`game/cargo.rs`).
@@ -1250,6 +1272,8 @@ pub struct Economy {
     /// what troubles them just now; and what the next ones are drawn from,
     /// so that no two worlds have the same
     pub troubles: Vec<Trouble>,
+    /// how the founded towns have fared
+    pub growth: [Growth; TOWNS - FOUNDED],
     pub seed: u32,
     /// how strong the dark powers of the North are, 0 to 1 (`sim.rs`: not
     /// kept here): the stronger, the more goes wrong there
@@ -1291,6 +1315,7 @@ impl Economy {
             road: vec![],
             shut: [false; TOWNS],
             troubles: vec![],
+            growth: [Growth::NONE; TOWNS - FOUNDED],
             seed: 0,
             war: 0.5,
         };
@@ -1311,6 +1336,7 @@ impl Economy {
             if a.is_some() != b.is_some() {
                 self.towns[t] = Town::quiet(t);
                 self.shut[t] = false;
+                self.growth[k] = Growth::NONE;
             }
         }
         self.road.retain(|l| there(l.from) && there(l.to));
@@ -1389,7 +1415,49 @@ impl Economy {
             }
         }
         out.extend(self.step());
+        out.extend(self.fare());
         out
+    }
+    /// The founded towns draw families when they are fed and trade is
+    /// lively, and lose them when they are hungry or nothing comes or goes.
+    fn fare(&mut self) -> Vec<Told> {
+        let mut out = vec![];
+        for t in (FOUNDED..TOWNS).filter(|&t| there(t)) {
+            let trade: f32 = (self.road.iter())
+                .filter(|l| (l.from == t || l.to == t) && !self.closed(l.from, l.to))
+                .map(|l| l.n * WORK[l.good])
+                .sum();
+            let hungry = self.towns[t].short[GRAIN];
+            let was = &mut self.growth[t - FOUNDED];
+            let day = if hungry > 0.05 {
+                -1.0 - hungry
+            } else if trade < 0.5 {
+                -0.5
+            } else {
+                (0.4 + trade / 12.0).min(1.0)
+            };
+            was.luck = (was.luck + day).clamp(Growth::GO, Growth::COME);
+            let name = name(t);
+            let n = region_of(t);
+            if was.luck >= Growth::COME && was.size < was.room.min(GROWN_MOST) {
+                (was.size, was.luck) = (was.size + 1, 0.0);
+                let s = format!("Trade is good in {name}: another family has come to live there.");
+                out.push((n, s));
+            } else if was.luck <= Growth::GO && was.size > 0 {
+                (was.size, was.luck) = (was.size - 1, 0.0);
+                let s = format!("Times are bad in {name}: a family has shut its house and gone.");
+                out.push((n, s));
+            }
+        }
+        out
+    }
+    /// How many live in town `t` when all is well there, of those it began
+    /// with: 1, and something for each family come since.
+    pub fn full(&self, t: usize) -> f32 {
+        match t.checked_sub(FOUNDED) {
+            Some(k) => 1.0 + 0.05 * self.growth[k].size as f32,
+            None => 1.0,
+        }
     }
     /// Trouble begins, today, for so many days: what is told of it. (Not
     /// where it is already.)
@@ -1596,6 +1664,7 @@ impl Economy {
         }
         // 4. consume, and leave, or come back
         for (t, w) in want.iter().enumerate() {
+            let full = self.full(t);
             let s = &mut self.towns[t];
             for g in 0..GOODS {
                 // (of tools and carts the workshops keep back half)
@@ -1608,7 +1677,7 @@ impl Economy {
             s.people = if hungry > 0.05 {
                 (s.people - 0.03 * hungry).max(0.25)
             } else {
-                (s.people + 0.004).min(1.0)
+                (s.people + 0.004).min(full)
             };
         }
         // 5. price
@@ -1929,12 +1998,16 @@ impl Economy {
             })
             .collect();
         format!(
-            "{}|{}|{}|{shut}|{}|{}",
+            "{}|{}|{}|{shut}|{}|{}|{}",
             self.day,
             towns.join(";"),
             road.join(";"),
             self.seed,
-            troubles.join(";")
+            troubles.join(";"),
+            (self.growth.iter())
+                .map(|g| format!("{},{:.2},{}", g.size, g.luck, g.room))
+                .collect::<Vec<_>>()
+                .join(";")
         )
     }
     pub fn load(s: &str) -> Option<Economy> {
@@ -1968,7 +2041,7 @@ impl Economy {
                     price: row(f.next()?, 0.05, 10.0, was.price)?,
                     made: row(f.next()?, 0.0, 1e6, was.made)?,
                     short: row(f.next()?, 0.0, 1.0, was.short)?,
-                    people: f.next()?.parse::<f32>().ok()?.clamp(0.25, 1.0),
+                    people: f.next()?.parse::<f32>().ok()?.clamp(0.25, 2.0),
                 })
             })
             .collect::<Option<_>>()?;
@@ -2026,12 +2099,24 @@ impl Economy {
                 })
             })
             .collect();
+        let mut growth = [Growth::NONE; TOWNS - FOUNDED];
+        for (g, s) in growth.iter_mut().zip(p.next().unwrap_or("").split(';')) {
+            let v: Vec<f32> = s.split(',').filter_map(|n| n.parse().ok()).collect();
+            if let [size, luck, room] = v[..] {
+                *g = Growth {
+                    size: (size as u8).min(GROWN_MOST),
+                    luck: luck.clamp(Growth::GO, Growth::COME),
+                    room: (room as u8).min(GROWN_MOST),
+                };
+            }
+        }
         Some(Economy {
             day,
             towns: towns.try_into().ok()?,
             road,
             shut,
             troubles,
+            growth,
             seed,
             war: 0.5,
         })
@@ -2499,11 +2584,11 @@ mod tests {
         assert!(e.convoys().iter().any(|w| w.0 == FOUNDED || w.1 == FOUNDED));
         assert!(e.table(None).contains("Fernhollow"));
         // kept, and read again
-        assert_eq!(Economy::load(&e.save()).unwrap().towns[FOUNDED], {
-            let mut t = Economy::load(&e.save()).unwrap().towns[FOUNDED].clone();
-            t.people = t.people.min(1.0);
-            t
-        });
+        assert_eq!(Economy::load(&e.save()).unwrap().save(), e.save());
+        // and in all that time it has grown as big as it may, and feeds
+        // all who came
+        assert_eq!(e.growth[0].size, GROWN_MOST, "{}", e.table(None));
+        assert!(e.towns[FOUNDED].people > 1.4, "{}", e.table(None));
         assert!(e.towns[FOUNDED].made[SALT] > 1.0, "{}", e.table(None));
         open_book(&Changes::new());
         assert!(!there(FOUNDED));

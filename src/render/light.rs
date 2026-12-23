@@ -503,11 +503,11 @@ impl Game {
         }
         // whoever is about
         for (n, e) in self.ents.iter().enumerate() {
-            if e.dead || e.fl > 0 || !self.ent_visible(e) {
-                continue;
-            }
             let (sx, sy) = self.scr_h(e.x, e.y, e.anim.vz);
             if sx < -150.0 || sx > self.w + 150.0 || sy < -150.0 || sy > self.h + 250.0 {
+                continue;
+            }
+            if e.dead || e.fl > 0 || !self.ent_visible(e) {
                 continue;
             }
             scratch.clear();

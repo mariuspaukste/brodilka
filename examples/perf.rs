@@ -76,7 +76,9 @@ fn main() {
     let mut baked = 0;
     let mut evicted = 0;
     let mut bytes = 0usize;
-    let frames = 60 * 90;
+    // (PERF_FRAMES: how many, for a profiler)
+    let frames = std::env::var("PERF_FRAMES").map_or(60 * 90, |v| v.parse().unwrap());
+    let mut slow: Vec<(f64, &str, usize)> = vec![];
     for f in 0..frames {
         if f % 600 == 0 {
             let (px, py) = g.ents[0].tile();
@@ -98,6 +100,9 @@ fn main() {
         re.push((c - b).as_secs_f64() * 1e3);
         if f < 120 {
             first_frames.push((c - a).as_secs_f64() * 1e3);
+        }
+        for (t, what) in [(b - a, "update"), (c - b, "render")] {
+            slow.push((t.as_secs_f64() * 1e3, what, f));
         }
         cmds.push(g.cmds.cmd.len() as f64);
         if f == 3000 {
@@ -132,6 +137,10 @@ fn main() {
         sum(&first_frames) / first_frames.len() as f64,
         pct(&mut first_frames, 1.0)
     );
+    slow.sort_by(|a, b| b.0.total_cmp(&a.0));
+    for (ms, what, f) in slow.iter().take(8) {
+        println!("  slowest: {what} {ms:.0} ms at frame {f}");
+    }
     println!(
         "draw buffer words  mean {:.0}  p95 {:.0}  max {:.0}",
         sum(&cmds) / n,

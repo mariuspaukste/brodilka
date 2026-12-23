@@ -680,6 +680,8 @@ pub struct Map {
     pf_par: Vec<i32>,
     pf_stamp: Vec<u32>,
     pf_gen: u32,
+    /// how many tiles a search for a way may look at before it is given up
+    pub pf_most: u32,
 }
 
 #[inline]
@@ -816,6 +818,10 @@ pub fn rock_height(depth: u8) -> f32 {
         d => 0.6 + (d - 1) as f32 * 1.6,
     }
 }
+
+/// (as far as the player may be bound; those about their own business give
+/// up sooner: `Game::update`)
+pub const PF_MOST: u32 = 40_000;
 
 impl Map {
     /// The nearest passable, reachable tile to (x, y) within `r`, nearest
@@ -1373,7 +1379,7 @@ impl Map {
                 return Some(path);
             }
             expanded += 1;
-            if expanded > 40000 {
+            if expanded > self.pf_most {
                 return None;
             }
             let g = self.pf_g[i];
@@ -2488,6 +2494,7 @@ pub fn generate(seed: u32) -> Map {
         pf_par: vec![-1; N],
         pf_stamp: vec![0; N],
         pf_gen: 0,
+        pf_most: PF_MOST,
         lv: vec![0; N],
         ramp: vec![false; N],
         road: vec![false; N],

@@ -401,7 +401,11 @@ that land builds: a street or two of houses, a Provisioner to deal with, a
 tavern and a smith if there is room, a watchman, and a road to the nearest
 town, by the old roads as far as they go and over water by a bridge. Where
 one has built already, that is the town, and only the road is added. It
-trades with its two nearest neighbours. All of it can be undone
+trades with its two nearest neighbours. A founded town that is fed and has lively trade draws
+families, up to ten, and builds each a house on open ground by its streets,
+in scaffolding first, while the player is elsewhere; cut off or hungry it
+loses them again and their houses stand empty (`src/game/growth.rs`; kept
+with the character, not in the plan). All of it can be undone
 and is part of the plan (`trade make town grain = 60`), but for troubles
 begun and days run, which are of the game being played. The code is
 `src/game/studio/ledger.rs` over `economy::Book`.
@@ -2622,3 +2626,20 @@ map's minimap colours (240 x 760 RGBA), for finding places to look at.
 
 Pushes to `main` are built and deployed to GitHub Pages by
 `.github/workflows/pages.yml`.
+
+### Running cool
+
+What keeps a frame cheap, to be minded when adding to the game:
+
+- Those more than 30 tiles from the player, with no quarrel, have their time
+  in tenths of a second, by turns (`FAR`, `FAR_BEAT` in `src/game.rs`): no
+  one sees them, and they are most of the world's folk. The other realms
+  stand still.
+- Ask where someone is before anything else about them: most are nowhere
+  near.
+- A land's sheets of pictures are baked a few a frame (`bake::china::Sheet`),
+  never all at once.
+- A creature or a townsman gives up looking for a way sooner than the player
+  does (`FOLK_MOST`).
+- `cargo run --release --example perf` says what a frame costs, and which
+  were the slowest; `PERF_AT=x,y` starts it elsewhere.

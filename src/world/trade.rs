@@ -241,9 +241,21 @@ impl Map {
         let Some(a) = near(from, &|_| true) else {
             return vec![];
         };
+        // (toward the open place nearest its end, which is as a rule where it
+        // goes; if there is no way there, every place has been looked at)
+        let aim = near(to, &|_| true);
+        let ahead = |x: i32, y: i32| {
+            aim.map_or(0, |(p, q)| {
+                let (u, v) = (x.abs_diff(p), y.abs_diff(q));
+                10 * u.max(v) + 4 * u.min(v)
+            })
+        };
         cost[ix(a.0, a.1)] = 0;
-        heap.push(std::cmp::Reverse((0u32, a)));
-        while let Some(std::cmp::Reverse((c, (x, y)))) = heap.pop() {
+        heap.push(std::cmp::Reverse((ahead(a.0, a.1), 0u32, a)));
+        while let Some(std::cmp::Reverse((_, c, (x, y)))) = heap.pop() {
+            if aim == Some((x, y)) {
+                break;
+            }
             if c > cost[ix(x, y)] {
                 continue;
             }
@@ -267,7 +279,7 @@ impl Map {
                     if nc < cost[ix(nx, ny)] {
                         cost[ix(nx, ny)] = nc;
                         back[ix(nx, ny)] = ix(x, y);
-                        heap.push(std::cmp::Reverse((nc, (nx, ny))));
+                        heap.push(std::cmp::Reverse((nc + ahead(nx, ny), nc, (nx, ny))));
                     }
                 }
             }
