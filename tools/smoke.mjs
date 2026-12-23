@@ -144,6 +144,13 @@ if (baked === 0) fail('no sprites baked');
   // a quest in Lua is kept, checked and played; one with a mistake says so
   const pack = (t) => { const e = enc.encode(t); new Uint8Array(ex.memory.buffer, ex.pack_buf(e.length), e.length).set(e); return e.length; };
   if (JSON.parse(out(ex.studio_items())).length < 50) fail('studio items');
+  {
+    const trade = () => JSON.parse(out(ex.studio_trade()));
+    cmd('st:trade:set:make town grain=70');
+    if (trade().towns.length < 14 || trade().towns.find((t) => t.word === 'town').goods[0][0] !== 70) fail('studio trade');
+    cmd('st:undo');
+    if (trade().mine) fail('studio trade undone');
+  }
   if (!out(ex.studio_check(pack('local x = 1\ngve(x)'), 0)).startsWith('line 2')) fail('quest check');
   if (!ex.studio_take(pack('quest 1 A Trial\nlua journal("Begun by " .. player().name)\nlua every(0.2, function() stage(stage() + 1) end)'))) fail('quest kept');
   if (!out(ex.studio_quest(1)).includes('lua every')) fail('quest text');

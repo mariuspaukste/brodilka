@@ -160,7 +160,7 @@ mod tests {
                     (i / crate::world::W as usize) as i32,
                 )
             })
-            .filter(|&(x, y)| y < 200)
+            .filter(|&(_, y)| y < 200)
             .find(|&(x, y)| g.map.house_fits(x - 4, y - PLOT_H - 1))
             .expect("somewhere to build");
         g.ents[0].x = spot.0 as f32;

@@ -188,7 +188,7 @@ mod tests {
                     (i / crate::world::W as usize) as i32,
                 )
             })
-            .filter(|&(x, y)| y < 200)
+            .filter(|&(_, y)| y < 200)
             .find(|&(x, y)| {
                 g.map.passable(x, y)
                     && g.map.reach[idx(x, y)]

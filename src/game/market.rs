@@ -159,7 +159,7 @@ mod tests {
     fn every_town_that_trades_has_a_shop_one_can_walk_to() {
         for seed in [1, 42, 640, 1997] {
             let g = Game::new(seed);
-            for t in 0..crate::economy::TOWNS {
+            for t in 0..crate::economy::FOUNDED {
                 let shop = g.ents.iter().any(|e| {
                     let (x, y) = e.home;
                     e.k == EK::Npc(V_PROV)

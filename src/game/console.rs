@@ -715,13 +715,13 @@ impl Game {
 
     /// The books of the towns (`economy.rs`), and ways to upset them.
     fn economy_console(&mut self, a: &[&str]) -> String {
-        use crate::economy::{name, region_of, TOWNS, TOWN_NAMES};
+        use crate::economy::{name, region_of, there, TOWNS, TOWN_NAMES};
         let (x, y) = self.ents[0].tile();
         let here = self.map.trade_region(x, y).unwrap_or(1);
         let town = |q: Option<&&str>| {
             let q = q?.to_lowercase();
-            (0..TOWNS).find(|&t| {
-                TOWN_NAMES[t].to_lowercase().starts_with(&q)
+            (0..TOWNS).filter(|&t| there(t)).find(|&t| {
+                (TOWN_NAMES.get(t)).is_some_and(|n| n.to_lowercase().starts_with(&q))
                     || name(t)
                         .trim_start_matches("the ")
                         .to_lowercase()
@@ -775,7 +775,7 @@ impl Game {
             t => match town(t) {
                 Some(t) => e.table(Some(t)),
                 None => {
-                    let all: Vec<String> = (0..TOWNS).map(name).collect();
+                    let all: Vec<String> = (0..TOWNS).filter(|&t| there(t)).map(name).collect();
                     format!("! no such town ({})", all.join(", "))
                 }
             },

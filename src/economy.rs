@@ -30,7 +30,10 @@
 use crate::data::ItemDef;
 
 pub const GOODS: usize = 15;
-pub const TOWNS: usize = 14;
+/// the towns of the world as it is made, and with room for those founded in
+/// the studio (`FOUNDED` on)
+pub const FOUNDED: usize = 14;
+pub const TOWNS: usize = 18;
 pub const GRAIN: usize = 0;
 pub const SILK: usize = 1;
 pub const TEA: usize = 2;
@@ -68,7 +71,7 @@ pub const GOOD_NAMES: [&str; GOODS] = [
 /// The towns: China's four and Velaquara, the North's four, and the five of
 /// the warm lands: two of the tropics, the desert's, and Rome and its port. (To be
 /// told of by `name`, which knows what a pack calls them.)
-pub const TOWN_NAMES: [&str; TOWNS] = [
+pub const TOWN_NAMES: [&str; FOUNDED] = [
     "Chang'an",
     "Suzhou",
     "Jingdezhen",
@@ -105,11 +108,45 @@ pub fn region_of(t: usize) -> usize {
     match t {
         ..TOWN => 0,
         ..SURYA => 1,
-        _ => 2,
+        ..FOUNDED => 2,
+        _ => LANDS[land_of(t)],
     }
+}
+/// The lands goods go about on foot, and the part of the world each is of:
+/// China, Velaquara, the North, the tropics, the desert, Rome.
+pub const LANDS: [usize; 6] = [0, 0, 1, 2, 2, 2];
+pub const DESERT: usize = 4;
+pub fn land_of(t: usize) -> usize {
+    match t {
+        ..VELA => 0,
+        VELA => 1,
+        ..SURYA => 2,
+        ..SHABWA => 3,
+        SHABWA => DESERT,
+        ..FOUNDED => 5,
+        _ => book().found[t - FOUNDED].as_ref().map_or(2, |m| m.land),
+    }
+}
+/// Could there be a road between two towns? (To the desert it is through the
+/// moongate.)
+pub fn may_road(a: usize, b: usize) -> bool {
+    let (p, q) = (land_of(a), land_of(b));
+    a != b && (p == q || p.min(q) == 3 && p.max(q) == DESERT || ROAD[a][b].1 > 0)
+}
+/// The towns of one part of the world, those founded there too.
+pub fn towns_of(region: usize) -> Vec<usize> {
+    let more = (FOUNDED..TOWNS).filter(|&t| there(t) && region_of(t) == region);
+    REGIONS[region].clone().chain(more).collect()
+}
+/// Is there such a town?
+pub fn there(t: usize) -> bool {
+    t < FOUNDED || t < TOWNS && book().found[t - FOUNDED].is_some()
 }
 /// What a town is called, in the middle of a sentence.
 pub fn name(t: usize) -> String {
+    if t >= FOUNDED {
+        return (book().found[t - FOUNDED].as_ref()).map_or("nowhere".into(), |m| m.name.clone());
+    }
     let s = crate::pack::t(TOWN_NAMES[t]);
     match t {
         TOWN | VILLAGE if s == TOWN_NAMES[t] => format!("the {}", s.to_lowercase()),
@@ -187,7 +224,7 @@ pub const WORK: Goods = [
 ];
 
 /// the most a town makes of each good in a day, its people all there
-const CAP: [Goods; TOWNS] = [
+const CAP: [Goods; FOUNDED] = [
     [
         52.0, 2.0, 0.0, 9.0, 0.0, 15.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
     ],
@@ -232,7 +269,7 @@ const CAP: [Goods; TOWNS] = [
     ],
 ];
 /// what its people ask for in a day
-const WANT: [Goods; TOWNS] = [
+const WANT: [Goods; FOUNDED] = [
     [
         40.0, 4.0, 5.0, 2.0, 2.5, 2.4, 1.0, 0.9, 2.0, 0.0, 0.4, 0.0, 0.4, 0.0, 0.0,
     ],
@@ -289,11 +326,11 @@ const CROSSING: Goods = [
     6.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.8, 2.5, 3.0, 1.8, 2.0, 1.2,
 ];
 /// days of work its people have in them
-const HANDS: [f32; TOWNS] = [
+const HANDS: [f32; FOUNDED] = [
     70.0, 78.0, 54.0, 44.0, 52.0, 46.0, 42.0, 38.0, 42.0, 58.0, 62.0, 46.0, 62.0, 62.0,
 ];
 /// what a town is known for it makes cheaper; what it makes badly, dearer
-const COST: [Goods; TOWNS] = [
+const COST: [Goods; FOUNDED] = [
     [
         1.05, 1.25, 1.30, 1.10, 1.30, 0.80, 1.05, 1.20, 1.10, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2,
     ],
@@ -368,6 +405,220 @@ const ROAD: [[(f32, u8); TOWNS]; TOWNS] = {
     }
     r
 };
+
+// --------------------------------------------------------------- the book
+
+/// A market town founded in the studio: which of the `LANDS` it lies in, its bounds (x, y, width, height), what it is called.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Found {
+    pub land: usize,
+    pub rect: (i32, i32, i32, i32),
+    pub name: String,
+}
+/// What the towns can make and want, the ways between them and how often
+/// things go wrong: as above, but for what the studio has changed
+/// (`game/studio.rs`, *Trade*).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Book {
+    pub cap: [Goods; TOWNS],
+    pub want: [Goods; TOWNS],
+    pub hands: [f32; TOWNS],
+    pub cost: [Goods; TOWNS],
+    pub road: [[(f32, u8); TOWNS]; TOWNS],
+    /// days between troubles, about; 0 for none at all
+    pub every: f32,
+    pub found: [Option<Found>; TOWNS - FOUNDED],
+    /// what goes through each town on an ordinary day (reckoned from the rest)
+    usual: [Goods; TOWNS],
+}
+/// The words a plan uses for the towns and the goods.
+pub const GOOD_WORDS: [&str; GOODS] = [
+    "grain",
+    "silk",
+    "tea",
+    "timber",
+    "porcelain",
+    "iron",
+    "carts",
+    "glass",
+    "salt",
+    "wool",
+    "spice",
+    "cotton",
+    "incense",
+    "oil",
+    "wine",
+];
+pub const TOWN_WORDS: [&str; TOWNS] = [
+    "changan",
+    "suzhou",
+    "jingdezhen",
+    "quanzhou",
+    "velaquara",
+    "town",
+    "city",
+    "village",
+    "hold",
+    "suryagarh",
+    "kanakpur",
+    "shabwa",
+    "roma",
+    "ostia",
+    "market1",
+    "market2",
+    "market3",
+    "market4",
+];
+fn word(list: &[&str], w: &str) -> Option<usize> {
+    list.iter().position(|x| *x == w)
+}
+/// What the studio has changed, by what it is a change of: `make town grain`
+/// is `60`, `road roma ostia` is `none`.
+pub type Changes = std::collections::BTreeMap<String, String>;
+
+impl Book {
+    /// The world's own.
+    pub fn plain() -> Book {
+        let own = |a: &[Goods; FOUNDED], or: f32| {
+            std::array::from_fn(|t| if t < FOUNDED { a[t] } else { [or; GOODS] })
+        };
+        let mut b = Book {
+            cap: own(&CAP, 0.0),
+            want: own(&WANT, 0.0),
+            hands: std::array::from_fn(|t| if t < FOUNDED { HANDS[t] } else { 40.0 }),
+            cost: own(&COST, 1.05),
+            road: ROAD,
+            every: TROUBLE_EVERY,
+            found: std::array::from_fn(|_| None),
+            usual: [[0.0; GOODS]; TOWNS],
+        };
+        b.reckon();
+        b
+    }
+    fn reckon(&mut self) {
+        for t in 0..TOWNS {
+            self.usual[t] = std::array::from_fn(|i| {
+                let into: f32 = (0..GOODS).map(|g| 0.65 * self.cap[t][g] * USES[g][i]).sum();
+                let ships = match t {
+                    PORT => SHIPS[i] + TRANSIT[i],
+                    KANAK | OSTIA => CROSSING[i],
+                    _ => 0.0,
+                };
+                self.want[t][i] + ships + into + 0.3 * self.cap[t][i]
+            });
+        }
+    }
+    /// With the studio's changes; and those that make no sense.
+    pub fn with(changes: &Changes) -> (Book, Vec<String>) {
+        let mut b = Book::plain();
+        let mut bad = vec![];
+        // (the towns first, or there is nowhere for the rest)
+        let (first, rest): (Vec<_>, Vec<_>) =
+            (changes.iter()).partition(|(k, _)| k.starts_with("market "));
+        for (k, v) in first.into_iter().chain(rest) {
+            if b.change(k, v).is_none() {
+                bad.push(format!("{k} = {v}"));
+            }
+        }
+        b.reckon();
+        (b, bad)
+    }
+    fn change(&mut self, key: &str, v: &str) -> Option<()> {
+        let k: Vec<&str> = key.split(' ').collect();
+        let num = |top: f32| (v.parse::<f32>().ok()).filter(|n| (0.0..=top).contains(n));
+        let town = |w: &str| word(&TOWN_WORDS, w);
+        match k[..] {
+            ["make", t, g] => {
+                self.cap[town(t)?][word(&GOOD_WORDS, g)?] = num(400.0)?;
+            }
+            ["want", t, g] => {
+                self.want[town(t)?][word(&GOOD_WORDS, g)?] = num(200.0)?;
+            }
+            ["hands", t] => self.hands[town(t)?] = num(400.0)?.max(5.0),
+            ["trouble"] => {
+                self.every = if v == "never" {
+                    0.0
+                } else {
+                    num(1000.0)?.max(2.0)
+                };
+            }
+            ["road", a, b] => {
+                let (a, b) = (town(a)?, town(b)?);
+                if a == b {
+                    return None;
+                }
+                let to = if v == "none" {
+                    (0.0, 0)
+                } else {
+                    let (f, d) = v.split_once(' ')?;
+                    let f = f.parse::<f32>().ok().filter(|f| (0.0..=2.0).contains(f))?;
+                    (f, d.parse::<u8>().ok().filter(|d| (1..=20).contains(d))?)
+                };
+                self.road[a][b] = to;
+                self.road[b][a] = to;
+            }
+            ["market", t] => {
+                let slot = town(t)?.checked_sub(FOUNDED)?;
+                if v == "none" {
+                    self.found[slot] = None;
+                    return Some(());
+                }
+                let mut f = v.splitn(6, ' ');
+                let mut n = || f.next()?.parse::<i32>().ok();
+                let (land, x, y, w, h) = (n()?, n()?, n()?, n()?, n()?);
+                let name = f.next()?.trim();
+                if !(0..LANDS.len() as i32).contains(&land)
+                    || !(4..=80).contains(&w)
+                    || !(4..=80).contains(&h)
+                    || name.is_empty()
+                {
+                    return None;
+                }
+                self.found[slot] = Some(Found {
+                    land: land as usize,
+                    rect: (x, y, w, h),
+                    name: name.chars().take(30).collect(),
+                });
+            }
+            _ => return None,
+        }
+        Some(())
+    }
+}
+/// What a newly founded town is like: small, fed by its own fields, with a
+/// little wood; the rest is for whoever founded it to say.
+pub fn new_market(t: usize) -> Vec<(String, String)> {
+    let w = TOWN_WORDS[t];
+    let mut v = vec![];
+    for (g, make, want) in [
+        ("grain", 24.0, 14.0),
+        ("timber", 6.0, 0.8),
+        ("iron", 0.0, 0.6),
+        ("carts", 1.0, 0.4),
+        ("salt", 0.0, 0.5),
+    ] {
+        if make > 0.0 {
+            v.push((format!("make {w} {g}"), make.to_string()));
+        }
+        v.push((format!("want {w} {g}"), want.to_string()));
+    }
+    v
+}
+
+thread_local! {
+    static BOOK: std::cell::RefCell<std::rc::Rc<Book>> =
+        std::cell::RefCell::new(std::rc::Rc::new(Book::plain()));
+}
+pub fn book() -> std::rc::Rc<Book> {
+    BOOK.with(|b| b.borrow().clone())
+}
+/// The book as the studio would have it, from now on.
+pub fn open_book(changes: &Changes) -> Vec<String> {
+    let (b, bad) = Book::with(changes);
+    BOOK.with(|s| *s.borrow_mut() = std::rc::Rc::new(b));
+    bad
+}
+
 /// a town likes so many days' use of everything in its store
 const STORE_DAYS: f32 = 8.0;
 /// the least and the most scarcity does to a price
@@ -398,7 +649,7 @@ impl Town {
     fn quiet(t: usize) -> Town {
         Town {
             store: std::array::from_fn(|g| STORE_DAYS * usual(t)[g]),
-            price: COST[t],
+            price: book().cost[t],
             made: [0.0; GOODS],
             short: [0.0; GOODS],
             people: 1.0,
@@ -967,15 +1218,17 @@ impl Trouble {
 }
 /// Does anybody in that part of the world make this?
 pub fn made_in(region: usize, g: usize) -> bool {
-    REGIONS[region].clone().any(|t| CAP[t][g] > 0.0)
+    let b = book();
+    towns_of(region).into_iter().any(|t| b.cap[t][g] > 0.0)
 }
 /// Does town `t` make good `g`?
 pub fn makes(t: usize, g: usize) -> bool {
-    CAP[t][g] > 0.0
+    book().cap[t][g] > 0.0
 }
 /// Does town `t` deal in good `g` at all?
 pub fn deals(t: usize, g: usize) -> bool {
-    WANT[t][g] > 0.0 || CAP[t][g] > 0.0
+    let b = book();
+    b.want[t][g] > 0.0 || b.cap[t][g] > 0.0
 }
 /// The pairs of cities that send by water.
 pub fn by_water(a: usize, b: usize) -> bool {
@@ -1049,6 +1302,20 @@ impl Economy {
         e
     }
 
+    /// The book is another than it was: towns that were not there begin as
+    /// in a quiet year, and nothing is on its way to those that are gone.
+    pub fn rebook(&mut self, was: &Book) {
+        let now = book();
+        for (k, (a, b)) in was.found.iter().zip(&now.found).enumerate() {
+            let t = FOUNDED + k;
+            if a.is_some() != b.is_some() {
+                self.towns[t] = Town::quiet(t);
+                self.shut[t] = false;
+            }
+        }
+        self.road.retain(|l| there(l.from) && there(l.to));
+    }
+
     /// Reckon every day up to `day`; what is worth telling of the last. (Far ahead,
     /// or gone back, the days between are passed over.)
     pub fn run_to(&mut self, day: i64) -> Vec<Told> {
@@ -1094,6 +1361,7 @@ impl Economy {
             }
             t.until > day
         });
+        let every = book().every;
         for (n, land) in REGIONS.iter().enumerate() {
             let lot = |salt: u32| {
                 let salt = salt as i32 + n as i32 * 16;
@@ -1103,7 +1371,7 @@ impl Economy {
                 .filter(|t| land.contains(&t.key.1))
                 .count();
             let often = if n == 1 { 0.4 + 0.8 * self.war } else { 1.0 };
-            if on < 2 && lot(1) < often / TROUBLE_EVERY {
+            if every > 0.0 && on < 2 && lot(1) < often / every {
                 // (whatever may happen here, and one of the places it may)
                 let may: Vec<Key> = (KINDS.iter().enumerate())
                     .filter(|(_, k)| k.chance)
@@ -1151,7 +1419,7 @@ impl Economy {
     }
     /// Does nothing go between these two?
     pub fn closed(&self, a: usize, b: usize) -> bool {
-        a != b && ROAD[a][b].1 == 0
+        a != b && book().road[a][b].1 == 0
             || self.shut[a]
             || self.shut[b]
             || self.troubles.iter().any(|t| t.shuts(a, b))
@@ -1184,15 +1452,16 @@ impl Economy {
         } else {
             1.0
         };
+        let b = book();
         std::array::from_fn(|g| {
             // (what is very dear people do without, but for bread)
-            let dear = self.towns[t].price[g] / COST[t][g];
+            let dear = self.towns[t].price[g] / b.cost[t][g];
             let buy = if g == GRAIN {
                 1.0
             } else {
                 (1.6 / dear).min(1.0).powi(2)
             };
-            WANT[t][g] * self.towns[t].people * self.times(t, g, |k| k.asks) * buy
+            b.want[t][g] * self.towns[t].people * self.times(t, g, |k| k.asks) * buy
                 + SHIPS[g] * ships
         })
     }
@@ -1200,6 +1469,11 @@ impl Economy {
     /// One day.
     pub fn step(&mut self) -> Vec<Told> {
         let was = self.towns.clone();
+        let b = book();
+        let lands: Vec<Vec<usize>> = (0..REGIONS.len()).map(towns_of).collect();
+        let made: Vec<[bool; GOODS]> = (0..REGIONS.len())
+            .map(|n| std::array::from_fn(|g| made_in(n, g)))
+            .collect();
         // what was on the road comes in
         let mut shut = [[false; TOWNS]; TOWNS];
         for (a, row) in shut.iter_mut().enumerate() {
@@ -1225,24 +1499,27 @@ impl Economy {
         // (each part of the world for itself)
         let plans: [Goods; REGIONS.len()] = std::array::from_fn(|n| {
             let mut d = [0.0; GOODS];
-            for t in REGIONS[n].clone() {
+            for &t in &lands[n] {
                 let u = usual(t);
                 for g in 0..GOODS {
                     let lack = STORE_DAYS * u[g] - self.towns[t].store[g];
                     d[g] += want[t][g] + lack / 6.0;
                 }
             }
-            for l in self.road.iter().filter(|l| REGIONS[n].contains(&l.to)) {
+            for l in self.road.iter().filter(|l| lands[n].contains(&l.to)) {
                 d[l.good] -= l.n / 6.0;
             }
             gross(&d.map(|v| v.max(0.0)))
         });
         // 3. make
         for t in 0..TOWNS {
-            let land = REGIONS[region_of(t)].clone();
+            if !there(t) {
+                continue;
+            }
+            let land = &lands[region_of(t)];
             let x = &plans[region_of(t)];
             let mut go: Goods = std::array::from_fn(|g| {
-                let all: f32 = land.clone().map(|k| self.most(k, g)).sum();
+                let all: f32 = land.iter().map(|&k| self.most(k, g)).sum();
                 let cap = self.most(t, g);
                 if all <= 0.0 {
                     0.0
@@ -1256,7 +1533,7 @@ impl Economy {
                 go[GRAIN] = self.most(t, GRAIN);
             }
             // no more than there are hands for, the fields first
-            let hands = HANDS[t] * self.towns[t].people;
+            let hands = b.hands[t] * self.towns[t].people;
             let fields = go[GRAIN] * WORK[GRAIN];
             let work: f32 = (1..GOODS).map(|g| go[g] * WORK[g]).sum();
             if fields + work > hands {
@@ -1286,7 +1563,7 @@ impl Economy {
                 let k = (0..GOODS)
                     // (what is not made in their part of the world they do
                     // without: the North sews its sails with flax)
-                    .filter(|&i| USES[g][i] > 0.0 && made_in(region_of(t), i))
+                    .filter(|&i| USES[g][i] > 0.0 && made[region_of(t)][i])
                     // (worn tools and bare backs slow work down, and do not
                     // stop it: tools are made with tools, and a land that
                     // had once run out of them would make nothing again)
@@ -1337,7 +1614,7 @@ impl Economy {
         // 5. price
         for t in 0..TOWNS {
             for g in 0..GOODS {
-                let to = COST[t][g] * self.scarcity(t, g);
+                let to = b.cost[t][g] * self.scarcity(t, g);
                 self.towns[t].price[g] += (to - self.towns[t].price[g]) * 0.35;
             }
         }
@@ -1349,7 +1626,7 @@ impl Economy {
     /// that are there. (Fewer hands on the same fields: each brings in more.)
     fn most(&self, t: usize, g: usize) -> f32 {
         let p = self.towns[t].people;
-        CAP[t][g] * if g == GRAIN { p.sqrt() } else { p } * self.times(t, g, |k| k.makes)
+        book().cap[t][g] * if g == GRAIN { p.sqrt() } else { p } * self.times(t, g, |k| k.makes)
     }
 
     /// How scarce good `g` is in town `t`: 1 with the store it likes.
@@ -1360,6 +1637,7 @@ impl Economy {
     /// 6. send: from each town, of each good, to the towns it gains by, the
     /// best first.
     fn send(&mut self) {
+        let b = book();
         for from in 0..TOWNS {
             if self.shut[from] {
                 continue;
@@ -1369,7 +1647,7 @@ impl Economy {
                 let mut best: Vec<(usize, f32)> = (0..TOWNS)
                     .filter(|&to| to != from && !self.closed(from, to))
                     .map(|to| {
-                        let freight = ROAD[from][to].0 / WORK[g];
+                        let freight = b.road[from][to].0 / WORK[g];
                         (to, self.towns[to].price[g] - here - freight)
                     })
                     .filter(|b| b.1 > 0.0)
@@ -1395,7 +1673,7 @@ impl Economy {
                             to,
                             good: g,
                             n,
-                            days: ROAD[from][to].1,
+                            days: b.road[from][to].1,
                         });
                     }
                 }
@@ -1406,12 +1684,13 @@ impl Economy {
     /// What people would be talking of.
     fn news(&self, was: &[Town; TOWNS]) -> Vec<Told> {
         let mut out = vec![];
-        for t in 0..TOWNS {
+        let bk = book();
+        for t in (0..TOWNS).filter(|&t| there(t)) {
             let (n, name) = (region_of(t), name(t));
             let (a, b) = (&was[t], &self.towns[t]);
             for g in 0..GOODS {
-                let (p, q) = (a.price[g] / COST[t][g], b.price[g] / COST[t][g]);
-                if !made_in(region_of(t), g) {
+                let (p, q) = (a.price[g] / bk.cost[t][g], b.price[g] / bk.cost[t][g]);
+                if !made_in(region_of(t), g) || !deals(t, g) {
                     continue;
                 }
                 if p < 1.7 && q >= 1.7 {
@@ -1464,7 +1743,7 @@ impl Economy {
     }
     /// The days one is on the way.
     pub fn way_days(w: Way) -> u8 {
-        ROAD[w.0][w.1].1
+        book().road[w.0][w.1].1
     }
     /// What one carries.
     pub fn cargo(&self, w: Way) -> [f32; GOODS] {
@@ -1581,7 +1860,7 @@ impl Economy {
                 t.until - self.day
             ));
         }
-        for t in (0..TOWNS).filter(|&t| of(t)) {
+        for t in (0..TOWNS).filter(|&t| there(t) && of(t)) {
             let w = &self.towns[t];
             s.push_str(&format!(
                 "{} · people {:.0}%{}\n",
@@ -1697,6 +1976,12 @@ impl Economy {
             return None;
         }
         towns.extend((towns.len()..TOWNS).map(Town::quiet));
+        // (founded since it was saved)
+        for t in (FOUNDED..TOWNS).filter(|&t| there(t)) {
+            if towns[t].store.iter().sum::<f32>() <= 0.0 {
+                towns[t] = Town::quiet(t);
+            }
+        }
         let road = (p.next()?.split(';'))
             .filter(|l| !l.is_empty())
             .map(|l| {
@@ -1757,15 +2042,7 @@ impl Economy {
 /// ships', what goes into its own making, and a part of what it makes to
 /// send away.
 fn usual(t: usize) -> Goods {
-    std::array::from_fn(|i| {
-        let into: f32 = (0..GOODS).map(|g| 0.65 * CAP[t][g] * USES[g][i]).sum();
-        let ships = match t {
-            PORT => SHIPS[i] + TRANSIT[i],
-            KANAK | OSTIA => CROSSING[i],
-            _ => 0.0,
-        };
-        WANT[t][i] + ships + into + 0.3 * CAP[t][i]
-    })
+    book().usual[t]
 }
 
 fn scarce(t: usize, g: usize, store: f32) -> f32 {
@@ -1872,7 +2149,7 @@ mod tests {
                 let w = &e.towns[t];
                 assert!(w.people > 0.99, "day {}: {}", e.day, e.table(None));
                 for g in 0..GOODS {
-                    let k = w.price[g] / COST[t][g];
+                    let k = w.price[g] / book().cost[t][g];
                     assert!((0.39..=3.01).contains(&k), "{}", e.table(None));
                     assert!(w.store[g].is_finite() && w.store[g] >= 0.0);
                     sum[t][g] += w.price[g] as f64;
@@ -1914,8 +2191,8 @@ mod tests {
             (WINE, ROMA),
             (OIL, OSTIA),
         ] {
-            for o in REGIONS[region_of(t)]
-                .clone()
+            for o in towns_of(region_of(t))
+                .into_iter()
                 .filter(|&o| o != t && deals(o, g))
             {
                 assert!(sum[t][g] < sum[o][g], "{}", GOOD_NAMES[g]);
@@ -2020,7 +2297,7 @@ mod tests {
                 for t in 0..TOWNS {
                     worst[t] = worst[t].min(e.towns[t].people);
                     for g in 0..GOODS {
-                        let k = e.towns[t].price[g] / COST[t][g];
+                        let k = e.towns[t].price[g] / book().cost[t][g];
                         assert!((0.39..=3.01).contains(&k), "{}", e.table(None));
                         let s = &mut swing[t][g];
                         *s = (s.0.min(e.towns[t].price[g]), s.1.max(e.towns[t].price[g]));
@@ -2193,6 +2470,58 @@ mod tests {
         assert!(old.towns[VELA].people > 0.9);
         for bad in ["", "x", "5|1,2|", &s[..s.len() / 2], &s.replace(".", "x")] {
             assert!(Economy::load(bad).is_none(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_studio_founds_a_market_and_it_thrives() {
+        let mut c = Changes::new();
+        c.insert("market market1".into(), "2 100 90 20 14 Fernhollow".into());
+        c.extend(new_market(FOUNDED));
+        c.insert("make market1 salt".into(), "12".into());
+        c.insert("road town market1".into(), "0.05 1".into());
+        c.insert("make town grain".into(), "60".into());
+        c.insert("trouble".into(), "never".into());
+        assert!(open_book(&c).is_empty());
+        assert!(there(FOUNDED) && !there(FOUNDED + 1));
+        assert_eq!(
+            (name(FOUNDED), region_of(FOUNDED)),
+            ("Fernhollow".into(), 1)
+        );
+        assert_eq!(towns_of(1), vec![5, 6, 7, 8, FOUNDED]);
+        let mut e = Economy::new(0);
+        for _ in 0..400 {
+            e.day += 1;
+            e.turn();
+        }
+        assert!(e.troubles.is_empty(), "never means never");
+        assert!(e.towns[FOUNDED].people > 0.99, "{}", e.table(None));
+        assert!(e.convoys().iter().any(|w| w.0 == FOUNDED || w.1 == FOUNDED));
+        assert!(e.table(None).contains("Fernhollow"));
+        // kept, and read again
+        assert_eq!(Economy::load(&e.save()).unwrap().towns[FOUNDED], {
+            let mut t = Economy::load(&e.save()).unwrap().towns[FOUNDED].clone();
+            t.people = t.people.min(1.0);
+            t
+        });
+        assert!(e.towns[FOUNDED].made[SALT] > 1.0, "{}", e.table(None));
+        open_book(&Changes::new());
+        assert!(!there(FOUNDED));
+        // nonsense is said, and does no harm
+        for (k, v) in [
+            ("make nowhere grain", "4"),
+            ("make town gold", "4"),
+            ("make town grain", "-4"),
+            ("make town grain", "NaN"),
+            ("road town town", "0.1 1"),
+            ("road town city", "9 9 9"),
+            ("market town", "1 1 1 9 9 X"),
+            ("market market2", "7 1 1 9 9 X"),
+            ("what", "ever"),
+        ] {
+            let c = Changes::from([(k.to_string(), v.to_string())]);
+            assert_eq!(open_book(&c).len(), 1, "{k} {v}");
+            assert_eq!(*book(), Book::plain(), "{k} {v}");
         }
     }
 }

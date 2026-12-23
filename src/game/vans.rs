@@ -92,7 +92,7 @@ fn listed(load: &[(usize, u32)]) -> String {
 /// The towns one may send to from town `t`.
 pub fn ways_from(t: usize) -> Vec<usize> {
     (0..economy::TOWNS)
-        .filter(|&o| o != t && economy::Economy::way_days((t, o, 0)) > 0)
+        .filter(|&o| o != t && economy::there(o) && economy::Economy::way_days((t, o, 0)) > 0)
         .collect()
 }
 
@@ -159,7 +159,7 @@ impl Van {
         let [id, town, to, guard, last, load, trip] = v[..] else {
             return None;
         };
-        let town_of = |s: &str| s.parse().ok().filter(|&t: &usize| t < economy::TOWNS);
+        let town_of = |s: &str| s.parse().ok().filter(|&t: &usize| economy::there(t));
         let load = (load.split(','))
             .filter_map(|l| {
                 let (id, n) = l.split_once(':')?;
@@ -640,7 +640,7 @@ mod tests {
     fn there_is_a_living_in_it_from_every_town_and_no_fortune() {
         let g = Game::new(640);
         let mut lines = vec![];
-        for from in 0..economy::TOWNS {
+        for from in 0..economy::FOUNDED {
             let mut best = (0, String::new());
             for to in ways_from(from) {
                 for id in g.van_wares(from) {

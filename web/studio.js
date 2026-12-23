@@ -265,7 +265,7 @@ const Studio = (() => {
     box.addEventListener('focus', () => { tabs.dataset.typing = '1'; });
     box.addEventListener('blur', () => { if (box.isConnected) tabs.dataset.typing = ''; });
     tabs.append(box);
-    for (const c of ['Recent', ...cats, 'Pieces', 'Drawn', 'Quests']) {
+    for (const c of ['Recent', ...cats, 'Pieces', 'Drawn', 'Quests', 'Trade']) {
       if (c === 'Recent' && !recent.length) continue;
       const b = btn(c, () => { tab = c; find = ''; renderTabs(); renderItems(true); }, c === tab ? 'on' : '');
       b.setAttribute('aria-pressed', c === tab);
@@ -345,7 +345,7 @@ const Studio = (() => {
     lsSet(RECENT_KEY, JSON.stringify(recent));
   }
   function renderItems(force) {
-    const key = tab + find + (tab === 'Shops' ? s.shop : '') + (tab === 'Drawn' ? s.artn : '') + (tab === 'Quests' ? JSON.stringify([s.quests, s.people]) : '');
+    const key = tab + find + (tab === 'Shops' ? s.shop : '') + (tab === 'Drawn' ? s.artn : '') + (tab === 'Quests' ? JSON.stringify([s.quests, s.people]) : '') + (tab === 'Trade' ? `${s.saved}/${s.note && s.note[0]}` : '');
     if (!force && key === shownTab) {
       [...items.children].forEach((b) => { const on = b.dataset.k === (s.art >= 0 ? 'a' + s.art : 'i' + s.item); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       return;
@@ -367,6 +367,17 @@ const Studio = (() => {
       }
       for (const [n, x, y] of s.people) items.append(card(n, false, () => { st('tool:look'); st(`look:${x}:${y}`); say(`Tap ${n} to change them.`); }, mk('div', 'pic plus', '🧍')));
       if (!s.people.length) items.append(mk('p', 'stempty', 'A quest wants people: set someone down from Folk, then tap them with Look to give them a name.'));
+      return;
+    }
+    if (!find && tab === 'Trade') {
+      const b = JSON.parse(outStr(ex.studio_trade()));
+      items.append(card('All the towns', false, () => Scroll.trade(), mk('div', 'pic plus', '📖')));
+      if (b.room) items.append(card('Found a market', false, foundMarket, mk('div', 'pic plus', '+')));
+      for (const t of b.towns) {
+        const pic = mk('div', 'pic plus', t.new ? '⛺' : '🏘'), bad = t.bad.some((x) => x[4]);
+        pic.append(mk('span', 'sttag', bad ? 'trouble' : `${t.people}%`));
+        items.append(card(t.name, false, () => Scroll.trade(t.t), pic));
+      }
       return;
     }
     if (!find && tab === 'Drawn') {
@@ -400,6 +411,15 @@ const Studio = (() => {
     });
     items.scrollLeft = 0;
     if (!working) { working = true; setTimeout(work, 0); }
+  }
+
+  // a market town where there was none: where, and what it is called
+  function foundMarket() {
+    pickSpot(([x, y]) => {
+      const name = window.prompt('What is the new market town called?', '');
+      if (name && name.trim()) st(`trade:found:${x}:${y}:${name.replace(/[\n|:]/g, ' ').trim().slice(0, 30)}`);
+      refreshUI(true);
+    });
   }
 
   // small sheets over the panel
@@ -992,11 +1012,11 @@ const Studio = (() => {
       draw();
     }
     // what the game had to say about it, where it can be read
-    function noteHere(text) {
+    function noteHere(text, good) {
       const t = text || (s.note && s.note[1]) || 'That could not be kept.';
       let o = E.querySelector('.scsay');
       if (!o) { o = mk('div', 'scsay'); E.insertBefore(o, E.querySelector('.scfoot')); }
-      o.className = 'scsay' + (t === OK ? '' : ' bad');
+      o.className = 'scsay' + (t === OK || good ? '' : ' bad');
       o.textContent = t;
     }
     const OK = 'Nothing wrong with it that can be seen from here.';
@@ -1322,7 +1342,128 @@ end)
     }
 
     window.addEventListener('keydown', (e) => { if (on && e.code === 'Escape' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { close(); e.preventDefault(); } });
-    return { person, quest, hide, get on() { return on; } };
+    // ---- the towns' trade (src/game/studio/ledger.rs)
+    const LANDS = ['China', 'Over the sea', 'The North', 'The tropics', 'The desert', 'Rome'];
+    let goodsNew = [];
+    function trade(t) {
+      const b = JSON.parse(outStr(ex.studio_trade())), here = b.towns.find((o) => o.t === t);
+      // what is done is seen at once, and what the game said of it
+      const go = (c, quiet) => {
+        const n = s.note && s.note[0];
+        st('trade:' + c);
+        refreshUI(true);
+        again(() => trade(t));
+        const bad = s.note && /cannot|can be no|already/.test(s.note[1]);
+        if (s.note && s.note[0] !== n && (!quiet || bad)) noteHere('', !bad);
+      };
+      const by = (v) => (v < 5 ? 0.5 : v < 20 ? 1 : 5);
+      const less = (v) => Math.max(0, +(v - (v > 20 ? 5 : v > 5 ? 1 : 0.5)).toFixed(2));
+      // a number to be made less or more of
+      const dial = (label, v, set, fmt) => {
+        const w = mk('div', 'scdial');
+        const a = btn('−', () => set(less(v)), '', `${label}: less`), c = btn('+', () => set(+(v + by(v)).toFixed(2)), '', `${label}: more`);
+        a.disabled = v <= 0;
+        const m = mk('span');
+        m.append(mk('small', '', label), mk('b', '', fmt ? fmt(v) : String(v)));
+        w.append(a, m, c);
+        return w;
+      };
+      const daysRow = () => {
+        const r = mk('div', 'scr even');
+        for (const n of [1, 10, 100]) r.append(btn(`${n} day${n > 1 ? 's' : ''} on`, () => go(`days:${n}`)));
+        return r;
+      };
+      if (!here) {
+        const list = mk('div', 'scf');
+        for (let l = 0; l < LANDS.length; l++) {
+          const of = b.towns.filter((o) => o.land === l);
+          if (!of.length) continue;
+          list.append(mk('b', 'schead', LANDS[l]));
+          for (const o of of) {
+            const k = btn('', () => { goodsNew = []; trade(o.t); }, 'scrow');
+            const makes = o.goods.map((g, i) => [g[0], b.goods[i]]).filter((g) => g[0] > 0).sort((p, q) => q[0] - p[0]).slice(0, 4).map((g) => g[1]);
+            k.append(mk('b', '', o.name), mk('small', '', `${makes.length ? 'makes ' + makes.join(', ') : 'makes nothing'}${o.bad.filter((x) => x[4]).map((x) => ` · ${x[3]}`).join('')}`));
+            list.append(k);
+          }
+        }
+        const often = [['never', 'Never'], ['30', 'Seldom'], ['10', 'As the world has it'], ['5', 'Often'], ['2', 'All the time']];
+        const now = b.every ? String(b.every) : 'never';
+        if (!often.some((o) => o[0] === now)) often.push([now, `One in ${now} days`]);
+        show('The books of the towns', [
+          field('Towns', list),
+          field('How often things go wrong', pick(often, now, (v) => go(`set:trouble=${v}`, true), 'How often things go wrong'), 'Droughts, bandits, storms: in each part of the world, as the days go by.'),
+          field('See how it goes', daysRow(), 'The towns’ days only: the sun stays where it is.'),
+        ], [
+          ...(b.mine ? [btn('All as it was', () => { if (confirm('Give up every change to the trade? (It can be undone.)')) go('plain', true); })] : []),
+          btn('All is well', () => go('calm'), '', 'Put an end to every trouble'),
+          btn('Done', close, 'go'),
+        ]);
+        return;
+      }
+      const goods = mk('div', 'scf');
+      b.goods.forEach((name, i) => {
+        const [cap, want, price, store, made, short, mine] = here.goods[i];
+        if (!cap && !want && !goodsNew.includes(i)) return;
+        const c = mk('div', 'scgood' + (mine && !here.new ? ' mine' : '')), h = mk('div', 'scr');
+        // (what nobody in that part of the world makes is not missed)
+        const none = !b.towns.some((o) => [0, 0, 1, 2, 2, 2][o.land] === [0, 0, 1, 2, 2, 2][here.land] && o.goods[i][0] > 0);
+        const word = none ? 'not made in these parts' : price > 140 ? 'very dear' : price > 112 ? 'dear' : price < 70 ? 'very cheap' : price < 90 ? 'cheap' : 'fair';
+        h.append(mk('b', '', name), mk('small', none ? '' : price > 112 || short > 5 ? 'dear' : price < 90 ? 'cheap' : '', !none && short > 5 ? `${short}% short` : word), mk('small', '', `${store} in store`));
+        const r = mk('div', 'scr even');
+        r.append(dial('Can make', cap, (v) => go(`set:make ${here.word} ${b.words[i]}=${v}`, true)), dial('People want', want, (v) => go(`set:want ${here.word} ${b.words[i]}=${v}`, true)));
+        c.append(h, r);
+        if (mine && !here.new) c.append(btn('As it was', () => { st(`trade:set:make ${here.word} ${b.words[i]}=`); go(`set:want ${here.word} ${b.words[i]}=`, true); }, 'small'));
+        goods.append(c);
+      });
+      const others = b.goods.map((n, i) => [i, n]).filter(([i]) => !here.goods[i][0] && !here.goods[i][1] && !goodsNew.includes(i));
+      if (others.length) goods.append(pick([['', '+ Another good…'], ...others], '', (v) => { if (v !== '') { goodsNew.push(+v); again(() => trade(t)); } }, 'Another good'));
+      const roads = mk('div', 'scf');
+      for (const [o, freight, days, shut, mine] of here.roads) {
+        const other = b.towns.find((q) => q.t === o), key = `road ${here.word} ${other.word}`;
+        const c = mk('div', 'scgood' + (mine ? ' mine' : '')), h = mk('div', 'scr');
+        h.append(mk('b', '', `To ${other.name}`), mk('small', shut ? 'dear' : '', !days ? 'no road' : shut ? 'shut just now' : 'open'),
+          days ? btn('Close it', () => go(`set:${key}=none`, true)) : btn('Open it', () => {
+            // (as it was, if there was one)
+            st(`trade:set:${key}=`);
+            const now = JSON.parse(outStr(ex.studio_trade())).towns.find((q) => q.t === t).roads.find((r) => r[0] === o);
+            if (now[2]) { refreshUI(true); again(() => trade(t)); } else go(`set:${key}=0.1 2`, true);
+          }));
+        c.append(h);
+        if (days) {
+          const r = mk('div', 'scr even');
+          const dd = (v) => go(`set:${key}=${freight} ${v}`, true), ff = (v) => go(`set:${key}=${v.toFixed(3)} ${days}`, true);
+          const w = mk('div', 'scdial'), a = btn('−', () => dd(days - 1), '', 'Fewer days'), p = btn('+', () => dd(days + 1), '', 'More days');
+          a.disabled = days <= 1; p.disabled = days >= 20;
+          const m = mk('span'); m.append(mk('small', '', 'Days'), mk('b', '', String(days))); w.append(a, m, p);
+          const x = mk('div', 'scdial'), y = btn('−', () => ff(Math.max(0, freight - 0.02)), '', 'Cheaper freight'), z = btn('+', () => ff(Math.min(2, freight + 0.02)), '', 'Dearer freight');
+          y.disabled = freight <= 0;
+          const q = mk('span'); q.append(mk('small', '', 'Freight'), mk('b', '', `${Math.round(freight * 100)}`)); x.append(y, q, z);
+          r.append(w, x);
+          c.append(r);
+        }
+        roads.append(c);
+      }
+      const bad = mk('div', 'scf');
+      for (const [k, p, q, name, left] of here.bad) {
+        const r = mk('div', 'scr mid');
+        r.append(mk('span', left ? 'dear' : '', left ? `${name} · ${left} days more` : name), btn(left ? 'End it' : 'Begin', () => go(`trouble:${k}:${p}:${q}`)));
+        bad.append(r);
+      }
+      show(here.name, [
+        field('People', dial('Can do so much work', here.hands, (v) => go(`set:hands ${here.word}=${Math.max(5, v)}`, true)), `${here.people}% of those there would be in good times live here now. What is made needs hands: with too few, less is made.`),
+        field('Goods', goods, 'A day’s work and a day’s wants. Making silk, carts, glass and the rest uses up other goods.'),
+        field('Roads', here.roads.length ? roads : mk('small', '', 'There is no other town to go to by land.')),
+        field('What can go wrong', here.bad.length ? bad : mk('small', '', 'Nothing much.'), here.bad.length ? 'This is of your game, not of the plan.' : ''),
+        field('See how it goes', daysRow()),
+      ], [
+        btn('‹ Towns', () => trade()),
+        btn('Go there', () => { close(); st(`look:${here.x}:${here.y}`); }),
+        ...(here.new ? [btn('Give it up', () => { if (confirm(`Strike ${here.name} from the books? (What is built there stays.)`)) { st(`trade:unfound:${t}`); refreshUI(true); trade(); } })] : []),
+        btn('Done', close, 'go'),
+      ]);
+    }
+
+    return { person, quest, trade, hide, get on() { return on; } };
   })();
 
   return { load, refresh, key, keep, console: console_, get on() { return s.on; } };

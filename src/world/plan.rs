@@ -290,6 +290,9 @@ pub struct Plan {
     pub places: Vec<(i32, i32, String)>,
     pub art: Vec<PlanArt>,
     pub quests: Vec<PlanQuest>,
+    /// what the towns make and want, and the roads between them, where it is
+    /// not as the world has it (`economy::Book`)
+    pub trade: crate::economy::Changes,
 }
 
 /// Things run-length coded: `a*3 b c*2`.
@@ -507,6 +510,9 @@ impl Plan {
         for q in &self.quests {
             s.push_str(&q.text());
         }
+        for (k, v) in &self.trade {
+            let _ = writeln!(s, "trade {k} = {}", one_line(v));
+        }
         s
     }
 
@@ -533,6 +539,14 @@ impl Plan {
         p.houses
             .retain(|b| b.floors.iter().all(|f| f.o.len() == (b.w * b.h) as usize));
         p.follow_china();
+        // (of a town founded in the plan beneath this one nothing can be said)
+        for b in crate::economy::Book::with(&p.trade).1 {
+            let k = b.split(" = ").next().unwrap_or("");
+            if k.starts_with("market ") || !k.contains(" market") {
+                p.trade.remove(k);
+                bad.push(format!("trade {b}"));
+            }
+        }
         (p, bad)
     }
 
@@ -760,6 +774,13 @@ impl Plan {
                 }
                 true
             }
+            "trade" => match rest.split_once(" = ") {
+                Some((k, v)) if k.len() < 60 && self.trade.len() < 2000 => {
+                    self.trade.insert(k.trim().into(), words(v, 80));
+                    true
+                }
+                _ => false,
+            },
             "px" => self.art.last_mut().is_some_and(|a| a.row(rest)),
             _ => false,
         }
@@ -811,6 +832,9 @@ impl Plan {
             if !q.title.is_empty() {
                 self.quests.push(q.clone());
             }
+        }
+        for (k, v) in &top.trade {
+            self.trade.insert(k.clone(), v.clone());
         }
         self
     }
@@ -1359,6 +1383,13 @@ mod tests {
             form: vec![],
             lua: "if a then\n  -- # b\n\n    c()\nend\n".into(),
         });
+        for (k, v) in [
+            ("make town grain", "60"),
+            ("market market1", "2 90 90 24 24 Far End"),
+            ("road market1 town", "0.05 1"),
+        ] {
+            p.trade.insert(k.into(), v.into());
+        }
         p
     }
 
@@ -1376,9 +1407,10 @@ mod tests {
     fn nonsense_is_left_out_and_said() {
         let (p, bad) = Plan::parse(
             "plan 1\nrow 5 5 1.2.3\nrow 99999 1 2.0.0.1.0.0.0\nrow 4 238 2.0.0.1.0.0.0*9\n\
-             house 1 1 999 4 1 6 0\nfloor 1.1\nfolk npc:999 1 1 0\nart 1 2 2 0 solid x\npx zzzz\nhm",
+             house 1 1 999 4 1 6 0\nfloor 1.1\nfolk npc:999 1 1 0\nart 1 2 2 0 solid x\npx zzzz\nhm\n\
+             trade make town gold = 5\ntrade",
         );
-        assert_eq!(bad.len(), 8, "{bad:?}");
+        assert_eq!(bad.len(), 10, "{bad:?}");
         assert!(p.houses.is_empty() && p.folk.is_empty() && p.art.is_empty());
     }
 

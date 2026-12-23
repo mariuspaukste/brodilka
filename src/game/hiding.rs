@@ -107,7 +107,7 @@ mod tests {
         // out in the wild, where no guard strikes the wolf down
         let (x, y) = (0..crate::world::N)
             .map(|i| ((i % W as usize) as i32, (i / W as usize) as i32))
-            .filter(|&(x, y)| y > 100 && y < 200)
+            .filter(|&(_, y)| y > 100 && y < 200)
             .find(|&(x, y)| {
                 (-6..=6).all(|d| g.map.passable(x + d, y) && !g.map.guarded(x + d, y))
                     && g.map.reach[idx(x, y)]

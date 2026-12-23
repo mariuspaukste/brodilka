@@ -625,6 +625,11 @@ pub extern "C" fn studio_items() -> usize {
 pub extern "C" fn studio_quest(id: u32) -> usize {
     out(g().quest_text(id as u16))
 }
+/// The books of the towns for the studio's *Trade* tab, JSON in OUT.
+#[no_mangle]
+pub extern "C" fn studio_trade() -> usize {
+    out(g().trade_json())
+}
 /// What is wrong with the script (`form` 0) or the form's text in the pack
 /// buffer, in OUT; with `form` 2, the script the form makes.
 #[no_mangle]

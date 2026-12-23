@@ -8,7 +8,8 @@ use super::south::{KANAK as KANAK_AT, SURYA as SURYA_AT};
 use super::vela::{VELA_END, VELA_Y0};
 use super::*;
 use crate::economy::{
-    DUSKHOLD, KANAK, OSTIA, PORT, REGIONS, ROMA, SHABWA, SURYA, TOWN, VELA, VILLAGE,
+    book, land_of, towns_of, DESERT, DUSKHOLD, FOUNDED, KANAK, LANDS, OSTIA, PORT, ROMA, SHABWA,
+    SURYA, TOWN, VELA, VILLAGE,
 };
 
 /// in Velaquara, the quay by the harbour, and where its ships lie
@@ -19,13 +20,19 @@ impl Map {
     /// The town whose market a place goes by (its number in
     /// `economy::TOWN_NAMES`): the nearest, and not too far away.
     pub fn trade_town(&self, x: i32, y: i32) -> Option<usize> {
-        let land = REGIONS[self.trade_region(x, y)?].clone();
+        let land = towns_of(self.trade_region(x, y)?);
+        // (a market founded in the studio, before its neighbours)
+        let own = |t: &&usize| **t >= FOUNDED && self.city_away(**t, x, y) == 0;
+        if let Some(&t) = land.iter().find(own) {
+            return Some(t);
+        }
         // (the empire's roads are long; in the North each has its own land)
         let far = if land.contains(&0) { 40 } else { 12 };
         if self.in_vela(x, y) {
             return Some(VELA);
         }
-        land.filter(|&t| t != VELA)
+        land.into_iter()
+            .filter(|&t| t != VELA)
             .map(|t| (self.city_away(t, x, y), t))
             .min()
             .filter(|&(d, _)| d <= far)
@@ -34,13 +41,22 @@ impl Map {
     /// Which part of the world this is, of those that trade within
     /// themselves and are kept account of (`economy::REGIONS`).
     pub fn trade_region(&self, x: i32, y: i32) -> Option<usize> {
-        if self.chinese(x, y) || self.in_vela(x, y) {
+        self.trade_land(x, y).map(|l| LANDS[l])
+    }
+    /// And which of its lands (`economy::LANDS`).
+    pub fn trade_land(&self, x: i32, y: i32) -> Option<usize> {
+        if self.in_vela(x, y) {
+            return Some(1);
+        }
+        if self.chinese(x, y) {
             return Some(0);
         }
         match self.realm(x, y) {
             _ if !inb(x, y) => None,
-            realms::R_NORTH => Some(1),
-            realms::R_TROPICS | realms::R_DESERT | realms::R_ROME => Some(2),
+            realms::R_NORTH => Some(2),
+            realms::R_TROPICS => Some(3),
+            realms::R_DESERT => Some(DESERT),
+            realms::R_ROME => Some(5),
             _ => None,
         }
     }
@@ -61,6 +77,7 @@ impl Map {
             SHABWA => r(self.shabwa),
             ROMA => ROMA_AT,
             OSTIA => OSTIA_AT,
+            FOUNDED.. => (book().found[t - FOUNDED].as_ref()).map_or((0, 0, 1, 1), |m| m.rect),
             _ => r(self.hold),
         }
     }
@@ -84,15 +101,16 @@ impl Map {
     /// there are any; or by water, for those that send by boat.
     pub fn goods_way(&self, from: usize, to: usize, water: bool) -> Vec<(i32, i32)> {
         let (a, b) = (self.city_mid(from), self.city_mid(to));
-        let band = |t: usize| match t {
-            ..TOWN => (CH_Y0, CH_Y1),
-            ..SURYA => (0, 200),
-            SURYA | KANAK => (205, 340),
-            SHABWA => (326, LAND_H),
+        let band = |t: usize| match land_of(t) {
+            0 | 1 => (CH_Y0, CH_Y1),
+            2 => (0, 200),
+            3 => (205, 340),
+            DESERT => (326, LAND_H),
             _ => (EMP_Y0, EMP_END),
         };
         // (to the desert and back it is through the moongate)
-        if (from == SHABWA) != (to == SHABWA) {
+        let dry = |t: usize| land_of(t) == DESERT;
+        if dry(from) != dry(to) {
             let pair = self.gates.chunks(2).find_map(|g| {
                 let (p, q) = (*g.first()?, *g.get(1)?);
                 let r = (self.realm(p.0, p.1), self.realm(q.0, q.1));
@@ -102,10 +120,10 @@ impl Map {
                     _ => None,
                 }
             });
-            let Some((wet, dry)) = pair else {
+            let Some((wet, sand)) = pair else {
                 return vec![];
             };
-            let (go, come) = if to == SHABWA { (wet, dry) } else { (dry, wet) };
+            let (go, come) = if dry(to) { (wet, sand) } else { (sand, wet) };
             let mut w = self.way_between(band(from), a, go, false);
             let on = self.way_between(band(to), come, b, false);
             if w.is_empty() || on.is_empty() {

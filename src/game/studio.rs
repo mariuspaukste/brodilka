@@ -1008,6 +1008,8 @@ pub struct Drag {
     pub(crate) scr: (f32, f32),
 }
 
+mod ledger;
+
 /// The part of a plan that is not tiles nor houses' own.
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Meta {
@@ -1019,6 +1021,7 @@ struct Meta {
     signs: Vec<(i32, i32, String)>,
     places: Vec<(i32, i32, String)>,
     quests: Vec<PlanQuest>,
+    trade: crate::economy::Changes,
 }
 
 /// One change, to be undone: each tile before and after, and whether the
@@ -1295,6 +1298,7 @@ impl Game {
         self.studio.made = self.map.buildings.len();
         self.studio.old = self.studio.made;
         if base.is_empty() && mine.is_empty() {
+            self.sync_trade(&Default::default());
             return;
         }
         self.map.lay_plan(&base);
@@ -1320,6 +1324,7 @@ impl Game {
             signs: mine.signs,
             places: mine.places,
             quests: mine.quests,
+            trade: mine.trade,
         };
         st.my_art = mine.art;
         st.base = base;
@@ -1380,6 +1385,7 @@ impl Game {
             signs: st.meta.signs.clone(),
             places: st.meta.places.clone(),
             quests: st.meta.quests.clone(),
+            trade: st.meta.trade.clone(),
             art: st.my_art.clone(),
         }
     }
@@ -1416,6 +1422,7 @@ impl Game {
                 signs: p.signs.clone(),
                 places: p.places.clone(),
                 quests: p.quests.clone(),
+                trade: p.trade.clone(),
                 ..Plan::default()
             };
             part(&st.base).with(&Plan {
@@ -1424,10 +1431,12 @@ impl Game {
                 signs: st.meta.signs.clone(),
                 places: st.meta.places.clone(),
                 quests: st.meta.quests.clone(),
+                trade: st.meta.trade.clone(),
                 ..Plan::default()
             })
         };
         self.tales.hand(&whole.quests);
+        self.sync_trade(&whole.trade);
         // (names live as long as the game does: only new ones are leaked)
         let old = std::mem::take(&mut self.studio.signs);
         self.studio.signs = whole
@@ -3878,6 +3887,11 @@ impl Game {
             }
             "unquest" => {
                 if let Err(e) = self.drop_quest(n as u16) {
+                    self.studio_note(&e);
+                }
+            }
+            "trade" => {
+                if let Err(e) = self.trade_cmd(rest) {
                     self.studio_note(&e);
                 }
             }

@@ -342,6 +342,22 @@ body.scene #hud, body.scene #win { display: none !important; }
 .scnum { flex: none; padding: 8px 6px 8px 8px; text-align: right; opacity: .45; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .sccode textarea, .scnum { font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 14px !important; line-height: 20px !important; }
 #scroll .sccode textarea { border: 0; border-radius: 0; resize: none; white-space: pre; overflow: auto; padding: 8px 8px 8px 6px; tab-size: 2; min-height: 0; }
+.scr.mid { align-items: center; }
+.scr.even > * { flex: 1 1 0; }
+.scdial { display: flex; align-items: center; justify-content: space-between; gap: 4px; background: #120e0a; border-radius: 5px; }
+.scdial > button { flex: none; min-width: 42px; min-height: 42px; }
+.scdial > span { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.scgood { border: 1px solid #6a5028; border-radius: 5px; padding: 8px; display: flex; flex-direction: column; gap: 8px; background: #1d160e; }
+.scgood.mine { border-color: var(--gold); }
+.scgood > .scr:first-child { align-items: center; }
+.scgood > .scr:first-child > b { color: var(--gold); font-weight: normal; }
+.scgood > button.small { align-self: flex-start; }
+.scgood > .scr:first-child > small { flex: 0 1 auto; }
+#scroll .dear { color: #ffb090; opacity: 1; }
+#scroll .cheap { color: #b4e090; opacity: 1; }
+.schead { color: var(--gold); font-weight: normal; margin-top: 6px; }
+#scroll .scrow { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; }
+.scrow small { opacity: .75; }
 .schelp { line-height: 1.45; }
 .schelp code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; color: #ffe0a0; }
 .schelp dt { margin-top: 9px; }

@@ -117,8 +117,35 @@ fn small(k: usize) -> (P, B) {
         W_SADDLE => saddle(pp),
         _ => dates(pp),
     }
+    // (what stands widest is set back a little, clear of the frame's edge)
+    let back = BACK.iter().find(|v| v.0 == k).map_or(0.0, |v| v.1);
+    for v in &mut p {
+        for i in 0..2 {
+            (v.a[i], v.b[i]) = (v.a[i] - back, v.b[i] - back);
+        }
+    }
+    for v in &mut b {
+        for i in 0..2 {
+            v.c[i] -= back;
+        }
+    }
     (p, b)
 }
+const BACK: [(usize, f32); 13] = [
+    (0, 0.12),
+    (1, 0.08),
+    (2, 0.16),
+    (3, 0.24),
+    (5, 0.08),
+    (6, 0.16),
+    (7, 0.08),
+    (10, 0.08),
+    (13, 0.20),
+    (14, 0.08),
+    (15, 0.04),
+    (24, 0.16),
+    (29, 0.12),
+];
 fn great(k: usize) -> (P, B) {
     let (mut p, mut b) = (vec![], vec![]);
     let (pp, bb) = (&mut p, &mut b);
@@ -3252,5 +3279,33 @@ fn awning(p: &mut P) {
             WOOD_DK,
             Mat::Wood,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_picture_is_cut_off_by_its_frame() {
+        let mut cut = vec![];
+        for (what, a, n) in [
+            ("small", bake_small(), N_WARM),
+            ("great", bake_great(), N_WARM_GREAT),
+        ] {
+            let cols = a.w / a.fw;
+            for k in 0..n {
+                let (x0, y0) = (k % cols * a.fw, k / cols * a.fh);
+                let full = |x: usize, y: usize| a.rgba[((y0 + y) * a.w + x0 + x) * 4 + 3] == 255;
+                let low = (0..a.fw).filter(|&x| full(x, a.fh - 1)).count();
+                let top = (0..a.fw).filter(|&x| full(x, 0)).count();
+                let left = (0..a.fh).filter(|&y| full(0, y)).count();
+                let right = (0..a.fh).filter(|&y| full(a.fw - 1, y)).count();
+                if low + top + left + right > 0 {
+                    cut.push((what, k, low, top, left, right));
+                }
+            }
+        }
+        assert!(cut.is_empty(), "(frame, low, top, left, right): {cut:?}");
     }
 }

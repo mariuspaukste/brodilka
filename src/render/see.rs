@@ -388,7 +388,7 @@ mod tests {
         g.pix = 4.0 / 3.0;
         g.apply_zoom();
         g.create("R", false, 0, "warrior", [0, 0, 0]);
-        let mut at = |g: &mut Game, x: i32, y: i32| {
+        let at = |g: &mut Game, x: i32, y: i32| {
             g.ents[0].x = x as f32;
             g.ents[0].y = y as f32;
             g.ents[0].path.clear();

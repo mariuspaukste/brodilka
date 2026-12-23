@@ -389,6 +389,19 @@ touched, as plain text. It is kept in the browser, for every character there.
 repository as `web/studio/plan.txt` it is part of the world for everyone. A
 browser's own plan lies over that one.
 
+**Trade** has a tab of its own. *All the towns* lists them by land; tap one
+for its books: what it can make and what its people want in a day, how its
+prices and stores stand, how much work its people can do, its roads (open or
+closed, the days on the way, the freight) and what can go wrong there, to be
+begun or ended. *1, 10 or 100 days on* runs the towns ahead to see what comes
+of it, and *How often things go wrong* is set for the whole world. **Found a
+market** puts a new town in the books, up to four: tap a place well away from
+the others, give it a name, and it trades with its two nearest neighbours;
+build it, and set down a Provisioner to deal with. All of it can be undone
+and is part of the plan (`trade make town grain = 60`), but for troubles
+begun and days run, which are of the game being played. The code is
+`src/game/studio/ledger.rs` over `economy::Book`.
+
 **Quests** are filled in on a form (who asks, steps to slay, find, go, touch, speak,
 bring or watch a scene, a reward) or written in Lua; a form can be gone on with as Lua. They are
 part of the plan. How far each has come is saved with the character.

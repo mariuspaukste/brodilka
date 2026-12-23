@@ -30,7 +30,7 @@
 //! safe. Caravans are not saved, only what they carry (the economy's own
 //! line in the save), and take their places again from the hour.
 use super::*;
-use crate::economy::{self, over_sea, region_of, Way, GOOD_NAMES, OSTIA, PORT, ROMA, SHABWA};
+use crate::economy::{self, land_of, over_sea, region_of, Way, DESERT, GOOD_NAMES, OSTIA, PORT};
 use crate::sim::DAY;
 
 /// how near the player must be for a caravan to be there in the flesh, and
@@ -130,8 +130,8 @@ fn beast(w: Way) -> Beast {
     match region_of(w.0) {
         0 => Beast::Camel,
         1 => Beast::Wagon,
-        _ if w.0.min(w.1) >= ROMA => Beast::OxCart,
-        _ if w.0.max(w.1) == SHABWA => Beast::Camel,
+        _ if land_of(w.0) == 5 => Beast::OxCart,
+        _ if land_of(w.0) == DESERT || land_of(w.1) == DESERT => Beast::Camel,
         _ => Beast::Elephant,
     }
 }
