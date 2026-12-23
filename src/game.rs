@@ -3376,7 +3376,11 @@ impl Game {
             id: cid,
             x,
             y,
-            name: format!("a corpse of {}", d.name),
+            name: if self.ents[i].name == "a wagon" {
+                cargo::WRECK.into()
+            } else {
+                format!("a corpse of {}", d.name)
+            },
             items,
             gold,
             t: 240.0,
@@ -3546,8 +3550,9 @@ impl Game {
         }
         // (the talk of the markets is heard where they are)
         for n in std::mem::take(&mut self.sim.market) {
-            if self.trade_town().is_some() {
-                self.msg(&n, C_LORE);
+            let (x, y) = self.ents[0].tile();
+            if self.map.trade_region(x, y) == Some(n.0) {
+                self.msg(&n.1, C_LORE);
             }
         }
         self.travel_tick(dt);
@@ -6737,7 +6742,6 @@ mod tests {
         g.create("Sim", false, 0, "warrior", [0, 0, 0]);
         g.sim.sites[1].strength = 85.0;
         g.sim.sites[1].raid_cool = 1e9; // only the raid we launch
-        g.sim.caravan_t = 1e9;
         assert!(g.launch_raid(1));
         let t = &g.travels[0];
         assert!(t.members.len() >= 4, "orcs and a captain");
@@ -6768,7 +6772,6 @@ mod tests {
         g.create("Sim", false, 0, "warrior", [0, 0, 0]);
         g.sim.sites[0].strength = 70.0;
         g.sim.sites[0].raid_cool = 1e9;
-        g.sim.caravan_t = 1e9;
         let region_before = g.sim.sites[0].strength;
         assert!(g.launch_raid(0));
         let fame = g.pl.fame;
@@ -6786,41 +6789,24 @@ mod tests {
     }
 
     #[test]
-    fn caravans_set_prices_and_wolves_can_take_them() {
+    fn prices_of_what_the_towns_do_not_make_follow_the_roads() {
         let mut g = Game::new(7);
         g.create("Sim", false, 0, "warrior", [0, 0, 0]);
-        for s in g.sim.sites.iter_mut() {
-            s.raid_cool = 1e9;
-        }
-        g.sim.caravan_t = 1e9;
-        let kat = &ITEMS[item_idx("katana")];
-        assert_eq!(g.buy_price(kat), kat.price);
-        // a caravan that comes through
-        assert!(g.launch_caravan());
-        g.travels[0].ambush_at = None;
-        assert!(run(&mut g, 200.0 / PACE, |g| g.travels.is_empty()));
-        assert!(journal_has(&g, "came safe"));
-        assert!(g.sim.trade > 55.0);
-        assert!(g.buy_price(kat) < kat.price);
-        // one the wolves take while no one helps
-        let trade = g.sim.trade;
-        assert!(g.launch_caravan());
-        g.travels[0].ambush_at = Some(4);
-        // the road between the city and the town runs past guard posts,
-        // which leave only a tile or two for wolves to come out of
-        // (and that by chance): take the posts away for this one
-        g.map.posts.clear();
-        assert!(run(&mut g, 60.0 / PACE, |g| matches!(
-            g.travels.first().map(|t| t.stage),
-            Some(travel::Stage::Hold(_))
-        )));
-        assert!(!g.travels[0].foes.is_empty());
-        assert!(journal_has(&g, "wolves have fallen on the caravan"));
-        assert!(run(&mut g, 80.0 / PACE, |g| g.travels.is_empty()));
-        assert!(journal_has(&g, "lost to wolves"));
-        assert!(g.sim.trade < trade);
+        let potion = &ITEMS[item_idx("healpotion")];
+        g.sim.trade = 50.0;
+        assert_eq!(g.buy_price(potion), potion.price);
+        g.sim.trade = 90.0;
+        assert!(g.buy_price(potion) < potion.price);
+        g.sim.caravan_lost();
+        assert_eq!(g.sim.trade, 80.0);
         g.sim.trade = 0.0;
-        assert!(g.buy_price(kat) > kat.price);
+        assert!(g.buy_price(potion) > potion.price);
+        // and what they do, the town's own store
+        let sword = &ITEMS[item_idx("katana")];
+        let was = g.buy_price(sword);
+        let (t, good, _) = g.market_of(sword).expect("a market");
+        g.sim.economy.trade(t, good, -20.0);
+        assert!(g.buy_price(sword) > was);
     }
 
     #[test]

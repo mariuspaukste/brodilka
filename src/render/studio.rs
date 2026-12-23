@@ -118,6 +118,33 @@ impl Game {
         }
     }
 
+    /// A picture of the wagon sheet (`bake/road.rs`).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn wagon(
+        &self,
+        c: &mut Canvas,
+        id: u32,
+        k: usize,
+        sx: f32,
+        sy: f32,
+        z: f32,
+        flip: u32,
+    ) {
+        let (ax, ay) = bake::road::ROAD_ANCHOR;
+        c.sprite(
+            id,
+            k,
+            bake::GREAT_FW,
+            bake::GREAT_FH,
+            ax,
+            ay,
+            sx,
+            sy,
+            z,
+            flip,
+        );
+    }
+
     /// A sampan or a junk under way: bow to where it goes, and its wake.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn goods_boat(
@@ -132,6 +159,22 @@ impl Game {
         lights: &mut Vec<(f32, f32, f32, u32)>,
     ) {
         use crate::world::china::{SHEET_CHINA, SHEET_GREAT};
+        if k >> 8 == 2 {
+            if let Some(id) = self.sprites.road {
+                // (four steps of its walk; at a stand, all feet down)
+                let step = if e.path.is_empty() {
+                    0
+                } else {
+                    (e.anim.walk * 0.9) as usize % 4
+                };
+                self.wagon(c, id, step, sx, sy, z, (e.anim.face < 0.0) as u32);
+                if self.lamps_lit() {
+                    let dir = if e.anim.face < 0.0 { -1.0 } else { 1.0 };
+                    lights.push((sx + 14.0 * dir * z, sy - 30.0 * z, 120.0, 0xffc060ff));
+                }
+            }
+            return;
+        }
         let sheet = if k >> 8 != 0 {
             SHEET_GREAT
         } else {

@@ -15,7 +15,7 @@
 //! in the save. A world pack sets the calendar, regions and sites in
 //! `[sim]`, `[region.<id>]` and `[site.<id>]`.
 
-use crate::economy::Economy;
+use crate::economy::{Economy, BURNT};
 use crate::pack::{Pack, Value};
 
 /// Seconds of game time in a day (matches the six four-hour periods).
@@ -128,8 +128,6 @@ pub struct Sim {
     pub day_seen: i64,
     /// how well goods move on the roads, 0–100: sets shop prices
     pub trade: f32,
-    /// seconds until the next caravan sets out
-    pub caravan_t: f32,
     /// the sleeper in the deep (`game/deep.rs`): seconds until the stars are
     /// right and R'lyeh rises, seconds left while it stands (0: sunk), and
     /// whether the dreams that come before have been told of
@@ -139,7 +137,7 @@ pub struct Sim {
     /// the towns that make and trade (`economy.rs`), and what there is to
     /// tell of them, until it is told
     pub economy: Economy,
-    pub market: Vec<String>,
+    pub market: Vec<crate::economy::Told>,
 }
 
 /// Strength bands a site moves through; a notice marks each crossing.
@@ -259,7 +257,6 @@ impl Sim {
             events: vec![],
             day_seen: 0,
             trade: 50.0,
-            caravan_t: DAY * 0.25,
             deep_t: DAY * 2.0,
             awake: 0.0,
             omen: false,
@@ -324,9 +321,14 @@ impl Sim {
         for r in self.regions.iter_mut() {
             r.strength = (r.strength + r.drift * f).clamp(r.min, 100.0);
         }
-        // trade settles back toward middling, two points a day
-        self.trade += (50.0 - self.trade).clamp(-2.0 * f, 2.0 * f);
-        self.caravan_t -= dt;
+        // trade settles back to what the roads allow, four points a day
+        let (shut, on) = self.economy.north();
+        let mid = 68.0 - 10.0 * on as f32 - 8.0 * shut as f32;
+        self.trade += (mid - self.trade).clamp(-4.0 * f, 4.0 * f);
+        // (the stronger the dark powers, the more goes wrong in the North)
+        self.economy.war = (self.regions.iter().filter(|r| r.shadow))
+            .map(|r| r.strength / 100.0)
+            .fold(0.3, f32::max);
         for s in self.sites.iter_mut() {
             s.raid_cool -= dt;
         }
@@ -435,8 +437,10 @@ impl Sim {
     fn after_raid(&mut self, k: usize) {
         self.sites[k].raid_cool = DAY * 0.5;
     }
-    /// A raid burned the farms: trade falls, the site and its region gain.
-    pub fn raid_hit(&mut self, k: usize, day: i64, news: String) -> Vec<String> {
+    /// A raid burned the farms outside a town (of `economy::TOWN_NAMES`):
+    /// its corn is gone, trade falls, the site and its region gain.
+    pub fn raid_hit(&mut self, k: usize, town: usize, day: i64, news: String) -> Vec<String> {
+        self.economy.begin((BURNT, town, town), 7);
         self.after_raid(k);
         self.trade = (self.trade - 15.0).max(0.0);
         self.sites[k].strength = (self.sites[k].strength + 8.0).min(100.0);
@@ -461,16 +465,9 @@ impl Sim {
         self.check(day, &mut out);
         out
     }
-    /// A caravan came in (trade rises) or was lost (trade falls).
-    pub fn caravan(&mut self, arrived: bool, day: i64, news: String) -> Vec<String> {
-        self.trade = if arrived {
-            (self.trade + 12.0).min(100.0)
-        } else {
-            (self.trade - 10.0).max(0.0)
-        };
-        let mut out = vec![];
-        self.note(day, news, &mut out);
-        out
+    /// A caravan of the North was lost on the road.
+    pub fn caravan_lost(&mut self) {
+        self.trade = (self.trade - 10.0).max(0.0);
     }
     /// Shop prices for this much trade: scarce goods cost more, and fetch more.
     pub fn price_factor(&self) -> f32 {
@@ -561,7 +558,7 @@ impl Sim {
                 format!(
                     "{}:{}:{}",
                     f(self.trade),
-                    f(self.caravan_t),
+                    f(0.0),
                     self.sites
                         .iter()
                         .map(|s| f(s.raid_cool))
@@ -635,7 +632,6 @@ impl Sim {
                     .and_then(|x| x.parse().ok())
                     .unwrap_or(50.0f32)
                     .clamp(0.0, 100.0);
-                self.caravan_t = it.next().and_then(|x| x.parse().ok()).unwrap_or(DAY * 0.25);
                 for (s, c) in self
                     .sites
                     .iter_mut()

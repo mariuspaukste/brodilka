@@ -18,11 +18,15 @@
 //! - A camel can be **robbed** of its share of the load, by those who can
 //!   live with it.
 //!
-//! Only while the player is in China or in Velaquara: the rest of the time the goods go
+//! In the **North** it is wagons and carters, between Thornmere's town, the
+//! city, the village and the dwarves, and it is wolves that lie in wait: the
+//! more, the more restless the wilds are.
+//!
+//! Only in the part of the world the player is in: the rest of the time the goods go
 //! safe. Caravans are not saved, only what they carry (the economy's own
 //! line in the save), and take their places again from the hour.
 use super::*;
-use crate::economy::{self, Economy, Way, GOOD_NAMES, PORT, TOWN_NAMES, VELA};
+use crate::economy::{self, region_of, Economy, Way, GOOD_NAMES, PORT, TOWN, VELA};
 use crate::sim::DAY;
 
 /// how near the player must be for a caravan to be there in the flesh, and
@@ -58,7 +62,11 @@ const SPOILS: [&str; economy::GOODS] = [
     "logs",
     "goblet",
     "salt",
+    "wool",
 ];
+
+/// What is left of a wagon.
+pub const WRECK: &str = "the wreck of a wagon";
 
 pub struct Convoy {
     pub id: u32,
@@ -91,6 +99,9 @@ pub struct Convoy {
 
 fn by_water(w: Way) -> bool {
     economy::by_water(w.0, w.1)
+}
+fn north(w: Way) -> bool {
+    w.0 >= TOWN
 }
 /// Chance, but the same for a caravan whenever one looks.
 fn lot(w: Way, salt: u32) -> f32 {
@@ -153,7 +164,15 @@ impl Game {
         if let Some(k) = self.post_prop(id) {
             return Some(k);
         }
-        let c = self.convoy_of(id).filter(|c| c.water)?;
+        let c = self.convoy_of(id)?;
+        if north(c.way) {
+            let i = self.find(id)?;
+            // (one of the wagon sheet, `bake/road.rs`)
+            return matches!(self.ents[i].k, EK::Mon(_)).then_some(2 << 8);
+        }
+        if !c.water {
+            return None;
+        }
         Some(if c.sea.is_some() {
             crate::bake::china::G_CARRACK | 1 << 8
         } else if c.way.0.max(c.way.1) == 3 {
@@ -190,13 +209,17 @@ impl Game {
 
     pub(super) fn cargo_tick(&mut self, dt: f32) {
         let (px, py) = self.ents[0].tile();
-        if !self.map.trade_land(px, py) {
-            for k in (0..self.convoys.len()).rev() {
+        let here = self.map.trade_region(px, py);
+        for k in (0..self.convoys.len()).rev() {
+            if here != Some(region_of(self.convoys[k].way.0)) {
                 self.convoy_gone(k);
             }
-            return;
         }
-        let ways = self.sim.economy.convoys();
+        let Some(here) = here else {
+            return;
+        };
+        let mut ways = self.sim.economy.convoys();
+        ways.retain(|w| region_of(w.0) == here);
         for &w in &ways {
             if !self.convoys.iter().any(|c| c.way == w) {
                 self.convoy_new(w);
@@ -219,8 +242,15 @@ impl Game {
             return;
         }
         let water = by_water(way);
-        // three in ten caravans have someone waiting for them
-        let ambush = (!water && lot(way, 2) < 0.3)
+        // three in ten caravans have someone waiting for them; in the North
+        // it is wolves, and as many as the wilds are restless
+        let wilds = self.sim.sites[4].strength;
+        let risk = match (north(way), wilds < 25.0) {
+            (false, _) => 0.3,
+            (_, true) => 0.0,
+            _ => 0.15 + wilds / 300.0,
+        };
+        let ambush = (!water && lot(way, 2) < risk)
             .then(|| road.len() as f32 * (0.25 + 0.5 * lot(way, 3)))
             .filter(|&a| self.ambush_spot(&road, a));
         let units: f32 = self.sim.economy.cargo(way).iter().sum();
@@ -246,6 +276,9 @@ impl Game {
             members: vec![],
             camels: if water {
                 0
+            } else if north(way) {
+                // (wagons, there)
+                ((units / 7.0).ceil() as usize).clamp(1, 2)
             } else {
                 ((units / 2.5).ceil() as usize).clamp(2, 4)
             },
@@ -321,7 +354,7 @@ impl Game {
                 if let Some(i) = lead.and_then(|id| self.alive(id)) {
                     self.ents[i].talk("Here we are, and all of it with us.", 0xffffffff);
                 }
-                let to = TOWN_NAMES[self.convoys[k].way.1];
+                let to = economy::name(self.convoys[k].way.1);
                 self.msg(
                     &format!("The caravan is safe in {to}. Thou art paid {pay} gold."),
                     C_GOLD,
@@ -360,32 +393,44 @@ impl Game {
         let man = MEN[(lot(way, 4) * 6.0) as usize % 6];
         const SAILORS: [&str; 6] = ["Bento", "Inês", "Duarte", "Amparo", "Tomé", "Leonor"];
         let sailor = SAILORS[(lot(way, 4) * 6.0) as usize % 6];
+        const CARTERS: [&str; 6] = ["Hob", "Edda", "Wat", "Marjory", "Osgar", "Tilde"];
         let who = match (water, way.0.max(way.1) == 3) {
+            _ if north(way) => format!("{} the carter", CARTERS[(lot(way, 4) * 6.0) as usize % 6]),
             (false, _) => format!("Caravan master {man}"),
             _ if c.sea.is_some() => format!("Captain {sailor}"),
             (_, true) => format!("Shipmaster {man}"),
             _ => format!("Boatman {man}"),
         };
         let mut line = vec![(who, EK::Npc(V_FOLK), 0.0)];
+        // (a wagon and its horse are longer than a camel)
+        let (each, beast) = if north(way) {
+            (3.4, "a wagon")
+        } else {
+            (LINE, "a laden camel")
+        };
         for j in 0..camels {
             line.push((
-                "a laden camel".into(),
+                beast.into(),
                 EK::Mon(mon_idx("camel")),
-                0.6 + LINE * (j + 1) as f32,
+                0.6 + each * (j + 1) as f32 - (each - LINE) * 0.4,
             ));
         }
         if !water {
             line.push((
                 "a drover".into(),
                 EK::Npc(V_FOLK),
-                0.6 + LINE * (camels + 1) as f32,
+                0.6 + each * camels as f32 + LINE,
             ));
         }
         let mut members = vec![];
         for (j, (name, kind, behind)) in line.into_iter().enumerate() {
             let ((x, y), _) = self.convoys[k].place(behind);
             let id = self.nid();
-            let hp = if matches!(kind, EK::Npc(_)) { 500 } else { 70 };
+            let hp = match (matches!(kind, EK::Npc(_)), north(way)) {
+                (true, _) => 500,
+                (_, true) => 120,
+                _ => 70,
+            };
             let mut e = Ent::new(id, kind, name, x as i32, y as i32, hp);
             (e.x, e.y) = (x, y);
             // (in its saddle-cloth, `render::street_look`)
@@ -435,10 +480,15 @@ impl Game {
         }
         let ((x, y), _) = self.convoys[k].place(0.0);
         let pos = (x.round() as i32, y.round() as i32);
-        let n = 2 + (self.convoys[k].camels > 2) as usize;
+        let cold = north(self.convoys[k].way);
+        let (what, n) = if cold {
+            ("wolf", 2 + (self.sim.sites[4].strength / 40.0) as usize)
+        } else {
+            ("bandit", 2 + (self.convoys[k].camels > 2) as usize)
+        };
         for _ in 0..n {
             if let Some(p) = self.free_near(pos, 3, 6) {
-                let id = self.add_mon("bandit", p, 0);
+                let id = self.add_mon(what, p, 0);
                 let i = self.ents.len() - 1;
                 self.ents[i].home = pos;
                 self.convoys[k].foes.push(id);
@@ -450,12 +500,21 @@ impl Game {
         self.convoys[k].beset = BESET;
         let lead = self.convoys[k].members[0].0;
         if let Some(i) = self.alive(lead) {
-            self.ents[i].talk("Bandits! To us! To us!", 0xffffffff);
+            self.ents[i].talk(
+                if cold {
+                    "Wolves! Help us!"
+                } else {
+                    "Bandits! To us! To us!"
+                },
+                0xffffffff,
+            );
         }
         self.msg(
             &format!(
-                "Bandits have fallen on the caravan from {} to {}!",
-                TOWN_NAMES[from], TOWN_NAMES[to]
+                "{} have fallen on the caravan from {} to {}!",
+                if cold { "Wolves" } else { "Bandits" },
+                economy::name(from),
+                economy::name(to)
             ),
             C_WARN,
         );
@@ -507,7 +566,7 @@ impl Game {
             }
             self.sfx_me(sfx::S_COIN);
             self.msg(
-                &format!("The bandits are beaten off. The master gives thee {gold} gold."),
+                &format!("They are beaten off. The master gives thee {gold} gold."),
                 C_GOLD,
             );
             self.touch_ui();
@@ -520,13 +579,21 @@ impl Game {
     fn convoy_lost(&mut self, k: usize) {
         let way = self.convoys[k].way;
         let v = self.sim.economy.rob(way, 1.0);
+        if north(way) {
+            self.sim.caravan_lost();
+        }
         let foes = std::mem::take(&mut self.convoys[k].foes);
         self.despawn(&foes);
         self.news(
             format!(
-                "Bandits took the caravan from {} to {}: {}, all gone.",
-                TOWN_NAMES[way.0],
-                TOWN_NAMES[way.1],
+                "{} the caravan from {} to {}: {}, all gone.",
+                if north(way) {
+                    "Wolves scattered"
+                } else {
+                    "Bandits took"
+                },
+                economy::name(way.0),
+                economy::name(way.1),
                 named(&v)
             ),
             C_WARN,
@@ -544,6 +611,31 @@ impl Game {
                     .is_some_and(|i| matches!(self.ents[i].k, EK::Mon(_)))
             })
             .collect();
+        if north(way) {
+            for i in beasts
+                .iter()
+                .filter_map(|&id| self.alive(id))
+                .collect::<Vec<_>>()
+            {
+                let (x, y) = self.ents[i].tile();
+                let id = self.nid();
+                self.corpses.push(Corpse {
+                    id,
+                    x,
+                    y,
+                    name: WRECK.into(),
+                    items: vec![],
+                    gold: 0,
+                    t: 120.0,
+                    player: false,
+                    size: 1.0,
+                    color: 0x7a5230ff,
+                    look: None,
+                    dir8: 0,
+                    age: 0.0,
+                });
+            }
+        }
         self.despawn(&beasts);
         self.convoys[k].members.retain(|m| !beasts.contains(&m.0));
         self.convoys[k].over = Some(20.0);
@@ -589,7 +681,8 @@ impl Game {
             self.news(
                 format!(
                     "The caravan from {} to {} was robbed on the road, and came in with nothing.",
-                    TOWN_NAMES[way.0], TOWN_NAMES[way.1]
+                    economy::name(way.0),
+                    economy::name(way.1)
                 ),
                 C_WARN,
             );
@@ -605,7 +698,7 @@ impl Game {
             return Some(t);
         }
         let c = self.convoy_of(id)?;
-        let to = TOWN_NAMES[c.way.1];
+        let to = economy::name(c.way.1);
         if c.over.is_some() {
             return Some((vec!["\"All of it. Every last crate.\"".into()], vec![]));
         }
@@ -616,11 +709,11 @@ impl Game {
                 let n = named(&v);
                 n[..1].to_uppercase() + &n[1..]
             },
-            TOWN_NAMES[c.way.0]
+            economy::name(c.way.0)
         )];
         let mut asks = vec![];
         if c.beset > 0.0 {
-            lines.push("\"Later! The bandits!\"".into());
+            lines.push("\"Later! Look out!\"".into());
         } else if c.sea.is_some() {
             if self.passage_open(c) {
                 lines.push(format!(
@@ -640,7 +733,12 @@ impl Game {
         } else if c.at < c.end() * 0.5 {
             let pay = self.guard_pay(c);
             lines.push(format!(
-                "\"There are bandits about. Ride with us to the end, and it is {pay} gold.\""
+                "\"{} Ride with us to the end, and it is {pay} gold.\"",
+                if north(c.way) {
+                    "The wolves are bold this year."
+                } else {
+                    "There are bandits about."
+                }
             ));
             asks.push((
                 format!("Ride with them to {to} · {pay} gp"),
@@ -682,7 +780,7 @@ impl Game {
         self.msg(
             &format!(
                 "Two nights at sea: salt pork, a fiddle, and more stars than thou hast ever seen. Then gulls, and {}.",
-                TOWN_NAMES[to]
+                economy::name(to)
             ),
             C_LORE,
         );
@@ -728,7 +826,7 @@ impl Game {
             }
         }
         self.convoys[k].hired = Some(pay);
-        let to = TOWN_NAMES[self.convoys[k].way.1];
+        let to = economy::name(self.convoys[k].way.1);
         self.msg(
             &format!("Thou ridest with the caravan to {to}: {pay} gold when it is in. Stay close."),
             C_GOOD,
@@ -746,11 +844,12 @@ impl Game {
                 let what = match (c.sea.is_some(), c.water) {
                     (true, _) => "Ship",
                     (_, true) => "Boat",
+                    _ if north(c.way) => "Wagons",
                     _ => "Caravan",
                 };
                 let how = match (c.beset > 0.0, c.at <= 0.0) {
                     _ if c.at_sea() => " · at sea",
-                    (true, _) => " · beset by bandits",
+                    (true, _) => " · beset",
                     (_, true) => " · loading",
                     _ => "",
                 };
@@ -758,12 +857,13 @@ impl Game {
                     match (c.sea.is_some(), c.water) {
                         (true, _) => "🚢",
                         (_, true) => "⛵",
+                        _ if north(c.way) => "🐴",
                         _ => "🐪",
                     },
                     format!(
                         "{what}, {} to {}: {}{how}",
-                        TOWN_NAMES[c.way.0],
-                        TOWN_NAMES[c.way.1],
+                        economy::name(c.way.0),
+                        economy::name(c.way.1),
                         named(&self.sim.economy.cargo(c.way))
                     ),
                     c.place(0.0).0,
@@ -781,6 +881,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::economy::{TOWN_NAMES, VILLAGE};
     use crate::sim::Sim;
 
     /// In Chang'an, at the dawn of a day, with nothing in wait for anyone.
@@ -977,6 +1078,48 @@ mod tests {
     }
 
     #[test]
+    fn in_the_north_wagons_go_and_wolves_may_take_them() {
+        let mut g = china();
+        let town = g.map.city_mid(TOWN);
+        stand(&mut g, town);
+        g.update(1.0 / 30.0);
+        assert!(g.convoys.len() >= 3 && g.convoys.iter().all(|c| north(c.way)));
+        let k = (0..g.convoys.len())
+            .find(|&k| g.convoys[k].way.0.max(g.convoys[k].way.1) >= VILLAGE)
+            .expect("one that goes some way");
+        let w = g.convoys[k].way;
+        let c = &g.convoys[k];
+        let at = c.road[c.road.len() / 2];
+        g.time = c.leaves() + c.end() * 0.5 / c.pace();
+        stand(&mut g, at);
+        g.convoys.iter_mut().for_each(|c| c.ambush = None);
+        g.update(1.0 / 30.0);
+        let ids = of(&g, w).members.clone();
+        assert!(ids.len() >= 3, "a carter, a wagon, a drover");
+        assert_eq!(g.cargo_boat(ids[1].0), Some(2 << 8));
+        assert_eq!(g.cargo_boat(ids[0].0), None);
+        let (trade, k) = (
+            g.sim.trade,
+            g.convoys.iter().position(|c| c.way == w).unwrap(),
+        );
+        g.set_upon(k);
+        let foe = of(&g, w).foes[0];
+        let i = g.alive(foe).unwrap();
+        assert!(matches!(g.ents[i].k, EK::Mon(m) if MONS[m].id == "wolf"));
+        for _ in 0..30 * 62 {
+            g.update(1.0 / 30.0);
+        }
+        assert_eq!(g.sim.economy.cargo(w), [0.0; economy::GOODS]);
+        assert!(g.sim.trade < trade - 8.0);
+        assert!(g
+            .sim
+            .events
+            .iter()
+            .any(|e| e.1.contains("Wolves scattered")));
+        assert!(g.corpses.iter().any(|c| c.name == WRECK));
+    }
+
+    #[test]
     fn a_ship_is_out_of_sight_on_the_open_sea() {
         let mut g = china();
         let w = (g.convoys.iter().find(|c| c.sea.is_some()).expect("a ship")).way;
@@ -1002,11 +1145,11 @@ mod tests {
         h.update(1.0 / 30.0);
         assert!((of(&h, w).at - at).abs() < 2.0);
         let ids: Vec<u32> = of(&g, w).members.iter().map(|m| m.0).collect();
-        assert!(!g.map.trade_land(g.map.town.0, g.map.town.1));
         let town = g.map.town;
         stand(&mut g, ((town.0 + town.2) / 2, (town.1 + town.3) / 2));
         g.update(1.0 / 30.0);
-        assert!(g.convoys.is_empty());
+        // (the North has its own)
+        assert!(!g.convoys.iter().any(|c| c.way.0 < TOWN));
         assert!(ids.iter().all(|&id| g.alive(id).is_none()));
     }
 }

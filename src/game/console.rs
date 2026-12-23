@@ -91,12 +91,12 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     (
         "economy",
         "[town] | shut|open <town> | run <days> | trouble [what] [town] [days] | calm",
-        "the books of China's cities: prices, stores, what was made; shut or open a town's roads; run the markets ahead; bring on a drought, flood, rebels and so on, or end them all",
+        "the books of the towns in this part of the world: prices, stores, what was made; shut or open a town's roads; run the markets ahead; bring on a drought, flood, rebels and so on, or end them all",
     ),
     (
         "caravans",
         "[n|ambush]",
-        "the caravans and boats under way in China; n: go to that one; ambush: bandits fall on the nearest",
+        "the caravans, wagons and boats under way in this part of the world; n: go to that one; ambush: bandits fall on the nearest",
     ),
     ("bloodmoon", "", "toggle: tonight the moon rises red"),
     (
@@ -690,7 +690,9 @@ impl Game {
     fn caravan_console(&mut self, a: &[&str]) -> String {
         let rows = self.cargo_rows();
         match a.first() {
-            None if rows.is_empty() => "none under way (they go by day, in China)".into(),
+            None if rows.is_empty() => {
+                "none under way (they go by day, in the North, China and Velaquara)".into()
+            }
             None => (rows.iter().enumerate())
                 .map(|(k, (_, what, (x, y)))| format!("{} {what} at {x:.0} {y:.0}", k + 1))
                 .collect::<Vec<_>>()
@@ -712,18 +714,26 @@ impl Game {
 
     /// The books of the towns (`economy.rs`), and ways to upset them.
     fn economy_console(&mut self, a: &[&str]) -> String {
-        use crate::economy::TOWN_NAMES;
+        use crate::economy::{name, region_of, TOWNS, TOWN_NAMES};
+        let (x, y) = self.ents[0].tile();
+        let here = self.map.trade_region(x, y).unwrap_or(1);
         let town = |q: Option<&&str>| {
             let q = q?.to_lowercase();
-            (TOWN_NAMES.iter()).position(|n| n.to_lowercase().starts_with(&q))
+            (0..TOWNS).find(|&t| {
+                TOWN_NAMES[t].to_lowercase().starts_with(&q)
+                    || name(t)
+                        .trim_start_matches("the ")
+                        .to_lowercase()
+                        .starts_with(&q)
+            })
         };
         let e = &mut self.sim.economy;
         match a.first() {
-            None => e.table(None),
+            None => e.books(|t| region_of(t) == here),
             Some(&w @ ("shut" | "open")) => match town(a.get(1)) {
                 Some(t) => {
                     e.shut[t] = w == "shut";
-                    format!("the roads to {} are {w}", TOWN_NAMES[t])
+                    format!("the roads to {} are {w}", name(t))
                 }
                 None => format!("! {w} which town?"),
             },
@@ -741,7 +751,10 @@ impl Game {
                 // (where it may be: in the town named, or the first there is)
                 let t = town(a.get(2));
                 let at = (KINDS[k].at.iter())
-                    .find(|w| t.is_none_or(|t| w.0 == t || w.1 == t))
+                    .find(|w| match t {
+                        Some(t) => w.0 == t || w.1 == t,
+                        None => region_of(w.0) == here,
+                    })
                     .unwrap_or(&KINDS[k].at[0]);
                 let days = (a.iter().skip(2))
                     .find_map(|n| n.parse().ok())
@@ -755,12 +768,15 @@ impl Game {
                 let mut told = e.ahead(n);
                 let more = told.len().saturating_sub(8);
                 told.drain(..more);
-                told.push(e.table(None));
+                told.push(e.books(|t| region_of(t) == here));
                 told.join("\n")
             }
             t => match town(t) {
                 Some(t) => e.table(Some(t)),
-                None => "! no such town (Chang'an, Suzhou, Jingdezhen, Quanzhou, Velaquara)".into(),
+                None => {
+                    let all: Vec<String> = (0..TOWNS).map(name).collect();
+                    format!("! no such town ({})", all.join(", "))
+                }
             },
         }
     }

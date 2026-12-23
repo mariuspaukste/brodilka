@@ -131,6 +131,8 @@ pub struct SpriteCache {
     pub props: Option<u32>,
     /// China's two sheets (`bake/china.rs`)
     china: Option<(u32, u32)>,
+    /// the North's wagons (`bake/road.rs`)
+    road: Option<u32>,
     /// the great trees' atlas, baked the first time one is in view
     pub great: Option<u32>,
     /// the steam carriages' atlases (`render/carriage.rs`)
@@ -155,6 +157,7 @@ impl Default for SpriteCache {
             jobs: vec![],
             props: None,
             china: None,
+            road: None,
             great: None,
             cars: Default::default(),
             whole: false,
@@ -2844,10 +2847,10 @@ impl Game {
         if self.sprites.china.is_none()
             && (self.studio.on
                 || self.map.realm(self.ents[0].tile().0, self.ents[0].tile().1) == R_CHINA
-                // (the ships and the relief stall are among them)
+                // (the ships are among them, and the relief stall)
                 || self.map.in_vela(self.ents[0].tile().0, self.ents[0].tile().1)
-                    && (self.convoys.iter().any(|c| !c.members.is_empty())
-                        || self.posts.iter().any(|p| !p.ents.is_empty())))
+                    && self.convoys.iter().any(|c| !c.members.is_empty())
+                || self.posts.iter().any(|p| !p.ents.is_empty()))
         {
             let id = self.sprites.next;
             self.sprites.next += 2;
@@ -2858,6 +2861,16 @@ impl Game {
             self.sprites
                 .pending
                 .push_back((id + 1, bake::china::bake_great()));
+        }
+        // and the North's wagons, when there is one about
+        if self.sprites.road.is_none()
+            && (self.convoys.iter())
+                .any(|c| c.way.0 >= crate::economy::TOWN && !c.members.is_empty())
+        {
+            let id = self.sprites.next;
+            self.sprites.next += 1;
+            self.sprites.road = Some(id);
+            self.sprites.pending.push_back((id, bake::road::bake()));
         }
         // the pictures drawn in the studio, when there are new ones
         if std::mem::take(&mut self.studio.art_stale) {
@@ -6421,6 +6434,15 @@ impl Game {
     fn corpse(&self, c: &mut Canvas, cp: &Corpse, sx: f32, sy: f32, z: f32) {
         if cp.name == crate::game::treasure::CHEST {
             self.chest(c, cp, sx, sy, z);
+            return;
+        }
+        if let Some(id) = self
+            .sprites
+            .road
+            .filter(|_| cp.name == crate::game::cargo::WRECK)
+        {
+            c.outline(0, 0.0);
+            self.wagon(c, id, bake::road::WAGON_WRECK, sx, sy, z, 0);
             return;
         }
         if let Some(l) = &cp.look {

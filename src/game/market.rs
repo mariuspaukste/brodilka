@@ -32,8 +32,8 @@ impl Game {
                 STALL_WARES[self.map.stall_kind(hx + 1, hy).unwrap_or(0)].to_vec()
             }
             EK::Npc(V_PROV) if self.trade_town().is_some() => {
-                let mut v = VENDORS[V_PROV].sells.to_vec();
-                v.splice(0..0, crate::economy::TRADE_WARES);
+                let mut v = self.sim.economy.wares(self.trade_town().unwrap());
+                v.extend(VENDORS[V_PROV].sells);
                 v
             }
             EK::Npc(v) => VENDORS[v].sells.to_vec(),
@@ -196,7 +196,9 @@ mod tests {
         let mut g = Game::new(1997);
         g.create("Sim", false, 0, "warrior", [0, 0, 0]);
         let sword = &ITEMS[item_idx("longsword")];
-        assert!(g.market_of(sword).is_none(), "nothing of it in the North");
+        // (the tropics keep no books)
+        (g.ents[0].x, g.ents[0].y) = (100.0, 262.0);
+        assert!(g.market_of(sword).is_none(), "nothing of it there");
         assert_eq!(g.buy_price(sword), sword.price);
         at_prov(&mut g, 0);
         assert!(g.market_of(sword).is_some());

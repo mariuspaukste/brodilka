@@ -328,8 +328,8 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `season [spring\|summer\|autumn\|winter\|blossom]` | the season, or on to the first day of the next one named |
 | `zoom <×>` · `near [radius]` · `seed` · `fps` · `clear` | the rest |
 | `house` · `house build` · `house go` (or `tp house`) | where your house stands; raise one where you stand, as a deed would, without the deed; go to its gate |
-| `economy [town]` | the books of China's cities: prices, stores, what was made; `shut`/`open <town>`, `run <days>`, `trouble <what> <town>`, `calm` |
-| `caravans [n\|ambush]` | the caravans and boats of China: list them, go to one, set bandits on the nearest |
+| `economy [town]` | the books of the towns in this part of the world: prices, stores, what was made; `shut`/`open <town>`, `run <days>`, `trouble <what> <town>`, `calm` |
+| `caravans [n\|ambush]` | the caravans, wagons and boats of this part of the world: list them, go to one, set bandits (or wolves) on the nearest |
 | `bloodmoon` | tonight the moon rises red (toggle) |
 | `carriage [phaeton\|traction\|course]` | a steam carriage of your own set down beside you (in Velaquara); `course` sets the Proving Ground out again |
 | `quest` · `quest log` · `quest stage <title> <n>` · `quest reset [title]` | the studio's quests: how each stands, what went wrong, set or begin again |
@@ -1130,8 +1130,31 @@ two days go by, and one steps off at the other end. (The moongates are as
 they were.) The chandlers buy and sell all that is traded. Hurricanes come
 over it, and storms can shut the crossing.
 
-Not in it yet: money between the towns, and the North, the empires and the
-other realms, whose shops keep to their old prices.
+**The North has its own** (`economy::REGIONS`: the two parts of the world
+trade each within itself). Its town, the city, the village and the dwarves'
+hold (Thornmere, Caer Ardun, Hollowbrook and Greyhallow, in the Waning North)
+make grain, **wool**, wood, iron, carts and salt. Hollowbrook has the sheep
+and the corn, Greyhallow the iron and the salt.
+
+- **Wagons** go between them by day, in place of the one caravan there used
+  to be; ride with them, defend them or rob them as in China. It is
+  **wolves** that lie in wait, and the more, the more restless the wilds are.
+  A lost one leaves its wreck, and trade on the roads the poorer.
+- **Raids burn real corn.** When a warband burns the farms, half the town's
+  grain is gone and little grows for a week, unless someone brings the reeve
+  logs for new barns.
+- **The war is felt.** The stronger the Witch-realm, the more goes wrong:
+  outlaws on the roads (with a barricade, to be paid or cleared), the muster
+  at the city, mines fallen in, snow in the passes, murrain among the sheep.
+- The North makes no silk, tea, porcelain or glass, and pays well for the
+  little it wants of them. Nothing brings them but a traveller through a
+  moongate.
+
+What the towns do not make (magic, herbs, potions) still goes by the state of
+trade on the roads, as told in the Chronicle.
+
+Not in it yet: money between the towns, and Rome, the tropics, the desert and
+the elves, whose shops keep to their old prices.
 
 Its people go in long robes crossed at the breast and sashed, the men's
 hair up in a knot with a pin through it, the field hands in blue cotton
@@ -2457,12 +2480,10 @@ The roads carry the world's traffic (`src/game/travel.rs`):
   through that it marches home, the place and its region grow bolder, and
   trade falls. Cut it down first and the raid is broken: the region is
   shaken, and the town speaks of the one who did it.
-- **Caravans.** About once a day a merchant and a drover walk from the city
-  to the town; the merchant trades on the road like any provisioner. Each
-  arrival makes trade brisker, and shop prices follow trade, from ×1.3 when
-  it is poor to ×0.7 when brisk. When the wilds are restless, wolves may fall
-  on a caravan on the road: drive them off within a minute (the merchant pays
-  for the help) or the caravan is lost.
+- **Wagons.** The towns send one another what they make, by day, along the
+  roads (see **The economy**). When the wilds are restless wolves may fall on
+  them: drive them off within a minute (the carter pays for the help) or the
+  load is lost, and trade on the roads with it.
 
 **The Shadow** (`src/game/shadow.rs`). A region marked `shadow = true`
 darkens the land around each of its places, further as the region and the

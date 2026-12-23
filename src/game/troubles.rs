@@ -10,7 +10,10 @@
 //! Like the caravans, they are there while the player is near, and follow
 //! from the economy's own list; nothing of them is saved.
 use super::*;
-use crate::economy::{Key, Trouble, FLOOD, HURRICANE, REBELS, STORMS, TOWN_NAMES, VELA};
+use crate::economy::{
+    name, region_of, Key, Trouble, FLOOD, HURRICANE, KARAK, KINDS, SNOW, STORMS, TOWN, VELA,
+    VILLAGE,
+};
 use crate::sim::DAY;
 
 const SEEN: f32 = 30.0;
@@ -46,7 +49,7 @@ impl Game {
     /// The picture of a thing they stand by.
     pub(super) fn post_prop(&self, id: u32) -> Option<usize> {
         let p = self.posts.iter().find(|p| p.ents.get(1) == Some(&id))?;
-        Some(if p.key.0 == REBELS {
+        Some(if KINDS[p.key.0].camp {
             crate::bake::china::C_BARRICADE
         } else {
             crate::bake::china::C_RELIEF
@@ -59,20 +62,21 @@ impl Game {
 
     pub(super) fn troubles_tick(&mut self) {
         let (px, py) = self.ents[0].tile();
-        let here = self.map.trade_land(px, py);
+        let here = self.map.trade_region(px, py);
         // what is over is cleared away
         for k in (0..self.posts.len()).rev() {
-            if !here || self.trouble(self.posts[k].key).is_none() {
+            let key = self.posts[k].key;
+            if here != Some(region_of(key.1)) || self.trouble(key).is_none() {
                 let ids = std::mem::take(&mut self.posts[k].ents);
                 self.despawn(&ids);
                 self.posts.remove(k);
             }
         }
-        if !here {
-            return;
-        }
         for t in self.sim.economy.troubles.clone() {
-            let stands = t.key.0 == REBELS || t.kind().help.is_some();
+            if here != Some(region_of(t.key.1)) {
+                continue;
+            }
+            let stands = t.kind().camp || t.kind().help.is_some();
             if stands && !self.posts.iter().any(|p| p.key == t.key) {
                 if let Some((spot, dir)) = self.post_spot(t.key) {
                     self.posts.push(Post {
@@ -96,7 +100,7 @@ impl Game {
                 let ids = std::mem::take(&mut self.posts[k].ents);
                 self.despawn(&ids);
                 self.posts[k].fight = false;
-            } else if self.posts[k].key.0 == REBELS {
+            } else if KINDS[self.posts[k].key.0].camp {
                 self.rebels_tick(k);
             }
         }
@@ -106,7 +110,7 @@ impl Game {
     /// middle of the town.
     fn post_spot(&mut self, key: Key) -> Option<((i32, i32), (i32, i32))> {
         let (kind, a, b) = key;
-        if kind == REBELS {
+        if KINDS[kind].camp {
             let road = self.goods_road((a, b, 0));
             let n = road.len();
             // about the middle of the road, clear of the guards if it can
@@ -136,9 +140,14 @@ impl Game {
         let end = if a == VELA {
             self.map.city_mid(a)
         } else {
-            *self
-                .goods_road((a, if a == 2 { 0 } else { 2 }, 0))
-                .first()?
+            let to = match a {
+                2 => 0,
+                TOWN => VILLAGE,
+                VILLAGE | KARAK => TOWN,
+                a if a > TOWN => KARAK,
+                _ => 2,
+            };
+            *self.goods_road((a, to, 0)).first()?
         };
         let spot = (2..10i32).find_map(|r| {
             (-r..=r)
@@ -174,29 +183,50 @@ impl Game {
         };
         // (a barricade is across the road, whichever way that goes)
         let turned = dir.0.abs() < dir.1.abs();
-        if key.0 == REBELS {
-            let captain = ["Fang", "Huang", "Zhu", "Lin"][key.1 + key.2 & 3];
+        if KINDS[key.0].camp {
+            let who = if key.1 >= TOWN {
+                ["Black Hob", "Meg Thorn", "Long Wat", "Redcap Nan"][key.1 + key.2 & 3].to_string()
+            } else {
+                let captain = ["Fang", "Huang", "Zhu", "Lin"][key.1 + key.2 & 3];
+                format!("Rebel captain {captain}")
+            };
             let near = |g: &mut Game, r: (i32, i32)| g.free_near(spot, r.0, r.1).unwrap_or(spot);
             let at = near(self, (1, 2));
-            put(
-                self,
-                &format!("Rebel captain {captain}"),
-                EK::Npc(V_FOLK),
-                at,
-                500,
-                false,
-            );
+            put(self, &who, EK::Npc(V_FOLK), at, 500, false);
             put(self, "a barricade", EK::Npc(V_FOLK), spot, 500, turned);
             for _ in 0..3 {
                 let at = near(self, (1, 3));
                 let m = mon_idx("bandit");
-                put(self, "a rebel", EK::Mon(m), at, MONS[m].hp, false);
+                put(
+                    self,
+                    if key.1 >= TOWN {
+                        "an outlaw"
+                    } else {
+                        "a rebel"
+                    },
+                    EK::Mon(m),
+                    at,
+                    MONS[m].hp,
+                    false,
+                );
             }
         } else {
-            let man = ["Wen", "Song", "Pei", "Du", "Dona Rosa"][key.1];
+            let man = [
+                "Wen",
+                "Song",
+                "Pei",
+                "Du",
+                "Dona Rosa",
+                "Reeve Aldith",
+                "Steward Osric",
+                "Goodwife Ansa",
+                "Borin the tallyman",
+            ][key.1];
             put(
                 self,
-                &if key.1 == VELA {
+                &if key.1 >= TOWN {
+                    man.to_string()
+                } else if key.1 == VELA {
                     format!("{man} of the Relief")
                 } else {
                     format!("Relief officer {man}")
@@ -231,9 +261,7 @@ impl Game {
             self.pl.fame += 100;
             self.sfx_me(sfx::S_COIN);
             self.msg(
-                &format!(
-                    "The rebels are beaten. The merchants of both towns send thee {THANKS} gold."
-                ),
+                &format!("They are beaten. The merchants of both towns send thee {THANKS} gold."),
                 C_GOLD,
             );
             self.trouble_over(key);
@@ -268,7 +296,7 @@ impl Game {
         if matches!(self.win, Win::Ctx(id) if self.posts[k].ents.contains(&id)) {
             self.win = Win::None;
         }
-        self.msg("The rebels take up their arms!", C_WARN);
+        self.msg("They take up their arms!", C_WARN);
         self.touch_ui();
     }
     fn trouble_over(&mut self, key: Key) {
@@ -285,13 +313,22 @@ impl Game {
         let p = self.post_of(id)?;
         let t = self.trouble(p.key)?;
         let (_, a, b) = p.key;
-        if p.key.0 == REBELS {
+        if KINDS[p.key.0].camp {
             return Some((
                 vec![
-                    format!(
-                        "\"No carts from {} to {}. Not while the tax men take the seed corn.\"",
-                        TOWN_NAMES[a], TOWN_NAMES[b]
-                    ),
+                    if a >= TOWN {
+                        format!(
+                            "\"No wagons from {} to {}. The Shadow had our farms, and the lords sent us nothing.\"",
+                            name(a),
+                            name(b)
+                        )
+                    } else {
+                        format!(
+                            "\"No carts from {} to {}. Not while the tax men take the seed corn.\"",
+                            name(a),
+                            name(b)
+                        )
+                    },
                     format!("\"{TOLL} gold would see us home for the winter.\""),
                 ],
                 vec![
@@ -329,8 +366,8 @@ impl Game {
         };
         let key = self.posts[k].key;
         match what {
-            "fight" if key.0 == REBELS => self.rebels_rise(k),
-            "pay" if key.0 == REBELS => {
+            "fight" if KINDS[key.0].camp => self.rebels_rise(k),
+            "pay" if KINDS[key.0].camp => {
                 if self.pl.gold < TOLL {
                     self.msg("Thou hast not so much gold.", C_WARN);
                     return;
@@ -385,6 +422,7 @@ impl Game {
                 let (w, towns) = match t.key.0 {
                     FLOOD => (sky::Weather::Rain, [t.key.1, t.key.1]),
                     HURRICANE => (sky::Weather::Storm, [t.key.1, t.key.1]),
+                    SNOW => (sky::Weather::Snow, [t.key.1, t.key.2]),
                     STORMS => (sky::Weather::Storm, [t.key.1, t.key.2]),
                     _ => return None,
                 };
@@ -393,7 +431,8 @@ impl Game {
                 let near = ((34 - away) as f32 / 14.0).clamp(0.0, 1.0);
                 let since = self.time / DAY - t.start as f32;
                 let k = near * (since * 12.0).clamp(0.0, 1.0);
-                (k > 0.0 && self.map.trade_land(x, y)).then_some((w, k))
+                (k > 0.0 && self.map.trade_region(x, y) == Some(region_of(t.key.1)))
+                    .then_some((w, k))
             })
             .max_by(|a, b| a.1.total_cmp(&b.1))
     }
@@ -401,10 +440,9 @@ impl Game {
     /// The troubles, for the Chronicle.
     pub(super) fn trouble_rows(&self) -> Vec<(&'static str, String, (f32, f32))> {
         let (x, y) = self.ents[0].tile();
-        if !self.map.trade_land(x, y) {
-            return vec![];
-        }
+        let here = self.map.trade_region(x, y);
         (self.sim.economy.troubles.iter())
+            .filter(|t| here == Some(region_of(t.key.1)))
             .map(|t| {
                 let k = t.kind();
                 let left = t.until - self.sim.economy.day;
@@ -428,7 +466,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::economy::KINDS;
+    use crate::economy::{BURNT, REBELS};
 
     fn with(key: Key) -> Game {
         let mut g = Game::new(1997);
@@ -438,7 +476,8 @@ mod tests {
             s.t = 1e9;
         }
         g.ents.retain(|e| !matches!(e.k, EK::Mon(_)));
-        (g.ents[0].x, g.ents[0].y) = (118.0, 1004.0);
+        let (x, y) = g.map.city_mid(key.1);
+        (g.ents[0].x, g.ents[0].y) = (x as f32, y as f32);
         g.sim.economy.troubles.clear();
         g.sim.economy.begin(key, 12).unwrap();
         g.update(1.0 / 30.0);
@@ -458,7 +497,7 @@ mod tests {
                 let mut g = with((k, a, b));
                 assert_eq!(g.trouble_rows().len(), 1);
                 let Some((item, n)) = kind.help else {
-                    assert_eq!(g.posts.len(), (k == REBELS) as usize, "{}", kind.id);
+                    assert_eq!(g.posts.len(), kind.camp as usize, "{}", kind.id);
                     continue;
                 };
                 go(&mut g);
@@ -479,9 +518,10 @@ mod tests {
 
     #[test]
     fn rebels_are_paid_off_or_driven_off() {
-        for &(a, b) in KINDS[REBELS].at {
+        let camps = (KINDS.iter().enumerate()).filter(|k| k.1.camp);
+        for (n, a, b) in camps.flat_map(|(n, k)| k.at.iter().map(move |a| (n, a.0, a.1))) {
             for fight in [false, true] {
-                let mut g = with((REBELS, a, b));
+                let mut g = with((n, a, b));
                 go(&mut g);
                 assert!(g.sim.economy.closed(a, b));
                 let ents = g.posts[0].ents.clone();
@@ -516,6 +556,24 @@ mod tests {
                 assert!(g.alive(ents[1]).is_none(), "the barricade is gone");
             }
         }
+    }
+
+    #[test]
+    fn a_raid_burns_the_corn_and_logs_mend_it() {
+        let mut g = with((REBELS, 0, 2));
+        g.sim.economy.troubles.clear();
+        let bread = g.sim.economy.towns[TOWN].store[0];
+        g.sim.raid_hit(1, TOWN, 1, "Burnt.".into());
+        assert!(g.sim.economy.towns[TOWN].store[0] < bread * 0.5);
+        assert_eq!(g.sim.economy.troubles[0].key, (BURNT, TOWN, TOWN));
+        // told of in the town, by its reeve and by its shops
+        let (x, y) = g.map.city_mid(TOWN);
+        (g.ents[0].x, g.ents[0].y) = (x as f32, y as f32);
+        g.update(1.0 / 30.0);
+        go(&mut g);
+        let (lines, _) = g.cargo_talk(g.posts[0].ents[0]).unwrap();
+        assert!(lines[0].contains("barns"), "{lines:?}");
+        assert!(g.sim.economy.talk(TOWN).contains("barns"));
     }
 
     #[test]

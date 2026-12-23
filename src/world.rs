@@ -2364,6 +2364,7 @@ mod realms;
 mod rooms;
 mod south;
 pub mod stairs;
+mod trade;
 mod treefolk;
 pub mod under;
 pub mod vela;
