@@ -30,6 +30,7 @@ mod terrace;
 mod twister;
 mod vela;
 mod walls;
+mod warm;
 use south::southern;
 
 /// The texture of a wall in this style.
@@ -132,6 +133,7 @@ pub struct SpriteCache {
     pub props: Option<u32>,
     /// China's two sheets (`bake/china.rs`)
     china: Option<(u32, u32)>,
+    warm: Option<(u32, u32)>,
     /// the North's wagons (`bake/road.rs`)
     road: Option<u32>,
     /// the great trees' atlas, baked the first time one is in view
@@ -158,6 +160,7 @@ impl Default for SpriteCache {
             jobs: vec![],
             props: None,
             china: None,
+            warm: None,
             road: None,
             great: None,
             cars: Default::default(),
@@ -2867,7 +2870,25 @@ impl Game {
                 .pending
                 .push_back((id + 1, bake::china::bake_great()));
         }
-        // and the North's wagons, when there is one about
+        // and those of Rome, the tropics and the desert
+        if self.sprites.warm.is_none()
+            && (self.studio.on
+                || matches!(
+                    self.map.realm(self.ents[0].tile().0, self.ents[0].tile().1),
+                    R_ROME | R_TROPICS | R_DESERT
+                ))
+        {
+            let id = self.sprites.next;
+            self.sprites.next += 2;
+            self.sprites.warm = Some((id, id + 1));
+            self.sprites
+                .pending
+                .push_back((id, bake::warm::bake_small()));
+            self.sprites
+                .pending
+                .push_back((id + 1, bake::warm::bake_great()));
+        }
+        // and the wagons, carts and laden elephants, when there is one about
         if self.sprites.road.is_none()
             && (self.convoys.iter())
                 .any(|c| c.way.0 >= crate::economy::TOWN && !c.members.is_empty())

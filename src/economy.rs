@@ -29,8 +29,8 @@
 
 use crate::data::ItemDef;
 
-pub const GOODS: usize = 10;
-pub const TOWNS: usize = 9;
+pub const GOODS: usize = 15;
+pub const TOWNS: usize = 14;
 pub const GRAIN: usize = 0;
 pub const SILK: usize = 1;
 pub const TEA: usize = 2;
@@ -41,6 +41,11 @@ pub const CARTS: usize = 6;
 pub const GLASS: usize = 7;
 pub const SALT: usize = 8;
 pub const WOOL: usize = 9;
+pub const SPICE: usize = 10;
+pub const COTTON: usize = 11;
+pub const INCENSE: usize = 12;
+pub const OIL: usize = 13;
+pub const WINE: usize = 14;
 type Goods = [f32; GOODS];
 
 pub const GOOD_NAMES: [&str; GOODS] = [
@@ -54,8 +59,14 @@ pub const GOOD_NAMES: [&str; GOODS] = [
     "glass",
     "salt",
     "wool",
+    "spices",
+    "cotton",
+    "incense",
+    "olive oil",
+    "wine",
 ];
-/// The towns: China's four and Velaquara, and the North's four. (To be
+/// The towns: China's four and Velaquara, the North's four, and the five of
+/// the warm lands: two of the tropics, the desert's, and Rome and its port. (To be
 /// told of by `name`, which knows what a pack calls them.)
 pub const TOWN_NAMES: [&str; TOWNS] = [
     "Chang'an",
@@ -67,18 +78,35 @@ pub const TOWN_NAMES: [&str; TOWNS] = [
     "Duskhold",
     "Village",
     "Karak Dhum",
+    "Suryagarh",
+    "Kanakpur",
+    "Shabwa",
+    "Roma",
+    "Ostia",
 ];
 /// the first of the North's
 pub const TOWN: usize = 5;
 pub const DUSKHOLD: usize = 6;
 pub const VILLAGE: usize = 7;
 pub const KARAK: usize = 8;
-/// The two parts of the world that trade within themselves: the empire and
-/// the southern sea, and the North. Nothing goes from the one to the other
-/// but what somebody carries through a moongate.
-pub const REGIONS: [std::ops::Range<usize>; 2] = [0..5, 5..9];
+/// the first of the warm lands': the tropics' two, the desert's, and Rome's
+pub const SURYA: usize = 9;
+pub const KANAK: usize = 10;
+pub const SHABWA: usize = 11;
+pub const ROMA: usize = 12;
+pub const OSTIA: usize = 13;
+/// The three parts of the world that trade within themselves: the empire and
+/// the southern sea; the North; and Rome, the tropics and the desert, joined
+/// by the ships from Ostia to Kanakpur and the camels that go through the
+/// moongate to Shabwa. Nothing goes from the one to the other but what
+/// somebody carries.
+pub const REGIONS: [std::ops::Range<usize>; 3] = [0..5, 5..9, 9..14];
 pub fn region_of(t: usize) -> usize {
-    (t >= TOWN) as usize
+    match t {
+        ..TOWN => 0,
+        ..SURYA => 1,
+        _ => 2,
+    }
 }
 /// What a town is called, in the middle of a sentence.
 pub fn name(t: usize) -> String {
@@ -97,65 +125,217 @@ fn cap(s: &str) -> String {
 /// over the sea from the rest, and joined to them only by ship
 pub const VELA: usize = 4;
 pub const PORT: usize = 3;
+/// The ways over the open sea, which is on no map.
+pub const SEAS: [(usize, usize); 2] = [(PORT, VELA), (KANAK, OSTIA)];
+pub fn over_sea(a: usize, b: usize) -> bool {
+    SEAS.contains(&(a.min(b), a.max(b)))
+}
 
 /// `USES[j][i]`: how much of good i is used up in making one of good j.
-/// (Glass is sand, and the ash of seaweed and a great deal of firewood.)
+/// (Glass is sand, and the ash of seaweed and a great deal of firewood; oil and
+/// wine go in jars of clay.)
 pub const USES: [Goods; GOODS] = [
-    [0.10, 0.0, 0.0, 0.0, 0.0, 0.02, 0.02, 0.0, 0.0, 0.0],
-    [0.30, 0.0, 0.0, 0.10, 0.0, 0.03, 0.03, 0.0, 0.0, 0.0],
-    [0.15, 0.0, 0.0, 0.10, 0.0, 0.02, 0.04, 0.0, 0.0, 0.0],
-    [0.0, 0.0, 0.0, 0.0, 0.0, 0.06, 0.03, 0.0, 0.0, 0.0],
-    [0.10, 0.0, 0.0, 0.60, 0.0, 0.02, 0.05, 0.0, 0.0, 0.0],
-    [0.05, 0.0, 0.0, 0.50, 0.0, 0.10, 0.04, 0.0, 0.0, 0.0],
-    [0.0, 0.02, 0.0, 0.45, 0.0, 0.15, 0.02, 0.0, 0.0, 0.0],
-    [0.10, 0.0, 0.0, 0.50, 0.0, 0.03, 0.04, 0.0, 0.15, 0.0],
-    [0.05, 0.0, 0.0, 0.12, 0.0, 0.02, 0.04, 0.0, 0.0, 0.0],
-    [0.15, 0.0, 0.0, 0.0, 0.0, 0.02, 0.02, 0.0, 0.0, 0.0],
+    [
+        0.10, 0.0, 0.0, 0.0, 0.0, 0.02, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.30, 0.0, 0.0, 0.10, 0.0, 0.03, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.15, 0.0, 0.0, 0.10, 0.0, 0.02, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.06, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.10, 0.0, 0.0, 0.60, 0.0, 0.02, 0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.05, 0.0, 0.0, 0.50, 0.0, 0.10, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.0, 0.02, 0.0, 0.45, 0.0, 0.15, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.10, 0.0, 0.0, 0.50, 0.0, 0.03, 0.04, 0.0, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.05, 0.0, 0.0, 0.12, 0.0, 0.02, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.15, 0.0, 0.0, 0.0, 0.0, 0.02, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.12, 0.0, 0.0, 0.03, 0.0, 0.02, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.12, 0.0, 0.0, 0.0, 0.0, 0.02, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.10, 0.0, 0.0, 0.02, 0.0, 0.01, 0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.08, 0.0, 0.0, 0.10, 0.0, 0.03, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        0.08, 0.0, 0.0, 0.14, 0.0, 0.03, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
 ];
 /// days of work in the making of one of each
-pub const WORK: Goods = [0.50, 1.60, 0.70, 0.40, 1.10, 0.90, 1.00, 1.20, 0.45, 0.60];
+pub const WORK: Goods = [
+    0.50, 1.60, 0.70, 0.40, 1.10, 0.90, 1.00, 1.20, 0.45, 0.60, 0.90, 0.65, 1.30, 0.70, 0.70,
+];
 
 /// the most a town makes of each good in a day, its people all there
 const CAP: [Goods; TOWNS] = [
-    [52.0, 2.0, 0.0, 9.0, 0.0, 15.0, 3.0, 0.0, 0.0, 0.0],
-    [78.0, 14.0, 4.0, 7.0, 0.0, 2.0, 3.0, 0.0, 1.5, 0.0],
-    [14.0, 0.0, 14.0, 26.0, 14.0, 2.0, 1.0, 0.0, 0.0, 0.0],
-    [32.0, 0.0, 7.0, 7.0, 0.0, 4.0, 9.0, 0.0, 2.0, 0.0],
-    [27.0, 0.0, 0.0, 13.0, 0.0, 2.0, 6.0, 11.0, 16.0, 0.0],
-    [48.0, 0.0, 0.0, 8.0, 0.0, 2.0, 3.0, 0.0, 0.0, 4.0],
-    [20.0, 0.0, 0.0, 6.0, 0.0, 5.0, 6.0, 0.0, 0.0, 0.0],
-    [46.0, 0.0, 0.0, 8.0, 0.0, 0.0, 1.0, 0.0, 0.0, 10.0],
-    [9.0, 0.0, 0.0, 11.0, 0.0, 14.0, 2.0, 0.0, 7.0, 0.0],
+    [
+        52.0, 2.0, 0.0, 9.0, 0.0, 15.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        78.0, 14.0, 4.0, 7.0, 0.0, 2.0, 3.0, 0.0, 1.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        14.0, 0.0, 14.0, 26.0, 14.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        32.0, 0.0, 7.0, 7.0, 0.0, 4.0, 9.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        27.0, 0.0, 0.0, 13.0, 0.0, 2.0, 6.0, 11.0, 16.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        48.0, 0.0, 0.0, 8.0, 0.0, 2.0, 3.0, 0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        20.0, 0.0, 0.0, 6.0, 0.0, 5.0, 6.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        46.0, 0.0, 0.0, 8.0, 0.0, 0.0, 1.0, 0.0, 0.0, 10.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        9.0, 0.0, 0.0, 11.0, 0.0, 14.0, 2.0, 0.0, 7.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        52.0, 0.0, 0.0, 13.0, 0.0, 8.0, 4.0, 0.0, 0.0, 0.0, 6.0, 12.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        44.0, 0.0, 0.0, 9.0, 0.0, 2.0, 6.0, 0.0, 8.0, 0.0, 16.0, 8.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        22.0, 0.0, 0.0, 4.0, 0.0, 2.0, 1.0, 0.0, 6.0, 4.0, 0.0, 0.0, 18.0, 0.0, 0.0,
+    ],
+    [
+        20.0, 0.0, 0.0, 10.0, 0.0, 9.0, 4.0, 6.0, 0.0, 9.0, 0.0, 0.0, 0.0, 6.0, 9.0,
+    ],
+    [
+        58.0, 0.0, 0.0, 11.0, 0.0, 3.0, 7.0, 2.0, 5.0, 0.0, 0.0, 0.0, 0.0, 10.0, 4.0,
+    ],
 ];
 /// what its people ask for in a day
 const WANT: [Goods; TOWNS] = [
-    [40.0, 4.0, 5.0, 2.0, 2.5, 2.4, 1.0, 0.9, 2.0, 0.0],
-    [27.0, 2.0, 3.5, 1.2, 1.5, 1.5, 0.8, 0.6, 1.3, 0.0],
-    [11.0, 0.6, 1.5, 0.8, 0.6, 0.8, 0.4, 0.2, 0.5, 0.0],
-    [22.0, 1.4, 2.5, 1.0, 1.0, 1.3, 0.8, 0.5, 1.0, 0.0],
-    [24.0, 2.2, 2.8, 1.5, 2.0, 1.5, 1.0, 1.6, 1.6, 0.0],
-    [18.0, 0.2, 0.2, 1.5, 0.1, 1.1, 0.6, 0.1, 1.0, 1.3],
-    [26.0, 0.4, 0.3, 2.0, 0.3, 2.4, 1.0, 0.3, 1.5, 2.2],
-    [8.0, 0.1, 0.1, 0.8, 0.1, 0.6, 0.3, 0.1, 0.4, 0.5],
-    [16.0, 0.2, 0.1, 0.8, 0.1, 1.3, 0.5, 0.1, 0.6, 1.5],
+    [
+        40.0, 4.0, 5.0, 2.0, 2.5, 2.4, 1.0, 0.9, 2.0, 0.0, 0.4, 0.0, 0.4, 0.0, 0.0,
+    ],
+    [
+        27.0, 2.0, 3.5, 1.2, 1.5, 1.5, 0.8, 0.6, 1.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        11.0, 0.6, 1.5, 0.8, 0.6, 0.8, 0.4, 0.2, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        22.0, 1.4, 2.5, 1.0, 1.0, 1.3, 0.8, 0.5, 1.0, 0.0, 0.2, 0.0, 0.2, 0.0, 0.0,
+    ],
+    [
+        24.0, 2.2, 2.8, 1.5, 2.0, 1.5, 1.0, 1.6, 1.6, 0.0, 0.4, 0.4, 0.1, 0.2, 0.4,
+    ],
+    [
+        18.0, 0.2, 0.2, 1.5, 0.1, 1.1, 0.6, 0.1, 1.0, 1.3, 0.1, 0.0, 0.0, 0.0, 0.2,
+    ],
+    [
+        26.0, 0.4, 0.3, 2.0, 0.3, 2.4, 1.0, 0.3, 1.5, 2.2, 0.3, 0.0, 0.1, 0.1, 0.4,
+    ],
+    [
+        8.0, 0.1, 0.1, 0.8, 0.1, 0.6, 0.3, 0.1, 0.4, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ],
+    [
+        16.0, 0.2, 0.1, 0.8, 0.1, 1.3, 0.5, 0.1, 0.6, 1.5, 0.1, 0.0, 0.0, 0.0, 0.2,
+    ],
+    [
+        26.0, 0.3, 0.0, 1.2, 0.1, 1.5, 0.8, 0.4, 1.0, 0.4, 1.5, 3.0, 1.2, 0.5, 0.3,
+    ],
+    [
+        22.0, 0.2, 0.0, 1.0, 0.1, 1.2, 0.9, 0.4, 0.9, 0.4, 1.5, 2.5, 1.5, 0.4, 0.3,
+    ],
+    [
+        15.0, 0.1, 0.1, 0.8, 0.0, 0.9, 0.4, 0.3, 0.6, 0.6, 0.8, 1.5, 0.8, 0.6, 0.0,
+    ],
+    [
+        42.0, 0.5, 0.0, 2.0, 0.1, 2.2, 1.0, 1.4, 1.5, 2.0, 2.2, 2.2, 1.2, 3.5, 4.0,
+    ],
+    [
+        16.0, 0.1, 0.0, 1.0, 0.0, 1.0, 0.8, 0.4, 0.6, 0.6, 0.5, 0.7, 0.3, 1.2, 1.3,
+    ],
 ];
 /// and the ships of farther lands at Quanzhou, on an ordinary day
-const SHIPS: Goods = [0.0, 1.0, 1.3, 0.0, 1.2, 0.0, 0.0, 0.0, 0.0, 0.0];
+const SHIPS: Goods = [
+    0.0, 1.0, 1.3, 0.0, 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+];
 /// what goes through its warehouses besides, to Velaquara or from it
-const TRANSIT: Goods = [5.0, 2.2, 2.8, 0.5, 2.0, 1.2, 0.0, 2.0, 4.5, 0.0];
+const TRANSIT: Goods = [
+    5.0, 2.2, 2.8, 0.5, 2.0, 1.2, 0.0, 2.0, 4.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+];
+/// and those between Ostia and Kanakpur, at either
+const CROSSING: Goods = [
+    6.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.8, 2.5, 3.0, 1.8, 2.0, 1.2,
+];
 /// days of work its people have in them
-const HANDS: [f32; TOWNS] = [70.0, 78.0, 54.0, 44.0, 52.0, 46.0, 42.0, 38.0, 42.0];
+const HANDS: [f32; TOWNS] = [
+    70.0, 78.0, 54.0, 44.0, 52.0, 46.0, 42.0, 38.0, 42.0, 58.0, 62.0, 46.0, 62.0, 62.0,
+];
 /// what a town is known for it makes cheaper; what it makes badly, dearer
 const COST: [Goods; TOWNS] = [
-    [1.05, 1.25, 1.30, 1.10, 1.30, 0.80, 1.05, 1.20, 1.10, 1.0],
-    [0.85, 0.75, 1.10, 1.15, 1.25, 1.20, 1.05, 1.20, 1.20, 1.0],
-    [1.20, 1.30, 0.80, 0.80, 0.70, 1.10, 1.10, 1.20, 1.15, 1.0],
-    [1.05, 1.25, 1.00, 1.10, 1.25, 1.15, 0.80, 1.10, 1.10, 1.0],
-    [1.10, 1.25, 1.25, 1.10, 1.30, 1.20, 1.00, 0.70, 0.65, 1.0],
-    [0.95, 1.2, 1.2, 1.05, 1.2, 1.10, 1.05, 1.2, 1.20, 0.95],
-    [1.15, 1.2, 1.2, 1.10, 1.2, 1.00, 0.95, 1.2, 1.15, 1.25],
-    [0.80, 1.2, 1.2, 0.90, 1.2, 1.25, 1.15, 1.2, 1.25, 0.70],
-    [1.30, 1.2, 1.2, 0.95, 1.2, 0.75, 1.05, 1.2, 0.70, 1.35],
+    [
+        1.05, 1.25, 1.30, 1.10, 1.30, 0.80, 1.05, 1.20, 1.10, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2,
+    ],
+    [
+        0.85, 0.75, 1.10, 1.15, 1.25, 1.20, 1.05, 1.20, 1.20, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2,
+    ],
+    [
+        1.20, 1.30, 0.80, 0.80, 0.70, 1.10, 1.10, 1.20, 1.15, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2,
+    ],
+    [
+        1.05, 1.25, 1.00, 1.10, 1.25, 1.15, 0.80, 1.10, 1.10, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2,
+    ],
+    [
+        1.10, 1.25, 1.25, 1.10, 1.30, 1.20, 1.00, 0.70, 0.65, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2,
+    ],
+    [
+        0.95, 1.2, 1.2, 1.05, 1.2, 1.10, 1.05, 1.2, 1.20, 0.95, 1.2, 1.2, 1.2, 1.2, 1.2,
+    ],
+    [
+        1.15, 1.2, 1.2, 1.10, 1.2, 1.00, 0.95, 1.2, 1.15, 1.25, 1.2, 1.2, 1.2, 1.2, 1.2,
+    ],
+    [
+        0.80, 1.2, 1.2, 0.90, 1.2, 1.25, 1.15, 1.2, 1.25, 0.70, 1.2, 1.2, 1.2, 1.2, 1.2,
+    ],
+    [
+        1.30, 1.2, 1.2, 0.95, 1.2, 0.75, 1.05, 1.2, 0.70, 1.35, 1.2, 1.2, 1.2, 1.2, 1.2,
+    ],
+    [
+        0.90, 1.2, 1.2, 0.90, 1.2, 0.90, 1.05, 1.2, 1.20, 1.2, 0.95, 0.75, 1.3, 1.3, 1.3,
+    ],
+    [
+        0.90, 1.2, 1.2, 1.05, 1.2, 1.15, 0.90, 1.2, 0.80, 1.2, 0.70, 0.90, 1.2, 1.3, 1.3,
+    ],
+    [
+        1.25, 1.2, 1.2, 1.20, 1.2, 1.15, 1.15, 1.2, 0.90, 1.1, 1.2, 1.2, 0.65, 1.3, 1.3,
+    ],
+    [
+        1.20, 1.2, 1.2, 1.15, 1.2, 0.90, 1.05, 0.85, 1.2, 0.9, 1.35, 1.35, 1.3, 1.05, 0.80,
+    ],
+    [
+        0.95, 1.2, 1.2, 1.00, 1.2, 1.10, 0.85, 1.05, 1.05, 1.1, 1.3, 1.3, 1.25, 0.75, 0.95,
+    ],
 ];
 /// the freight of one of anything between two towns, in days of work, and
 /// the days it is on the way; by canal boat, camel or porter
@@ -174,6 +354,10 @@ const ROAD: [[(f32, u8); TOWNS]; TOWNS] = {
         (TOWN, VILLAGE, 0.06, 1),
         (TOWN, KARAK, 0.14, 1),
         (DUSKHOLD, KARAK, 0.12, 1),
+        (SURYA, KANAK, 0.07, 1),
+        (SURYA, SHABWA, 0.12, 1),
+        (ROMA, OSTIA, 0.05, 1),
+        (KANAK, OSTIA, 0.13, 3),
     ];
     let mut k = 0;
     while k < ways.len() {
@@ -285,7 +469,7 @@ pub const STORMS: usize = 9;
 pub const BURNT: usize = 12;
 pub const SNOW: usize = 16;
 pub const HURRICANE: usize = 10;
-pub const KINDS: [Kind; 18] = [
+pub const KINDS: [Kind; 27] = [
     Kind {
         id: "drought",
         icon: "☀️",
@@ -592,6 +776,159 @@ pub const KINDS: [Kind; 18] = [
         camp: false,
         help: Some(("ingot", 20)),
     },
+    Kind {
+        id: "monsoon",
+        icon: "🌧️",
+        name: "The rains drown {t}",
+        at: &[(SURYA, SURYA), (KANAK, KANAK)],
+        days: (7, 12),
+        makes: &[(GRAIN, 0.4), (COTTON, 0.2), (SPICE, 0.4)],
+        asks: &[],
+        leaves: &[(GRAIN, 0.5), (COTTON, 0.5), (SPICE, 0.5)],
+        roads: Roads::ByLand,
+        comes: "The rains have come to {t} and do not stop. The roads are rivers.",
+        over: "The rains are over at {t}, and the roads are dry.",
+        say: "The rain came in at the door and went out at the window. Nothing comes by road.",
+        chance: true,
+        camp: false,
+        help: Some(("logs", 20)),
+    },
+    Kind {
+        id: "locusts",
+        icon: "🦗",
+        name: "Locusts at {t}",
+        at: &[(SURYA, SURYA), (SHABWA, SHABWA)],
+        days: (10, 16),
+        makes: &[(GRAIN, 0.15), (COTTON, 0.3)],
+        asks: &[],
+        leaves: &[(GRAIN, 0.5)],
+        roads: Roads::Open,
+        comes: "Locusts have come down on {t}. They darkened the sun.",
+        over: "The locusts have gone from {t}, and there is green again.",
+        say: "They ate the corn, and the leaves, and the washing.",
+        chance: true,
+        camp: false,
+        help: Some(("bread", 30)),
+    },
+    Kind {
+        id: "cyclone",
+        icon: "🌀",
+        name: "The sea closed, {t} to {o}",
+        at: &[(KANAK, OSTIA)],
+        days: (5, 9),
+        makes: &[],
+        asks: &[],
+        leaves: &[],
+        roads: Roads::Between,
+        comes: "The wind has turned. No ship will sail between {t} and {o}.",
+        over: "The wind is fair. Ships sail again between {t} and {o}.",
+        say: "Nobody sails for {o} against this wind.",
+        chance: true,
+        camp: false,
+        help: None,
+    },
+    Kind {
+        id: "dacoits",
+        icon: "🏴",
+        name: "Dacoits on the road between {t} and {o}",
+        at: &[(SURYA, KANAK)],
+        days: (10, 18),
+        makes: &[],
+        asks: &[],
+        leaves: &[],
+        roads: Roads::Between,
+        comes: "Dacoits hold the jungle road between {t} and {o}.",
+        over: "The road between {t} and {o} is open.",
+        say: "There are dacoits on the road to {o}. The mahouts will not go.",
+        chance: true,
+        camp: true,
+        help: None,
+    },
+    Kind {
+        id: "sandstorm",
+        icon: "🌪️",
+        name: "Sandstorms, {t} to {o}",
+        at: &[(SURYA, SHABWA)],
+        days: (5, 10),
+        makes: &[],
+        asks: &[],
+        leaves: &[],
+        roads: Roads::Between,
+        comes: "The sand is walking between {t} and {o}. No camel will face it.",
+        over: "The sand has lain down between {t} and {o}.",
+        say: "Dost thou see the sky? Nothing goes to {o} in that, and nothing comes.",
+        chance: true,
+        camp: false,
+        help: None,
+    },
+    Kind {
+        id: "drywells",
+        icon: "🏺",
+        name: "The wells dry at {t}",
+        at: &[(SHABWA, SHABWA)],
+        days: (10, 16),
+        makes: &[(GRAIN, 0.3), (INCENSE, 0.4), (WOOL, 0.3)],
+        asks: &[],
+        leaves: &[(GRAIN, 0.6)],
+        roads: Roads::Open,
+        comes: "The great cistern of {t} is down to mud.",
+        over: "There is water in the wells of {t}.",
+        say: "We drink what the camels leave. They are digging, down past the old stones.",
+        chance: true,
+        camp: false,
+        help: Some(("pickaxe", 4)),
+    },
+    Kind {
+        id: "mildew",
+        icon: "🍇",
+        name: "Mildew on the vines of {t}",
+        at: &[(ROMA, ROMA)],
+        days: (12, 18),
+        makes: &[(WINE, 0.1), (OIL, 0.4)],
+        asks: &[],
+        leaves: &[(WINE, 0.5)],
+        roads: Roads::Open,
+        comes: "The vines of {t} are grey with mildew.",
+        over: "There are clean grapes on the vines of {t}.",
+        say: "The vintage is vinegar. Do not tell the Praetorians.",
+        chance: true,
+        camp: false,
+        help: Some(("logs", 12)),
+    },
+    Kind {
+        id: "games",
+        icon: "🏛️",
+        name: "The games at {t}",
+        at: &[(ROMA, ROMA)],
+        days: (7, 12),
+        makes: &[],
+        asks: &[(WINE, 3.0), (GRAIN, 1.3), (INCENSE, 2.5), (OIL, 1.6)],
+        leaves: &[],
+        roads: Roads::Open,
+        comes: "The Emperor gives games at {t}. All the land is coming, and all of it is thirsty.",
+        over: "The games are over at {t}. They are sweeping out the sand.",
+        say: "Bread and games! There is not a cup of wine to be had by noon.",
+        chance: true,
+        camp: false,
+        help: None,
+    },
+    Kind {
+        id: "grainfleet",
+        icon: "🚢",
+        name: "The grain fleet late at {t}",
+        at: &[(OSTIA, OSTIA)],
+        days: (9, 14),
+        makes: &[(GRAIN, 0.2)],
+        asks: &[],
+        leaves: &[(GRAIN, 0.5)],
+        roads: Roads::Open,
+        comes: "The grain ships have not come in at {t}. Rome counts its loaves.",
+        over: "The grain fleet is in at {t}. They are ringing bells on the mole.",
+        say: "The granaries echo. If the ships do not come, Rome will come here instead.",
+        chance: true,
+        camp: false,
+        help: Some(("bread", 35)),
+    },
 ];
 /// of the days with fewer than two troubles, one in so many brings another
 const TROUBLE_EVERY: f32 = 10.0;
@@ -642,7 +979,7 @@ pub fn deals(t: usize, g: usize) -> bool {
 }
 /// The pairs of cities that send by water.
 pub fn by_water(a: usize, b: usize) -> bool {
-    matches!((a.min(b), a.max(b)), (0, 1) | (1, 3) | (PORT, VELA))
+    matches!((a.min(b), a.max(b)), (0, 1) | (1, 3)) || over_sea(a, b)
 }
 
 /// Something to be told of, and in which part of the world.
@@ -1422,10 +1759,10 @@ impl Economy {
 fn usual(t: usize) -> Goods {
     std::array::from_fn(|i| {
         let into: f32 = (0..GOODS).map(|g| 0.65 * CAP[t][g] * USES[g][i]).sum();
-        let ships = if t == PORT {
-            SHIPS[i] + TRANSIT[i]
-        } else {
-            0.0
+        let ships = match t {
+            PORT => SHIPS[i] + TRANSIT[i],
+            KANAK | OSTIA => CROSSING[i],
+            _ => 0.0,
         };
         WANT[t][i] + ships + into + 0.3 * CAP[t][i]
     })
@@ -1456,6 +1793,11 @@ pub fn good_of(d: &ItemDef) -> Option<(usize, f32)> {
         "salt" => SALT,
         "wool" | "cloth" => WOOL,
         "boat" => CARTS,
+        "pepper" => SPICE,
+        "cotton" => COTTON,
+        "frankincense" => INCENSE,
+        "oliveoil" => OIL,
+        "amphora" | "wine" => WINE,
         "ingot" | "dagger" | "katana" | "broadsword" | "longsword" | "hatchet" | "mace"
         | "warhammer" | "pickaxe" | "ringmail" | "chainmail" | "platemail" | "buckler"
         | "heater" | "smithhammer" | "saw" | "scissors" | "lockpick" => IRON,
@@ -1476,8 +1818,8 @@ pub fn worth(v: &[f32; GOODS]) -> f32 {
     (0..GOODS).map(|i| x[i] * WORK[i]).sum::<f32>() * 100.0
 }
 
-/// What a provisioner in the five cities has besides the usual.
-pub const TRADE_WARES: [&str; 8] = [
+/// What a provisioner in a trading town has besides the usual.
+pub const TRADE_WARES: [&str; 13] = [
     "bread",
     "tea",
     "silk",
@@ -1486,6 +1828,11 @@ pub const TRADE_WARES: [&str; 8] = [
     "salt",
     "wool",
     "cloth",
+    "pepper",
+    "cotton",
+    "frankincense",
+    "oliveoil",
+    "amphora",
 ];
 
 #[cfg(test)]
@@ -1494,7 +1841,8 @@ mod tests {
 
     #[test]
     fn the_matrix_gives_what_the_plan_worked_through() {
-        let d = [100.0, 10.0, 15.0, 5.0, 8.0, 6.0, 3.0, 0.0, 0.0, 0.0];
+        let mut d = [0.0; GOODS];
+        d[..7].copy_from_slice(&[100.0, 10.0, 15.0, 5.0, 8.0, 6.0, 3.0]);
         let x = gross(&d);
         for (a, b) in x.iter().zip([118.6, 10.2, 15.0, 22.4, 8.0, 13.0, 8.0]) {
             assert!((a - b).abs() < 0.06, "{x:?}");
@@ -1531,7 +1879,7 @@ mod tests {
                     short[t][g] += w.short[g] as f64;
                 }
             }
-            assert!(e.road.len() < 160);
+            assert!(e.road.len() < 260);
         }
         for t in 0..TOWNS {
             for g in 0..GOODS {
@@ -1539,8 +1887,9 @@ mod tests {
                 if !deals(t, g) || !made_in(region_of(t), g) {
                     continue;
                 }
+                // (Shabwa's incense is dear in Rome, at the far end of it all)
                 assert!(
-                    (0.45..2.2).contains(&p),
+                    (0.45..3.0).contains(&p),
                     "{t} {g}: ×{p:.2}\n{}",
                     e.table(None)
                 );
@@ -1559,6 +1908,11 @@ mod tests {
             (SALT, KARAK),
             (WOOL, VILLAGE),
             (GRAIN, VILLAGE),
+            (COTTON, SURYA),
+            (SPICE, KANAK),
+            (INCENSE, SHABWA),
+            (WINE, ROMA),
+            (OIL, OSTIA),
         ] {
             for o in REGIONS[region_of(t)]
                 .clone()
@@ -1672,7 +2026,7 @@ mod tests {
                         *s = (s.0.min(e.towns[t].price[g]), s.1.max(e.towns[t].price[g]));
                     }
                 }
-                assert!(e.troubles.len() <= 4 && e.road.len() < 220);
+                assert!(e.troubles.len() <= 6 && e.road.len() < 330);
             }
             println!("{seed}: {seen:?} on {on} lean {lean} worst {worst:?}\n{swing:.2?}");
             for (k, &n) in seen.iter().enumerate() {
@@ -1728,6 +2082,15 @@ mod tests {
             ("snow", DUSKHOLD, KARAK, DUSKHOLD, SALT, true),
             ("muster", DUSKHOLD, DUSKHOLD, DUSKHOLD, IRON, true),
             ("flood", 0, 0, 0, PORCELAIN, true),
+            ("monsoon", KANAK, KANAK, KANAK, SPICE, true),
+            ("locusts", SURYA, SURYA, SURYA, GRAIN, true),
+            ("cyclone", KANAK, OSTIA, OSTIA, SPICE, true),
+            ("dacoits", SURYA, KANAK, SURYA, WINE, true),
+            ("sandstorm", SURYA, SHABWA, SURYA, INCENSE, true),
+            ("drywells", SHABWA, SHABWA, SHABWA, GRAIN, true),
+            ("mildew", ROMA, ROMA, ROMA, WINE, true),
+            ("games", ROMA, ROMA, ROMA, WINE, true),
+            ("grainfleet", OSTIA, OSTIA, ROMA, GRAIN, true),
         ] {
             let r = after((k(id), a, b), 9, t, g);
             println!("{id} {} {}: ×{r:.2}", TOWN_NAMES[t], GOOD_NAMES[g]);
@@ -1753,7 +2116,7 @@ mod tests {
                         || g == SILK
                         || g == TEA
                         || g == PORCELAIN
-                        || g == GLASS),
+                        || g >= GLASS),
                 "{}",
                 e.table(None)
             );

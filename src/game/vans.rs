@@ -1,5 +1,6 @@
 //! The player's own **caravans**: wagons in the North, a string of camels in
-//! China, room in a ship's hold from Quanzhou to Velaquara and back.
+//! China, an elephant, camels or an ox-cart in the warm lands, room in a
+//! ship's hold from Quanzhou to Velaquara and from Ostia to Kanakpur.
 //!
 //! Any provisioner of a town that trades (`economy.rs`) sells one. It is
 //! loaded where it stands, with what the player carries or straight from the
@@ -23,7 +24,7 @@ pub const PRICE: i64 = 500;
 pub const ROOM: f32 = 8.0;
 /// what is traded by the load, and the share of a town's own price that it
 /// brings in there, and is had for by the load (`Game::load_cost`)
-const BULK: [&str; 10] = [
+const BULK: [&str; 15] = [
     "bread",
     "tea",
     "silk",
@@ -34,6 +35,11 @@ const BULK: [&str; 10] = [
     "cloth",
     "ingot",
     "logs",
+    "pepper",
+    "cotton",
+    "frankincense",
+    "oliveoil",
+    "amphora",
 ];
 const SHARE: f32 = 0.95;
 /// the carter's wage for a journey, and a guard's
@@ -509,6 +515,7 @@ impl Game {
                 let icon = match (region_of(v.town), v.leg()) {
                     (_, Some((a, b))) if by_water(a, b) => "⛵",
                     (1, _) => "🐴",
+                    (_, Some((a, b))) => cargo::way_icon((a, b, 0)),
                     _ => "🐪",
                 };
                 let Some(t) = &v.trip else {

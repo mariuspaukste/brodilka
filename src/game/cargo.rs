@@ -22,11 +22,15 @@
 //! city, the village and the dwarves, and it is wolves that lie in wait: the
 //! more, the more restless the wilds are.
 //!
+//! In the **warm lands** it is elephants between Suryagarh and Kanakpur,
+//! camels that go through the moongate to Shabwa, ox-carts up the road from
+//! Ostia to Rome, and Rome's round ships between Ostia and Kanakpur.
+//!
 //! Only in the part of the world the player is in: the rest of the time the goods go
 //! safe. Caravans are not saved, only what they carry (the economy's own
 //! line in the save), and take their places again from the hour.
 use super::*;
-use crate::economy::{self, region_of, Economy, Way, GOOD_NAMES, PORT, TOWN, VELA};
+use crate::economy::{self, over_sea, region_of, Way, GOOD_NAMES, OSTIA, PORT, ROMA, SHABWA};
 use crate::sim::DAY;
 
 /// how near the player must be for a caravan to be there in the flesh, and
@@ -64,6 +68,11 @@ const SPOILS: [&str; economy::GOODS] = [
     "goblet",
     "salt",
     "wool",
+    "pepper",
+    "cotton",
+    "frankincense",
+    "oliveoil",
+    "amphora",
 ];
 
 /// What is left of a wagon.
@@ -105,7 +114,58 @@ fn by_water(w: Way) -> bool {
     economy::by_water(w.0, w.1)
 }
 fn north(w: Way) -> bool {
-    w.0 >= TOWN
+    region_of(w.0) == 1
+}
+/// What the goods go on, by land.
+#[derive(Clone, Copy, PartialEq)]
+enum Beast {
+    Wagon,
+    Camel,
+    /// between the towns of the tropics
+    Elephant,
+    /// up the road from Ostia
+    OxCart,
+}
+fn beast(w: Way) -> Beast {
+    match region_of(w.0) {
+        0 => Beast::Camel,
+        1 => Beast::Wagon,
+        _ if w.0.min(w.1) >= ROMA => Beast::OxCart,
+        _ if w.0.max(w.1) == SHABWA => Beast::Camel,
+        _ => Beast::Elephant,
+    }
+}
+impl Beast {
+    /// How long each is on the road, and what the beast is called.
+    fn each(self) -> (f32, &'static str) {
+        match self {
+            Beast::Wagon => (3.4, "a wagon"),
+            Beast::OxCart => (3.4, "an ox-cart"),
+            Beast::Elephant => (3.6, "a laden elephant"),
+            Beast::Camel => (LINE, "a laden camel"),
+        }
+    }
+    fn word(self) -> (&'static str, &'static str) {
+        match self {
+            Beast::Wagon => ("🐴", "Wagons"),
+            Beast::OxCart => ("🐂", "Ox-carts"),
+            Beast::Elephant => ("🐘", "Elephants"),
+            Beast::Camel => ("🐪", "Caravan"),
+        }
+    }
+}
+/// The sign of what goes on a road.
+pub(super) fn way_icon(w: Way) -> &'static str {
+    beast(w).word().0
+}
+/// Who lies in wait along a road: what they are, what they are called.
+fn robbers(w: Way) -> (&'static str, &'static str) {
+    match (region_of(w.0), beast(w)) {
+        (1, _) => ("wolf", "Wolves"),
+        (_, Beast::OxCart) => ("brigand", "Brigands"),
+        (2, _) => ("dacoit", "Dacoits"),
+        _ => ("bandit", "Bandits"),
+    }
 }
 /// Chance, but the same for a caravan whenever one looks.
 fn lot(w: Way, salt: u32) -> f32 {
@@ -122,7 +182,7 @@ fn pace(tiles: usize, sea: bool) -> f32 {
 }
 /// The seconds it takes over a road of so many tiles between two towns.
 pub(super) fn way_time(tiles: usize, (a, b): (usize, usize)) -> f32 {
-    let sea = (a.min(b), a.max(b)) == (PORT, VELA);
+    let sea = over_sea(a, b);
     (tiles.max(2) - 1) as f32 / pace(tiles, sea)
 }
 
@@ -160,6 +220,11 @@ impl Convoy {
         let k = (at as usize).min(self.road.len() - 2);
         let (a, b, f) = (self.road[k], self.road[k + 1], at - k as f32);
         let d = ((b.0 - a.0) as f32, (b.1 - a.1) as f32);
+        // (through a moongate one is on the one side or the other)
+        if d.0.abs().max(d.1.abs()) > 2.0 {
+            let q = if f < 0.5 { a } else { b };
+            return ((q.0 as f32, q.1 as f32), (0.0, 1.0));
+        }
         ((a.0 as f32 + d.0 * f, a.1 as f32 + d.1 * f), d)
     }
 }
@@ -184,19 +249,24 @@ impl Game {
     }
     /// The boat under someone: its picture (`bake/china.rs`).
     pub fn cargo_boat(&self, id: u32) -> Option<usize> {
-        if let Some(k) = self.post_prop(id) {
+        if let Some(k) = self.post_prop(id).or_else(|| self.show_prop(id)) {
             return Some(k);
         }
         let c = self.convoy_of(id)?;
-        if north(c.way) {
+        if !c.water {
             let i = self.find(id)?;
             // (one of the wagon sheet, `bake/road.rs`)
-            return matches!(self.ents[i].k, EK::Mon(_)).then_some(2 << 8);
+            let k = match beast(c.way) {
+                Beast::Wagon => 0,
+                Beast::OxCart => crate::bake::road::OXCART,
+                Beast::Elephant => crate::bake::road::TUSKER,
+                Beast::Camel => return None,
+            };
+            return matches!(self.ents[i].k, EK::Mon(_)).then_some(2 << 8 | k);
         }
-        if !c.water {
-            return None;
-        }
-        Some(if c.sea.is_some() {
+        Some(if c.sea.is_some() && c.way.0.max(c.way.1) == OSTIA {
+            crate::bake::warm::WG_CORBITA | 3 << 8
+        } else if c.sea.is_some() {
             crate::bake::china::G_CARRACK | 1 << 8
         } else if c.way.0.max(c.way.1) == 3 {
             crate::bake::china::G_JUNK | 1 << 8
@@ -209,8 +279,8 @@ impl Game {
         let (a, b) = (w.0.min(w.1), w.0.max(w.1));
         for (p, q) in [(a, b), (b, a)] {
             if !self.goods_roads.contains_key(&(p, q)) {
-                let mut r = if (a, b) == (PORT, VELA) {
-                    let (mut r, there) = self.map.sea_way();
+                let mut r = if over_sea(a, b) {
+                    let (mut r, there) = self.map.sea_way_of(a, b);
                     if r.is_empty() || there.is_empty() {
                         r.clear();
                     } else {
@@ -242,6 +312,10 @@ impl Game {
         // three in ten have bandits before them; in the North it is wolves,
         // and as many as the wilds are restless
         let wilds = self.sim.sites[4].strength;
+        if beast(way) == Beast::OxCart {
+            // (it is short, and the legion walks it)
+            return 0.15;
+        }
         match (by_water(way), north(way), wilds < 25.0) {
             (true, ..) => 0.0,
             (_, false, _) => 0.3,
@@ -319,7 +393,7 @@ impl Game {
             None => self.sim.economy.cargo(way).iter().sum(),
         };
         // (the longest stretch of the way that stays where it is)
-        let sea = ((way.0.min(way.1), way.0.max(way.1)) == (PORT, VELA)).then(|| {
+        let sea = over_sea(way.0, way.1).then(|| {
             let still = |k: &usize| road[*k] == road[*k + 1];
             let n = road.len() - 1;
             let a = (0..n).find(still).unwrap_or(0);
@@ -340,7 +414,7 @@ impl Game {
             members: vec![],
             camels: if water {
                 0
-            } else if north(way) {
+            } else if beast(way) != Beast::Camel {
                 // (wagons, there)
                 ((units / 7.0).ceil() as usize).clamp(1, 2)
             } else {
@@ -486,8 +560,16 @@ impl Game {
         const SAILORS: [&str; 6] = ["Bento", "Inês", "Duarte", "Amparo", "Tomé", "Leonor"];
         let sailor = SAILORS[(lot(way, 4) * 6.0) as usize % 6];
         const CARTERS: [&str; 6] = ["Hob", "Edda", "Wat", "Marjory", "Osgar", "Tilde"];
-        let who = match (water, way.0.max(way.1) == 3) {
-            _ if north(way) => format!("{} the carter", CARTERS[(lot(way, 4) * 6.0) as usize % 6]),
+        const ROMANS: [&str; 6] = ["Gaius", "Titus", "Lucius", "Drusilla", "Quintus", "Marcia"];
+        const SOUTH: [&str; 6] = ["Ramu", "Gopal", "Lakshmi", "Bhim", "Kesari", "Madhav"];
+        const DESERT: [&str; 6] = ["Salim", "Yusuf", "Hamda", "Rashid", "Nasir", "Zahra"];
+        let pick = |v: [&'static str; 6]| v[(lot(way, 4) * 6.0) as usize % 6];
+        let who = match (water, way.0.max(way.1) == PORT) {
+            _ if north(way) => format!("{} the carter", pick(CARTERS)),
+            (true, _) if region_of(way.0) == 2 => format!("Navarch {}", pick(ROMANS)),
+            _ if beast(way) == Beast::OxCart => format!("{} the carter", pick(ROMANS)),
+            _ if beast(way) == Beast::Elephant => format!("{} the mahout", pick(SOUTH)),
+            _ if region_of(way.0) == 2 => format!("Caravan master {}", pick(DESERT)),
             (false, _) => format!("Caravan master {man}"),
             _ if c.sea.is_some() => format!("Captain {sailor}"),
             (_, true) => format!("Shipmaster {man}"),
@@ -495,14 +577,10 @@ impl Game {
         };
         let mut line = vec![(who, EK::Npc(V_FOLK), 0.0)];
         // (a wagon and its horse are longer than a camel)
-        let (each, beast) = if north(way) {
-            (3.4, "a wagon")
-        } else {
-            (LINE, "a laden camel")
-        };
+        let (each, name) = beast(way).each();
         for j in 0..camels {
             line.push((
-                beast.into(),
+                name.into(),
                 EK::Mon(mon_idx("camel")),
                 0.6 + each * (j + 1) as f32 - (each - LINE) * 0.4,
             ));
@@ -521,7 +599,7 @@ impl Game {
         for (j, (name, kind, behind)) in line.into_iter().enumerate() {
             let ((x, y), _) = self.convoys[k].place(behind);
             let id = self.nid();
-            let hp = match (matches!(kind, EK::Npc(_)), north(way)) {
+            let hp = match (matches!(kind, EK::Npc(_)), beast(way) != Beast::Camel) {
                 (true, _) => 500,
                 (_, true) => 120,
                 _ => 70,
@@ -581,10 +659,11 @@ impl Game {
         let ((x, y), _) = self.convoys[k].place(0.0);
         let pos = (x.round() as i32, y.round() as i32);
         let cold = north(self.convoys[k].way);
-        let (what, n) = if cold {
-            ("wolf", 2 + (self.sim.sites[4].strength / 40.0) as usize)
+        let (what, them) = robbers(self.convoys[k].way);
+        let n = if cold {
+            2 + (self.sim.sites[4].strength / 40.0) as usize
         } else {
-            ("bandit", 2 + (self.convoys[k].camels > 2) as usize)
+            2 + (self.convoys[k].camels > 2) as usize
         };
         // (a guard sees to one of them)
         let own = self.convoys[k].own.and_then(|id| self.van(id));
@@ -604,10 +683,10 @@ impl Game {
         let lead = self.convoys[k].members[0].0;
         if let Some(i) = self.alive(lead) {
             self.ents[i].talk(
-                if cold {
-                    "Wolves! Help us!"
+                &if cold {
+                    "Wolves! Help us!".to_string()
                 } else {
-                    "Bandits! To us! To us!"
+                    format!("{them}! To us! To us!")
                 },
                 0xffffffff,
             );
@@ -615,7 +694,7 @@ impl Game {
         self.msg(
             &format!(
                 "{} have fallen on the caravan from {} to {}!",
-                if cold { "Wolves" } else { "Bandits" },
+                them,
                 economy::name(from),
                 economy::name(to)
             ),
@@ -704,10 +783,9 @@ impl Game {
         self.news(
             format!(
                 "{} the caravan from {} to {}: {}, all gone.",
-                if north(way) {
-                    "Wolves scattered"
-                } else {
-                    "Bandits took"
+                match robbers(way).1 {
+                    "Wolves" => "Wolves scattered".to_string(),
+                    them => format!("{them} took"),
                 },
                 economy::name(way.0),
                 economy::name(way.1),
@@ -728,7 +806,7 @@ impl Game {
                     .is_some_and(|i| matches!(self.ents[i].k, EK::Mon(_)))
             })
             .collect();
-        if north(way) {
+        if matches!(beast(way), Beast::Wagon | Beast::OxCart) {
             for i in beasts
                 .iter()
                 .filter_map(|&id| self.alive(id))
@@ -876,7 +954,7 @@ impl Game {
                 if north(c.way) {
                     "The wolves are bold this year."
                 } else {
-                    "There are bandits about."
+                    "The road is not safe."
                 }
             ));
             asks.push((
@@ -988,8 +1066,7 @@ impl Game {
                 let what = match (c.sea.is_some(), c.water) {
                     (true, _) => "Ship",
                     (_, true) => "Boat",
-                    _ if north(c.way) => "Wagons",
-                    _ => "Caravan",
+                    _ => beast(c.way).word().1,
                 };
                 let how = match (c.beset > 0.0, c.at <= 0.0) {
                     _ if c.at_sea() => " · at sea",
@@ -1001,8 +1078,7 @@ impl Game {
                     match (c.sea.is_some(), c.water) {
                         (true, _) => "🚢",
                         (_, true) => "⛵",
-                        _ if north(c.way) => "🐴",
-                        _ => "🐪",
+                        _ => beast(c.way).word().0,
                     },
                     format!(
                         "{what}, {} to {}: {}{how}",
@@ -1018,13 +1094,14 @@ impl Game {
     /// Has it been so long that this one is in the market already?
     #[cfg(test)]
     fn way_ends(w: Way) -> f32 {
-        (w.2 + Economy::way_days(w) as i64) as f32 * DAY
+        (w.2 + economy::Economy::way_days(w) as i64) as f32 * DAY
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::economy::{TOWN, VELA};
     use crate::economy::{TOWN_NAMES, VILLAGE};
     use crate::sim::Sim;
 

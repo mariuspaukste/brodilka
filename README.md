@@ -1132,7 +1132,30 @@ two days go by, and one steps off at the other end. (The moongates are as
 they were.) The chandlers buy and sell all that is traded. Hurricanes come
 over it, and storms can shut the crossing.
 
-**The North has its own** (`economy::REGIONS`: the two parts of the world
+**The warm lands have theirs**: Suryagarh and Kanakpur, Shabwa, Roma and
+its port **Ostia** (`src/world/ostia.rs`), and five goods of their own.
+Kanakpur grows pepper, Suryagarh spins cotton, Shabwa's frankincense goes
+north by camel through the moongate, Rome drinks its own wine and Ostia
+presses oil and lands the grain that Rome cannot grow. Elephants carry it
+between the towns of the tropics, ox-carts up the road from Ostia, and
+Rome's round ships between Ostia and Kanakpur, two nights over the open sea,
+with a berth for whoever will pay (the bay is joined to the eastern sea by a
+river). Locusts, the rains, sandstorms, dry wells, mildew on the vines,
+dacoits, games at the Colosseum that drink the city dry, and a grain fleet
+that does not come.
+
+**The streets there** (`src/world/warm.rs`, `src/bake/warm.rs`,
+`src/render/warm.rs`): markets in the Forum, Suryagarh's square and
+Kanakpur's bazaar; a triumphal arch, an obelisk, a cook-shop's counter, a
+lighthouse that burns all night; heaps of spice, dyed cotton drying, a snake
+in a basket, cows in the way; rugs, censers, black tents by the oasis and
+frankincense trees on the stony ground. And **what goes on in them**
+(`src/game/shows.rs`): the legion marches between Roma and Ostia behind its
+eagle, two men fight in the Colosseum all day before a crowd, Kanakpur's
+temple sends its elephant down to the water at evening with drums and
+lamps, and Shabwa's water-carriers go out and home.
+
+**The North has its own** (`economy::REGIONS`: the parts of the world
 trade each within itself). Its town, the city, the village and the dwarves'
 hold (Thornmere, Caer Ardun, Hollowbrook and Greyhallow, in the Waning North)
 make grain, **wool**, wood, iron, carts and salt. Hollowbrook has the sheep
@@ -1177,8 +1200,8 @@ The Chronicle and the console's `caravans` say where they are.
 What the towns do not make (magic, herbs, potions) still goes by the state of
 trade on the roads, as told in the Chronicle.
 
-Not in it yet: money between the towns, and Rome, the tropics, the desert and
-the elves, whose shops keep to their old prices.
+Not in it yet: money between the towns, and the elves, whose shops keep to
+their old prices.
 
 Its people go in long robes crossed at the breast and sashed, the men's
 hair up in a knot with a pin through it, the field hands in blue cotton

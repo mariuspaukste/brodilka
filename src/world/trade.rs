@@ -2,9 +2,14 @@
 //! between them: found on the map once it is made, by the roads where there
 //! are any.
 use super::china::*;
+use super::empires::{EMP_END, EMP_Y0, ROMA as ROMA_AT};
+use super::ostia::OSTIA as OSTIA_AT;
+use super::south::{KANAK as KANAK_AT, SURYA as SURYA_AT};
 use super::vela::{VELA_END, VELA_Y0};
 use super::*;
-use crate::economy::{DUSKHOLD, PORT, REGIONS, TOWN, VELA, VILLAGE};
+use crate::economy::{
+    DUSKHOLD, KANAK, OSTIA, PORT, REGIONS, ROMA, SHABWA, SURYA, TOWN, VELA, VILLAGE,
+};
 
 /// in Velaquara, the quay by the harbour, and where its ships lie
 const VELA_QUAY: (i32, i32) = (227, 846);
@@ -16,7 +21,7 @@ impl Map {
     pub fn trade_town(&self, x: i32, y: i32) -> Option<usize> {
         let land = REGIONS[self.trade_region(x, y)?].clone();
         // (the empire's roads are long; in the North each has its own land)
-        let far = if land.contains(&TOWN) { 12 } else { 40 };
+        let far = if land.contains(&0) { 40 } else { 12 };
         if self.in_vela(x, y) {
             return Some(VELA);
         }
@@ -30,9 +35,13 @@ impl Map {
     /// themselves and are kept account of (`economy::REGIONS`).
     pub fn trade_region(&self, x: i32, y: i32) -> Option<usize> {
         if self.chinese(x, y) || self.in_vela(x, y) {
-            Some(0)
-        } else {
-            (self.realm(x, y) == realms::R_NORTH && inb(x, y)).then_some(1)
+            return Some(0);
+        }
+        match self.realm(x, y) {
+            _ if !inb(x, y) => None,
+            realms::R_NORTH => Some(1),
+            realms::R_TROPICS | realms::R_DESERT | realms::R_ROME => Some(2),
+            _ => None,
         }
     }
     /// The bounds of a town: x, y, width and height.
@@ -47,6 +56,11 @@ impl Map {
             TOWN => r(self.town),
             DUSKHOLD => r(self.city),
             VILLAGE => (19, 68, 26, 26),
+            SURYA => SURYA_AT,
+            KANAK => KANAK_AT,
+            SHABWA => r(self.shabwa),
+            ROMA => ROMA_AT,
+            OSTIA => OSTIA_AT,
             _ => r(self.hold),
         }
     }
@@ -70,12 +84,62 @@ impl Map {
     /// there are any; or by water, for those that send by boat.
     pub fn goods_way(&self, from: usize, to: usize, water: bool) -> Vec<(i32, i32)> {
         let (a, b) = (self.city_mid(from), self.city_mid(to));
-        let band = if from < TOWN {
-            (CH_Y0, CH_Y1)
-        } else {
-            (0, 200)
+        let band = |t: usize| match t {
+            ..TOWN => (CH_Y0, CH_Y1),
+            ..SURYA => (0, 200),
+            SURYA | KANAK => (205, 340),
+            SHABWA => (326, LAND_H),
+            _ => (EMP_Y0, EMP_END),
         };
-        self.way_between(band, a, b, water)
+        // (to the desert and back it is through the moongate)
+        if (from == SHABWA) != (to == SHABWA) {
+            let pair = self.gates.chunks(2).find_map(|g| {
+                let (p, q) = (*g.first()?, *g.get(1)?);
+                let r = (self.realm(p.0, p.1), self.realm(q.0, q.1));
+                match r {
+                    (realms::R_TROPICS, realms::R_DESERT) => Some((p, q)),
+                    (realms::R_DESERT, realms::R_TROPICS) => Some((q, p)),
+                    _ => None,
+                }
+            });
+            let Some((wet, dry)) = pair else {
+                return vec![];
+            };
+            let (go, come) = if to == SHABWA { (wet, dry) } else { (dry, wet) };
+            let mut w = self.way_between(band(from), a, go, false);
+            let on = self.way_between(band(to), come, b, false);
+            if w.is_empty() || on.is_empty() {
+                return vec![];
+            }
+            w.extend(on);
+            return w;
+        }
+        self.way_between(band(from), a, b, water)
+    }
+    /// The ways over the open sea (`economy::SEAS`), as `sea_way` has them.
+    pub fn sea_way_of(&self, a: usize, _b: usize) -> (Vec<(i32, i32)>, Vec<(i32, i32)>) {
+        if a == PORT {
+            return self.sea_way();
+        }
+        // (from the ghats down the river to the eastern sea; and out of the
+        // western one to the mole of Ostia)
+        let (x, y) = self.city_mid(KANAK);
+        let band = (205, 340);
+        let end = (330..340)
+            .rev()
+            .chain(300..330)
+            .map(|y| (W - 2, y))
+            .find(|&(x, y)| self.t[idx(x, y)] == T_WATER)
+            .unwrap_or((W - 2, 312));
+        (
+            self.way_between(band, (x + 6, y + 19), end, true),
+            self.way_between(
+                (EMP_Y0, EMP_END),
+                (2, EMP_END - 6),
+                super::ostia::BERTH,
+                true,
+            ),
+        )
     }
     /// The way of the ships between Quanzhou and Velaquara: out to the edge
     /// of the one sea, and from the edge of the other in to the harbour. The
@@ -119,7 +183,7 @@ impl Map {
         let sea = || {
             let mut seen = vec![false; n];
             let mut next: Vec<(i32, i32)> = ((y0 + y1) / 2..y1 - 1)
-                .map(|y| (W - 2, y))
+                .flat_map(|y| [(W - 2, y), (1, y)])
                 .filter(|&(x, y)| open(x, y))
                 .collect();
             while let Some((x, y)) = next.pop() {
@@ -139,7 +203,7 @@ impl Map {
                     if open(x, y)
                         && got(ix(x, y))
                         && (water && seen[ix(x, y)]
-                            || !water && (y1 <= 200 || self.road[idx(x, y)]))
+                            || !water && (y0 < CH_Y0 || self.road[idx(x, y)]))
                     {
                         let d = (x - cx).pow(2) + (y - cy).pow(2);
                         if best.is_none_or(|(b, _)| d < b) {
@@ -219,7 +283,34 @@ mod tests {
                     assert_eq!(m.trade_town(end.0, end.1), Some(t), "{seed} {end:?}");
                 }
             }
-            assert_eq!(m.trade_region(205, 272), None, "the tropics keep no books");
+            assert_eq!(m.trade_region(120, 1140), Some(0));
+        }
+    }
+
+    #[test]
+    fn camels_go_to_the_desert_and_ships_to_rome() {
+        for seed in [1, 42, 1997, 640] {
+            let m = generate(seed);
+            for (a, b) in [(SURYA, KANAK), (SURYA, SHABWA), (ROMA, OSTIA)] {
+                let w = m.goods_way(a, b, false);
+                assert!((25..260).contains(&w.len()), "{seed} {a} {b}: {}", w.len());
+                for (t, end) in [(a, w[0]), (b, w[w.len() - 1])] {
+                    assert_eq!(m.trade_town(end.0, end.1), Some(t), "{seed} {end:?}");
+                }
+                // on foot all the way, but for the one step through the gate
+                let far = (w.windows(2))
+                    .filter(|p| (p[0].0 - p[1].0).abs().max((p[0].1 - p[1].1).abs()) > 1)
+                    .count();
+                assert_eq!(far, (b == SHABWA) as usize, "{seed} {a} {b}");
+            }
+            let (out, home) = m.sea_way_of(KANAK, OSTIA);
+            for (t, w, end) in [(KANAK, &out, 0), (OSTIA, &home, home.len() - 1)] {
+                assert!(w.len() > 20, "{seed} {t}: {}", w.len());
+                assert_eq!(m.trade_town(w[end].0, w[end].1), Some(t), "{seed}");
+                assert!(w
+                    .iter()
+                    .all(|&(x, y)| matches!(m.t[idx(x, y)], T_WATER | T_BRIDGE)));
+            }
         }
     }
 }

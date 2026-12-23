@@ -67,6 +67,7 @@ pub mod under;
 pub const BOW_REACH: f32 = 8.0;
 pub mod saltgrave;
 pub mod shadow;
+pub mod shows;
 pub mod shrine;
 pub mod sky;
 pub mod storeys;
@@ -970,6 +971,8 @@ pub struct Game {
     pub convoys: Vec<cargo::Convoy>,
     /// rebels on the roads, relief officers in the towns (`game/troubles.rs`)
     pub posts: Vec<troubles::Post>,
+    /// what goes on in the streets of Rome, the tropics and the desert
+    pub shows: Vec<shows::Show>,
     pub goods_roads: std::collections::HashMap<(usize, usize), std::rc::Rc<Vec<(i32, i32)>>>,
     /// the mood of drowned Saltgrave toward the player
     pub salt: saltgrave::Salt,
@@ -1143,6 +1146,10 @@ impl Game {
             // (in the souq, with the names of the desert)
             let names = if self.map.in_shabwa(x, y) {
                 desert_folk(V_FOLK).0
+            } else if self.map.roman(x, y) {
+                roman_folk(V_FOLK).0
+            } else if self.map.in_raj(x, y) {
+                south_folk(V_FOLK).0
             } else {
                 vd.names
             };
@@ -1229,6 +1236,7 @@ impl Game {
             travels: vec![],
             convoys: vec![],
             posts: vec![],
+            shows: vec![],
             goods_roads: Default::default(),
             salt: saltgrave::Salt::default(),
             patrol: dolgrim::Patrol::default(),
@@ -1951,6 +1959,9 @@ impl Game {
             }
             // (and rebels at their barricade, until it comes to blows)
             if !self.posts.is_empty() && self.post_of(self.ents[i].id).is_some() {
+                continue;
+            }
+            if !self.shows.is_empty() && self.in_show(self.ents[i].id) {
                 continue;
             }
             match self.ents[i].k {
@@ -3603,6 +3614,7 @@ impl Game {
         self.cargo_tick(dt);
         self.vans_tick();
         self.troubles_tick();
+        self.shows_tick(dt);
         self.deep_tick(dt);
         self.dolgrim_tick(dt);
         self.salt_tick(dt);
@@ -3730,7 +3742,14 @@ impl Game {
             V_GUARD => 4,
             // (Shabwa's folk go about the whole quarter: to the wells, the
             // souq, a neighbour's door)
-            V_FOLK if vela || self.map.in_shabwa(hx, hy) => 10,
+            V_FOLK
+                if vela
+                    || self.map.in_shabwa(hx, hy)
+                    || self.map.in_raj(hx, hy)
+                    || self.map.in_empire_town(hx, hy) =>
+            {
+                10
+            }
             V_FOLK | V_VILLAGER | V_ELF => 6,
             // the monks pace the cloister; the drunk ones lurch about it
             V_MONK => 3,
@@ -7364,7 +7383,7 @@ region = "dark"
             assert!(g.map.guarded(cx, cy));
             // two rivers, bridged where the lanes cross them
             // (the North's: the empires have theirs too)
-            let north = g.map.rivers.iter().filter(|r| r[0].1 < LAND_H).count();
+            let north = g.map.rivers.iter().filter(|r| r[0].1 < 200).count();
             assert_eq!(north, 2);
             assert!(
                 (y0..y1).any(|y| (x0..x1).any(|x| g.map.tile(x, y) == T_BRIDGE)),

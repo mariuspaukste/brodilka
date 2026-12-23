@@ -167,6 +167,7 @@ impl Game {
                 } else {
                     (e.anim.walk * 0.9) as usize % 4
                 };
+                let step = step + (k & 255);
                 self.wagon(c, id, step, sx, sy, z, (e.anim.face < 0.0) as u32);
                 if self.lamps_lit() {
                     let dir = if e.anim.face < 0.0 { -1.0 } else { 1.0 };
@@ -175,15 +176,17 @@ impl Game {
             }
             return;
         }
-        let sheet = if k >> 8 != 0 {
+        let sheet = if k >> 8 == 3 {
+            crate::world::warm::SHEET_WARM
+        } else if k >> 8 != 0 {
             SHEET_GREAT
         } else {
             SHEET_CHINA
         };
         let flip = (e.anim.face < 0.0) as u32;
         c.outline(0, 0.0);
-        if !e.path.is_empty() {
-            let long = if sheet == SHEET_GREAT { 95.0 } else { 34.0 };
+        if !e.path.is_empty() && (k >> 8 != 3 || k & 255 >= bake::warm::W_GREAT) {
+            let long = if sheet == SHEET_CHINA { 34.0 } else { 95.0 };
             c.fill(0xd8e8ff16);
             let f = (t * 0.6 + e.id as f32 * 0.3).fract();
             for g in [f, (f + 0.5).fract()] {
@@ -200,6 +203,9 @@ impl Game {
         c.outline(INK, self.pix.max(z));
         // (its own bob: of the boat, not of the tile it is over)
         let own = (e.id % 97) as i32;
+        if k >> 8 == 3 {
+            return self.warm_prop(c, k & 255, own, 0, sx, sy, flip, z, t, lights);
+        }
         self.china_prop(c, k & 255, sheet, own, 0, sx, sy, flip, z, t, lights);
     }
 
@@ -223,6 +229,9 @@ impl Game {
         };
         let flip = (style & FACE_S != 0) as u32;
         // China's things are on sheets of their own
+        if style & 3 == crate::world::warm::SHEET_WARM {
+            return self.warm_prop(c, k & 255, x, y, sx, sy, flip, z, t, lights);
+        }
         if style & 3 != 0 {
             return self.china_prop(c, k & 255, style & 3, x, y, sx, sy, flip, z, t, lights);
         }

@@ -27,6 +27,7 @@ pub mod treefolk;
 mod trees;
 mod tropic;
 mod vela;
+pub mod warm;
 mod wonders;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};

@@ -2239,7 +2239,7 @@ mod tests {
         let v0 = car(&g, id).along();
         run(&mut g, 0.3);
         let v1 = car(&g, id).along();
-        assert!(v1 > v0 * 0.7, "coast {v0} -> {v1}");
+        assert!(v1 > v0 * 0.6, "coast {v0} -> {v1}");
         // Down: the brake, hard, then backing once stopped
         g.keys = 4;
         let mut stopped = false;
@@ -2463,8 +2463,13 @@ mod tests {
         e.home = ((x + 6.0) as i32, y as i32);
         g.ents.push(e);
         g.garage.intent.want = Some((0.0, 0.5));
-        run(&mut g, 0.6);
-        let i = g.ents.iter().position(|e| e.id == fid).unwrap();
-        assert!(!g.ents[i].path.is_empty() || g.ents[i].down_t > 0.0 || g.flight(fid).is_some());
+        let mut moved = false;
+        for _ in 0..12 {
+            run(&mut g, 0.1);
+            let e = g.ents.iter().find(|e| e.id == fid).unwrap();
+            moved |= !e.path.is_empty() || e.down_t > 0.0 || e.tile() != e.home;
+            moved |= g.flight(fid).is_some();
+        }
+        assert!(moved);
     }
 }

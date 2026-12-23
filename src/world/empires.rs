@@ -533,6 +533,8 @@ impl Map {
         self.castra(elev);
         self.villa(elev, rng);
         self.aqueduct();
+        self.ostia(elev, seed);
+        self.dress_rome();
         // the wild: barbarians camped in the woods under the Alps, brigands
         // in the southern hills
         self.emp_camp(22, 622, 6, rng);
@@ -547,7 +549,7 @@ impl Map {
             ("wolf", 44, 618, 10, 3),
             ("wolf", 100, 640, 10, 3),
             ("brigand", 36, 736, 9, 4),
-            ("brigand", 96, 742, 8, 2),
+            ("brigand", 58, 744, 6, 2),
             ("rabbit", 80, 650, 10, 4),
             ("rabbit", 30, 700, 10, 4),
             ("horse", 96, 680, 9, 3),

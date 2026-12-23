@@ -33,6 +33,7 @@ pub const PALM: u8 = 3;
 /// an upper storey of a tower house: its store room
 const STORE: &[(i32, i32, bool, u8)] = ROOM_STORE;
 /// a family's rooms
+pub(super) const ROOMS_UP: &[(i32, i32, bool, u8)] = ROOM_FLAT;
 const LIVING: &[(i32, i32, bool, u8)] = ROOM_FLAT;
 /// the mafraj at the top of the house: the room for guests and the view,
 /// low seats round the walls, a water pipe on its stand, a lamp
@@ -153,6 +154,7 @@ impl Map {
         let east_gate = (x0 + w, y0 + 17);
         self.carve_road(east_gate, (OASIS.0 - 8, OASIS.1), seed ^ 62);
         let _ = h;
+        self.dress_desert(seed);
         self.pois.push(("Desert", 150, 360));
     }
 

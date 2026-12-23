@@ -805,6 +805,84 @@ pub fn catalog() -> &'static [Thing] {
             ],
         );
         add(
+            "Rome",
+            vec![
+                ("Amphorae", china(3, bake::warm::W_AMPHORAE, true, false)),
+                (
+                    "Cook-shop counter",
+                    china(3, bake::warm::W_THERMO, true, false),
+                ),
+                (
+                    "Roman stall, bread",
+                    china(3, bake::warm::W_ROMSTALL, true, false),
+                ),
+                (
+                    "Roman stall, fish",
+                    china(3, bake::warm::W_ROMSTALL + 1, true, false),
+                ),
+                ("Legion's eagle", china(3, bake::warm::W_EAGLE, true, false)),
+                ("Olive press", china(3, bake::warm::W_PRESS, true, false)),
+                (
+                    "Treading vat",
+                    china(3, bake::warm::W_TREADING, true, false),
+                ),
+                ("Fallen columns", china(3, bake::warm::W_RUIN, true, false)),
+                ("Litter", china(3, bake::warm::W_LITTER, true, false)),
+                ("Altar", china(3, bake::warm::W_ALTAR, true, false)),
+                ("Grain sacks", china(3, bake::warm::W_MODIUS, true, false)),
+                ("Herm", china(3, bake::warm::W_HERM, true, false)),
+                ("Sundial", china(3, bake::warm::W_SUNDIAL, true, false)),
+                (
+                    "Triumphal arch",
+                    china(3, bake::warm::WG_ARCH, false, false),
+                ),
+                ("Obelisk", china(3, bake::warm::WG_OBELISK, true, false)),
+                ("Lighthouse", china(3, bake::warm::WG_PHAROS, true, false)),
+                ("Harbour crane", china(3, bake::warm::WG_CRANE, true, false)),
+                ("Roman ship", china(3, bake::warm::WG_CORBITA, true, true)),
+            ],
+        );
+        add(
+            "South & desert",
+            vec![
+                ("Spice heaps", china(3, bake::warm::W_SPICES, true, false)),
+                ("Dyed cloth", china(3, bake::warm::W_DYED, true, false)),
+                ("Garlands", china(3, bake::warm::W_GARLANDS, true, false)),
+                ("Resting cow", china(3, bake::warm::W_ZEBU, true, false)),
+                (
+                    "Cobra in a basket",
+                    china(3, bake::warm::W_COBRA, true, false),
+                ),
+                (
+                    "Brass lamp-tree",
+                    china(3, bake::warm::W_LAMPTREE, true, false),
+                ),
+                ("Leaf parasol", china(3, bake::warm::W_PARASOL, true, false)),
+                ("River boat", china(3, bake::warm::W_RIVERBOAT, true, true)),
+                ("Brassware", china(3, bake::warm::W_BRASS, true, false)),
+                ("Banyan", china(3, bake::warm::WG_BANYAN, true, false)),
+                ("Rugs", china(3, bake::warm::W_RUGS, true, false)),
+                ("Censer", china(3, bake::warm::W_CENSER, true, false)),
+                (
+                    "Frankincense tree",
+                    china(3, bake::warm::W_OLIBANUM, true, false),
+                ),
+                ("Water jars", china(3, bake::warm::W_WATERJARS, true, false)),
+                ("Falcon", china(3, bake::warm::W_FALCON, true, false)),
+                ("Coffee fire", china(3, bake::warm::W_COFFEE, true, false)),
+                ("Camel saddle", china(3, bake::warm::W_SADDLE, true, false)),
+                (
+                    "Dates and melons",
+                    china(3, bake::warm::W_DATES, true, false),
+                ),
+                ("Black tent", china(3, bake::warm::WG_TENT, false, false)),
+                (
+                    "Street awning",
+                    china(3, bake::warm::WG_AWNING, false, false),
+                ),
+            ],
+        );
+        add(
             "Folk",
             TRADES.iter().map(|&(v, n)| (n, Act::Folk(v))).collect(),
         );
@@ -4204,6 +4282,8 @@ mod tests {
         act(&mut g, "Smithy", (x + 5, y + 6), (x + 5, y + 6)).unwrap();
         act(&mut g, "Fountain", (x + 10, y + 3), (x + 10, y + 3)).unwrap();
         act(&mut g, "Long table", (x + 10, y + 7), (x + 10, y + 7)).unwrap();
+        // (whatever strays in there is not part of it)
+        g.ents.retain(|e| !matches!(e.k, EK::Mon(_)));
         let folk = g.ents.len();
         g.studio_copy((x, y, x + 11, y + 9)).unwrap();
         let c = g.studio.clip.clone().unwrap();

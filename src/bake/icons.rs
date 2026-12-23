@@ -101,6 +101,11 @@ pub const ICONS: &[&str] = &[
     "starcloak",
     "goblet",
     "salt",
+    "pepper",
+    "cotton",
+    "frankincense",
+    "oliveoil",
+    "amphora",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -1012,6 +1017,258 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0.03,
                 0xb02820ff,
                 Mat::Matte,
+            );
+        }
+        "pepper" => {
+            // a sack with its mouth rolled down, heaped with black corns, a
+            // red pod across them
+            m.plate(
+                -0.4,
+                0.12,
+                |v| 0.31 - ((v + 0.14) * 2.4).powi(2) * 0.16,
+                0xa88a5cff,
+                Mat::Matte,
+                0.12,
+            );
+            m.seg(
+                (-0.24, 0.14),
+                (0.24, 0.14),
+                0.07,
+                0.07,
+                0xc8ac78ff,
+                Mat::Matte,
+            );
+            for i in 0..26 {
+                let a = i as f32 * 2.4;
+                let r = 0.045 * (i as f32).sqrt();
+                let c = if i % 5 == 0 { 0x6a4030ff } else { 0x2e2420ff };
+                m.ball(
+                    (a.cos() * r, 0.22 + a.sin() * r * 0.4 + (0.2 - r) * 0.5),
+                    0.05,
+                    c,
+                    Mat::Matte,
+                );
+            }
+            m.seg(
+                (-0.06, 0.3),
+                (0.2, 0.36),
+                0.05,
+                0.012,
+                0xc83020ff,
+                Mat::Hair,
+            );
+            m.seg(
+                (-0.06, 0.3),
+                (-0.13, 0.33),
+                0.02,
+                0.012,
+                0x4a6a28ff,
+                Mat::Matte,
+            );
+        }
+        "cotton" => {
+            // a bale, corded, bursting white at the seams
+            m.slab((0.0, 0.0, 0.0), 0.32, 0.26, 0.26, 0xe8e2d2ff, Mat::Matte);
+            for h in [-0.16, 0.0, 0.16] {
+                m.seg3(
+                    [h, 0.27, 0.2],
+                    [h, -0.27, 0.2],
+                    0.022,
+                    0.022,
+                    0x7a5a34ff,
+                    Mat::Matte,
+                );
+            }
+            for (h, v, r) in [
+                (-0.3, 0.24, 0.1),
+                (0.1, 0.3, 0.11),
+                (0.3, 0.16, 0.1),
+                (-0.1, 0.31, 0.1),
+                (0.31, -0.18, 0.09),
+            ] {
+                m.ball((h, v), r, 0xfaf6ecff, Mat::Matte);
+            }
+        }
+        "frankincense" => {
+            // a cedar casket, brass-bound, open on the pale tears of resin
+            m.slab((0.0, -0.18, 0.0), 0.34, 0.18, 0.2, 0x6a3a20ff, Mat::Matte);
+            m.slab((0.0, 0.2, -0.16), 0.34, 0.16, 0.05, 0x7a4626ff, Mat::Matte);
+            for h in [-0.3, 0.3] {
+                m.seg3(
+                    [h, 0.0, 0.2],
+                    [h, -0.35, 0.2],
+                    0.025,
+                    0.025,
+                    GOLD,
+                    Mat::Metal,
+                );
+            }
+            m.ball((0.0, -0.1), 0.06, GOLD, Mat::Metal);
+            for i in 0..14 {
+                let h = -0.26 + (i % 7) as f32 * 0.087;
+                let v = 0.02 + (i / 7) as f32 * 0.07 + (i * 7 % 5) as f32 * 0.008;
+                let c = if i % 3 == 0 { 0xf8e8b0ff } else { 0xe0b860ff };
+                m.seg3([h, v, 0.1], [h, v + 0.02, 0.1], 0.055, 0.04, c, Mat::Metal);
+            }
+        }
+        "oliveoil" => {
+            // a squat two-handled jar, a sprig of olive against it
+            m.plate(
+                -0.38,
+                0.22,
+                |v| {
+                    let t = (v + 0.38) / 0.6;
+                    0.12 + 0.2 * (t * 3.0).sin().max(0.0).powf(0.7)
+                },
+                0xb87a48ff,
+                Mat::Matte,
+                0.12,
+            );
+            m.seg(
+                (-0.09, 0.3),
+                (0.09, 0.3),
+                0.06,
+                0.06,
+                0x9a6238ff,
+                Mat::Matte,
+            );
+            m.seg(
+                (-0.09, 0.37),
+                (0.09, 0.37),
+                0.035,
+                0.035,
+                0xc88a54ff,
+                Mat::Matte,
+            );
+            for d in [-1.0f32, 1.0] {
+                m.seg(
+                    (d * 0.1, 0.32),
+                    (d * 0.27, 0.24),
+                    0.03,
+                    0.03,
+                    0x9a6238ff,
+                    Mat::Matte,
+                );
+                m.seg(
+                    (d * 0.27, 0.24),
+                    (d * 0.26, 0.1),
+                    0.03,
+                    0.03,
+                    0x9a6238ff,
+                    Mat::Matte,
+                );
+            }
+            m.seg(
+                (-0.26, -0.05),
+                (0.26, -0.05),
+                0.02,
+                0.02,
+                0x5a3420ff,
+                Mat::Matte,
+            );
+            m.seg3(
+                [-0.3, -0.36, 0.2],
+                [0.24, -0.16, 0.2],
+                0.014,
+                0.01,
+                0x5a4a28ff,
+                Mat::Matte,
+            );
+            for i in 0..6 {
+                let t = i as f32 / 5.0;
+                let (h, v) = (-0.24 + t * 0.44, -0.34 + t * 0.17);
+                let d = if i % 2 == 0 { 0.09 } else { -0.08 };
+                m.seg3(
+                    [h, v, 0.21],
+                    [h + 0.05, v + d, 0.21],
+                    0.03,
+                    0.01,
+                    0x7a8a50ff,
+                    Mat::Matte,
+                );
+            }
+            for (h, v) in [(-0.1, -0.22), (0.08, -0.3), (0.16, -0.13)] {
+                m.seg3(
+                    [h, v, 0.24],
+                    [h, v, 0.24],
+                    0.05,
+                    0.05,
+                    0x3e4a24ff,
+                    Mat::Hair,
+                );
+            }
+        }
+        "amphora" => {
+            // tall, pointed at the foot, tarred inside; a stamp and a cork
+            m.plate(
+                -0.46,
+                0.16,
+                |v| {
+                    let t = (v + 0.46) / 0.62;
+                    0.03 + 0.2 * (t * 2.7).sin().max(0.0).powf(0.9)
+                },
+                0xc07444ff,
+                Mat::Matte,
+                0.1,
+            );
+            m.seg(
+                (0.0, 0.14),
+                (0.0, 0.38),
+                0.075,
+                0.06,
+                0xb06a3cff,
+                Mat::Matte,
+            );
+            m.seg(
+                (-0.06, 0.38),
+                (0.06, 0.38),
+                0.04,
+                0.04,
+                0xd08a58ff,
+                Mat::Matte,
+            );
+            m.ball((0.0, 0.44), 0.05, 0x5a3a24ff, Mat::Matte);
+            for d in [-1.0f32, 1.0] {
+                m.seg(
+                    (d * 0.06, 0.35),
+                    (d * 0.2, 0.33),
+                    0.026,
+                    0.026,
+                    0xa86238ff,
+                    Mat::Matte,
+                );
+                m.seg(
+                    (d * 0.2, 0.33),
+                    (d * 0.17, 0.12),
+                    0.026,
+                    0.026,
+                    0xa86238ff,
+                    Mat::Matte,
+                );
+            }
+            m.seg3(
+                [-0.13, 0.02, 0.13],
+                [0.13, 0.02, 0.13],
+                0.018,
+                0.018,
+                0x5a2418ff,
+                Mat::Matte,
+            );
+            m.seg3(
+                [-0.13, -0.05, 0.13],
+                [0.13, -0.05, 0.13],
+                0.018,
+                0.018,
+                0x5a2418ff,
+                Mat::Matte,
+            );
+            m.seg3(
+                [0.0, -0.17, 0.13],
+                [0.0, -0.17, 0.13],
+                0.045,
+                0.045,
+                0x7a2030ff,
+                Mat::Hair,
             );
         }
         "goblet" => {

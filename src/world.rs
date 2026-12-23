@@ -601,6 +601,8 @@ pub struct Map {
     /// Shabwa's souq round the cistern, x0, y0, x1, y1 (exclusive): a
     /// market too, with its stalls and shoppers
     pub souq: (i32, i32, i32, i32),
+    /// and those of Rome and the tropics (`world/warm.rs`)
+    pub bazaars: Vec<(i32, i32, i32, i32)>,
     /// where a shopper stands to look over a stall: the tile before each
     /// stall tile
     pub stalls: Vec<(i32, i32)>,
@@ -1274,6 +1276,7 @@ impl Map {
     pub fn market_at(&self, x: i32, y: i32) -> Option<(i32, i32, i32, i32)> {
         [self.market, self.souq]
             .into_iter()
+            .chain(self.bazaars.iter().copied())
             .find(|&(x0, y0, x1, y1)| x >= x0 && y >= y0 && x < x1 && y < y1)
     }
     /// what the stall on this tile sells, if there is one
@@ -2391,6 +2394,7 @@ mod forts;
 pub mod house;
 pub mod monastery;
 mod morvaine;
+mod ostia;
 pub mod plan;
 mod realms;
 mod rooms;
@@ -2401,6 +2405,7 @@ mod treefolk;
 pub mod under;
 pub mod vela;
 mod void;
+pub mod warm;
 pub mod yard;
 pub use castle::{GLOAM, HATCH};
 pub use cemetery::HOLLOW;
@@ -2450,6 +2455,7 @@ pub fn generate(seed: u32) -> Map {
         guests: vec![],
         market: (0, 0, 0, 0),
         souq: (0, 0, 0, 0),
+        bazaars: vec![],
         stalls: vec![],
         tropic_line: vec![],
         desert_line: vec![],

@@ -60,15 +60,15 @@ const BRONZE_LT: u32 = 0x8aaa78ff;
 const PORC: u32 = 0xeef2f8ff;
 const COBALT: u32 = 0x2848a0ff;
 
-type P = Vec<Prim>;
-type B = Vec<BoxP>;
-fn pr(p: &mut P, a: V3, b: V3, ra: f32, rb: f32, color: u32, mat: Mat) {
+pub(super) type P = Vec<Prim>;
+pub(super) type B = Vec<BoxP>;
+pub(super) fn pr(p: &mut P, a: V3, b: V3, ra: f32, rb: f32, color: u32, mat: Mat) {
     prim(p, a, b, ra, rb, color, mat);
 }
-fn ball(p: &mut P, c: V3, r: f32, color: u32, mat: Mat) {
+pub(super) fn ball(p: &mut P, c: V3, r: f32, color: u32, mat: Mat) {
     pr(p, c, c, r, r, color, mat);
 }
-fn bx(b: &mut B, c: V3, h: V3, yaw: f32, color: u32, mat: Mat) {
+pub(super) fn bx(b: &mut B, c: V3, h: V3, yaw: f32, color: u32, mat: Mat) {
     b.push(BoxP {
         c,
         h,
@@ -77,23 +77,23 @@ fn bx(b: &mut B, c: V3, h: V3, yaw: f32, color: u32, mat: Mat) {
         mat,
     });
 }
-fn chain(p: &mut P, v: &[V3], r0: f32, r1: f32, color: u32, mat: Mat) {
+pub(super) fn chain(p: &mut P, v: &[V3], r0: f32, r1: f32, color: u32, mat: Mat) {
     let n = (v.len() - 1).max(1) as f32;
     for (k, w) in v.windows(2).enumerate() {
         let r = |k: f32| r0 + (r1 - r0) * k / n;
         pr(p, w[0], w[1], r(k as f32), r(k as f32 + 1.0), color, mat);
     }
 }
-fn arc(n: usize, f: impl Fn(f32) -> V3) -> Vec<V3> {
+pub(super) fn arc(n: usize, f: impl Fn(f32) -> V3) -> Vec<V3> {
     (0..=n).map(|k| f(k as f32 / n as f32)).collect()
 }
-fn ring(p: &mut P, c: V3, r: f32, th: f32, color: u32, mat: Mat) {
+pub(super) fn ring(p: &mut P, c: V3, r: f32, th: f32, color: u32, mat: Mat) {
     let v = arc(24, |t| {
         [c[0] + (t * TAU).cos() * r, c[1] + (t * TAU).sin() * r, c[2]]
     });
     chain(p, &v, th, th, color, mat);
 }
-fn cyl(p: &mut P, c: V3, r: f32, h: f32, color: u32, mat: Mat) {
+pub(super) fn cyl(p: &mut P, c: V3, r: f32, h: f32, color: u32, mat: Mat) {
     pr(p, c, [c[0], c[1], c[2] + h], r, r, color, mat);
 }
 
@@ -155,7 +155,13 @@ fn great(k: usize) -> (P, B) {
     }
     (p, b)
 }
-fn sheet(n: usize, fw: usize, fh: usize, at: (f32, f32), f: fn(usize) -> (P, B)) -> Atlas {
+pub(super) fn sheet(
+    n: usize,
+    fw: usize,
+    fh: usize,
+    at: (f32, f32),
+    f: fn(usize) -> (P, B),
+) -> Atlas {
     let cols = COLS.min(n);
     let (w, h) = (fw * cols, fh * n.div_ceil(cols));
     let mut rgba = vec![0u8; w * h * 4];
@@ -989,7 +995,7 @@ fn stele(p: &mut P, b: &mut B) {
     chain(p, &top, 0.1, 0.1, STONE, Mat::Matte);
 }
 
-fn hull(p: &mut P, l: f32, w: f32, h: f32, up: f32, color: u32, dark: u32) {
+pub(super) fn hull(p: &mut P, l: f32, w: f32, h: f32, up: f32, color: u32, dark: u32) {
     let n = 7;
     for j in 0..n {
         let f = j as f32 / (n - 1) as f32;
@@ -1011,7 +1017,7 @@ fn hull(p: &mut P, l: f32, w: f32, h: f32, up: f32, color: u32, dark: u32) {
         }
     }
 }
-fn deck(p: &mut P, l: f32, w: f32, z: f32, up: f32, color: u32) {
+pub(super) fn deck(p: &mut P, l: f32, w: f32, z: f32, up: f32, color: u32) {
     let n = (l * 2.0 / 0.09) as i32;
     for k in 1..n {
         let t = k as f32 / n as f32 * 2.0 - 1.0;

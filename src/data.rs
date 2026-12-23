@@ -863,6 +863,56 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "pepper",
+        name: "sack of pepper",
+        k: K::Resource,
+        price: 42,
+        stack: true,
+        icon: "🌶️",
+        plural: "sacks of pepper",
+        ..B
+    },
+    ItemDef {
+        id: "cotton",
+        name: "bale of cotton",
+        k: K::Resource,
+        price: 16,
+        stack: true,
+        icon: "🧵",
+        plural: "bales of cotton",
+        ..B
+    },
+    ItemDef {
+        id: "frankincense",
+        name: "casket of frankincense",
+        k: K::Resource,
+        price: 64,
+        stack: true,
+        icon: "🪔",
+        plural: "caskets of frankincense",
+        ..B
+    },
+    ItemDef {
+        id: "oliveoil",
+        name: "jar of olive oil",
+        k: K::Resource,
+        price: 24,
+        stack: true,
+        icon: "🫒",
+        plural: "jars of olive oil",
+        ..B
+    },
+    ItemDef {
+        id: "amphora",
+        name: "amphora of wine",
+        k: K::Resource,
+        price: 28,
+        stack: true,
+        icon: "🏺",
+        plural: "amphorae of wine",
+        ..B
+    },
+    ItemDef {
         id: "salt",
         name: "sack of sea salt",
         k: K::Resource,

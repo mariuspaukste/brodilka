@@ -213,6 +213,11 @@ pub(super) fn ridden(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     }
 }
 
+/// One step of `n` of its walk, for a figure with a load on it.
+pub(super) fn walking(look: &Look, f: usize, n: usize) -> Vec<Prim> {
+    body(look, Anim::Walk, f, n).0
+}
+
 /// An elephant's figure (all of it but the fall: `die` says how far over it
 /// is), and the seat on its neck where a mahout sits. With `look.tack` it
 /// wears the war-cloth of the Raja's elephants: a crimson caparison over its

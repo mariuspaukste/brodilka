@@ -109,6 +109,12 @@ impl Map {
         // an old track along the coast to Saltgrave: no post keeps it
         let (dx, dy, _, _) = super::drowned::SALT;
         self.carve_road((kx + kw, ky + 13), (dx - 1, dy + 10), seed ^ 54);
+        // the bay is joined to the eastern sea, for the ships of Rome
+        self.carve_river(
+            &[(166, 312), (184, 309), (200, 314), (218, 311), (240, 312)],
+            seed ^ 0x51a,
+        );
+        self.dress_south();
         // keep the gates and the town's edges clear of anything the roads
         // brushed past
         let _ = (sh, kh);

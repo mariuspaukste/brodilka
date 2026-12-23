@@ -1088,7 +1088,7 @@ impl Game {
                             match (economy::by_water(town, to), days) {
                                 (_, 3..) => "By ship, two nights each way.",
                                 (true, _) => "By water, and nobody robs the boats.",
-                                _ if town >= economy::TOWN => {
+                                _ if economy::region_of(town) == 1 => {
                                     "By road, there and back in a day. There are wolves about."
                                 }
                                 _ => "By road, there and back in a day. There are bandits about.",

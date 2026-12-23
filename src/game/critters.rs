@@ -638,7 +638,7 @@ mod tests {
                 assert!(of(&g, id).iter().all(|&i| {
                     let (x, y) = g.ents[i].tile();
                     g.map.in_raj(x, y)
-                        || (id != "monkey" && g.map.in_farm(x, y))
+                        || (id != "monkey" && (g.map.in_farm(x, y) || g.map.roman(x, y)))
                         || (id == "monkey" && g.map.in_vela(x, y))
                         || g.map.chinese(x, y)
                 }));
@@ -844,7 +844,14 @@ mod tests {
         let (x, y) = g.map.way_in(crate::world::R_TROPICS);
         g.ents[0].x = x as f32;
         g.ents[0].y = y as f32 + 3.0;
-        let m = of(&g, "monkey")[0];
+        // (one well away from anybody's way)
+        let m = (of(&g, "monkey").into_iter())
+            .filter(|&i| g.map.in_raj(g.ents[i].tile().0, g.ents[i].tile().1))
+            .max_by(|&a, &b| {
+                let d = |i: usize| g.ents[i].dist(x as f32, y as f32);
+                d(a).total_cmp(&d(b))
+            })
+            .unwrap();
         let id = g.ents[m].id;
         g.ents[m].stolen = Some(Item::new(item_idx("fish"), 1));
         g.ents[m].busy_t = 5.0;
