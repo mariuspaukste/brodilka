@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, fifteen quests to play and to take apart (Quests, in the studio).
+# So far, sixteen quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -2307,10 +2307,10 @@ lua       say "\"The school-book, and the day-book of the North Gate. Right to t
 lua       return
 lua     end
 lua     say "\"FIVE carts,\" says Ysolde. \"So it was not all burnt. And no one of them knew what the others had.\" She has got hold of thy sleeve. \"Then nobody has ever read all of it. Not anybody. Not since.\""
-lua     say "She counts them off. \"One came here. One went to the elves, in the Vale. One to Velaquara, one to the hot countries, and that will be Suryagarh; and one to Chang'an, if the poor girl ever found her uncle.\""
+lua     say "She counts them off. \"One came here. One went to the elves, in the Vale. One to Velaquara, one to the hot countries, and that will be Kanakpur; and one to Chang'an, if the poor girl ever found her uncle.\""
 lua     say "\"There was a boy who cut an E in a gate-post, and then a D. Find me the rest of him.\""
 lua     stage(2)
-lua     journal "Five carts carried what was saved out of the King's library: to Thornmere, Starfall Vale, Velaquara, Suryagarh and Chang'an. Read what those libraries have on old Ardun. Find out what became of the ninth king, and what he was called: it begins with E, D."
+lua     journal "Five carts carried what was saved out of the King's library: to Thornmere, Starfall Vale, Velaquara, Kanakpur and Chang'an. Read what those libraries have on old Ardun. Find out what became of the ninth king, and what he was called: it begins with E, D."
 lua     mark("the lore-hall of Starfall Vale", spot(177, 83))
 lua     return
 lua   end
@@ -2365,7 +2365,7 @@ lua -- Libraries that have been read in are ticked off as one goes.
 lua local SHELVES = {
 lua   { "courtesy door promises", "the lore-hall of Starfall Vale", spot(177, 83) },
 lua   { "passenger letters invoice", "the Library of Velaquara", spot(156, 824) },
-lua   { "tables cure well", "the library of Suryagarh", spot(121, 276) },
+lua   { "tables cure well", "the library of Kanakpur", spot(121, 276) },
 lua   { "envoy ninth rubbing", "the library of Chang'an", spot(124, 1015) },
 lua }
 lua every(2, function()
@@ -2781,4 +2781,320 @@ lua end)
 lua dog:topic(function() return done() and keep.ending == "dog" and "Good " .. keep.dog end, function()
 lua   say "It leans on thee. It is like being leaned on by the space between two stars. After a while thou findest that thou hast told it thy name; and it does not do anything about it. It only seems to like to know."
 lua   heal()
+lua end)
+# The Short Noon, at Kanakpur: written in Lua. Three shadows give three
+# bearings, and they cross where somebody is drinking the daylight. What the
+# library has (`read`) opens one of its ends; `eclipse` puts out the sun.
+folk npc:6 128 268 0 | Revati Joshi | | Do not lean on the hours. | Late. Everyone is late. I have it to the breath. | $face 2 | $dress 2c5a7c 1c181c
+folk npc:6 128 296 0 | Govind the drummer | | Weddings. It is all weddings, now. | Dha. Dhin. Dhin. Dha. | $face 1 | $dress b84a34 1c181c
+folk npc:6 134 291 0 | Old Mohan the player | | I have been a king for thirty years, and my feet hurt. | A pause, that is the whole of it. A PAUSE. | $face 4 | $dress 3a5a9c e0dcd0
+quest 16 The Short Noon
+lua -- The Short Noon: there are four minutes gone out of the middle of the day.
+lua
+lua local revati = person "Revati Joshi"
+lua local govind = person "Govind the drummer"
+lua local mohan  = person "Old Mohan the player"
+lua
+lua local DIAL  = spot(126, 266)
+lua local WELL  = spot(114, 283)
+lua local GHATS = spot(138, 297)
+lua local FIELD = spot(114, 296)
+lua
+lua -- (they are there before anybody comes near enough to see)
+lua local function raise()
+lua   if keep.built or not near(DIAL, 50) then return end
+lua   keep.built = true
+lua   build("Great sundial", DIAL)
+lua   build("Dry stepwell", WELL)
+lua end
+lua raise()
+lua every(0.5, raise)
+lua
+lua local function noon() local h = hour() return h >= 11 and h < 13.5 end
+lua local function taken()
+lua   return (keep.a and 1 or 0) + (keep.b and 1 or 0) + (keep.c and 1 or 0)
+lua end
+lua
+lua revati:topic(function()
+lua   if done() then return "Is noon as it should be?" end
+lua   if stage() == 0 then return "What dost thou measure?" end
+lua   if stage() == 1 then return taken() == 3 and "I have the three shadows" or "The short noon" end
+lua   if stage() == 4 then return "He wants to be a surprise" end
+lua   return "Who is drinking the noon"
+lua end, function()
+lua   if done() then
+lua     if keep.ending == "drums" then
+lua       say "\"There is a page in the Tables,\" says Revati, \"that says: On some days, without warning. That is ALL that it says.\" She shuts her eyes. \"My great-grandfather was four hundred years ahead of his time. I sleep very badly. I would not change it.\""
+lua     elseif keep.ending == "play" then
+lua       say "\"To the breath,\" says Revati. \"It is perfect. I went to see him, on Friday. I called out what the weather had been, to three places of decimals; and he THANKED me.\""
+lua     else
+lua       say "\"Perfect,\" says Revati. She looks at the shadow. \"Perfect. I do not know why I keep on looking at it.\"" end
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "She is standing on the top step of a stair that does not go anywhere, with her back to thee. \"Hush. Now. NOW.\" The shadow comes to the line; and, before it has quite got there, it is past. \"There! Didst thou see? It JUMPED.\""
+lua     say "\"My great-grandfather's great-grandfather made the Eclipse Tables,\" says Revati Joshi. \"We do not lose things. And there are four minutes gone out of the middle of the day. Every day. Somebody is having them.\""
+lua     say "\"A shadow lies away from the light. But if the light is being pulled, then the shadow at noon will lean a little toward whoever pulls it. One shadow gives me a direction. Three would give me a door to knock at.\""
+lua     if choose("I will take thy three shadows", "I had wondered why lunch was so short") == 1 then
+lua       stage(1)
+lua       journal "Four minutes are gone out of the middle of every day at Kanakpur. At noon a shadow leans toward whoever is taking them. Look at the shadow at noon in three places: by the Great Sundial; on the ghats, at the waterside; and in the open field south-west of the city."
+lua       mark("the Great Sundial", DIAL)
+lua       say "She gives thee a stick. It is a very good stick; it is marked in eighths of an eighth. \"Here. On the ghats. And in the field, out to the south-west. At NOON, mind. Not about noon. There is no such thing as about.\""
+lua     else
+lua       say "\"Everyone says that,\" says Revati. \"Thou art the ninth.\""
+lua     end
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     if taken() < 3 then
+lua       say("\"" .. (taken() == 0 and "Not one yet? " or taken() == 1 and "One. It gives me half the world. " or "Two. ") .. "Here, by the dial; on the ghats, by the water; and out in the field, in the south-west. At noon.\"")
+lua       return
+lua     end
+lua     say "She has a map of the city on the step, held down with fruit. She rules thy three lines on it, and does not say what she sees; she looks at thee, as one who has had pupils."
+lua     say "\"From here,\" she says, \"south, and somewhat west. From the ghats, west; and a little north. And from the field, due north; and too long by half, so that it was near.\" She holds out the pencil. \"Well?\""
+lua     local n = choose("The dry stepwell, on the west side, short of the trees", "The great temple", "The spice-seller's, by the south gate", "A boat, out on the water")
+lua     if n ~= 1 then
+lua       say(({ "", "\"The temple is EAST of here,\" says Revati kindly. \"The shadow would have had to go through me.\"", "\"Then the one from the field would have pointed east,\" says Revati. \"Look at it again. It is quite patient.\"", "\"South, yes. But the ghats one looks away from the water,\" says Revati. \"Try it with a finger.\"" })[n])
+lua       return
+lua     end
+lua     say "All three go through it, like threads through a bead. \"But there is nothing THERE,\" says Revati. \"It has been dry since before I was born. We used to drop stones in it, to hear if ...\" She stops. \"Something used to say ow,\" she says."
+lua     stage(2)
+lua     journal "The three shadows cross at the dry stepwell, on the west side of Kanakpur. Whoever drinks the noon is at the bottom of it. Be there at noon."
+lua     mark("the dry stepwell", WELL)
+lua     return
+lua   end
+lua   if stage() == 4 then
+lua     say "She hears thee out. She is quite white. \"A mistake,\" says Revati. \"In the TABLES. On purpose.\""
+lua     say "\"They have been right for four hundred years. People plant by them. People are MARRIED by them. There is not a ... \" She turns over a page or two. They are very clean. Nobody has cried on them, or spilt anything, for four hundred years."
+lua     say "\"When I was small,\" she says, \"I found out from this on what day it would go dark. So I went out and stood there, and it did. And I wrote down: correct.\" She looks at the word, a long time. \"What was it like, before?\""
+lua     if choose("Ask the drummer", "Loud. Everyone together, and nobody knew if it would come back") == 2 then say "\"And then it did,\" says Revati slowly. \"It DID come back. Every time. And they thought that they had done it.\"" end
+lua     say "She takes up the pen. She puts it down. She takes it up, and strikes out one line, quite a short one, and blots it, and sits on her hands."
+lua     stage(5)
+lua     journal "There is an eclipse that is not in the Tables any more. Tell Govind the drummer, by the ghats; he had better be ready, and must not be told why."
+lua     mark("Govind the drummer", govind:spot())
+lua     return
+lua   end
+lua   say(stage() == 5 and "\"Do not tell me WHEN,\" says Revati. \"I have worked it out already, I could not help it. I am trying to forget.\"" or "\"The stepwell, on the west side,\" says Revati. \"At noon. Take the stick.\"")
+lua end)
+lua
+lua govind:topic(function()
+lua   if done() then return keep.ending == "drums" and "Any warning?" or "How is trade?" end
+lua   if stage() == 5 then return "Keep the big drum by thee" end
+lua   return "Thou hast a great many drums"
+lua end, function()
+lua   if done() then
+lua     if keep.ending == "drums" then say "\"Not a word,\" says Govind blissfully. \"I had soap in my eyes. I went out with nothing on but the SMALL one.\""
+lua     else say "\"Weddings,\" says Govind. He gives the big drum a pat, as one would a horse that has been put out to grass." end
+lua     return
+lua   end
+lua   if stage() == 5 then
+lua     say "\"Why?\" says Govind. And he looks at thee; and he looks up; and he looks very quickly down again. \"No,\" he says. \"No, do not tell me. Oh, do not TELL me.\""
+lua     say "He gets the great drum out from under the weddings. There is dust on it a finger thick. He does not wipe it off. He says that he wants to see it jump."
+lua     stage(6)
+lua     journal "All is ready, and nobody knows it. Be on the ghats at Kanakpur at noon."
+lua     mark("the ghats", GHATS)
+lua     return
+lua   end
+lua   say "\"That one is for weddings, and that is for the other kind of wedding.\" The largest is at the back, with a cloth on it. \"That was my grandfather's. It is for when the Swallower eats the sun. One beats it till he lets go.\""
+lua   say "\"EVERYBODY did. Pots, lids, the temple gongs. My grandfather said that one could feel it in one's teeth. He said that you never knew your neighbours till you had stood in the dark, and hit a pan with them.\""
+lua   say "\"But it is all in the Tables now, to the minute. People come out with a bit of smoked glass, and say, 'Ah, yes.'\" He puts the cloth straight. \"Nobody has frightened him off since. One wonders what he makes of it.\""
+lua   keep.drum = true
+lua end)
+lua
+lua mohan:topic(function()
+lua   if done() then return "How is the play?" end
+lua   if stage() == 7 then return "I have found thee a Well" end
+lua   return "What art thou king of?"
+lua end, function()
+lua   if done() then
+lua     if keep.ending == "play" then say "\"Four hundred people,\" says Mohan. \"He says, 'He wants to know if it has rained'; and thou couldst hear a DATE drop. I forgot that I had a line. I have been waiting for thirty years to forget that I had a line.\""
+lua     else say "\"I do both parts,\" says Mohan. \"I run round. It is not the same, but it keeps one warm.\"" end
+lua     return
+lua   end
+lua   if stage() == 7 then
+lua     say "\"Can he project?\" says Mohan."
+lua     hero:say "He is a head the size of a cooking-pot. He has been at the bottom of a well for four hundred years. He used to eat the sun."
+lua     say "The old man sits down on his own crown. \"So he would not need to ACT,\" he says faintly."
+lua     stage(8)
+lua     journal "Old Mohan will play the King once more, on the ghats at Kanakpur, with somebody new for the Well. Come at noon."
+lua     mark("the ghats", GHATS)
+lua     return
+lua   end
+lua   say "\"Of a well,\" says the old man. \"It is a play for two. 'The King and the Well': they have it in the library here. I am the King. Dinesh was the Well, for twenty-six years; and in the spring he went to live with his daughter.\""
+lua   say "\"Anyone can be a king. One stands up straight. But the Well has to say 'someone', so that they all look down.\" He tries it. It is quite good. Nobody looks down. \"Thou seest?\" says Mohan."
+lua   keep.player = true
+lua end)
+lua
+lua -- The three shadows.
+lua local function shadow(key, at, words, where)
+lua   if keep[key] or not near(at, 4) then return false end
+lua   if keep.wait == key then return true end
+lua   keep.wait = key
+lua   scene(function()
+lua     if not noon() then
+lua       if choose("Wait here for noon", "Come back at noon") == 2 then return end
+lua       fade(1)
+lua       till(12)
+lua       fade(0)
+lua     end
+lua     camera(at)
+lua     keep[key] = true
+lua     if key == "a" then picture "tables" end
+lua     say "Thou settest up the stick, and it becomes noon. The shadow draws in, and in. It ought to lie due north, and be as long as a thumb."
+lua     say(words)
+lua     sound "glass"
+lua     picture()
+lua     camera()
+lua     if taken() == 3 then
+lua       journal "The shadows: by the sundial, south, and somewhat west; from the ghats, west, and a little north; from the field, due north, and long. Take them to Revati Joshi, at the Great Sundial, and say where they cross."
+lua       mark("Revati Joshi", revati:spot())
+lua     else
+lua       journal("Shadows taken: " .. taken() .. " of three. One by the Great Sundial, one on the ghats, one in the field south-west of the city; at noon.")
+lua       if not keep.a then mark("the Great Sundial", DIAL)
+lua       elseif not keep.b then mark("the ghats", GHATS)
+lua       else mark("the field in the south-west", FIELD) end
+lua     end
+lua   end)
+lua   return true
+lua end
+lua
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   keep.day = day()
+lua   picture()
+lua   fade(0)
+lua   camera()
+lua   finish(words)
+lua end
+lua
+lua -- At the bottom of the stepwell.
+lua local function down()
+lua   scene(function()
+lua     camera(WELL)
+lua     fade(1)
+lua     if not noon() then till(12) end
+lua     say "It is ninety-one steps, and at each of them it is a little cooler, and there is a little less noise. At the bottom there is a floor of dry leaves; some stones, of a size to be thrown by children; a kite."
+lua     say "Right overhead it becomes noon. The light comes down the well all in one piece, as it does for four minutes in the day; and somebody says, \"Ah,\" and bites it."
+lua     picture "the swallower"
+lua     say "It is a head. It is about as large as a cooking-pot. It has a crown on, and earrings, and very fine moustaches, and it does not go on any further down. It looks at thee over the noon, like someone found in a larder."
+lua     say "\"It ith only a thmall piethe,\" says the Swallower. He puts it down. \"I beg thy pardon. It is only a small piece. It is so cold down here.\""
+lua     say "\"I used to have it WHOLE,\" he says. \"I was as big as that temple. I would come up over the edge of the world, and open my mouth; and they would all shout! All of them, together. Drums. Pans. For ME. And I would think, oh, well, if it means so much to them; and spit it out.\""
+lua     say "\"Then a man wrote down when I was coming.\" He looks at the leaves. \"One feels a fool. One comes up over the edge of the world, with one's mouth open. And there is somebody with a bit of glass. And he says: 'To the minute.'\""
+lua     local t = { "What if nobody knew that thou wert coming?", "Give back the noon, and go. It is not thine" }
+lua     if read "well" or keep.player then t[3] = "Canst thou say: 'Under the stones, someone'?" end
+lua     local n = choose(t)
+lua     if n == 1 then
+lua       say "He does not breathe; he has nothing to do it with; but he stops. \"Not ... anybody?\" says the Swallower. \"They would be hanging out the WASHING.\""
+lua       say "\"But it is in the book,\" he says. \"I am all in the book, for a thousand years.\" And he looks at thee. His eyes are quite round. \"It would only want one line,\" he says. \"I would not ask for more than the one.\""
+lua       stage(4)
+lua       journal "It is the Swallower, that used to eat the sun; and nobody has shouted at him for four hundred years. If one eclipse were not in the Tables... Ask Revati Joshi. She will not like it."
+lua       mark("Revati Joshi", revati:spot())
+lua     elseif n == 3 then
+lua       say "He looks at thee. He clears his throat. He does not even say it loudly."
+lua       say "\"Water, O King,\" says the Swallower; \"and under the water, stones; and under the stones: someone.\" And thou lookest down. There is only the floor there, and thine own feet; and thou couldst swear that something had moved."
+lua       say "\"Was that right?\" he says. \"I had it from a boy who used to sit up there and learn his part. He did it all wrong. I never liked to say.\""
+lua       stage(7)
+lua       journal "It is the Swallower, that used to eat the sun, at the bottom of the stepwell; and he has the makings of a very great Well. Tell Old Mohan the player, near the south gate of Kanakpur."
+lua       mark("Old Mohan the player", mohan:spot())
+lua     else
+lua       say "\"No,\" he says, after a time. \"No. It is not. I only thought, that nobody was using it.\" He wipes it, as well as he can, on the leaves; and he lets go, and it goes up past thee like a lark. There are a great many more, behind him, in the dark, put by. He lets go of all of them."
+lua       say "It is noon for the best part of an hour. All over Kanakpur people come out and stand in it."
+lua       say "When it is over there is nobody at the bottom of the well. There is a crown there, that would fit a doll."
+lua       give("gold", 900) give("ruby", 1) fame(200) karma(-100)
+lua       finale("shut", "There are the right number of minutes in the day again at Kanakpur, and nobody at the bottom of the stepwell. If one drops a stone in it, now, there is only the stone.")
+lua       return
+lua     end
+lua     picture()
+lua     fade(0)
+lua     camera()
+lua   end)
+lua end
+lua
+lua -- A noon that is not in the book.
+lua local function dark()
+lua   scene(function()
+lua     camera(GHATS)
+lua     if not noon() then fade(1) till(12) fade(0) end
+lua     say "It is a Tuesday. They are hanging out the washing. A man is trying to sell another man a goat."
+lua     eclipse(34)
+lua     say "Somebody says, \"Is it going to rain?\""
+lua     sound "wind"
+lua     wait(3)
+lua     say "Somebody else says, \"That is not a cloud.\""
+lua     picture "the drums"
+lua     sound "roar"
+lua     say "And there is a silence, all across Kanakpur, such as there has not been in four hundred years; and into the middle of it, from by the steps, goes one drum."
+lua     shake(2)
+lua     say "Then it is everything. It is pots, it is lids, it is the temple gongs; it is the goat. A bania who has not spoken to his brother since the flood is standing beside him, beating the other end of the same tray. One can feel it in one's teeth."
+lua     say "And up there, with his mouth full, as big as the sky, somebody is so happy that he does not know what to do. He holds it for as long as he can bear. Then he gives it back."
+lua     sound "bell"
+lua     say "It comes out like the first day of anything. And they have DONE it. They have all done it, together. Nobody goes in for an hour. A good many of them are holding on to people whom they do not know."
+lua     say "On the top step of the sundial a very exact woman is hitting a stew-pan with a ruler, and crying her eyes out."
+lua     heal()
+lua     give("gold", 500) give("starglass", 2) fame(500) karma(600)
+lua     finale("drums", "There is one line gone from the Eclipse Tables. Now and then, without the least warning, the sun goes out over all the world; and at Kanakpur they run into the street with whatever is in their hands, and shout until it is given back. It always is.")
+lua   end)
+lua end
+lua
+lua -- The King and the Well.
+lua local function show()
+lua   scene(function()
+lua     camera(GHATS)
+lua     fade(1)
+lua     till(12)
+lua     picture "the play"
+lua     fade(0)
+lua     say "There were forty people, at the beginning. They had come for the shade. By the time that he has said \"someone\" there are four hundred, and all of them are looking at their feet."
+lua     say "\"What does he want, then?\" says the King. And the Well says, not loud: \"He wants to know if it has rained.\""
+lua     say "And the King is silent; as it is written; and nobody calls out. Nobody is breathing. It goes on, and on. A baby stops crying, to see what has happened. Thou canst see Mohan's face. He is not acting, either."
+lua     if choose("Call out: It rained on Thursday!", "Wait. It is somebody else's to say") == 1 then
+lua       say "It comes out of thee before thou knowest. And then from everywhere: \"In the NIGHT!\" \"It came in at the roof!\" \"All down my neck!\" Four hundred people, telling a well about the rain."
+lua     else
+lua       say "And a very small girl, at the front, with her fists shut, cannot bear it. \"It rained on THURSDAY!\" she shouts. \"I got WET!\" And then they all do: four hundred of them, at the top of their voices."
+lua     end
+lua     say "\"He thanks thee,\" says the Well. His moustaches are not quite steady. They have not shouted for him in four hundred years; and he has not had to take anything away from anybody."
+lua     eclipse(20)
+lua     wait(4)
+lua     say "At the end of it he takes the sun out, just for a moment; as one might lift a hat."
+lua     sound "bell"
+lua     heal()
+lua     give("gold", 500) give("rosetea", 4) give("starglass", 1) fame(450) karma(600)
+lua     finale("play", "'The King and the Well' has been played at Kanakpur every noon since, and there is not a seat to be had. Noon is the right length. If it has rained, thou art asked to come and say so.")
+lua   end)
+lua end
+lua
+lua every(1, function()
+lua   if done() then
+lua     -- (one never knows)
+lua     if keep.ending == "drums" and hour() >= 12 and hour() < 13 and keep.day ~= day() then
+lua       keep.day = day()
+lua       if math.random(6) == 1 then
+lua         eclipse(36)
+lua         sound "wind"
+lua         if near(GHATS, 40) then
+lua           govind:say "It is HIM! Pots! POTS!"
+lua           tell "The sun goes out. All over Kanakpur people come running, with pans."
+lua         else
+lua           tell "The sun goes out. A long way off, in the south, somebody is beating a drum."
+lua         end
+lua       end
+lua     end
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     if shadow("a", DIAL, "It leans. It leans south, and somewhat west, like the grass over a drain. And then, all at once, it is four minutes past.", 1) then return end
+lua     if shadow("b", GHATS, "It leans over toward the west, away from the water, and a little to the north. Then there is a sort of hiccup, and it is four minutes past.", 2) then return end
+lua     if shadow("c", FIELD, "It does lie due north. But it is half as long again as it should be, and it is trembling at the tip, as if somebody quite near had hold of it.", 3) then return end
+lua     keep.wait = nil
+lua   elseif stage() == 2 and near(WELL, 3) then
+lua     if keep.wait == "well" then return end
+lua     keep.wait = "well"
+lua     down()
+lua   elseif (stage() == 6 or stage() == 8) and near(GHATS, 5) then
+lua     if keep.wait == "ghats" then return end
+lua     keep.wait = "ghats"
+lua     if stage() == 6 then dark() else show() end
+lua   else
+lua     keep.wait = nil
+lua   end
 lua end)

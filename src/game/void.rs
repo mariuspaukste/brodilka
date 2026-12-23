@@ -54,7 +54,7 @@ impl Game {
         } else if self.in_void() {
             VOID_LIGHT
         } else {
-            self.daylight()
+            self.eclipsed(self.daylight())
         }
     }
 

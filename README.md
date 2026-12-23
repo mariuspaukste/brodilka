@@ -448,7 +448,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Fifteen come with the game (`web/studio/plan.txt`), to be played and to be taken
+Sixteen come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -463,7 +463,9 @@ they ended (`kept("A Star by Appointment", "ending")`). In China: *The
 Eight-Legged Essay*, of an examination paper sold in Chang'an before the day;
 *The Weaver's Reflection*, after the old tale of the white snake, in Suzhou;
 *The Cold Kiln*, at Jingdezhen; *The Ninth King*, at Thornmere, and
-*The Stone in Her Shoe*, which goes on from it into Vathmor; and, made with the form, *A Hold Half Empty*,
+*The Stone in Her Shoe*, which goes on from it into Vathmor; *The Short Noon*,
+at Kanakpur, where somebody is drinking the daylight, and is found by taking
+the bearings of three shadows; and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The tests play them through (`src/game/script/tests.rs`).
 
@@ -917,7 +919,7 @@ a fifth of the new score in gold, up to 300 (`src/game/lines.rs`).
 When the King's library at Caer Ardun burned, five carts got away with what
 could be lifted, and nobody has read all of it since. Three books each are in
 the House of Records at Thornmere, the lore-hall of Starfall Vale, the Library
-of Velaquara, the library of Suryagarh and the one in Chang'an: a school-book,
+of Velaquara, the library of Kanakpur and the one in Chang'an: a school-book,
 a gate-keeper's diary, a ship's log, letters, an invoice, a play. No two tell
 it the same way; between them they do tell it. Tap a library's shelves, or ask
 the librarian. Each book opens on a plate, painted by the game in pixels when
@@ -932,6 +934,7 @@ mine under the War-camp (its mouth is among the studio's *Great works*), with
 three ends. In a scene, `picture "the workings"` holds a plate up over the
 world (`PLATES` in `src/bake/plates.rs`; `picture()` puts it down), and one of
 the plan's folk may go about in a creature's figure: `$as orc`.
+`eclipse(30)` puts the sun out for half a minute.
 
 ## The Library of Velaquara
 

@@ -58,6 +58,38 @@ fn mix(slot: i64) -> f32 {
 }
 
 impl Game {
+    /// The sun goes out by degrees, is gone a while, and comes back.
+    pub(super) fn eclipse_tick(&mut self, dt: f32) {
+        let (k, left) = &mut self.eclipse;
+        if *k == 0.0 && *left <= 0.0 {
+            return;
+        }
+        *left = (*left - dt).max(0.0);
+        // (it begins to come back in time to be whole again at the end)
+        *k = if *left > 5.0 {
+            (*k + dt / 5.0).min(1.0)
+        } else {
+            (*k - dt / 5.0).max(0.0)
+        };
+    }
+    /// The daylight as an eclipse leaves it: a thin violet dusk.
+    pub(super) fn eclipsed(&self, (dark, tint): (f32, u32)) -> (f32, u32) {
+        let k = self.eclipse.0;
+        let k = k * k * (3.0 - 2.0 * k) * 0.5;
+        if k <= dark {
+            return (dark, tint);
+        }
+        let c = 0x1a1238ff;
+        (
+            k,
+            if dark > 0.0 {
+                crate::render::mix(tint, c, 0.5)
+            } else {
+                c
+            },
+        )
+    }
+
     /// How dark it is from the hour, 0 (day) to about 0.65 (deep night), and
     /// the colour the light takes.
     pub fn daylight(&self) -> (f32, u32) {

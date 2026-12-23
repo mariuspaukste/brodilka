@@ -1021,6 +1021,9 @@ pub struct Game {
     pub gloom_view: f32,
     /// the player stands in deep Shadow
     pub in_shadow: bool,
+    /// an eclipse (a quest's doing): how much of the sun is gone, 0..1, and
+    /// how long it has yet to run
+    pub eclipse: (f32, f32),
     /// the orcs of Vathmor let the player by (a quest's doing)
     pub truce: bool,
     /// tenths of the land under the Shadow, as last told (-1: not yet)
@@ -1285,6 +1288,7 @@ impl Game {
             gloom_view: 0.0,
             in_shadow: false,
             truce: false,
+            eclipse: (0.0, 0.0),
             shadow_band: -1,
             mini_ver: 0,
             forest_view: 0.0,
@@ -3700,6 +3704,7 @@ impl Game {
         self.salt_tick(dt);
         self.shadow_tick(dt);
         self.sky_tick(dt);
+        self.eclipse_tick(dt);
         self.void_tick();
         let day = crate::sim::Sim::day(self.time);
         if day > self.sim.day_seen {

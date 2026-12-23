@@ -12,7 +12,7 @@ pub const T_TOWNS: usize = 128;
 /// the market places, by land (`LOOKS`), and then the landmarks
 pub const T_MARKET: usize = 0;
 pub const T_MARK: usize = 5;
-pub const N_TOWNS: usize = 11;
+pub const N_TOWNS: usize = 13;
 /// which look each of the `economy::LANDS` has
 pub const LOOKS: [usize; 6] = [0, 0, 1, 2, 3, 4];
 pub const TOWN_NAMES: [&str; N_TOWNS] = [
@@ -26,8 +26,10 @@ pub const TOWN_NAMES: [&str; N_TOWNS] = [
     "Hill shrine",
     "Lantern tower",
     "Victory column",
-    // (and one that no town would have: `studio/plan.txt`)
+    // (and some that no town founds: `studio/plan.txt`)
     "Witch's adit",
+    "Great sundial",
+    "Dry stepwell",
 ];
 
 const WOOD: u32 = 0x7a5432ff;
@@ -79,7 +81,9 @@ fn picture(k: usize) -> (P, B) {
         7 => shrine(pp, bb),
         8 => lantern_tower(pp, bb),
         9 => column(pp, bb),
-        _ => adit(pp, bb),
+        10 => adit(pp, bb),
+        11 => gnomon(pp, bb),
+        _ => stepwell(pp, bb),
     }
     if k >= T_MARK {
         // (a landmark is to be seen from the next valley)
@@ -1428,4 +1432,219 @@ mod tests {
             assert!(n > 2500, "{}: {n}", TOWN_NAMES[k]);
         }
     }
+}
+
+/// Kanakpur's Great Sundial: a stair that goes up to nothing, its edge
+/// along the world's own axis, and the two stone wings its shadow walks on.
+fn gnomon(p: &mut P, b: &mut B) {
+    bx0(b, [0.0, 0.0, 0.04], [1.32, 1.32, 0.04], SAND_DK, Mat::Stone);
+    // the stair, going up along y
+    let n = 16;
+    for k in 0..n {
+        let t = (k as f32 + 0.5) / n as f32;
+        let y = 1.02 - 2.04 * t;
+        let h = 0.1 + 1.95 * t;
+        let c = if k % 2 == 0 { PINK } else { PINK_LT };
+        bx0(
+            b,
+            [0.0, y, 0.08 + h / 2.0],
+            [0.15, 0.066, h / 2.0],
+            c,
+            Mat::Stone,
+        );
+        for x in [-0.185f32, 0.185] {
+            bx0(
+                b,
+                [x, y, 0.1 + h / 2.0],
+                [0.04, 0.066, h / 2.0 + 0.07],
+                PINK_DK,
+                Mat::Matte,
+            );
+        }
+    }
+    // doors under it, dark
+    for (y, z) in [(-0.3f32, 0.42f32), (-0.72, 0.5)] {
+        bx0(
+            b,
+            [0.225, y, 0.08 + z / 2.0],
+            [0.012, 0.1, z / 2.0],
+            DARK,
+            Mat::Matte,
+        );
+    }
+    // the pavilion at the top of it, that the keeper calls the hours from
+    for (x, y) in [
+        (-0.17f32, -1.1f32),
+        (0.17, -1.1),
+        (-0.17, -0.8),
+        (0.17, -0.8),
+    ] {
+        pr(
+            p,
+            [x, y, 2.0],
+            [x, y, 2.42],
+            0.035,
+            0.03,
+            SAND_LT,
+            Mat::Matte,
+        );
+    }
+    bx0(b, [0.0, -0.95, 2.45], [0.26, 0.24, 0.035], SAND, Mat::Matte);
+    dome(
+        p,
+        [0.0, -0.95, 2.5],
+        0.3,
+        9,
+        |t| 0.2 * (1.0 - t * t).max(0.0).sqrt(),
+        [SAND_LT, PINK],
+    );
+    pr(
+        p,
+        [0.0, -0.95, 2.78],
+        [0.0, -0.95, 2.94],
+        0.02,
+        0.01,
+        GOLD,
+        Mat::Metal,
+    );
+    // the wings: quarter rounds of marble, marked for the hours
+    for s in [-1.0f32, 1.0] {
+        for r in 0..5 {
+            let y = -0.12 + r as f32 * 0.075;
+            let v = arc(16, |t| {
+                let a = t * PI * 0.47;
+                [s * (0.24 + 0.92 * a.sin()), y, 0.2 + 0.92 * (1.0 - a.cos())]
+            });
+            chain(
+                p,
+                &v,
+                0.05,
+                0.05,
+                if r == 0 || r == 4 { PINK_DK } else { MARBLE },
+                Mat::Matte,
+            );
+        }
+        for k in 1..6 {
+            let a = k as f32 / 6.0 * PI * 0.47;
+            let (x, z) = (s * (0.24 + 0.92 * a.sin()), 0.25 + 0.92 * (1.0 - a.cos()));
+            pr(
+                p,
+                [x, -0.05, z],
+                [x, 0.11, z],
+                0.014,
+                0.014,
+                IRON,
+                Mat::Matte,
+            );
+        }
+        // what holds a wing up at its end
+        bx0(
+            b,
+            [s * 1.14, 0.03, 0.5],
+            [0.06, 0.2, 0.46],
+            PINK,
+            Mat::Stone,
+        );
+    }
+    jar(p, 0.75, 1.05, 0.08, 1.0, TILE);
+    jar(p, 0.98, 0.95, 0.08, 0.8, TILE_DK);
+}
+
+/// A stepwell with no water in it: steps going down on every side to a dark
+/// place, and a porch of pillars at the back where people used to sit.
+fn stepwell(p: &mut P, b: &mut B) {
+    let rings = 6;
+    for k in 0..rings {
+        let r = 1.25 - k as f32 * 0.19;
+        let top = 0.62 - k as f32 * 0.1;
+        let c = [SAND_LT, SAND, SAND_DK][k % 3];
+        // (each step a square of four walls, lower than the last)
+        for s in [-1.0f32, 1.0] {
+            bx0(
+                b,
+                [s * (r - 0.1), 0.0, top / 2.0],
+                [0.1, r, top / 2.0],
+                c,
+                Mat::Stone,
+            );
+            bx0(
+                b,
+                [0.0, s * (r - 0.1), top / 2.0],
+                [r, 0.1, top / 2.0],
+                c,
+                Mat::Stone,
+            );
+        }
+    }
+    // the little stairs from step to step, by which it is a pattern
+    for k in 0..rings - 1 {
+        let r = 1.25 - k as f32 * 0.19 - 0.24;
+        let z = 0.62 - k as f32 * 0.1 - 0.05;
+        for j in -1..=1 {
+            let u = j as f32 * (r * 0.62);
+            bx0(b, [-r, u, z], [0.06, 0.06, 0.05], PINK_DK, Mat::Matte);
+            bx0(b, [u, -r, z], [0.06, 0.06, 0.05], PINK_DK, Mat::Matte);
+        }
+    }
+    bx0(
+        b,
+        [0.0, 0.0, 0.05],
+        [0.14, 0.14, 0.05],
+        0x0c0a10ff,
+        Mat::Matte,
+    );
+    // the porch
+    for k in 0..4 {
+        let y = -0.9 + k as f32 * 0.6;
+        pr(
+            p,
+            [-1.14, y, 0.62],
+            [-1.14, y, 1.42],
+            0.075,
+            0.06,
+            PINK,
+            Mat::Stone,
+        );
+        ball(p, [-1.14, y, 1.44], 0.1, PINK_LT, Mat::Matte);
+    }
+    bx0(
+        b,
+        [-1.14, 0.0, 1.56],
+        [0.2, 1.16, 0.07],
+        PINK_DK,
+        Mat::Stone,
+    );
+    bx0(b, [-1.14, 0.0, 1.66], [0.14, 1.04, 0.04], SAND, Mat::Matte);
+    for y in [-0.6f32, 0.0, 0.6] {
+        let h = if y == 0.0 { 0.34 } else { 0.24 };
+        dome(
+            p,
+            [-1.14, y, 1.7],
+            h,
+            8,
+            |t| 0.17 * (1.0 - t * t).max(0.0).sqrt(),
+            [SAND_LT, PINK],
+        );
+    }
+    // weeds in it; somebody's kite, long ago
+    for (x, y, z) in [
+        (0.9f32, 0.7f32, 0.62f32),
+        (0.6, 1.1, 0.62),
+        (0.75, -0.5, 0.53),
+        (-0.4, 0.93, 0.53),
+    ] {
+        for k in 0..4 {
+            let a = k as f32 * 1.7;
+            pr(
+                p,
+                [x, y, z],
+                [x + a.cos() * 0.07, y + a.sin() * 0.07, z + 0.14],
+                0.018,
+                0.01,
+                LEAF,
+                Mat::Matte,
+            );
+        }
+    }
+    jar(p, 1.12, -0.9, 0.62, 0.8, TILE);
 }

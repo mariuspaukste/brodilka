@@ -34,7 +34,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 60] = [
+const FUNCS: [&str; 61] = [
     "print",
     "say",
     "choose",
@@ -95,6 +95,7 @@ const FUNCS: [&str; 60] = [
     "_quiet",
     "_truce",
     "picture",
+    "eclipse",
 ];
 
 const PRELUDE: &str = r#"
@@ -1315,6 +1316,10 @@ impl Host for Hand<'_> {
             }
             // the orcs let the player by, unless struck
             "_truce" => self.g.truce = a.get(0).truthy(),
+            "eclipse" => {
+                let secs = a.num(0)?.clamp(10.0, 120.0) as f32;
+                self.g.eclipse.1 = secs;
+            }
             "picture" => {
                 // picture(id): a plate held up over the scene; picture() again
                 if self.mode != Mode::Scene {

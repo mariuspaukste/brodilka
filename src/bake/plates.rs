@@ -308,7 +308,7 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 23] = [
+const PLATES: [(&str, fn() -> Art); 26] = [
     ("kings", || kings(false)),
     // (once somebody has put him back)
     ("kings+", || kings(true)),
@@ -333,6 +333,9 @@ const PLATES: [(&str, fn() -> Art); 23] = [
     ("the last wall", wall),
     ("the nameless", nameless),
     ("the oak", oak),
+    ("the swallower", swallower),
+    ("the play", play),
+    ("the drums", drums),
 ];
 pub fn known(id: &str) -> bool {
     PLATES.iter().any(|p| p.0 == id)
@@ -2138,5 +2141,298 @@ fn oak() -> Art {
     }
     a.hole_dog(142.0, 98.0, 17.0, -1.0);
     a.glow(150.0, 30.0, 80.0, 0xffd080, 0.12);
+    a
+}
+
+impl Art {
+    /// The Swallower: a great round head, dark as plums, with gold in its
+    /// ears, and no more of it than that.
+    fn head(&mut self, x: f32, y: f32, r: f32, open: f32) {
+        let q = |v: f32| v * r;
+        // where a body would begin there is only a rag of night
+        for k in 0..9 {
+            let u = (k as f32 / 8.0 - 0.5) * 1.1;
+            let l = 0.35 + hash(k, 1, 301) * 0.4;
+            self.poly(
+                &[
+                    (x + q(u - 0.12), y + q(0.75)),
+                    (x + q(u + 0.12), y + q(0.75)),
+                    (x + q(u * 1.2), y + q(0.95 + l)),
+                ],
+                [0x241c40, 0x342a58][k as usize % 2],
+            );
+        }
+        self.oval(x, y, r, q(0.96), 0x2a2048);
+        self.oval(x - q(0.06), y - q(0.05), q(0.92), q(0.88), 0x4a3a78);
+        self.oval(x - q(0.16), y - q(0.2), q(0.66), q(0.56), 0x5c4a90);
+        for s in [-1.0f32, 1.0] {
+            self.oval(x + s * q(1.02), y + q(0.02), q(0.14), q(0.24), 0x4a3a78);
+            self.oval(x + s * q(1.06), y + q(0.42), q(0.17), q(0.2), 0xe8b840);
+            self.oval(x + s * q(1.06), y + q(0.42), q(0.09), q(0.11), 0x3a2a30);
+            self.oval(x + s * q(0.38), y - q(0.14), q(0.2), q(0.17), 0xf4ecd8);
+            self.oval(x + s * q(0.36), y - q(0.1), q(0.09), q(0.11), 0x1a1018);
+            self.dot(x + s * q(0.36) - 1.0, y - q(0.14), 0xffffff);
+            // brows, that go up in the middle, and moustaches
+            self.line(
+                (x + s * q(0.18), y - q(0.46)),
+                (x + s * q(0.62), y - q(0.34)),
+                q(0.09).max(1.0),
+                0x141024,
+            );
+            self.line(
+                (x + s * q(0.08), y + q(0.24)),
+                (x + s * q(0.5), y + q(0.2)),
+                q(0.1).max(1.0),
+                0x141024,
+            );
+            self.line(
+                (x + s * q(0.5), y + q(0.2)),
+                (x + s * q(0.74), y + q(0.02)),
+                q(0.07).max(1.0),
+                0x141024,
+            );
+        }
+        self.oval(x, y + q(0.06), q(0.12), q(0.14), 0x6a58a0);
+        self.oval(x, y + q(0.48), q(0.36), q(0.08 + 0.26 * open), 0x180c18);
+        // the crown, a little on one side
+        self.poly(
+            &[
+                (x - q(0.62), y - q(0.66)),
+                (x - q(0.68), y - q(1.12)),
+                (x - q(0.32), y - q(0.92)),
+                (x + q(0.04), y - q(1.36)),
+                (x + q(0.34), y - q(0.94)),
+                (x + q(0.72), y - q(1.08)),
+                (x + q(0.62), y - q(0.66)),
+            ],
+            0xd8a030,
+        );
+        self.line(
+            (x - q(0.62), y - q(0.7)),
+            (x + q(0.62), y - q(0.7)),
+            q(0.1).max(1.0),
+            0xf0cc60,
+        );
+        self.oval(x + q(0.03), y - q(0.98), q(0.09), q(0.1), 0xc83848);
+    }
+    /// One of a crowd, from behind: a head and shoulders.
+    fn back(&mut self, x: f32, y: f32, s: f32, cloth: u32, hair: u32) {
+        self.oval(x, y + s * 0.9, s * 0.8, s * 0.7, cloth);
+        self.rect(x - s * 0.8, y + s * 0.9, s * 1.6, s * 2.0, cloth);
+        self.oval(x, y, s * 0.42, s * 0.48, hair);
+    }
+}
+const CROWD: [u32; 7] = [
+    0xb84a34, 0xd89a3c, 0x3a7a6a, 0x8a3458, 0xe0d0a8, 0x44588c, 0x9c6a34,
+];
+
+/// At the bottom of the stepwell, with a slice of noon that it has saved.
+fn swallower() -> Art {
+    let mut a = Art::new(0x3a2c30, 0x14101c);
+    // steps coming down on both sides, and a hand's breadth of sky
+    for k in 0..9 {
+        let f = k as f32;
+        let c = mix(rgb(0xb08458), rgb(0x2a1e28), f / 9.0);
+        let c = (c[0] as u32) << 16 | (c[1] as u32) << 8 | c[2] as u32;
+        let w = 78.0 - f * 6.4;
+        a.rect(88.0 - w - 14.0, f * 9.0, 14.0, 104.0, c);
+        a.rect(88.0 + w, f * 9.0, 14.0, 104.0, c);
+        a.rect(88.0 - w - 14.0, f * 9.0, 14.0, 1.0, 0xc89868);
+        a.rect(88.0 + w, f * 9.0, 14.0, 1.0, 0xc89868);
+    }
+    a.rect(60.0, 0.0, 56.0, 6.0, 0x90c0d8);
+    a.poly(
+        &[(66.0, 6.0), (110.0, 6.0), (124.0, 96.0), (52.0, 96.0)],
+        0x30262e,
+    );
+    a.rect(0.0, 90.0, 176.0, 14.0, 0x241a24);
+    for k in 0..40 {
+        let (x, y) = (
+            20.0 + hash(k, 1, 302) * 136.0,
+            90.0 + hash(k, 2, 302) * 12.0,
+        );
+        a.rect(x, y, 3.0, 1.0, [0x3a2c34, 0x6a5038][k as usize % 2]);
+    }
+    a.glow(88.0, 74.0, 74.0, 0xffd070, 1.1);
+    a.head(88.0, 56.0, 27.0, 0.8);
+    // the slice, held very carefully between the teeth
+    a.glow(88.0, 71.0, 26.0, 0xffd870, 1.2);
+    a.poly(
+        &[
+            (78.0, 68.0),
+            (98.0, 68.0),
+            (94.0, 74.0),
+            (88.0, 76.0),
+            (82.0, 74.0),
+        ],
+        0xfff4b0,
+    );
+    // what people have thrown down to it, by way of rubbish
+    a.poly(
+        &[(30.0, 96.0), (38.0, 84.0), (46.0, 94.0), (38.0, 101.0)],
+        0xc84a34,
+    );
+    a.line((38.0, 101.0), (52.0, 100.0), 1.0, 0xe8d8b0);
+    a.oval(136.0, 96.0, 7.0, 4.0, 0x7a5a34);
+    a.oval(136.0, 94.0, 5.0, 2.0, 0x1a1214);
+    a
+}
+
+/// The King and the Well, on the ghats: and who is playing the Well.
+fn play() -> Art {
+    let mut a = Art::new(0x241a44, 0xc86a48);
+    a.stars(50, 40.0, 311);
+    a.rect(0.0, 58.0, 176.0, 14.0, 0x7a4a5c);
+    for k in 0..50 {
+        a.rect(
+            hash(k, 1, 312) * 176.0,
+            58.0 + hash(k, 2, 312) * 13.0,
+            5.0,
+            1.0,
+            [0xe09a68, 0x5a3a58][k as usize % 2],
+        );
+    }
+    // a cloth hung between poles, lamps on it
+    a.rect(32.0, 16.0, 112.0, 56.0, 0x8a2c34);
+    for k in 0..14 {
+        a.rect(32.0 + k as f32 * 8.0, 16.0, 3.0, 56.0, 0xa83c3c);
+    }
+    a.rect(32.0, 16.0, 112.0, 5.0, 0xe0a83c);
+    for k in 0..15 {
+        a.poly(
+            &[
+                (32.0 + k as f32 * 7.5, 21.0),
+                (39.0 + k as f32 * 7.5, 21.0),
+                (35.5 + k as f32 * 7.5, 27.0),
+            ],
+            [0xe0a83c, 0x3a7a6a][k % 2],
+        );
+    }
+    a.rect(28.0, 10.0, 4.0, 66.0, 0x5a3820);
+    a.rect(144.0, 10.0, 4.0, 66.0, 0x5a3820);
+    a.rect(18.0, 72.0, 140.0, 8.0, 0x9a6a40);
+    a.rect(18.0, 72.0, 140.0, 1.0, 0xe0b070);
+    // the well, painted on boards, and the Well
+    a.head(104.0, 46.0, 15.0, 1.0);
+    a.poly(
+        &[(82.0, 72.0), (80.0, 58.0), (128.0, 58.0), (126.0, 72.0)],
+        0xb8a890,
+    );
+    for k in 0..6 {
+        a.rect(
+            82.0 + k as f32 * 8.0,
+            59.0 + (k % 2) as f32 * 6.0,
+            6.0,
+            5.0,
+            0x988870,
+        );
+    }
+    // the King, who has waited thirty years for such a Well
+    a.one(58.0, 72.0, 38.0, 0.1, 0x3a5a9c, 0x7a98d0, 0xe0dcd0, 1.0);
+    a.poly(
+        &[(54.0, 38.0), (56.0, 31.0), (66.0, 31.0), (68.0, 38.0)],
+        0xe8b840,
+    );
+    a.line((63.0, 50.0), (74.0, 44.0), 3.0, 0x7a98d0);
+    for x in [24.0f32, 152.0] {
+        a.line((x, 72.0), (x, 56.0), 2.0, 0x5a3820);
+        a.glow(x, 50.0, 40.0, 0xffa040, 1.0);
+        a.poly(&[(x - 3.0, 55.0), (x, 44.0), (x + 3.0, 55.0)], 0xffd060);
+    }
+    for k in 0..26 {
+        let (x, y) = (
+            4.0 + (k % 13) as f32 * 14.0 + (k / 13) as f32 * 7.0,
+            84.0 + (k / 13) as f32 * 9.0,
+        );
+        a.back(
+            x,
+            y + hash(k, 3, 313) * 3.0,
+            7.0,
+            CROWD[k as usize % 7],
+            if k % 5 == 0 { 0xd8d0c0 } else { 0x1a1214 },
+        );
+        if k % 4 == 1 {
+            // (somebody cannot bear it, and calls out)
+            a.line((x + 4.0, y + 6.0), (x + 7.0, y - 7.0), 2.4, 0xa8704c);
+        }
+    }
+    a
+}
+
+/// The sun goes out, and nobody was told: every pot in Kanakpur.
+fn drums() -> Art {
+    let mut a = Art::new(0x140e2c, 0x6a3a58);
+    a.stars(90, 58.0, 321);
+    for k in 0..34 {
+        let t = k as f32 / 34.0 * TAU;
+        let r = 20.0 + hash(k, 1, 322) * 15.0;
+        a.line(
+            (122.0 + t.cos() * 13.0, 26.0 + t.sin() * 13.0),
+            (122.0 + t.cos() * r, 26.0 + t.sin() * r),
+            1.0,
+            0x8a5a78,
+        );
+    }
+    a.glow(122.0, 26.0, 50.0, 0xffc080, 0.8);
+    // it has it nearly all in: one edge shows
+    a.oval(122.0, 26.0, 13.0, 13.0, 0xfff0b0);
+    a.head(118.0, 25.0, 13.0, 0.4);
+    // towers of the temple, the steps, the water
+    for (x, w, h) in [
+        (20.0f32, 15.0f32, 46.0f32),
+        (44.0, 11.0, 30.0),
+        (4.0, 9.0, 26.0),
+    ] {
+        for k in 0..7 {
+            let f = k as f32 / 7.0;
+            a.rect(
+                x - w * (1.0 - f * 0.7),
+                70.0 - h * f - h / 7.0,
+                w * 2.0 * (1.0 - f * 0.7),
+                h / 7.0,
+                [0x4a2c48, 0x5c3854][k % 2],
+            );
+        }
+        a.oval(x, 69.0 - h, 3.0, 3.0, 0xe0a83c);
+    }
+    for k in 0..5 {
+        a.rect(
+            0.0,
+            70.0 + k as f32 * 4.0,
+            176.0,
+            4.0,
+            [0x8a5858, 0x744a50, 0x8a5858, 0x643e4a, 0x744a50][k],
+        );
+        a.rect(0.0, 70.0 + k as f32 * 4.0, 176.0, 1.0, 0xa87468);
+    }
+    // everyone, with whatever they had in their hands
+    for k in 0..11 {
+        let x = 8.0 + k as f32 * 16.0 + hash(k, 2, 323) * 5.0;
+        let y = 84.0 + hash(k, 3, 323) * 18.0;
+        let h = 21.0 + hash(k, 4, 323) * 7.0;
+        let s = if k % 2 == 0 { 1.0 } else { -1.0 };
+        let c = CROWD[k as usize % 7];
+        a.one(x, y, h, 0.0, c, c, 0x1a1214, s);
+        a.line(
+            (x + s * 3.0, y - h * 0.68),
+            (x + s * 7.0, y - h * 1.08),
+            2.0,
+            0xa8704c,
+        );
+        a.line(
+            (x + s * 7.0, y - h * 1.08),
+            (x + s * 4.0, y - h * 1.3),
+            1.0,
+            0xe0c898,
+        );
+        a.oval(
+            x + s * 7.0,
+            y - h * 0.5,
+            4.0,
+            3.2,
+            [0xc88a3c, 0x9aa0a8, 0xb05838][k as usize % 3],
+        );
+        a.oval(x + s * 7.0, y - h * 0.5 - 1.0, 2.6, 1.6, 0x2a1a18);
+    }
     a
 }

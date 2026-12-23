@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (15, 37));
+        assert_eq!((p.quests.len(), p.folk.len()), (16, 40));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -1857,4 +1857,108 @@ fn the_orcs_let_one_by_who_is_told_to_pass() {
         let o = g.ents.iter().find(|e| e.id == id).unwrap();
         assert_eq!(o.combat.target == 0, truce);
     }
+}
+
+#[test]
+fn the_short_noon_is_played_to_its_three_ends() {
+    for (seed, how) in [(640, "drums"), (1997, "play"), (1997, "shut")] {
+        let mut g = shipped(seed);
+        dusk(&mut g, false);
+        // what is built there stands clear, and can be walked to
+        stand(&mut g, 128, 279);
+        run(&mut g, 1.0);
+        for (x, y) in [(126, 266), (114, 283)] {
+            assert_ne!(g.map.obj(x, y), O_NONE);
+            assert!(
+                g.map.find_path_as(128, 279, x, y, 2, PERSON).is_some(),
+                "{x} {y}"
+            );
+        }
+        talk(&mut g, "Revati Joshi");
+        assert!(say(&mut g, "What dost thou measure").contains("four minutes"));
+        say(&mut g, "three shadows");
+        bye(&mut g);
+        for (x, y) in [(126, 269), (138, 296), (114, 297)] {
+            // (one in the morning, and it is waited for)
+            dusk(&mut g, false);
+            stand(&mut g, x, y);
+            run(&mut g, 1.2);
+            watch(&mut g, &["Wait here"]);
+        }
+        talk(&mut g, "Revati Joshi");
+        assert!(say(&mut g, "three shadows").contains("due north"));
+        assert!(say(&mut g, "great temple").contains("EAST"));
+        talk(&mut g, "Revati Joshi");
+        say(&mut g, "three shadows");
+        assert!(say(&mut g, "dry stepwell").contains("ow"));
+        bye(&mut g);
+        assert_eq!(g.tales.kept[&16].stage, 2);
+        g.pl.read = if how == "play" {
+            Game::read_of("well")
+        } else {
+            0
+        };
+        stand(&mut g, 116, 283);
+        run(&mut g, 1.2);
+        let end = match how {
+            "drums" => {
+                watch(&mut g, &["nobody knew"]);
+                talk(&mut g, "Revati Joshi");
+                say(&mut g, "surprise");
+                assert!(say(&mut g, "Loud").contains("strikes out one line"));
+                bye(&mut g);
+                talk(&mut g, "Govind the drummer");
+                assert!(say(&mut g, "big drum").contains("dust"));
+                bye(&mut g);
+                stand(&mut g, 138, 296);
+                run(&mut g, 1.2);
+                watch(&mut g, &[]);
+                "one line gone"
+            }
+            "play" => {
+                watch(&mut g, &["Under the stones"]);
+                talk(&mut g, "Old Mohan the player");
+                say(&mut g, "found thee a Well");
+                bye(&mut g);
+                stand(&mut g, 138, 296);
+                run(&mut g, 1.2);
+                watch(&mut g, &["Wait. It is"]);
+                "every noon since"
+            }
+            _ => {
+                watch(&mut g, &["Give back"]);
+                "only the stone"
+            }
+        };
+        let q = &g.tales.kept[&16];
+        assert!(q.done && q.journal.contains(end), "{how}: {}", q.journal);
+        for who in ["Revati Joshi", "Govind the drummer", "Old Mohan the player"] {
+            let t = talk(&mut g, who);
+            assert!(say(&mut g, &t[0]).len() > 40);
+            bye(&mut g);
+        }
+        // and the sun goes out again, some day or other, for those who chose it
+        g.eclipse = (0.0, 0.0);
+        let mut seen = false;
+        for _ in 0..60 {
+            morrow(&mut g);
+            g.time = ((g.time / crate::sim::DAY).floor() + 0.26) * crate::sim::DAY;
+            run(&mut g, 1.2);
+            seen |= g.eclipse.1 > 0.0;
+        }
+        assert_eq!(seen, how == "drums");
+        well(&g);
+    }
+}
+
+#[test]
+fn an_eclipse_comes_and_goes_and_lamps_are_lit_in_it() {
+    let mut g = shipped(640);
+    dusk(&mut g, false);
+    assert!(!g.lamps_lit());
+    g.eclipse.1 = 20.0;
+    run(&mut g, 8.0);
+    assert!(g.eclipse.0 == 1.0 && g.lamps_lit() && g.daylight().0 == 0.0);
+    run(&mut g, 14.0);
+    assert!(g.eclipse == (0.0, 0.0) && !g.lamps_lit());
 }
