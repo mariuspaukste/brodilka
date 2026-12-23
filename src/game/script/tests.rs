@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (18, 55));
+        assert_eq!((p.quests.len(), p.folk.len()), (19, 57));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -2138,3 +2138,70 @@ fn eight_horses_pull_and_the_bowls_hold() {
         well(&g);
     }
 }
+
+#[test]
+fn the_moon_is_led_to_the_cellar_of_hours() {
+    for (seed, last, with) in [
+        (640, "Take only what is hers", "asks three times"),
+        (1997, "Draw the corks", "Nobody is late"),
+        (640, "Which of these are thine", "an hour of his own"),
+    ] {
+        let mut g = shipped(seed);
+        g.pl.read = Game::read_of("letters");
+        dusk(&mut g, false);
+        stand(&mut g, 148, 817);
+        run(&mut g, 1.0);
+        assert_ne!(g.map.obj(145, 813), O_NONE);
+        talk(&mut g, "Inês the lamplighter");
+        assert!(say(&mut g, "carry that ladder").contains("nineteen on Monday"));
+        say(&mut g, "I will speak");
+        bye(&mut g);
+        talk(&mut g, "Senhor Quando");
+        assert!(say(&mut g, "fifty years").contains("not at all ashamed"));
+        assert!(say(&mut g, "Maerwyn").contains("not HIM"));
+        bye(&mut g);
+        assert_eq!(g.tales.kept[&19].stage, 2);
+        // by day it is only a mirror
+        stand(&mut g, 152, 834);
+        run(&mut g, 1.2);
+        watch(&mut g, &["Wait here"]);
+        stand(&mut g, 140, 834);
+        run(&mut g, 1.2);
+        stand(&mut g, 152, 834);
+        run(&mut g, 1.2);
+        // the first room, thrown away and then done; the others
+        let mut a = vec![
+            "Turn B",
+            "Turn B",
+            "Turn B",
+            "Turn B",
+            "Try again",
+            "Turn A",
+            "Turn C",
+        ];
+        a.extend(["Turn D", "Turn E", "Turn F"]);
+        a.extend(THIRD);
+        a.push(last);
+        watch(&mut g, &a);
+        let q = &g.tales.kept[&19];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        talk(&mut g, "Senhor Quando");
+        say(&mut g, "an hour to spare");
+        say(&mut g, "On to midnight");
+        bye(&mut g);
+        watch(&mut g, &[]);
+        assert!(
+            g.clock_hour() < 1.0 || g.clock_hour() > 23.5,
+            "{}",
+            g.clock_hour()
+        );
+        talk(&mut g, "Inês the lamplighter");
+        assert!(say(&mut g, "How is the time").len() > 60);
+        well(&g);
+    }
+    use crate::bake::plates::{known, plate};
+    assert!(known("mirrors:0:.a.*/..b.") && plate("mirrors:0:.a.*/..b.").is_some());
+    assert!(!known("mirrors:3:.a.*/..b.") && !known("mirrors:0:.a.*/..b") && !known("mirrors:0"));
+}
+/// How the third room is done.
+const THIRD: [&str; 4] = ["Turn B", "Turn C", "Turn D", "Turn F"];

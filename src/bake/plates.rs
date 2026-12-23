@@ -308,7 +308,7 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 31] = [
+const PLATES: [(&str, fn() -> Art); 33] = [
     ("kings", || kings(false)),
     // (once somebody has put him back)
     ("kings+", || kings(true)),
@@ -341,10 +341,15 @@ const PLATES: [(&str, fn() -> Art); 31] = [
     ("the bowls", bowls),
     ("eight horses", horses),
     ("the tap", tap),
+    ("the cellar of hours", cellar),
+    ("the spare hour", spare),
 ];
 pub fn known(id: &str) -> bool {
     if let Some(men) = id.strip_prefix("board:") {
         return men_of(men).is_some();
+    }
+    if let Some(room) = id.strip_prefix("mirrors:") {
+        return room_of(room).is_some();
     }
     PLATES.iter().any(|p| p.0 == id)
 }
@@ -352,6 +357,10 @@ pub fn known(id: &str) -> bool {
 pub fn plate(id: &str) -> Option<Vec<u8>> {
     if let Some(men) = id.strip_prefix("board:") {
         return Some(board(&men_of(men)?).done());
+    }
+    if let Some(room) = id.strip_prefix("mirrors:") {
+        let (from, rows) = room_of(room)?;
+        return Some(mirrors(from, &rows).done());
     }
     let p = PLATES.iter().find(|p| p.0 == id)?;
     Some(p.1().done())
@@ -3170,5 +3179,364 @@ fn tap() -> Art {
     // Gereke, sitting down
     a.one(156.0, 101.0, 44.0, 0.0, 0x24242c, 0x5c5c68, 0xc8c0b0, -1.0);
     a.line((150.0, 72.0), (152.0, 60.0), 3.0, 0x5c5c68);
+    a
+}
+
+// ------------------------------------------------------ a room of mirrors
+
+/// Which row the light comes in by, and what stands in the room.
+fn room_of(s: &str) -> Option<(usize, Vec<Vec<char>>)> {
+    let (from, grid) = s.split_once(':')?;
+    let rows: Vec<Vec<char>> = grid.split('/').map(|r| r.chars().collect()).collect();
+    let w = rows[0].len();
+    let good = |c: &char| matches!(c, '.' | '#' | '*' | 'a'..='h' | 'A'..='H');
+    let from = from.parse().ok().filter(|f| *f < rows.len())?;
+    let whole = (2..=11).contains(&w) && rows.len() <= 7;
+    (whole && rows.iter().all(|r| r.len() == w && r.iter().all(good))).then_some((from, rows))
+}
+
+fn mirrors(from: usize, rows: &[Vec<char>]) -> Art {
+    const S: f32 = 14.0;
+    let (w, h) = (rows[0].len(), rows.len());
+    let mut a = Art::new(0, 0);
+    a.rock(601, 0x3c3a54, 0x12101c, 88.0, 52.0, 110.0);
+    let (x0, y0) = (
+        ((W as f32 - w as f32 * S) / 2.0).floor(),
+        ((H as f32 - h as f32 * S) / 2.0).floor(),
+    );
+    a.rect(
+        x0 - 3.0,
+        y0 - 3.0,
+        w as f32 * S + 6.0,
+        h as f32 * S + 6.0,
+        0x0c0a14,
+    );
+    for y in 0..h {
+        for x in 0..w {
+            let (px, py) = (x0 + x as f32 * S, y0 + y as f32 * S);
+            a.rect(
+                px,
+                py,
+                S,
+                S,
+                if (x + y) % 2 == 0 { 0x2c3048 } else { 0x262a40 },
+            );
+            a.rect(px, py, S, 1.0, 0x363a56);
+            a.rect(px, py, 1.0, S, 0x363a56);
+            if rows[y][x] == '#' {
+                a.rect(px, py, S, S, 0x5a5468);
+                a.rect(px, py, S, 2.0, 0x8a8498);
+                for k in 0..3 {
+                    a.rect(px + 1.0, py + 5.0 + k as f32 * 4.0, S - 2.0, 1.0, 0x443e52);
+                    a.rect(
+                        px + 4.0 + (k % 2) as f32 * 5.0,
+                        py + 2.0 + k as f32 * 4.0,
+                        1.0,
+                        3.0,
+                        0x443e52,
+                    );
+                }
+            }
+        }
+    }
+    let mid = |x: i32, y: i32| (x0 + x as f32 * S + S / 2.0, y0 + y as f32 * S + S / 2.0);
+    // ---- the light, from glass to glass
+    let mut way = vec![(mid(-1, from as i32).0 - 40.0, mid(-1, from as i32).1)];
+    let (mut x, mut y, mut dx, mut dy) = (-1i32, from as i32, 1i32, 0i32);
+    let mut home = false;
+    for _ in 0..200 {
+        (x, y) = (x + dx, y + dy);
+        if x < 0 || y < 0 || x >= w as i32 || y >= h as i32 {
+            let m = mid(x - dx, y - dy);
+            way.push((m.0 + dx as f32 * S / 2.0, m.1 + dy as f32 * S / 2.0));
+            break;
+        }
+        match rows[y as usize][x as usize] {
+            '#' => {
+                let m = mid(x - dx, y - dy);
+                way.push((m.0 + dx as f32 * S / 2.0, m.1 + dy as f32 * S / 2.0));
+                break;
+            }
+            '*' => {
+                way.push(mid(x, y));
+                home = true;
+                break;
+            }
+            '.' => {}
+            c => {
+                way.push(mid(x, y));
+                (dx, dy) = if c.is_lowercase() {
+                    (-dy, -dx)
+                } else {
+                    (dy, dx)
+                };
+            }
+        }
+    }
+    for (width, c) in [(5.0f32, 0x46587c), (3.0, 0x8aa8d8), (1.0, 0xf4faff)] {
+        for p in way.windows(2) {
+            a.line(p[0], p[1], width, c);
+        }
+    }
+    if let Some(&(ex, ey)) = way.last() {
+        a.glow(
+            ex,
+            ey,
+            if home { 34.0 } else { 12.0 },
+            if home { 0xffe0a0 } else { 0xa8c8ff },
+            0.9,
+        );
+    }
+    // ---- the mirrors in their stands, each with its letter, and the lock
+    let mut names = vec![];
+    for y in 0..h {
+        for x in 0..w {
+            let (cx, cy) = mid(x as i32, y as i32);
+            match rows[y][x] {
+                '*' => {
+                    a.oval(cx, cy, 6.0, 6.0, 0x6a4a1c);
+                    a.oval(cx, cy, 5.0, 5.0, if home { 0xfff0b0 } else { 0x2a1c10 });
+                    for k in 0..5 {
+                        let t = k as f32 / 5.0 * TAU - PI / 2.0;
+                        a.line(
+                            (cx, cy),
+                            (cx + t.cos() * 4.5, cy + t.sin() * 4.5),
+                            2.0,
+                            0xf0c040,
+                        );
+                    }
+                }
+                '.' | '#' => {}
+                c => {
+                    let s = if c.is_lowercase() { 1.0 } else { -1.0 };
+                    let (p, q) = ((cx - 5.0, cy + 5.0 * s), (cx + 5.0, cy - 5.0 * s));
+                    a.line((p.0, p.1 + 1.0), (q.0, q.1 + 1.0), 4.0, 0x6a4a20);
+                    a.line(p, q, 3.0, 0xc89840);
+                    a.line(p, q, 1.0, 0xe8f8ff);
+                    names.push((c, cx, cy, s));
+                }
+            }
+        }
+    }
+    for (c, cx, cy, s) in names {
+        // (in the corner that the glass leaves free)
+        let n = c.to_ascii_lowercase() as usize - 'a' as usize;
+        let (tx, ty) = (cx - 6.0, if s > 0.0 { cy - 6.0 } else { cy + 1.0 });
+        for r in 0..5 {
+            let bits = SIGNS[n] >> ((4 - r) * 3) & 7;
+            for k in 0..3 {
+                if bits >> (2 - k) & 1 == 1 {
+                    a.dot(tx + k as f32 + 1.0, ty + r as f32 + 1.0, 0x0c0a14);
+                    a.dot(tx + k as f32, ty + r as f32, 0xffe080);
+                }
+            }
+        }
+    }
+    // the moon, that it comes from
+    let my = mid(0, from as i32).1;
+    a.oval(8.0, my, 7.0, 7.0, 0xc8d4ec);
+    a.oval(7.0, my - 1.0, 5.6, 5.6, 0xf4f4e8);
+    a
+}
+
+/// Shelves and shelves of what people threw away.
+fn cellar() -> Art {
+    let mut a = Art::new(0x1c1626, 0x0e0a14);
+    a.poly(
+        &[
+            (66.0, 88.0),
+            (66.0, 34.0),
+            (88.0, 22.0),
+            (110.0, 34.0),
+            (110.0, 88.0),
+        ],
+        0x2c2438,
+    );
+    const DAY: [u32; 7] = [
+        0xffd870, 0xf09a50, 0x8ab8f0, 0xb890e0, 0xf0a8a0, 0x90e0c0, 0xf4f0d8,
+    ];
+    // the two walls of it, going away
+    for side in [-1.0f32, 1.0] {
+        for r in 0..6 {
+            let far = |t: f32, up: f32| {
+                let x = 88.0 + side * (88.0 - 66.0 * t);
+                let (top, low) = (2.0 + 30.0 * t, 102.0 - 14.0 * t);
+                (x, low + (top - low) * up)
+            };
+            let up = r as f32 / 6.0;
+            a.line(far(0.0, up), far(1.0, up), 2.0, 0x5a4030);
+            for k in 0..17 {
+                let t = 1.0 - (k as f32 / 17.0).powf(0.6);
+                let t = 1.0 - t;
+                let t = 1.0 - (1.0 - t) * 0.98;
+                let (x, y) = far(1.0 - t, up);
+                let s = 0.35 + t * 0.9;
+                let c = DAY[(k * 5 + r * 3 + (side > 0.0) as usize) % 7];
+                if (x - 88.0).abs() < 23.0 {
+                    continue;
+                }
+                a.rect(
+                    x - 2.0 * s,
+                    y - 9.0 * s,
+                    4.0 * s,
+                    8.0 * s,
+                    mixed(c, 0x201828, 0.25),
+                );
+                a.rect(
+                    x - 1.0 * s,
+                    y - 7.0 * s,
+                    1.6 * s,
+                    4.0 * s,
+                    mixed(c, 0xffffff, 0.5),
+                );
+                a.rect(x - 0.8 * s, y - 12.0 * s, 1.6 * s, 3.0 * s, 0x9a7448);
+                if (k + r) % 4 == 0 {
+                    a.glow(x, y - 5.0 * s, 13.0 * s, c, 0.5);
+                }
+            }
+        }
+    }
+    a.poly(
+        &[(20.0, 104.0), (66.0, 88.0), (110.0, 88.0), (156.0, 104.0)],
+        0x3a2e40,
+    );
+    a.glow(88.0, 44.0, 40.0, 0xa8c0ff, 0.8);
+    a.rect(82.0, 40.0, 12.0, 48.0, 0x8aa0d0);
+    // Quando, his hat in his hands
+    a.one(74.0, 98.0, 44.0, 0.0, 0x3a2c4c, 0x6a5488, 0x8c8c94, 1.0);
+    a.oval(82.0, 76.0, 5.0, 2.0, 0x1a1420);
+    a.rect(79.0, 70.0, 7.0, 6.0, 0x1a1420);
+    // the last one in: fifty years
+    a.oval(118.0, 95.0, 10.0, 8.0, 0xb87030);
+    a.oval(116.0, 93.0, 7.0, 5.5, 0xffc060);
+    a.rect(115.0, 80.0, 6.0, 9.0, 0xc88848);
+    a.rect(115.0, 77.0, 6.0, 4.0, 0x9a7448);
+    a.glow(118.0, 93.0, 34.0, 0xffa850, 1.0);
+    a.rect(121.0, 96.0, 14.0, 7.0, 0xf0e4c8);
+    a.rect(123.0, 98.0, 9.0, 1.0, 0x5a4a50);
+    a.rect(123.0, 100.0, 7.0, 1.0, 0x5a4a50);
+    a
+}
+
+/// One sits on the edge of the quay. One takes off one's shoes.
+fn spare() -> Art {
+    let mut a = Art::new(0x5a6cac, 0xffc890);
+    for k in 0..13 {
+        let (x, y) = (hash(k, 1, 621) * 176.0, 8.0 + hash(k, 2, 621) * 30.0);
+        a.oval(x, y, 18.0, 2.6, [0xf0a890, 0xe8c0b8][k as usize % 2]);
+    }
+    a.glow(120.0, 56.0, 78.0, 0xffb060, 0.7);
+    a.oval(120.0, 56.0, 12.0, 12.0, 0xfff0b8);
+    a.rect(0.0, 56.0, 176.0, 48.0, 0x3a6488);
+    for k in 0..130 {
+        let (x, y) = (hash(k, 3, 622) * 176.0, 57.0 + hash(k, 4, 622) * 46.0);
+        let near = 1.0 - ((x - 120.0).abs() / (10.0 + (y - 56.0) * 0.8)).min(1.0);
+        let c = if near > 0.2 {
+            0xffe0a0
+        } else {
+            [0x5a88a8, 0x2c5074, 0x80a0b4][k as usize % 3]
+        };
+        a.rect(x, y, 3.0 + hash(k, 5, 622) * 8.0, 1.0, c);
+    }
+    for (x, s) in [(148.0f32, 1.0f32), (26.0, 0.7)] {
+        a.poly(
+            &[
+                (x - 9.0 * s, 58.0),
+                (x + 9.0 * s, 58.0),
+                (x + 6.0 * s, 62.0),
+                (x - 6.0 * s, 62.0),
+            ],
+            0x3a2a34,
+        );
+        a.poly(
+            &[(x, 57.0), (x, 57.0 - 20.0 * s), (x + 9.0 * s, 57.0)],
+            0xd89a78,
+        );
+    }
+    // the quay, a lamp, the cart with every clock going
+    a.poly(
+        &[
+            (0.0, 78.0),
+            (96.0, 78.0),
+            (102.0, 84.0),
+            (102.0, 104.0),
+            (0.0, 104.0),
+        ],
+        0x6a5c60,
+    );
+    a.rect(0.0, 78.0, 98.0, 3.0, 0xc8a898);
+    for k in 0..7 {
+        a.rect(
+            4.0 + k as f32 * 14.0,
+            88.0 + (k % 2) as f32 * 7.0,
+            12.0,
+            1.0,
+            0x524648,
+        );
+    }
+    a.rect(8.0, 58.0, 30.0, 14.0, 0x5a3a6c);
+    a.rect(6.0, 56.0, 34.0, 3.0, 0x9a7448);
+    a.oval(14.0, 75.0, 5.0, 5.0, 0x3a2418);
+    a.oval(32.0, 75.0, 5.0, 5.0, 0x3a2418);
+    for k in 0..6 {
+        a.rect(
+            5.0 + k as f32 * 6.0,
+            30.0,
+            6.0,
+            5.0,
+            [0x5a3a6c, 0xe8dcc0][k % 2],
+        );
+    }
+    a.rect(7.0, 34.0, 2.0, 24.0, 0x4a3020);
+    a.rect(37.0, 34.0, 2.0, 24.0, 0x4a3020);
+    for (k, (x, y, r)) in [
+        (14.0f32, 50.0f32, 5.0f32),
+        (25.0, 51.0, 4.0),
+        (33.0, 49.0, 3.4),
+        (18.0, 40.0, 3.0),
+        (29.0, 41.0, 3.4),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        a.oval(x, y, r, r, 0xc89840);
+        a.oval(x, y, r - 1.2, r - 1.2, 0xf8f0dc);
+        let t = k as f32 * 1.9;
+        a.line(
+            (x, y),
+            (x + t.cos() * r * 0.6, y + t.sin() * r * 0.6),
+            1.0,
+            0x2a1c18,
+        );
+    }
+    // two, sitting, their feet over; a loaf; two pairs of shoes
+    let mut sit = |x: f32, gown: u32, lit: u32, hair: u32| {
+        a.one(x, 80.0, 28.0, 0.0, gown, lit, hair, 1.0);
+        a.poly(
+            &[
+                (x - 5.0, 80.0),
+                (x - 2.0, 72.0),
+                (x + 12.0, 74.0),
+                (x + 13.0, 80.0),
+            ],
+            lit,
+        );
+        a.line((x + 11.0, 78.0), (x + 12.0, 92.0), 2.6, 0xd8ac88);
+        a.line((x + 7.0, 79.0), (x + 7.0, 91.0), 2.6, 0xc89a78);
+    };
+    sit(90.0, 0x3a2c4c, 0x7a6498, 0x8c8c94);
+    sit(66.0, 0x6a4a34, 0xb08058, 0x5a3c28);
+    a.oval(97.0, 65.0, 4.0, 1.6, 0x1a1420);
+    a.rect(94.0, 60.0, 6.0, 5.0, 0x1a1420);
+    a.oval(80.0, 78.0, 4.0, 2.4, 0xc88a48);
+    a.oval(80.0, 77.0, 3.0, 1.2, 0xe8b870);
+    for x in [48.0f32, 53.0] {
+        a.rect(x, 75.0, 4.0, 3.0, 0x2a1c18);
+    }
+    for k in 0..4 {
+        let (x, y) = (60.0 + k as f32 * 17.0, 18.0 + (k % 2) as f32 * 7.0);
+        a.line((x - 4.0, y - 2.0), (x, y), 1.0, 0x3a3040);
+        a.line((x, y), (x + 4.0, y - 2.0), 1.0, 0x3a3040);
+    }
     a
 }

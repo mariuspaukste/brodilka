@@ -448,7 +448,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Eighteen come with the game (`web/studio/plan.txt`), to be played and to be taken
+Nineteen come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -467,7 +467,8 @@ Eight-Legged Essay*, of an examination paper sold in Chang'an before the day;
 at Kanakpur, where somebody is drinking the daylight, and is found by taking
 the bearings of three shadows; *The Twelfth Game*, in Starfall Vale, of a peace
 that lasts as long as nobody finishes a game of chess; *Eight Horses*, at
-Maidenburg, who cannot pull apart two bowls with nothing in them; and, made with the form, *A Hold Half Empty*,
+Maidenburg, who cannot pull apart two bowls with nothing in them; *Fifty Years, Nearly
+New*, in Velaquara, of a man who buys the hours that nobody wants; and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The tests play them through (`src/game/script/tests.rs`).
 
@@ -938,7 +939,9 @@ world (`PLATES` in `src/bake/plates.rs`; `picture()` puts it down), and one of
 the plan's folk may go about in a creature's figure: `$as orc` (`$size 68`: a child).
 `eclipse(30)` puts the sun out for half a minute.
 `picture "board:6k1/5ppp/8/8/8/8/5PPP/4R1K1"` shows a chessboard with the
-pieces so (the first part of a FEN).
+pieces so (the first part of a FEN); `picture "mirrors:0:.a.*/..b."` a room
+with light coming in at the left of row 0 and turned by its mirrors (a small
+letter leans like `/`, a large one like `\`, `#` is a wall, `*` the lock).
 
 ## The Library of Velaquara
 

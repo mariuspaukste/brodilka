@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, eighteen quests to play and to take apart (Quests, in the studio).
+# So far, nineteen quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -3632,4 +3632,260 @@ lua       tell(keep.ending == "child" and "Eight horses give it up. Little Anna 
 lua       for _, h in ipairs(TEAM) do h[1]:go(spot(h[2], 127)) end
 lua     end)
 lua   end
+lua end)
+# Fifty Years, Nearly New, in Velaquara: written in Lua. Moonlight is led
+# round corners by turning mirrors (`picture "mirrors:<row>:<the grid>"`).
+folk npc:6 147 815 0 | Senhor Quando | | Slightly used. One owner. | Mind the Tuesdays, they are loose. | I never raise my prices. I never raise anything. | $face 4 | $dress 3a2c4c 8c8c94
+folk npc:6 160 815 0 | Inês the lamplighter | | I have such a lot to do. | One does not like to ask for help on the stairs. | $face 5 | $dress c87830 e0dcd0
+quest 19 Fifty Years, Nearly New
+lua -- Fifty Years, Nearly New: he only buys what nobody wants.
+lua
+lua local quando = person "Senhor Quando"
+lua local ines   = person "Inês the lamplighter"
+lua
+lua local CART  = spot(145, 813)
+lua local GLASS = spot(152, 834)
+lua
+lua local function raise()
+lua   if keep.built or not near(CART, 50) then return end
+lua   keep.built = true
+lua   build("Hour-seller's cart", CART)
+lua end
+lua raise()
+lua every(0.5, raise)
+lua
+lua -- ------------------------------------------------------------- the mirrors
+lua -- A grid: where the light comes in (a row, from 0, at the left), what is in
+lua -- it (a letter: a mirror, small leaning like /, large like \; # a wall; * the
+lua -- lock), and how many turns there are before the moon has moved.
+lua local ROOMS = {
+lua   { 0, { ".....a..*", "...#.....", ".#.....#.", "......b..", "......#..", ".....c..d" }, 4 },
+lua   { 3, { "..AbC....", "#........", "#.......#", "....D....", "##.e...f.", "#......*." }, 6 },
+lua   { 2, { "#.a..b...", ".........", ".cd.....*", "....#....", ".E...F..g", ".....#.#." }, 8 },
+lua }
+lua local function shows(r, rows) return "mirrors:" .. r .. ":" .. table.concat(rows, "/") end
+lua local function reaches(r, rows)
+lua   local x, y, dx, dy = 0, r + 1, 1, 0
+lua   for _ = 1, 200 do
+lua     x, y = x + dx, y + dy
+lua     local c = rows[y] and string.sub(rows[y], x, x) or ""
+lua     if x < 1 or c == "" or c == "#" then return false end
+lua     if c == "*" then return true end
+lua     if c ~= "." then
+lua       if c == string.lower(c) then dx, dy = -dy, -dx else dx, dy = dy, dx end
+lua     end
+lua   end
+lua   return false
+lua end
+lua local function names(rows)
+lua   local t = {}
+lua   for c in string.gmatch(string.lower(table.concat(rows)), "%a") do t[#t + 1] = c end
+lua   table.sort(t)
+lua   return t
+lua end
+lua -- in a scene: true when the light gets to the lock
+lua local function lead(k)
+lua   local room = ROOMS[k]
+lua   local rows = {}
+lua   for i, s in ipairs(room[2]) do rows[i] = s end
+lua   for left = room[3], 1, -1 do
+lua     picture(shows(room[1], rows))
+lua     local all, t = names(rows), {}
+lua     for i, c in ipairs(all) do t[i] = "Turn " .. string.upper(c) end
+lua     t[#t + 1] = "Leave it for now"
+lua     if left == room[3] then say("The moon comes in at the left, and goes straight until it is turned. The lock is the small gold star. Thou hast " .. left .. " turns before the moon has moved on.") end
+lua     local n = choose(t)
+lua     if n > #all then return nil end
+lua     local c = all[n]
+lua     for i, s in ipairs(rows) do
+lua       rows[i] = string.gsub(s, "%a", function(d)
+lua         if string.lower(d) ~= c then return d end
+lua         return d == c and string.upper(c) or c
+lua       end)
+lua     end
+lua     sound "creak"
+lua     if reaches(room[1], rows) then
+lua       picture(shows(room[1], rows))
+lua       sound "glass"
+lua       return true
+lua     end
+lua   end
+lua   picture(shows(room[1], rows))
+lua   return false
+lua end
+lua
+lua -- ------------------------------------------------------------- Inês
+lua ines:topic(function()
+lua   if done() then return "How is the time?" end
+lua   if stage() == 0 then return "May I carry that ladder?" end
+lua   return "Thy fifty years"
+lua end, function()
+lua   if done() then
+lua     if keep.ending == "all" then say "\"I have climbed EVERYTHING,\" says Inês. She is nineteen, and has a skinned knee. \"And nobody is in a hurry. Have you noticed? My mother sat down on Thursday. I did not know that she could.\""
+lua     elseif keep.ending == "gift" then say "\"He came and asked me what one DOES with it,\" says Inês. \"I said that one wastes it, mostly. He wrote that down.\""
+lua     else say "\"Fifty years,\" says Inês, \"less one evening. I do not mind the evening. I believe that I spent it being sorry for myself.\"" end
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "She is quite seventy, and she has a lamplighter's ladder over her shoulder, and she goes at the lamp-post like somebody running upstairs. At the fourth rung she stops. She looks at her own hands on the rung as if they had been left there by somebody else."
+lua     say "\"I am nineteen,\" says the old woman. \"I was nineteen on Monday.\""
+lua     say "\"I was waiting for the ferry. It was wet. There is a man with a cart, on the quay; and he asked me, was I using this? This hour? And I said, take it. I said: take it ALL, I wish it was over.\" She sits down on the bottom of the ladder. \"He gave me sixpence. He gave me a RECEIPT.\""
+lua     if choose("I will speak to this man", "Thou shouldst have read the receipt") == 1 then
+lua       stage(1)
+lua       journal "Inês the lamplighter of Velaquara is nineteen, and seventy. She sold a man an hour that she was not using, and told him to take it all. Speak to Senhor Quando, at his cart on Lantern Quay."
+lua       mark("Senhor Quando", quando:spot())
+lua       say "\"Do not be rude to him,\" says Inês. \"That is what is so horrid. He was so CIVIL.\""
+lua     else
+lua       say "\"I have,\" says Inês. \"It says: with thanks.\""
+lua     end
+lua     return
+lua   end
+lua   if keep.bottle then
+lua     say "She takes out the cork. It smells of wet rope, and oranges. It is quite quick: she looks like someone who has been carrying a piano, and has been told that it was the wrong house."
+lua     return
+lua   end
+lua   say "\"I am quite well,\" says Inês. \"Only it takes me such a time to get up the ladder; and then I have to think what I went up for.\""
+lua end)
+lua
+lua -- ------------------------------------------------------------- Quando
+lua quando:topic(function()
+lua   if done() then return "Hast thou an hour to spare?" end
+lua   if stage() == 1 then return "Thou hast bought fifty years" end
+lua   if stage() >= 2 then return "The cellar" end
+lua   return "What dost thou sell?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "gift" and "\"For thee? Take it,\" says Quando. \"I find that one gets more. They come round every morning. I had no IDEA.\""
+lua       or keep.ending == "all" and "\"I am buying nothing, just now,\" says Quando. \"I give them away. It is ruinous. I sleep like a child.\""
+lua       or "\"By the hour, or the night,\" says Quando. \"New stock. All of it sold to me on purpose. I ask three times, now.\"")
+lua     local n = choose("On to the morning", "On to noon", "On to the evening", "On to midnight", "I have time enough")
+lua     if n < 5 then
+lua       scene(function()
+lua         say "He draws a cork. It goes by like a coach on the other side of a hedge."
+lua         fade(1)
+lua         till(({ 7, 12, 19, 0 })[n])
+lua         sound "bell"
+lua         fade(0)
+lua       end)
+lua     end
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "The cart is all clocks, and none of them are going. Below them there are bottles, corked, and in every bottle there is a little light, the colour of some time of the day. \"Hours,\" says the man. \"Second-hand. I buy them, and I sell them. Everything has a ticket.\""
+lua     say "It has. WAITING FOR A FERRY, WET. TOOTHACHE, NIGHT OF. SERMON. \"One owner,\" says Quando. \"Hardly used. People will throw them away.\""
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say "\"The young lady with the ladder,\" says Quando at once. He has a ledger, and he finds the place. He is not at all ashamed. \"'Take it all.' I did ask. I said: all? And she said, yes, yes, whatever it is, only let it be over.\""
+lua     say "\"I never take what is wanted,\" says the hour-seller. \"It is the whole of my business. One would be surprised how much is not. They say it to me all day long, senhor: if only it were Friday. If only the child would grow up. If only it were done.\" He turns a page. \"So I help.\""
+lua     local t = { "She did not know what she was saying", "Give it back, or I shall break thy cart", "What wouldst thou take for it?" }
+lua     if read "letters" then t[4] = "Maerwyn of Ardun had years of thee. What did they cost her?" end
+lua     local n = choose(t)
+lua     if n == 1 then say "\"They never do,\" says Quando. He looks, for the first time, a little tired. \"I had thought that it was how they liked to say good morning.\""
+lua     elseif n == 2 then say "\"By all means,\" says Quando politely. \"Those are only the Tuesdays. The long ones are in the cellar.\""
+lua     elseif n == 3 then say "\"Take?\" says the hour-seller. Nobody has asked him that. He shuts the ledger upon his finger. \"I do not know,\" he says. \"I have never had any use for one. I only keep them.\""
+lua     else
+lua       say "He does not need to look that one up. \"A redhead,\" says Quando. \"She said, I want several. For each year she had of me, somebody who loved her was to forget something: what she sang; how she took her tea. She went through them all quite steadily. She had kept one back. She said: not HIM; he shall have all of me, or you may keep your bottles.\""
+lua       say "\"It was the only time that anybody has bought from me who meant to USE it,\" he says. \"I put it down in red.\""
+lua     end
+lua     say "He takes a key off a nail. It is made of glass, and there is nothing to it but the handle. \"It is all in the cellar,\" says Quando. \"Behind the mirror, on the south side. I cannot let thee in. It is a MOON lock; the lady put it in for me, against my bill. She was very good with corners.\""
+lua     say "\"One has to bring the moonlight to it,\" he says, \"round three rooms. I have not been able to do it since. I just put things in at the grating.\""
+lua     stage(2)
+lua     journal "The years that Senhor Quando has bought are in a cellar on the south side of Velaquara, behind a mirror. Maerwyn of Ardun made the lock, and only moonlight opens it: it has to be led to it, round three rooms, by her mirrors. Go there by night."
+lua     mark("the mirror", GLASS)
+lua     return
+lua   end
+lua   if keep.bottle then say "\"She has it back?\" says Quando. \"Then I must strike it out.\" He takes some time to find the pen." return end
+lua   say "\"South, over the bridge, and behind the mirror,\" says Quando. \"By night. If thou shouldst get in, I should be obliged if thou wouldst dust.\""
+lua end)
+lua
+lua -- ------------------------------------------------------------- the cellar
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   heal()
+lua   give("gold", 500) give("starglass", 2) fame(400) karma(500)
+lua   picture()
+lua   fade(0)
+lua   camera()
+lua   finish(words)
+lua end
+lua local function cellar()
+lua   picture "the cellar of hours"
+lua   say "The door goes back without a sound. It is a long cellar, and it is not dark. There are shelves to the roof, and every shelf is full; and in every bottle there is a bit of somebody's day, going round and round."
+lua   say "There are a great many ferries. There are whole winters. There is a shelf that only says: UNTIL HE COMES HOME; and one, low down, with a child's writing on the ticket, that says CHRISTMAS EVE, and one can hear it fidgeting."
+lua   say "Inês is by the door, since she is the last in. FIFTY YEARS, NEARLY NEW. It is as heavy as a full bucket; and warm."
+lua   say "There is a step behind thee. \"I followed the light,\" says Quando. He has his hat in his hands. \"I had not seen it by... I put them in at the grating, thou seest. I had not seen them all TOGETHER.\" He looks along the shelves. \"They threw all this away,\" he says."
+lua   local n = choose("Take only what is hers", "Draw the corks. All of them", "Which of these are thine?")
+lua   if n == 1 then
+lua     say "\"That is fair,\" says Quando. He writes it down. He holds the door for thee."
+lua     say "Inês takes out the cork on the quay, under the lamp that she had not been able to reach. It smells of wet rope, and oranges. It is quite quick. And then there is a girl of nineteen there, with a ladder, and she goes up it like somebody running upstairs."
+lua     finale("hers", "Inês the lamplighter has her fifty years again. Senhor Quando still buys what nobody wants; but he asks three times. He will put thee on by a few hours, if ever thou hast some that are in the way.")
+lua   elseif n == 2 then
+lua     say "He opens his mouth. He has been four hundred years getting them in. And then he puts his hat on the floor, and rolls up his cuffs. \"I shall do the top shelves,\" says Quando."
+lua     sound "glass"
+lua     shake(1)
+lua     say "They go up the steps like a school let out. They go over the roofs. All over Velaquara people stop, with a cup half way, or one foot on a boat; and it comes over them that there is no hurry at all."
+lua     fade(1)
+lua     till(7)
+lua     fade(0)
+lua     say "It is the longest morning that anybody can remember. Men who have not sat down for years are sitting on the steps with their shoes off. A ferry waits for someone. And along the quay a girl of nineteen is lighting all the lamps, in broad day, because she can reach."
+lua     finale("all", "Every hour that Velaquara had thrown away has been given back to it. Nobody is late. Senhor Quando gives them away now, by the bottle, and will put thee on to any part of the day that thou likest.")
+lua   else
+lua     say "\"Mine?\" says the hour-seller. He looks along the nearest shelf, and then the next, quite willingly, like a man feeling in his pockets for a ticket. He goes on looking for some time."
+lua     say "\"I have been so busy,\" says Quando."
+lua     say "There is one in thy hand. It has no ticket. It is this one: the hour that it is now; it has the moon in it, and some dust, and the two of you. Thou givest it to him. He does not know how it opens."
+lua     fade(1)
+lua     till(5.5)
+lua     picture "the spare hour"
+lua     fade(0)
+lua     say "So thou showest him. One sits down on the edge of the quay. One takes off one's shoes. There is a loaf. He asks, what does one do now? And thou sayest that this is it."
+lua     say "He sits there with his feet in the water, very upright, holding his hat; and the sun comes up out of the sea, a little at a time, with no ticket on it anywhere. \"Oh,\" says Senhor Quando. \"But why did they SELL them?\""
+lua     say "He carries Inês her bottle himself. He runs."
+lua     finale("gift", "Senhor Quando has had an hour of his own, and has not been the same since. Inês the lamplighter is nineteen. The clocks on the cart are all going, and none of them agree. He will put thee on by a few hours for nothing; he says that there are plenty more.")
+lua   end
+lua end
+lua
+lua local function rooms()
+lua   scene(function()
+lua     camera(GLASS)
+lua     keep.room = keep.room or 1
+lua     if keep.room == 1 then
+lua       say "Between two houses there is a mirror, as tall as a door. It has thee in it; and behind thee, where there ought to be a street, there is a stair going down."
+lua       say "There is moonlight on the top step. It has no business to be. Somebody took a good deal of trouble over it, once."
+lua     end
+lua     while keep.room <= 3 do
+lua       local ok = lead(keep.room)
+lua       if ok == nil then picture() camera() return end
+lua       if ok then
+lua         say(({ "It runs from glass to glass, like a cat along a wall, and lies down in the lock. Something goes over, very softly. There is another room behind.",
+lua           "\"Goes round by the back,\" somebody has scratched upon the frame of the last one, a long time ago. \"HA.\" And the second lock lets go.",
+lua           "Seven glasses; and it goes to every one that it needs, and is in no hurry. In the corner of the last there is a thumb-mark. She must have stood just here. And then it touches the star." })[keep.room])
+lua         keep.room = keep.room + 1
+lua       else
+lua         say "The light slides off the glass, and up the wall, and is gone; and thou hearest all the mirrors, very quietly, go back to where they were. It will be round again in a minute. It is that sort of moon."
+lua         if choose("Try again", "Leave it for tonight") == 2 then picture() camera() return end
+lua       end
+lua     end
+lua     keep.bottle = true
+lua     cellar()
+lua   end)
+lua end
+lua
+lua every(1, function()
+lua   if done() or stage() ~= 2 or not near(GLASS, 3) then
+lua     keep.wait = nil
+lua     return
+lua   end
+lua   if keep.wait then return end
+lua   keep.wait = true
+lua   if night() then rooms() return end
+lua   scene(function()
+lua     say "There is a mirror here, between two houses, as tall as a door. It has thee in it, and the street. The glass is rather warm."
+lua     if choose("Wait here for the moon", "Come back by night") == 1 then
+lua       fade(1)
+lua       till(21)
+lua       fade(0)
+lua       keep.wait = nil
+lua     end
+lua   end)
 lua end)

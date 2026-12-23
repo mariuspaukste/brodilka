@@ -12,7 +12,7 @@ pub const T_TOWNS: usize = 128;
 /// the market places, by land (`LOOKS`), and then the landmarks
 pub const T_MARKET: usize = 0;
 pub const T_MARK: usize = 5;
-pub const N_TOWNS: usize = 16;
+pub const N_TOWNS: usize = 17;
 /// Maidenburg's (`world/magd.rs`), as the map has it
 pub const T_RIDER: usize = T_TOWNS + 14;
 /// which look each of the `economy::LANDS` has
@@ -35,6 +35,7 @@ pub const TOWN_NAMES: [&str; N_TOWNS] = [
     "Elven chessboard",
     "Golden rider",
     "Copper bowls",
+    "Hour-seller's cart",
 ];
 
 const WOOD: u32 = 0x7a5432ff;
@@ -69,7 +70,13 @@ const LEAF: u32 = 0x4a7a34ff;
 
 pub fn sheet() -> Sheet {
     let at = super::china::CHINA_GREAT_ANCHOR;
-    Sheet::new(N_TOWNS, N_TOWNS, (GREAT_FW, GREAT_FH), at, picture)
+    Sheet::new(
+        N_TOWNS,
+        super::COLS.min(N_TOWNS),
+        (GREAT_FW, GREAT_FH),
+        at,
+        picture,
+    )
 }
 
 fn picture(k: usize) -> (P, B) {
@@ -91,7 +98,8 @@ fn picture(k: usize) -> (P, B) {
         12 => stepwell(pp, bb),
         13 => chessboard(pp, bb),
         14 => rider(pp, bb),
-        _ => bowls(pp, bb),
+        15 => bowls(pp, bb),
+        _ => hour_cart(pp, bb),
     }
     if k >= T_MARK {
         // (a landmark is to be seen from the next valley)
@@ -1426,7 +1434,10 @@ mod tests {
     fn each_picture_is_whole_within_its_frame() {
         let a = sheet().whole();
         for k in 0..N_TOWNS {
-            let full = |x: usize, y: usize| a.rgba[(y * a.w + k * a.fw + x) * 4 + 3] == 255;
+            // (where `Canvas::sprite` will look for it)
+            let c = crate::bake::COLS;
+            let (x0, y0) = (k % c * a.fw, k / c * a.fh);
+            let full = |x: usize, y: usize| a.rgba[((y0 + y) * a.w + x0 + x) * 4 + 3] == 255;
             let edge = (0..a.fw)
                 .filter(|&x| full(x, 0) || full(x, a.fh - 1))
                 .count()
@@ -2228,4 +2239,173 @@ fn bowls(p: &mut P, b: &mut B) {
         Mat::Matte,
     );
     ball(p, [0.42, 0.72, 0.4], 0.02, 0xffd070ff, Mat::Glow);
+}
+
+/// The hour-seller's cart: clocks of every size under a striped awning, none
+/// of them telling the same time, and shelves of corked bottles alight.
+fn hour_cart(p: &mut P, b: &mut B) {
+    const PLUM: u32 = 0x5a3a6cff;
+    const CREAM: u32 = 0xe8dcc0ff;
+    bx0(b, [0.0, 0.0, 0.5], [0.34, 0.72, 0.05], WOOD_LT, Mat::Wood);
+    bx0(b, [-0.04, 0.0, 0.34], [0.26, 0.66, 0.12], PLUM, Mat::Wood);
+    for y in [-0.5f32, 0.5] {
+        for x in [-0.3f32, 0.36] {
+            ring_up(p, [x, y, 0.24], 0.22, WOOD_DK);
+        }
+    }
+    for y in [-0.13f32, 0.13] {
+        pr(
+            p,
+            [0.3, y - 0.45, 0.44],
+            [0.86, y - 0.5, 0.16],
+            0.025,
+            0.02,
+            WOOD,
+            Mat::Wood,
+        );
+    }
+    // shelves at the back, bottles on them, each some time of the day
+    let day = [
+        0xffd870ff, 0xf09a50ff, 0x8ab8f0ff, 0xb890e0ff, 0xf0b0a0ff, 0x90e0c0ff,
+    ];
+    for (k, z) in [0.56f32, 0.86, 1.14].into_iter().enumerate() {
+        bx0(b, [-0.22, 0.0, z], [0.1, 0.66, 0.015], WOOD, Mat::Wood);
+        for j in 0..8 {
+            let y = -0.56 + j as f32 * 0.16;
+            let c = day[(j * 5 + k * 2) % 6];
+            pr(
+                p,
+                [-0.2, y, z + 0.05],
+                [-0.2, y, z + 0.13],
+                0.045,
+                0.045,
+                c,
+                Mat::Glow,
+            );
+            pr(
+                p,
+                [-0.2, y, z + 0.16],
+                [-0.2, y, z + 0.22],
+                0.016,
+                0.016,
+                WOOD_LT,
+                Mat::Matte,
+            );
+        }
+    }
+    // clocks on the counter and hung from the rail
+    let mut clock = |x: f32, y: f32, z: f32, r: f32, hand: f32, rim: u32| {
+        pr(p, [x, y, z], [x + 0.03, y, z], r, r, rim, Mat::Metal);
+        pr(
+            p,
+            [x + 0.05, y, z],
+            [x + 0.055 + r * 0.2, y, z],
+            r * 0.8,
+            r * 0.78,
+            CREAM,
+            Mat::Matte,
+        );
+        let f = x + 0.06 + r;
+        pr(
+            p,
+            [f, y, z],
+            [f, y + hand.cos() * r * 0.6, z + hand.sin() * r * 0.6],
+            0.012,
+            0.012,
+            DARK,
+            Mat::Detail,
+        );
+        pr(
+            p,
+            [f, y, z],
+            [
+                f,
+                y + (hand * 2.3).cos() * r * 0.4,
+                z + (hand * 2.3).sin() * r * 0.4,
+            ],
+            0.014,
+            0.014,
+            DARK,
+            Mat::Detail,
+        );
+    };
+    clock(0.12, -0.44, 0.74, 0.16, 0.6, GOLD);
+    clock(0.14, -0.05, 0.69, 0.12, 2.1, BRONZE);
+    clock(0.12, 0.38, 0.78, 0.2, 3.9, IRON);
+    clock(0.3, -0.6, 1.3, 0.1, 1.2, GOLD);
+    clock(0.3, 0.1, 1.28, 0.11, 5.1, BRONZE);
+    clock(0.3, 0.62, 1.3, 0.09, 2.8, GOLD);
+    for (x, y) in [
+        (0.32f32, 0.72f32),
+        (0.32, -0.72),
+        (-0.32, 0.72),
+        (-0.32, -0.72),
+    ] {
+        pr(
+            p,
+            [x, y, 0.5],
+            [x, y, 1.56],
+            0.024,
+            0.022,
+            WOOD_DK,
+            Mat::Wood,
+        );
+    }
+    // the awning
+    for k in 0..19 {
+        let y = -0.81 + k as f32 * 0.09;
+        let c = if k % 4 < 2 { PLUM } else { CREAM };
+        let v = arc(9, |t| {
+            [-0.44 + t * 0.98, y, 1.62 + 0.24 * (t * PI).sin() - 0.12 * t]
+        });
+        chain(p, &v, 0.05, 0.05, c, Mat::Cloth);
+        ball(p, [0.55, y, 1.46], 0.045, c, Mat::Cloth);
+    }
+    // one hour-glass, on the top of it
+    pr(
+        p,
+        [0.05, 0.0, 1.86],
+        [0.05, 0.0, 1.96],
+        0.09,
+        0.02,
+        0xc8e8f0ff,
+        Mat::Matte,
+    );
+    pr(
+        p,
+        [0.05, 0.0, 1.98],
+        [0.05, 0.0, 2.08],
+        0.02,
+        0.09,
+        0xf0d080ff,
+        Mat::Glow,
+    );
+    ring(p, [0.05, 0.0, 1.85], 0.09, 0.022, GOLD, Mat::Metal);
+    ring(p, [0.05, 0.0, 2.11], 0.09, 0.022, GOLD, Mat::Metal);
+}
+/// A wheel standing up, across y.
+fn ring_up(p: &mut P, c: V3, r: f32, color: u32) {
+    for k in 0..22 {
+        let a = k as f32 / 22.0 * TAU;
+        ball(
+            p,
+            [c[0] + a.cos() * r, c[1], c[2] + a.sin() * r],
+            0.032,
+            color,
+            Mat::Wood,
+        );
+    }
+    for k in 0..4 {
+        let a = k as f32 / 4.0 * PI;
+        let (u, v) = (a.cos() * r, a.sin() * r);
+        pr(
+            p,
+            [c[0] - u, c[1], c[2] - v],
+            [c[0] + u, c[1], c[2] + v],
+            0.016,
+            0.016,
+            color,
+            Mat::Wood,
+        );
+    }
 }
