@@ -779,6 +779,14 @@ pub fn catalog() -> &'static [Thing] {
                     china(1, bake::china::C_STONELAMP, true, false),
                 ),
                 ("Moon gate", china(1, bake::china::C_MOONGATE, false, false)),
+                (
+                    "Barricade",
+                    china(1, bake::china::C_BARRICADE, false, false),
+                ),
+                (
+                    "Relief stall",
+                    china(1, bake::china::C_RELIEF, false, false),
+                ),
                 ("Junk", china(2, bake::china::G_JUNK, true, true)),
                 (
                     "Memorial arch",

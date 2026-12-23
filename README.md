@@ -328,7 +328,7 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `season [spring\|summer\|autumn\|winter\|blossom]` | the season, or on to the first day of the next one named |
 | `zoom <×>` · `near [radius]` · `seed` · `fps` · `clear` | the rest |
 | `house` · `house build` · `house go` (or `tp house`) | where your house stands; raise one where you stand, as a deed would, without the deed; go to its gate |
-| `economy [town]` | the books of China's cities: prices, stores, what was made; `shut`/`open <town>`, `run <days>` |
+| `economy [town]` | the books of China's cities: prices, stores, what was made; `shut`/`open <town>`, `run <days>`, `trouble <what> <town>`, `calm` |
 | `caravans [n\|ambush]` | the caravans and boats of China: list them, go to one, set bandits on the nearest |
 | `bloodmoon` | tonight the moon rises red (toggle) |
 | `carriage [phaeton\|traction\|course]` | a steam carriage of your own set down beside you (in Velaquara); `course` sets the Proving Ground out again |
@@ -1092,6 +1092,33 @@ The Chronicle lists who is on the way and where; the console's `caravans`
 does too, `caravans 3` goes to the third and `caravans ambush` calls down
 bandits. While the player is out of China the goods go safe. Nobody robs the
 boats.
+
+**Troubles** (`economy::KINDS`, `src/game/troubles.rs`): now and then
+something goes wrong, for days or weeks: a drought, a flood, blight among
+the silkworms, fire in the kilns, frost on the tea hills, a flooded mine,
+rebels on a road, a silted canal, storms at sea, war in the north. And once
+in a while a great harvest. While it lasts the town makes less of what was
+struck, or asks for more, or a road is shut, and the prices do the rest, in
+the other towns too. At most two at once; what comes and when is drawn from
+the world's seed. Shopkeepers and townsfolk speak of it, and the Chronicle
+lists it with the days left.
+
+- **Rebels** stand behind a barricade on the road between two towns. Pay
+  their captain, or clear the road by force and be paid by the merchants.
+- **A relief officer** has his stall in the middle of a town in trouble and
+  says what would end it: bread in a drought, logs for the dyke, ingots for
+  the pumps. Bring it all and it is over that day, for pay and good name.
+- It rains on a flooded town and storms on a coast nobody sails from.
+
+In the console `economy trouble` lists the kinds, `economy trouble drought
+suzhou 10` brings one on, and `economy calm` ends them all.
+
+A land can no longer run dry for good: tools are made with tools, and a
+country that had once run out of them could make nothing ever again. Now
+worn tools and bare backs slow the work and do not stop it, and people do
+without what has become very dear. The tests strip all four cities bare and
+see them on their feet again within four hundred days, and run three worlds
+through a hundred years of troubles.
 
 Not in it yet: money between the towns, and the world outside China.
 

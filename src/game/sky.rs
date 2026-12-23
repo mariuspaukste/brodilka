@@ -296,6 +296,9 @@ impl Game {
         if let Some(w) = self.force_weather {
             return (w, 1.0);
         }
+        if let Some(w) = self.trouble_sky() {
+            return w;
+        }
         let slot = (self.time / SPELL).floor() as i64;
         let f = (self.time / SPELL).fract();
         let w = self.weather_of(slot);

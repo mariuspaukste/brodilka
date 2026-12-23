@@ -1,0 +1,519 @@
+//! What goes wrong in China (`economy::KINDS`), where one can walk up to it.
+//!
+//! - **Rebels** across a road: a barricade, their captain and his men, half
+//!   way between the two towns. Pay them, or fight them, and the road opens.
+//! - **A relief officer** by his stall, in a town in trouble, who says what
+//!   is wanted: bread in a drought, logs for the dyke in a flood. Bring it
+//!   and it is over the sooner, and he pays.
+//! - The **sky** over a flood and over the sea in a storm is as it should be.
+//!
+//! Like the caravans, they are there while the player is near, and follow
+//! from the economy's own list; nothing of them is saved.
+use super::*;
+use crate::economy::{Key, Trouble, FLOOD, REBELS, STORMS, TOWN_NAMES};
+use crate::sim::DAY;
+
+const SEEN: f32 = 30.0;
+const UNSEEN: f32 = 38.0;
+/// what the rebels want for going home
+const TOLL: i64 = 250;
+/// what the merchants give whoever drives them off
+const THANKS: i64 = 220;
+
+pub struct Post {
+    pub key: Key,
+    pub spot: (i32, i32),
+    /// the way the road goes there
+    dir: (i32, i32),
+    /// the one who talks first, then the thing they stand by, then the rest
+    pub ents: Vec<u32>,
+    /// it has come to blows
+    pub fight: bool,
+}
+
+impl Game {
+    /// The rebels or the officer that someone is one of, while they stand.
+    pub fn post_of(&self, id: u32) -> Option<&Post> {
+        (self.posts.iter()).find(|p| !p.fight && p.ents.contains(&id))
+    }
+    /// Who answers for a thing they stand by: the captain for his barricade,
+    /// the officer for his stall. (Anyone else for themselves.)
+    pub(super) fn post_voice(&self, id: u32) -> u32 {
+        (self.posts.iter())
+            .find(|p| p.ents.get(1) == Some(&id) && p.ents[0] != 0)
+            .map_or(id, |p| p.ents[0])
+    }
+    /// The picture of a thing they stand by.
+    pub(super) fn post_prop(&self, id: u32) -> Option<usize> {
+        let p = self.posts.iter().find(|p| p.ents.get(1) == Some(&id))?;
+        Some(if p.key.0 == REBELS {
+            crate::bake::china::C_BARRICADE
+        } else {
+            crate::bake::china::C_RELIEF
+        })
+    }
+    /// What it is about.
+    fn trouble(&self, key: Key) -> Option<Trouble> {
+        (self.sim.economy.troubles.iter().copied()).find(|t| t.key == key)
+    }
+
+    pub(super) fn troubles_tick(&mut self) {
+        let (px, py) = self.ents[0].tile();
+        let here = self.map.chinese(px, py);
+        // what is over is cleared away
+        for k in (0..self.posts.len()).rev() {
+            if !here || self.trouble(self.posts[k].key).is_none() {
+                let ids = std::mem::take(&mut self.posts[k].ents);
+                self.despawn(&ids);
+                self.posts.remove(k);
+            }
+        }
+        if !here {
+            return;
+        }
+        for t in self.sim.economy.troubles.clone() {
+            let stands = t.key.0 == REBELS || t.kind().help.is_some();
+            if stands && !self.posts.iter().any(|p| p.key == t.key) {
+                if let Some((spot, dir)) = self.post_spot(t.key) {
+                    self.posts.push(Post {
+                        key: t.key,
+                        spot,
+                        dir,
+                        ents: vec![],
+                        fight: false,
+                    });
+                }
+            }
+        }
+        for k in 0..self.posts.len() {
+            let (x, y) = self.posts[k].spot;
+            let away = self.ents[0].dist(x as f32, y as f32);
+            if self.posts[k].ents.is_empty() {
+                if away < SEEN {
+                    self.post_show(k);
+                }
+            } else if away > UNSEEN {
+                let ids = std::mem::take(&mut self.posts[k].ents);
+                self.despawn(&ids);
+                self.posts[k].fight = false;
+            } else if self.posts[k].key.0 == REBELS {
+                self.rebels_tick(k);
+            }
+        }
+    }
+
+    /// Where: on the road, clear of the guards; or by the road's end, in the
+    /// middle of the town.
+    fn post_spot(&mut self, key: Key) -> Option<((i32, i32), (i32, i32))> {
+        let (kind, a, b) = key;
+        if kind == REBELS {
+            let road = self.goods_road((a, b, 0));
+            let n = road.len();
+            // about the middle of the road, clear of the guards if it can
+            // be, and in the open, to be seen
+            let mid = [8, 5, 2].into_iter().find_map(|far| {
+                (n / 5..n * 4 / 5)
+                    .filter(|&k| {
+                        let (x, y) = road[k];
+                        self.map.obj(x, y) == 0
+                            && self.map.t[idx(x, y)] != T_BRIDGE
+                            && !self.near_guarded(road[k], far)
+                    })
+                    .min_by_key(|&k| {
+                        let (x, y) = road[k];
+                        let hid = (-2..=4)
+                            .flat_map(|dy| (-2..=4).map(move |dx| (x + dx, y + dy)))
+                            .filter(|&(x, y)| self.map.obj(x, y) != 0)
+                            .count();
+                        hid * 4 + k.abs_diff(n / 2)
+                    })
+            })?;
+            let (p, q) = (road[mid], road[mid + 1]);
+            return Some((p, (q.0 - p.0, q.1 - p.1)));
+        }
+        // (every city has a road to some other)
+        let to = if a == 2 { 0 } else { 2 };
+        let end = *self.goods_road((a, to, 0)).first()?;
+        let spot = (2..6i32).find_map(|r| {
+            (-r..=r)
+                .flat_map(|dy| (-r..=r).map(move |dx| (end.0 + dx, end.1 + dy)))
+                .find(|&(x, y)| {
+                    (x - end.0).abs().max((y - end.1).abs()) == r
+                        && [(0, 0), (1, 0), (0, 1), (1, 1)].iter().all(|d| {
+                            let (x, y) = (x + d.0, y + d.1);
+                            self.map.passable(x, y)
+                                && self.map.reach[idx(x, y)]
+                                && self.map.building_at(x, y).is_none()
+                                && self.map.obj(x, y) == 0
+                        })
+                })
+        })?;
+        Some((spot, (1, 0)))
+    }
+
+    fn post_show(&mut self, k: usize) {
+        let Post { key, spot, dir, .. } = self.posts[k];
+        let (x, y) = spot;
+        let mut ids = vec![];
+        let mut put = |g: &mut Game, name: &str, kind: EK, at: (i32, i32), hp: i32, turned| {
+            let id = g.nid();
+            let mut e = Ent::new(id, kind, name.into(), at.0, at.1, hp);
+            if matches!(kind, EK::Npc(_)) {
+                let h = crate::world::hash(at.0, at.1, key.0 as u32 + 77);
+                e.look = (h * 4096.0) as u32 | 1;
+            }
+            e.anim.face = if turned { -1.0 } else { 1.0 };
+            g.ents.push(e);
+            ids.push(id);
+        };
+        // (a barricade is across the road, whichever way that goes)
+        let turned = dir.0.abs() < dir.1.abs();
+        if key.0 == REBELS {
+            let captain = ["Fang", "Huang", "Zhu", "Lin"][key.1 + key.2 & 3];
+            let near = |g: &mut Game, r: (i32, i32)| g.free_near(spot, r.0, r.1).unwrap_or(spot);
+            let at = near(self, (1, 2));
+            put(
+                self,
+                &format!("Rebel captain {captain}"),
+                EK::Npc(V_FOLK),
+                at,
+                500,
+                false,
+            );
+            put(self, "a barricade", EK::Npc(V_FOLK), spot, 500, turned);
+            for _ in 0..3 {
+                let at = near(self, (1, 3));
+                let m = mon_idx("bandit");
+                put(self, "a rebel", EK::Mon(m), at, MONS[m].hp, false);
+            }
+        } else {
+            let man = ["Wen", "Song", "Pei", "Du"][key.1 & 3];
+            put(
+                self,
+                &format!("Relief officer {man}"),
+                EK::Npc(V_FOLK),
+                (x + 1, y + 1),
+                500,
+                false,
+            );
+            put(self, "the relief stall", EK::Npc(V_FOLK), spot, 500, false);
+        }
+        self.posts[k].ents = ids;
+    }
+
+    fn rebels_tick(&mut self, k: usize) {
+        let men: Vec<usize> = (self.posts[k].ents.iter().skip(2))
+            .filter_map(|&id| self.alive(id))
+            .collect();
+        if !self.posts[k].fight {
+            // a blow struck, or one about to be, is answer enough
+            let aim = self.ents[0].combat.target;
+            let hit = men
+                .iter()
+                .any(|&i| self.ents[i].hp < self.ents[i].mhp || self.ents[i].id == aim);
+            if hit || men.len() < 3 {
+                self.rebels_rise(k);
+            }
+        } else if men.is_empty() {
+            let key = self.posts[k].key;
+            self.pl.gold += THANKS;
+            self.pl.karma = (self.pl.karma + 200).min(15000);
+            self.pl.fame += 100;
+            self.sfx_me(sfx::S_COIN);
+            self.msg(
+                &format!(
+                    "The rebels are beaten. The merchants of both towns send thee {THANKS} gold."
+                ),
+                C_GOLD,
+            );
+            self.trouble_over(key);
+        }
+    }
+    /// It comes to blows: the captain is one of those to be fought.
+    fn rebels_rise(&mut self, k: usize) {
+        if self.posts[k].fight {
+            return;
+        }
+        self.posts[k].fight = true;
+        let lead = self.posts[k].ents[0];
+        if let Some(i) = self.alive(lead) {
+            let m = mon_idx("bandit");
+            let e = &mut self.ents[i];
+            e.k = EK::Mon(m);
+            (e.hp, e.mhp) = (110, 110);
+            e.talk("Cut them down!", 0xffffffff);
+            // (he counts among the men, and nobody is left to talk)
+            self.posts[k].ents[0] = 0;
+            self.posts[k].ents.push(lead);
+        }
+        let pid = self.ents[0].id;
+        for id in self.posts[k].ents.clone().into_iter().skip(2) {
+            if let Some(i) = self.alive(id) {
+                self.ents[i].home = self.ents[i].tile();
+                if !self.pl.ghost {
+                    self.ents[i].combat.target = pid;
+                }
+            }
+        }
+        if matches!(self.win, Win::Ctx(id) if self.posts[k].ents.contains(&id)) {
+            self.win = Win::None;
+        }
+        self.msg("The rebels take up their arms!", C_WARN);
+        self.touch_ui();
+    }
+    fn trouble_over(&mut self, key: Key) {
+        if let Some(s) = self.sim.economy.end(key) {
+            self.news(s, C_LORE);
+        }
+        self.touch_ui();
+    }
+
+    // ------------------------------------------------------------- talk
+
+    /// What a rebel captain or a relief officer says, and what may be asked.
+    pub(super) fn post_talk(&self, id: u32) -> Option<(Vec<String>, Vec<(String, String)>)> {
+        let p = self.post_of(id)?;
+        let t = self.trouble(p.key)?;
+        let (_, a, b) = p.key;
+        if p.key.0 == REBELS {
+            return Some((
+                vec![
+                    format!(
+                        "\"No carts from {} to {}. Not while the tax men take the seed corn.\"",
+                        TOWN_NAMES[a], TOWN_NAMES[b]
+                    ),
+                    format!("\"{TOLL} gold would see us home for the winter.\""),
+                ],
+                vec![
+                    (format!("Give them {TOLL} gp"), format!("trouble:pay:{id}")),
+                    ("Clear the road!".into(), format!("trouble:fight:{id}")),
+                ],
+            ));
+        }
+        let (item, n) = t.kind().help?;
+        let ix = item_idx(item);
+        let have = self.pl.count(ix);
+        let what = &ITEMS[ix].name;
+        let left = t.until - self.sim.economy.day;
+        let mut lines = vec![
+            format!("\"{}\"", t.said_in(a).unwrap_or_default()),
+            format!(
+                "\"Bring me {n} {what} and we'll be over it tomorrow, not in {left} days. I pay {}.\"",
+                Self::relief_pay(item, n)
+            ),
+        ];
+        let mut asks = vec![];
+        if have >= n {
+            asks.push((format!("Give {n} {what}"), format!("trouble:give:{id}")));
+        } else if have > 0 {
+            lines.push(format!("\"Thou hast {have}. It wants {n}.\""));
+        }
+        Some((lines, asks))
+    }
+    fn relief_pay(item: &str, n: u32) -> i64 {
+        ITEMS[item_idx(item)].price as i64 * n as i64 * 3 / 2 + 80
+    }
+    pub(crate) fn trouble_cmd(&mut self, what: &str, id: u32) {
+        let Some(k) = (self.posts.iter()).position(|p| !p.fight && p.ents.contains(&id)) else {
+            return;
+        };
+        let key = self.posts[k].key;
+        match what {
+            "fight" if key.0 == REBELS => self.rebels_rise(k),
+            "pay" if key.0 == REBELS => {
+                if self.pl.gold < TOLL {
+                    self.msg("Thou hast not so much gold.", C_WARN);
+                    return;
+                }
+                self.pl.gold -= TOLL;
+                self.sfx_me(sfx::S_COIN);
+                self.win = Win::None;
+                self.msg("They take the gold, and the barricade with it.", C_LORE);
+                self.trouble_over(key);
+            }
+            "give" => {
+                let Some((item, n)) = self.trouble(key).and_then(|t| t.kind().help) else {
+                    return;
+                };
+                if !self.pl.take(item_idx(item), n) {
+                    return;
+                }
+                let pay = Self::relief_pay(item, n);
+                self.pl.gold += pay;
+                self.pl.karma = (self.pl.karma + 150).min(15000);
+                self.pl.fame += 50;
+                self.sfx_me(sfx::S_COIN);
+                self.win = Win::None;
+                self.msg(
+                    &format!("The officer counts them, and pays thee {pay} gold."),
+                    C_GOLD,
+                );
+                // (what was given goes into the store, too)
+                if let Some((g, size)) = crate::economy::good_of(&ITEMS[item_idx(item)]) {
+                    self.sim.economy.trade(key.1, g, size * n as f32);
+                }
+                self.trouble_over(key);
+            }
+            _ => {}
+        }
+    }
+
+    // -------------------------------------------------------------- else
+
+    /// The sky over a town under water, or by a sea nobody sails: how it is,
+    /// and how much so.
+    pub(super) fn trouble_sky(&self) -> Option<(sky::Weather, f32)> {
+        if self.sim.economy.troubles.is_empty() {
+            return None;
+        }
+        let (x, y) = self.ents[0].tile();
+        self.sim
+            .economy
+            .troubles
+            .iter()
+            .filter_map(|t| {
+                let (w, towns) = match t.key.0 {
+                    FLOOD => (sky::Weather::Rain, [t.key.1, t.key.1]),
+                    STORMS => (sky::Weather::Storm, [t.key.1, t.key.2]),
+                    _ => return None,
+                };
+                // it comes in as one nears, and with the first hours of it
+                let away = towns.iter().map(|&t| self.map.city_away(t, x, y)).min()?;
+                let near = ((34 - away) as f32 / 14.0).clamp(0.0, 1.0);
+                let since = self.time / DAY - t.start as f32;
+                let k = near * (since * 12.0).clamp(0.0, 1.0);
+                (k > 0.0 && self.map.chinese(x, y)).then_some((w, k))
+            })
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+    }
+
+    /// The troubles, for the Chronicle.
+    pub(super) fn trouble_rows(&self) -> Vec<(&'static str, String, (f32, f32))> {
+        let (x, y) = self.ents[0].tile();
+        if !self.map.chinese(x, y) {
+            return vec![];
+        }
+        (self.sim.economy.troubles.iter())
+            .map(|t| {
+                let k = t.kind();
+                let left = t.until - self.sim.economy.day;
+                let at = (self.posts.iter())
+                    .find(|p| p.key == t.key)
+                    .map_or(self.map.city_mid(t.key.1), |p| p.spot);
+                (
+                    k.icon,
+                    format!(
+                        "{} · {left} day{} more",
+                        t.told(k.name),
+                        if left == 1 { "" } else { "s" }
+                    ),
+                    (at.0 as f32, at.1 as f32),
+                )
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::economy::KINDS;
+
+    fn with(key: Key) -> Game {
+        let mut g = Game::new(1997);
+        g.create("Sim", false, 0, "warrior", [0, 0, 0]);
+        g.dev.god = true;
+        for s in g.spawners.iter_mut() {
+            s.t = 1e9;
+        }
+        g.ents.retain(|e| !matches!(e.k, EK::Mon(_)));
+        (g.ents[0].x, g.ents[0].y) = (118.0, 1004.0);
+        g.sim.economy.troubles.clear();
+        g.sim.economy.begin(key, 12).unwrap();
+        g.update(1.0 / 30.0);
+        g
+    }
+    fn go(g: &mut Game) {
+        let (x, y) = g.posts[0].spot;
+        (g.ents[0].x, g.ents[0].y) = (x as f32 + 2.0, y as f32 + 2.0);
+        g.ents[0].path.clear();
+        g.update(1.0 / 30.0);
+    }
+
+    #[test]
+    fn every_trouble_that_wants_help_has_someone_who_says_so() {
+        for (k, kind) in KINDS.iter().enumerate() {
+            for &(a, b) in kind.at {
+                let mut g = with((k, a, b));
+                assert_eq!(g.trouble_rows().len(), 1);
+                let Some((item, n)) = kind.help else {
+                    assert_eq!(g.posts.len(), (k == REBELS) as usize, "{}", kind.id);
+                    continue;
+                };
+                go(&mut g);
+                let id = g.posts[0].ents[0];
+                let (lines, asks) = g.cargo_talk(id).expect("someone to talk to");
+                assert!(lines[1].contains(&n.to_string()) && asks.is_empty());
+                g.pl.pack.push(Item::new(item_idx(item), n));
+                let (_, asks) = g.cargo_talk(id).unwrap();
+                let gold = g.pl.gold;
+                g.ui_cmd(&asks[0].1);
+                assert!(g.pl.gold > gold && g.pl.count(item_idx(item)) == 0);
+                assert!(g.sim.economy.troubles.is_empty(), "{}", kind.id);
+                g.update(1.0 / 30.0);
+                assert!(g.posts.is_empty() && g.alive(id).is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn rebels_are_paid_off_or_driven_off() {
+        for &(a, b) in KINDS[REBELS].at {
+            for fight in [false, true] {
+                let mut g = with((REBELS, a, b));
+                go(&mut g);
+                assert!(g.sim.economy.closed(a, b));
+                let ents = g.posts[0].ents.clone();
+                assert_eq!(ents.len(), 5);
+                assert!(g.post_prop(ents[1]).is_some());
+                // they stand, and let one come up to them
+                for _ in 0..90 {
+                    g.update(1.0 / 30.0);
+                }
+                assert!(!g.posts[0].fight);
+                assert_eq!(g.post_voice(ents[1]), ents[0]);
+                g.win = Win::Ctx(ents[0]);
+                let (_, asks) = g.cargo_talk(ents[0]).unwrap();
+                g.pl.gold = 1000;
+                g.ui_cmd(&asks[fight as usize].1);
+                if fight {
+                    assert!(g.posts[0].fight && g.cargo_talk(ents[0]).is_none());
+                    for id in [ents[0], ents[2], ents[3], ents[4]] {
+                        assert!(g.sim.economy.closed(a, b));
+                        let i = g.alive(id).unwrap();
+                        assert!(matches!(g.ents[i].k, EK::Mon(_)));
+                        g.kill_mon(i, true);
+                    }
+                    g.update(1.0 / 30.0);
+                    assert!(g.pl.gold >= 1000 + THANKS);
+                } else {
+                    assert_eq!(g.pl.gold, 1000 - TOLL);
+                }
+                assert!(!g.sim.economy.closed(a, b));
+                assert!(g.win == Win::None);
+                g.update(1.0 / 30.0);
+                assert!(g.alive(ents[1]).is_none(), "the barricade is gone");
+            }
+        }
+    }
+
+    #[test]
+    fn it_rains_on_a_flood_and_nowhere_else() {
+        let mut g = with((FLOOD, 0, 0));
+        g.time += DAY * 0.3;
+        assert_eq!(g.weather(), (sky::Weather::Rain, 1.0));
+        let (x, y) = g.map.city_mid(3);
+        (g.ents[0].x, g.ents[0].y) = (x as f32, y as f32);
+        assert!(g.trouble_sky().is_none());
+    }
+}

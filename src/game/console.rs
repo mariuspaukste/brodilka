@@ -90,8 +90,8 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ),
     (
         "economy",
-        "[town] | shut|open <town> | run <days>",
-        "the books of China's cities: prices, stores, what was made; shut or open a town's roads; run the markets ahead",
+        "[town] | shut|open <town> | run <days> | trouble [what] [town] [days] | calm",
+        "the books of China's cities: prices, stores, what was made; shut or open a town's roads; run the markets ahead; bring on a drought, flood, rebels and so on, or end them all",
     ),
     (
         "caravans",
@@ -727,6 +727,28 @@ impl Game {
                 }
                 None => format!("! {w} which town?"),
             },
+            Some(&"calm") => {
+                e.troubles.clear();
+                "all is well".into()
+            }
+            Some(&"trouble") => {
+                use crate::economy::KINDS;
+                let ids: Vec<&str> = KINDS.iter().map(|k| k.id).collect();
+                let Some(k) = (a.get(1)).and_then(|q| ids.iter().position(|i| i.starts_with(q)))
+                else {
+                    return format!("which? {}", ids.join(", "));
+                };
+                // (where it may be: in the town named, or the first there is)
+                let t = town(a.get(2));
+                let at = (KINDS[k].at.iter())
+                    .find(|w| t.is_none_or(|t| w.0 == t || w.1 == t))
+                    .unwrap_or(&KINDS[k].at[0]);
+                let days = (a.iter().skip(2))
+                    .find_map(|n| n.parse().ok())
+                    .unwrap_or(KINDS[k].days.0)
+                    .clamp(1, 100);
+                (e.begin((k, at.0, at.1), days)).unwrap_or("! there is that already".into())
+            }
             Some(&"run") => {
                 let n = a.get(1).and_then(|n| n.parse().ok()).unwrap_or(1i64);
                 let n = n.clamp(1, 3600);

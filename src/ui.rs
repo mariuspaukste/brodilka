@@ -1380,6 +1380,10 @@ impl Game {
                 self.scene_cmd(&what, num(2) as usize);
             }
             "cargo" => self.hire_on(num(1) as u32),
+            "trouble" => {
+                let what = arg(1).to_string();
+                self.trouble_cmd(&what, num(2) as u32);
+            }
             "st" => self.studio_cmd(cmd.get(3..).unwrap_or("")),
             "create" => {
                 // create:name:f|m:hair:template[:s1:s2:s3]

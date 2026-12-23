@@ -68,9 +68,8 @@ pub struct Convoy {
     over: Option<f32>,
 }
 
-/// The two pairs of cities that send by water.
 fn by_water(w: Way) -> bool {
-    matches!((w.0.min(w.1), w.0.max(w.1)), (0, 1) | (1, 3))
+    economy::by_water(w.0, w.1)
 }
 /// Chance, but the same for a caravan whenever one looks.
 fn lot(w: Way, salt: u32) -> f32 {
@@ -118,6 +117,9 @@ impl Game {
     }
     /// The boat under someone: its picture (`bake/china.rs`).
     pub fn cargo_boat(&self, id: u32) -> Option<usize> {
+        if let Some(k) = self.post_prop(id) {
+            return Some(k);
+        }
         let c = self.convoy_of(id).filter(|c| c.water)?;
         Some(if c.way.0.max(c.way.1) == 3 {
             crate::bake::china::G_JUNK | 1 << 8
@@ -125,7 +127,7 @@ impl Game {
             crate::bake::china::C_SAMPAN
         })
     }
-    fn goods_road(&mut self, w: Way) -> std::rc::Rc<Vec<(i32, i32)>> {
+    pub(super) fn goods_road(&mut self, w: Way) -> std::rc::Rc<Vec<(i32, i32)>> {
         // (there and back are one road)
         let (a, b) = (w.0.min(w.1), w.0.max(w.1));
         for (p, q) in [(a, b), (b, a)] {
@@ -540,6 +542,9 @@ impl Game {
 
     /// What the master of a caravan or a boat says, and what may be asked.
     pub fn cargo_talk(&self, id: u32) -> Option<(Vec<String>, Vec<(String, String)>)> {
+        if let Some(t) = self.post_talk(id) {
+            return Some(t);
+        }
         let c = self.convoy_of(id)?;
         let to = TOWN_NAMES[c.way.1];
         if c.over.is_some() {

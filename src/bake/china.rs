@@ -33,7 +33,9 @@ pub const C_BANNER: usize = 34;
 pub const C_CAMEL: usize = 35;
 pub const C_STONELAMP: usize = 36;
 pub const C_MOONGATE: usize = 37;
-pub const N_CHINA: usize = 38;
+pub const C_BARRICADE: usize = 38;
+pub const C_RELIEF: usize = 39;
+pub const N_CHINA: usize = 40;
 // the great sheet
 pub const G_JUNK: usize = 0;
 pub const G_PAIFANG: usize = 1;
@@ -133,6 +135,8 @@ fn small(k: usize) -> (P, B) {
         C_BANNER => banner(pp),
         C_CAMEL => camel(pp),
         C_STONELAMP => stone_lamp(pp, bb),
+        C_BARRICADE => barricade(pp, bb),
+        C_RELIEF => relief(pp, bb),
         _ => moon_gate(pp, bb),
     }
     (p, b)
@@ -1454,6 +1458,249 @@ fn stall(p: &mut P, b: &mut B, v: usize) {
             }
         }
     }
+}
+
+/// Stakes lashed crosswise and an upturned cart, across a road that goes
+/// along x, and the rebels' red rag over it.
+fn barricade(p: &mut P, b: &mut B) {
+    for k in 0..5 {
+        let y = -0.8 + k as f32 * 0.4;
+        let l = 0.95 + 0.12 * (k as f32 * 2.1).sin();
+        for s in [-1.0f32, 1.0] {
+            let tip = [s * 0.52, y + 0.05 * s, l];
+            pr(p, [-s * 0.4, y, 0.0], tip, 0.055, 0.045, WOOD, Mat::Wood);
+            // the sharpened end, white
+            pr(
+                p,
+                tip,
+                [s * 0.62, y + 0.06 * s, l + 0.2],
+                0.045,
+                0.008,
+                0xd8b884ff,
+                Mat::Wood,
+            );
+        }
+        ball(p, [0.0, y, 0.48], 0.085, 0xb89c68ff, Mat::Matte);
+    }
+    pr(
+        p,
+        [0.0, -1.0, 0.5],
+        [0.0, 1.0, 0.52],
+        0.06,
+        0.05,
+        WOOD_DK,
+        Mat::Wood,
+    );
+    // sacks and a crate at its foot
+    for (x, y, z, c) in [
+        (0.42f32, -0.55f32, 0.12f32, 0xa89468ffu32),
+        (0.46, -0.2, 0.12, 0x9a8458ff),
+        (0.44, -0.38, 0.32, 0xb4a078ff),
+    ] {
+        pr(
+            p,
+            [x, y - 0.1, z],
+            [x, y + 0.1, z],
+            0.13,
+            0.12,
+            c,
+            Mat::Matte,
+        );
+    }
+    bx(
+        b,
+        [0.46, 0.5, 0.17],
+        [0.17, 0.2, 0.17],
+        0.2,
+        WOOD,
+        Mat::Wood,
+    );
+    bx(
+        b,
+        [0.46, 0.5, 0.35],
+        [0.19, 0.22, 0.015],
+        0.2,
+        WOOD_DK,
+        Mat::Wood,
+    );
+    // the rag
+    pr(
+        p,
+        [0.0, 0.86, 0.0],
+        [0.05, 0.9, 2.3],
+        0.04,
+        0.028,
+        WOOD_DK,
+        Mat::Wood,
+    );
+    for k in 0..10 {
+        let z = 2.22 - k as f32 * 0.07;
+        let w = 0.75 - 0.35 * ((k * 5 % 7) as f32 / 7.0) * (k as f32 / 9.0);
+        let v = arc(6, |t| {
+            [
+                0.05 + 0.07 * (t * 5.0 + k as f32 * 0.3).sin(),
+                0.88 - t * w,
+                z - 0.08 * t,
+            ]
+        });
+        chain(
+            p,
+            &v,
+            0.04,
+            0.034,
+            if k % 4 == 1 { RED_LT } else { RED },
+            Mat::Matte,
+        );
+    }
+}
+
+/// Where a town's relief is given out: a cauldron on its fire, sacks of
+/// corn, and an awning with the office's lantern.
+fn relief(p: &mut P, b: &mut B) {
+    for (x, y, h) in [
+        (-0.6f32, -0.72f32, 1.75f32),
+        (-0.6, 0.72, 1.75),
+        (0.35, -0.72, 1.45),
+        (0.35, 0.72, 1.45),
+    ] {
+        pr(p, [x, y, 0.0], [x, y, h], 0.035, 0.03, WOOD, Mat::Wood);
+    }
+    for k in 0..17 {
+        let y = -0.84 + k as f32 * 0.105;
+        let c = if (k / 2) % 2 == 0 {
+            0xe4dcc4ff
+        } else {
+            0x3a6a58ff
+        };
+        chain(
+            p,
+            &[
+                [-0.72, y, 1.76],
+                [-0.1, y, 1.56],
+                [0.44, y, 1.42],
+                [0.48, y, 1.26],
+            ],
+            0.056,
+            0.05,
+            c,
+            Mat::Matte,
+        );
+    }
+    // the sacks, one of them open
+    for (x, y, z) in [
+        (-0.42f32, -0.48f32, 0.0f32),
+        (-0.42, -0.12, 0.0),
+        (-0.44, -0.3, 0.34),
+        (-0.1, -0.5, 0.0),
+    ] {
+        pr(
+            p,
+            [x, y, z + 0.14],
+            [x, y, z + 0.28],
+            0.17,
+            0.13,
+            0xb8a274ff,
+            Mat::Matte,
+        );
+        ball(p, [x, y, z + 0.43], 0.05, 0x8a7448ff, Mat::Matte);
+    }
+    pr(
+        p,
+        [0.2, -0.42, 0.12],
+        [0.2, -0.42, 0.24],
+        0.17,
+        0.16,
+        0xa89264ff,
+        Mat::Matte,
+    );
+    for k in 0..12 {
+        let a = k as f32 * 2.4;
+        let d = 0.12 * (k as f32 / 12.0).sqrt();
+        ball(
+            p,
+            [0.2 + a.cos() * d, -0.42 + a.sin() * d, 0.4],
+            0.035,
+            [0xe8c060ffu32, 0xf4d888ff][k % 2],
+            Mat::Matte,
+        );
+    }
+    // the cauldron of gruel, on three stones over the embers
+    let (cx, cy) = (0.18f32, 0.32f32);
+    for k in 0..3 {
+        let a = k as f32 * TAU / 3.0 + 0.4;
+        ball(
+            p,
+            [cx + a.cos() * 0.2, cy + a.sin() * 0.2, 0.08],
+            0.09,
+            STONE_DK,
+            Mat::Stone,
+        );
+    }
+    for k in 0..5 {
+        let a = k as f32 * 1.3;
+        ball(
+            p,
+            [cx + a.cos() * 0.1, cy + a.sin() * 0.1, 0.06],
+            0.05,
+            [0xff7a28ffu32, 0xffb040ff][k % 2],
+            Mat::Glow,
+        );
+    }
+    pr(
+        p,
+        [cx, cy, 0.3],
+        [cx, cy, 0.42],
+        0.2,
+        0.25,
+        0x34343aff,
+        Mat::Metal,
+    );
+    ring(p, [cx, cy, 0.56], 0.24, 0.03, 0x4a4a52ff, Mat::Metal);
+    pr(
+        p,
+        [cx, cy, 0.52],
+        [cx, cy, 0.545],
+        0.19,
+        0.19,
+        0xe8dcb8ff,
+        Mat::Matte,
+    );
+    pr(
+        p,
+        [cx, cy + 0.06, 0.5],
+        [cx + 0.14, cy + 0.26, 0.98],
+        0.02,
+        0.016,
+        WOOD,
+        Mat::Wood,
+    );
+    // the lantern of the office
+    pr(
+        p,
+        [0.4, 0.72, 1.3],
+        [0.4, 0.72, 1.18],
+        0.012,
+        0.012,
+        WOOD_DK,
+        Mat::Wood,
+    );
+    pr(
+        p,
+        [0.4, 0.72, 1.0],
+        [0.4, 0.72, 1.1],
+        0.1,
+        0.1,
+        0xf0583aff,
+        Mat::Glow,
+    );
+    bx(
+        b,
+        [0.4, 0.72, 0.89],
+        [0.06, 0.06, 0.012],
+        0.0,
+        GOLD,
+        Mat::Metal,
+    );
 }
 
 fn banner(p: &mut P) {

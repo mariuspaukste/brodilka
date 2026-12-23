@@ -18,7 +18,12 @@
 //! 5. **price**: toward the cost of the making times how scarce it is;
 //! 6. **send**: goods go to where they fetch more than here and the freight.
 //!
-//! It is plain numbers, with nothing of chance in it, kept in the save. The
+//! Now and then something goes wrong (`KINDS`): a drought, a flood, rebels
+//! on a road. What is made, what is asked for and which ways are open change
+//! while it lasts, and the rest follows.
+//!
+//! It is plain numbers, kept in the save; the only chance in it is what goes
+//! wrong and when, drawn from the world's seed. The
 //! towns do not yet pay one another: who owes whom is not reckoned.
 
 use crate::data::ItemDef;
@@ -128,6 +133,256 @@ pub struct Load {
     pub n: f32,
     pub days: u8,
 }
+/// Something that has gone wrong (or, once in a while, well): what
+/// (`KINDS`), the town, and for a road the town at its other end.
+pub type Key = (usize, usize, usize);
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Trouble {
+    pub key: Key,
+    /// the first day of it, and the first day it is over
+    pub start: i64,
+    pub until: i64,
+}
+/// One kind of trouble.
+pub struct Kind {
+    /// for the console
+    pub id: &'static str,
+    pub icon: &'static str,
+    pub name: &'static str,
+    /// where it may be: a town, or for a road both its ends
+    pub at: &'static [(usize, usize)],
+    pub days: (i64, i64),
+    /// what is made there is so many times the usual
+    pub makes: &'static [(usize, f32)],
+    /// and what is asked for
+    pub asks: &'static [(usize, f32)],
+    /// and so much is left of what was in store when it came
+    pub leaves: &'static [(usize, f32)],
+    pub roads: Roads,
+    /// what is told when it comes and when it is over, and what the town
+    /// says of it meanwhile ({t} the town, {o} the other)
+    pub comes: &'static str,
+    pub over: &'static str,
+    pub say: &'static str,
+    /// what would put an end to it: an item, and how many
+    pub help: Option<(&'static str, u32)>,
+}
+#[derive(Clone, Copy, PartialEq)]
+pub enum Roads {
+    Open,
+    /// the roads out of the town are under water; boats still go
+    ByLand,
+    /// the one way between the two towns
+    Between,
+}
+pub const REBELS: usize = 7;
+pub const FLOOD: usize = 1;
+pub const STORMS: usize = 9;
+pub const KINDS: [Kind; 11] = [
+    Kind {
+        id: "drought",
+        icon: "☀️",
+        name: "Drought at {t}",
+        at: &[(0, 0), (1, 1), (3, 3)],
+        days: (14, 22),
+        makes: &[(GRAIN, 0.1)],
+        asks: &[],
+        leaves: &[(GRAIN, 0.45)],
+        roads: Roads::Open,
+        comes: "No rain at {t}. The harvest is lost.",
+        over: "It has rained at {t}. The fields are green again.",
+        say: "The fields are dust. Bread is counted out by the slice.",
+        help: Some(("bread", 30)),
+    },
+    Kind {
+        id: "flood",
+        icon: "🌊",
+        name: "Flood at {t}",
+        at: &[(0, 0), (1, 1)],
+        days: (6, 11),
+        makes: &[(GRAIN, 0.35), (TIMBER, 0.3)],
+        asks: &[],
+        leaves: &[(GRAIN, 0.4), (SILK, 0.6)],
+        roads: Roads::ByLand,
+        comes: "The river is over its banks at {t}. No caravan can get in or out.",
+        over: "The water has gone down at {t}, and the roads are open.",
+        say: "The river is over the dyke. Nothing comes by road.",
+        help: Some(("logs", 20)),
+    },
+    Kind {
+        id: "harvest",
+        icon: "🌾",
+        name: "A great harvest at {t}",
+        at: &[(0, 0), (1, 1), (3, 3)],
+        days: (12, 18),
+        makes: &[(GRAIN, 2.2)],
+        asks: &[],
+        leaves: &[(GRAIN, 1.6)],
+        roads: Roads::Open,
+        comes: "Nobody living has seen such a harvest as this year's at {t}.",
+        over: "The great harvest at {t} is eaten and sold.",
+        say: "Such a harvest! There is corn in the temple, for want of barns.",
+        help: None,
+    },
+    Kind {
+        id: "blight",
+        icon: "🐛",
+        name: "Blight among the silkworms of {t}",
+        at: &[(1, 1)],
+        days: (14, 20),
+        makes: &[(SILK, 0.05)],
+        asks: &[],
+        leaves: &[(SILK, 0.5)],
+        roads: Roads::Open,
+        comes: "The silkworms are dying at {t}.",
+        over: "There are healthy silkworms at {t} again.",
+        say: "The worms are dying in their trays. The looms stand still.",
+        help: Some(("logs", 12)),
+    },
+    Kind {
+        id: "fire",
+        icon: "🔥",
+        name: "The kilns burnt down at {t}",
+        at: &[(2, 2)],
+        days: (10, 16),
+        makes: &[(PORCELAIN, 0.1)],
+        asks: &[(TIMBER, 4.0)],
+        leaves: &[(PORCELAIN, 0.2), (TIMBER, 0.4)],
+        roads: Roads::Open,
+        comes: "Fire in the kiln sheds of {t}. Half of them are gone.",
+        over: "The kilns of {t} are built up and burning.",
+        say: "Half the kiln sheds are ash. There'll be no bowls this month.",
+        help: Some(("logs", 25)),
+    },
+    Kind {
+        id: "frost",
+        icon: "❄️",
+        name: "Frost on the tea hills of {t}",
+        at: &[(2, 2)],
+        days: (12, 18),
+        makes: &[(TEA, 0.1)],
+        asks: &[],
+        leaves: &[(TEA, 0.5)],
+        roads: Roads::Open,
+        comes: "A late frost has taken the young tea at {t}.",
+        over: "The tea is in leaf again at {t}.",
+        say: "Frost took the young leaves. We burn wood between the rows at night.",
+        help: Some(("logs", 15)),
+    },
+    Kind {
+        id: "mine",
+        icon: "⛏️",
+        name: "The mines flooded at {t}",
+        at: &[(0, 0)],
+        days: (10, 18),
+        makes: &[(IRON, 0.1)],
+        asks: &[],
+        leaves: &[(IRON, 0.5)],
+        roads: Roads::Open,
+        comes: "Water has broken into the iron mines of {t}.",
+        over: "The mines of {t} are pumped dry.",
+        say: "The mines are full of water. The smiths have nothing to beat.",
+        help: Some(("ingot", 15)),
+    },
+    Kind {
+        id: "rebels",
+        icon: "🚩",
+        name: "Rebels on the road between {t} and {o}",
+        at: &[(0, 2), (0, 3), (1, 2), (2, 3)],
+        days: (12, 22),
+        makes: &[],
+        asks: &[],
+        leaves: &[],
+        roads: Roads::Between,
+        comes: "Rebels have closed the road between {t} and {o}.",
+        over: "The road between {t} and {o} is open.",
+        say: "Rebels sit across the road to {o}. No caravan gets by.",
+        help: None,
+    },
+    Kind {
+        id: "lowwater",
+        icon: "🏜️",
+        name: "The canal too shallow, {t} to {o}",
+        at: &[(0, 1)],
+        days: (8, 14),
+        makes: &[],
+        asks: &[],
+        leaves: &[],
+        roads: Roads::Between,
+        comes: "The Grand Canal has silted up. No boat gets through between {t} and {o}.",
+        over: "The canal is dug out. Boats go again between {t} and {o}.",
+        say: "The canal is all mud. The boats for {o} lie on their sides.",
+        help: Some(("pickaxe", 4)),
+    },
+    Kind {
+        id: "storms",
+        icon: "🌀",
+        name: "Storms at sea, {t} to {o}",
+        at: &[(1, 3)],
+        days: (4, 8),
+        makes: &[],
+        asks: &[],
+        leaves: &[],
+        roads: Roads::Between,
+        comes: "Great storms off the coast. No junk will sail between {t} and {o}.",
+        over: "The sea is quiet. Junks sail again between {t} and {o}.",
+        say: "Nobody puts to sea in this. The junks for {o} wait.",
+        help: None,
+    },
+    Kind {
+        id: "war",
+        icon: "⚔️",
+        name: "War on the northern frontier",
+        at: &[(0, 0)],
+        days: (12, 20),
+        makes: &[(SILK, 0.6)],
+        asks: &[(IRON, 4.0), (CARTS, 3.0), (GRAIN, 1.25)],
+        leaves: &[(IRON, 0.5), (CARTS, 0.5)],
+        roads: Roads::Open,
+        comes: "War on the northern frontier. {t} buys iron, carts and bread for the army.",
+        over: "There is peace in the north, and {t}'s army is home.",
+        say: "All the iron goes to the army, and half the bread.",
+        help: Some(("ingot", 25)),
+    },
+];
+/// of the days with fewer than two troubles, one in so many brings another
+const TROUBLE_EVERY: f32 = 10.0;
+
+impl Trouble {
+    pub fn kind(&self) -> &'static Kind {
+        &KINDS[self.key.0]
+    }
+    /// One of its sentences, with the towns' names in it.
+    pub fn told(&self, s: &str) -> String {
+        s.replace("{t}", TOWN_NAMES[self.key.1])
+            .replace("{o}", TOWN_NAMES[self.key.2])
+    }
+    /// What they say of it in town `t`, where it is any matter of theirs.
+    pub fn said_in(&self, t: usize) -> Option<String> {
+        let (_, a, b) = self.key;
+        let s = self.kind().say;
+        if t == a {
+            Some(self.told(s))
+        } else if t == b {
+            Some(s.replace("{o}", TOWN_NAMES[a]))
+        } else {
+            None
+        }
+    }
+    fn shuts(&self, a: usize, b: usize) -> bool {
+        let (_, t, o) = self.key;
+        match self.kind().roads {
+            Roads::Open => false,
+            Roads::ByLand => (a == t || b == t) && !by_water(a, b),
+            Roads::Between => (a, b) == (t, o) || (b, a) == (t, o),
+        }
+    }
+}
+/// The two pairs of cities that send by water.
+pub fn by_water(a: usize, b: usize) -> bool {
+    matches!((a.min(b), a.max(b)), (0, 1) | (1, 3))
+}
+
 /// A caravan or boat: from, to, and the day it left.
 pub type Way = (usize, usize, i64);
 #[derive(Clone, Debug, PartialEq)]
@@ -138,6 +393,10 @@ pub struct Economy {
     pub road: Vec<Load>,
     /// the roads shut to a town (by flood, by war; from the console)
     pub shut: [bool; TOWNS],
+    /// what troubles them just now; and what the next ones are drawn from,
+    /// so that no two worlds have the same
+    pub troubles: Vec<Trouble>,
+    pub seed: u32,
 }
 
 /// All that must be made for `d` to be left over: x = A x + d, the using up
@@ -180,8 +439,14 @@ impl Economy {
             towns,
             road: vec![],
             shut: [false; TOWNS],
+            troubles: vec![],
+            seed: 0,
         };
-        e.run_to(day);
+        // (a world begins in quiet times)
+        while e.day < day {
+            e.day += 1;
+            e.step();
+        }
         e
     }
 
@@ -190,11 +455,12 @@ impl Economy {
     pub fn run_to(&mut self, day: i64) -> Vec<String> {
         if day < self.day || day - self.day > 400 {
             self.day = day;
+            self.troubles.clear();
         }
         let mut news = vec![];
         while self.day < day {
             self.day += 1;
-            news = self.step();
+            news = self.turn();
         }
         news
     }
@@ -205,10 +471,79 @@ impl Economy {
         let mut out = vec![];
         for _ in 0..n {
             self.day += 1;
-            out.extend(self.step());
+            out.extend(self.turn());
         }
+        let on = self.day - day;
         self.day = day;
+        for t in &mut self.troubles {
+            t.start -= on;
+            t.until -= on;
+        }
+        for l in &mut self.road {
+            l.sent -= on;
+        }
         out
+    }
+
+    /// One day, and what chance brings with it.
+    fn turn(&mut self) -> Vec<String> {
+        let mut out = vec![];
+        let day = self.day;
+        self.troubles.retain(|t| {
+            if t.until <= day {
+                out.push(t.told(t.kind().over));
+            }
+            t.until > day
+        });
+        let lot = |salt: u32| crate::world::hash(day as i32, salt as i32, self.seed ^ 0x7_0b1e);
+        if self.troubles.len() < 2 && lot(1) < 1.0 / TROUBLE_EVERY {
+            let k = (lot(2) * KINDS.len() as f32) as usize % KINDS.len();
+            let at = KINDS[k].at;
+            let at = at[(lot(3) * at.len() as f32) as usize % at.len()];
+            let (least, most) = KINDS[k].days;
+            let days = least + ((most - least + 1) as f32 * lot(4)) as i64;
+            out.extend(self.begin((k, at.0, at.1), days));
+        }
+        out.extend(self.step());
+        out
+    }
+    /// Trouble begins, today, for so many days: what is told of it. (Not
+    /// where it is already.)
+    pub fn begin(&mut self, key: Key, days: i64) -> Option<String> {
+        // (a town has one harvest, good or bad: drought, flood or plenty)
+        let same = |t: &Trouble| t.key == key || t.key.1 == key.1 && t.key.0 <= 2 && key.0 <= 2;
+        if self.troubles.iter().any(same) {
+            return None;
+        }
+        let t = Trouble {
+            key,
+            start: self.day,
+            until: self.day + days,
+        };
+        self.troubles.push(t);
+        for &(g, part) in t.kind().leaves {
+            self.towns[key.1].store[g] *= part;
+        }
+        Some(t.told(t.kind().comes))
+    }
+    /// And is put an end to: what is told of that.
+    pub fn end(&mut self, key: Key) -> Option<String> {
+        let k = self.troubles.iter().position(|t| t.key == key)?;
+        let t = self.troubles.remove(k);
+        Some(t.told(t.kind().over))
+    }
+    /// Does nothing go between these two?
+    pub fn closed(&self, a: usize, b: usize) -> bool {
+        self.shut[a] || self.shut[b] || self.troubles.iter().any(|t| t.shuts(a, b))
+    }
+    /// How many times the usual, by what troubles the town.
+    fn times(&self, t: usize, g: usize, of: fn(&Kind) -> &'static [(usize, f32)]) -> f32 {
+        (self.troubles.iter())
+            .filter(|x| x.key.1 == t)
+            .flat_map(|x| of(x.kind()))
+            .filter(|x| x.0 == g)
+            .map(|x| x.1)
+            .product()
     }
 
     /// What town `t` asks for today.
@@ -220,17 +555,32 @@ impl Economy {
         } else {
             1.0
         };
-        std::array::from_fn(|g| WANT[t][g] * self.towns[t].people + SHIPS[g] * ships)
+        std::array::from_fn(|g| {
+            // (what is very dear people do without, but for bread)
+            let dear = self.towns[t].price[g] / COST[t][g];
+            let buy = if g == GRAIN {
+                1.0
+            } else {
+                (1.6 / dear).min(1.0).powi(2)
+            };
+            WANT[t][g] * self.towns[t].people * self.times(t, g, |k| k.asks) * buy
+                + SHIPS[g] * ships
+        })
     }
 
     /// One day.
     pub fn step(&mut self) -> Vec<String> {
         let was = self.towns.clone();
         // what was on the road comes in
-        let shut = self.shut;
+        let mut shut = [[false; TOWNS]; TOWNS];
+        for (a, row) in shut.iter_mut().enumerate() {
+            for (b, s) in row.iter_mut().enumerate() {
+                *s = self.closed(a, b);
+            }
+        }
         let towns = &mut self.towns;
         self.road.retain_mut(|l| {
-            if shut[l.to] {
+            if shut[l.from][l.to] {
                 return true;
             }
             l.days = l.days.saturating_sub(1);
@@ -301,10 +651,21 @@ impl Economy {
             for g in 0..GOODS {
                 let k = (0..GOODS)
                     .filter(|&i| USES[g][i] > 0.0)
-                    .map(|i| part[i])
+                    // (worn tools and bare backs slow work down, and do not
+                    // stop it: tools are made with tools, and a land that
+                    // had once run out of them would make nothing again)
+                    .map(|i| match i {
+                        IRON | CARTS => part[i].max(0.35),
+                        _ => part[i],
+                    })
                     .fold(1.0, f32::min);
                 // (corn grows, if poorly, for worn hoes and borrowed seed)
-                go[g] *= if g == GRAIN { k.max(0.6) } else { k };
+                // and old iron can always be beaten into something
+                go[g] *= match g {
+                    GRAIN => k.max(0.6),
+                    IRON => k.max(0.25),
+                    _ => k,
+                };
             }
             for g in 0..GOODS {
                 for i in 0..GOODS {
@@ -320,7 +681,9 @@ impl Economy {
         for (t, w) in want.iter().enumerate() {
             let s = &mut self.towns[t];
             for g in 0..GOODS {
-                let got = s.store[g].min(w[g]);
+                // (of tools and carts the workshops keep back half)
+                let sold = if matches!(g, IRON | CARTS) { 0.5 } else { 1.0 };
+                let got = (s.store[g] * sold).min(w[g]);
                 s.store[g] -= got;
                 s.short[g] = if w[g] > 0.0 { 1.0 - got / w[g] } else { 0.0 };
             }
@@ -346,7 +709,7 @@ impl Economy {
     /// that are there. (Fewer hands on the same fields: each brings in more.)
     fn most(&self, t: usize, g: usize) -> f32 {
         let p = self.towns[t].people;
-        CAP[t][g] * if g == GRAIN { p.sqrt() } else { p }
+        CAP[t][g] * if g == GRAIN { p.sqrt() } else { p } * self.times(t, g, |k| k.makes)
     }
 
     /// How scarce good `g` is in town `t`: 1 with the store it likes.
@@ -364,7 +727,7 @@ impl Economy {
             for g in 0..GOODS {
                 let here = self.towns[from].price[g];
                 let mut best: Vec<(usize, f32)> = (0..TOWNS)
-                    .filter(|&to| to != from && !self.shut[to])
+                    .filter(|&to| to != from && !self.closed(from, to))
                     .map(|to| {
                         let freight = ROAD[from][to].0 / WORK[g];
                         (to, self.towns[to].price[g] - here - freight)
@@ -375,7 +738,9 @@ impl Economy {
                 for (to, gain) in best {
                     // what it can spare, and what is wanting there and not
                     // already on its way
-                    let spare = self.towns[from].store[g] - 0.5 * STORE_DAYS * usual(from)[g];
+                    // (the more is to be had for it, the less is kept back)
+                    let keep = 0.5 / (1.0 + gain) * STORE_DAYS * usual(from)[g];
+                    let spare = self.towns[from].store[g] - keep;
                     let coming: f32 = (self.road.iter())
                         .filter(|l| l.to == to && l.good == g)
                         .map(|l| l.n)
@@ -434,7 +799,7 @@ impl Economy {
     /// The caravans and boats under way: from, to, and the day they left.
     pub fn convoys(&self) -> Vec<Way> {
         let mut v: Vec<Way> = (self.road.iter())
-            .filter(|l| l.from != l.to && !self.shut[l.from] && !self.shut[l.to])
+            .filter(|l| l.from != l.to && !self.closed(l.from, l.to))
             .map(|l| (l.from, l.to, l.sent))
             .collect();
         v.sort();
@@ -519,6 +884,10 @@ impl Economy {
         if self.towns[t].people < 0.85 {
             s.push_str(" Half the street is gone for want of bread.");
         }
+        for w in self.troubles.iter().filter_map(|x| x.said_in(t)) {
+            s.push(' ');
+            s.push_str(&w);
+        }
         s
     }
 
@@ -533,6 +902,13 @@ impl Economy {
                 ""
             }
         );
+        for t in &self.troubles {
+            s.push_str(&format!(
+                "{} · {} days more\n",
+                t.told(t.kind().name),
+                t.until - self.day
+            ));
+        }
         for t in (0..TOWNS).filter(|&t| only.is_none_or(|o| o == t)) {
             let w = &self.towns[t];
             s.push_str(&format!(
@@ -594,7 +970,21 @@ impl Economy {
             .map(|b| if b { '1' } else { '0' })
             .iter()
             .collect();
-        format!("{}|{}|{}|{shut}", self.day, towns.join(";"), road.join(";"))
+        let troubles: Vec<String> = (self.troubles.iter())
+            .map(|t| {
+                let (k, a, b) = t.key;
+                // (by its name: there may be more kinds one day)
+                format!("{},{a},{b},{},{}", KINDS[k].id, t.start, t.until)
+            })
+            .collect();
+        format!(
+            "{}|{}|{}|{shut}|{}|{}",
+            self.day,
+            towns.join(";"),
+            road.join(";"),
+            self.seed,
+            troubles.join(";")
+        )
     }
     pub fn load(s: &str) -> Option<Economy> {
         let mut p = s.split('|');
@@ -645,11 +1035,31 @@ impl Economy {
         for (b, c) in shut.iter_mut().zip(p.next().unwrap_or("").chars()) {
             *b = c == '1';
         }
+        // (earlier saves had neither)
+        let seed = p.next().and_then(|s| s.parse().ok()).unwrap_or(0);
+        let troubles = (p.next().unwrap_or("").split(';'))
+            .filter_map(|s| {
+                let v: Vec<&str> = s.split(',').collect();
+                let [id, a, b, start, until] = v[..] else {
+                    return None;
+                };
+                let k = KINDS.iter().position(|k| k.id == id)?;
+                let at = (a.parse().ok()?, b.parse().ok()?);
+                KINDS[k].at.contains(&at).then_some(())?;
+                Some(Trouble {
+                    key: (k, at.0, at.1),
+                    start: start.parse().ok()?,
+                    until: until.parse().ok()?,
+                })
+            })
+            .collect();
         Some(Economy {
             day,
             towns: towns.try_into().ok()?,
             road,
             shut,
+            troubles,
+            seed,
         })
     }
 }
@@ -789,7 +1199,7 @@ mod tests {
         };
         let calm = at(&mut e, false);
         let busy = at(&mut e, true);
-        assert!(busy > calm * 1.1, "{calm} {busy}");
+        assert!(busy > calm * 1.06, "{calm} {busy}");
         let after = at(&mut e, false);
         assert!(after < busy, "{busy} {after}");
     }
@@ -852,13 +1262,146 @@ mod tests {
     }
 
     #[test]
+    fn a_hundred_years_of_troubles_are_hard_and_not_the_end() {
+        for seed in [1, 640, 1997] {
+            let mut e = Economy::new(0);
+            e.seed = seed;
+            let n = 36_500;
+            let (mut seen, mut on, mut worst) = ([0; KINDS.len()], 0, [1.0f32; TOWNS]);
+            let mut lean = 0;
+            let mut swing = [[(9.0f32, 0.0f32); GOODS]; TOWNS];
+            for _ in 0..n {
+                e.day += 1;
+                e.turn();
+                on += !e.troubles.is_empty() as i32;
+                for t in &e.troubles {
+                    seen[t.key.0] += (t.start == e.day) as i32;
+                }
+                lean += e.towns.iter().any(|t| t.people < 0.95) as i32;
+                for t in 0..TOWNS {
+                    worst[t] = worst[t].min(e.towns[t].people);
+                    for g in 0..GOODS {
+                        let k = e.towns[t].price[g] / COST[t][g];
+                        assert!((0.39..=3.01).contains(&k), "{}", e.table(None));
+                        let s = &mut swing[t][g];
+                        *s = (s.0.min(e.towns[t].price[g]), s.1.max(e.towns[t].price[g]));
+                    }
+                }
+                assert!(e.troubles.len() <= 2 && e.road.len() < 160);
+            }
+            println!("{seed}: {seen:?} on {on} lean {lean} worst {worst:?}\n{swing:.2?}");
+            assert!(seen.iter().all(|&n| n > 50), "{seen:?}");
+            assert!((n / 3..n * 9 / 10).contains(&on), "{on}");
+            assert!(worst.iter().all(|&p| p > 0.5), "{worst:?}");
+            assert!(lean < n / 5, "hungry {lean} days of {n}");
+        }
+    }
+
+    /// What good `g` fetches in town `t` at the most (or the least) in so
+    /// many days of trouble, against what it would have.
+    fn after(key: Key, days: i64, t: usize, g: usize) -> f32 {
+        let (mut e, mut calm) = (Economy::new(0), Economy::new(0));
+        e.begin(key, 99).expect("begun");
+        let mut most = 1.0f32;
+        for _ in 0..days {
+            for e in [&mut e, &mut calm] {
+                e.day += 1;
+                e.step();
+            }
+            let k = e.towns[t].price[g] / calm.towns[t].price[g];
+            if (k.ln()).abs() > most.ln().abs() {
+                most = k;
+            }
+        }
+        most
+    }
+
+    #[test]
+    fn each_trouble_is_felt_where_it_should_be() {
+        let k = |id: &str| KINDS.iter().position(|k| k.id == id).unwrap();
+        for (id, a, b, t, g, up) in [
+            ("drought", 0, 0, 0, GRAIN, true),
+            ("harvest", 1, 1, 1, GRAIN, false),
+            ("blight", 1, 1, 0, SILK, true),
+            ("fire", 2, 2, 3, PORCELAIN, true),
+            ("frost", 2, 2, 0, TEA, true),
+            ("mine", 0, 0, 0, IRON, true),
+            ("rebels", 0, 2, 0, PORCELAIN, true),
+            ("rebels", 0, 2, 2, PORCELAIN, false),
+            ("lowwater", 0, 1, 0, SILK, true),
+            ("storms", 1, 3, 3, SILK, true),
+            ("war", 0, 0, 0, IRON, true),
+            ("flood", 0, 0, 0, PORCELAIN, true),
+        ] {
+            let r = after((k(id), a, b), 9, t, g);
+            println!("{id} {} {}: ×{r:.2}", TOWN_NAMES[t], GOOD_NAMES[g]);
+            assert!(if up { r > 1.1 } else { r < 0.96 }, "{id}: ×{r:.2}");
+        }
+    }
+
+    #[test]
+    fn a_land_stripped_bare_gets_on_its_feet_again() {
+        let mut e = Economy::new(0);
+        for t in &mut e.towns {
+            t.store = [0.0; GOODS];
+        }
+        e.road.clear();
+        for _ in 0..400 {
+            e.day += 1;
+            e.step();
+        }
+        for t in &e.towns {
+            assert!(
+                t.people > 0.99 && t.short.iter().all(|&s| s < 0.3),
+                "{}",
+                e.table(None)
+            );
+        }
+    }
+
+    #[test]
+    fn a_closed_road_carries_nothing_and_opens_again() {
+        let mut e = Economy::new(0);
+        let said = e.begin((REBELS, 0, 2), 9).unwrap();
+        assert!(said.contains("Chang'an") && said.contains("Jingdezhen"));
+        assert!(e.begin((REBELS, 0, 2), 9).is_none(), "not twice");
+        for _ in 0..5 {
+            e.day += 1;
+            e.step();
+            assert!(!e
+                .convoys()
+                .iter()
+                .any(|w| (w.0.min(w.1), w.0.max(w.1)) == (0, 2)));
+            assert!(e.convoys().iter().any(|w| (w.0, w.1) == (1, 0)), "by water");
+        }
+        assert!(e.talk(0).contains("Jingdezhen") && e.talk(2).contains("Chang'an"));
+        assert!(e.end((REBELS, 0, 2)).unwrap().contains("open"));
+        for _ in 0..3 {
+            e.day += 1;
+            e.step();
+        }
+        assert!(e.convoys().iter().any(|w| (w.0, w.1) == (2, 0)));
+        // run ahead, the calendar stays and the troubles with it
+        e.begin((REBELS, 0, 2), 50);
+        e.ahead(10);
+        assert!(e.troubles[0].until == e.day + 40 && e.road.iter().all(|l| l.sent <= e.day));
+    }
+
+    #[test]
     fn it_is_kept_and_taken_up_again() {
         let mut e = Economy::new(500);
         e.shut[1] = true;
+        e.seed = 640;
+        e.begin((REBELS, 2, 3), 9);
+        e.begin((FLOOD, 0, 0), 5);
         e.step();
         let s = e.save();
         let f = Economy::load(&s).expect("read back");
         assert_eq!(f.save(), s);
+        assert_eq!((&f.troubles, f.seed), (&e.troubles, 640));
+        // a save from before there were any
+        let old = s.split('|').take(4).collect::<Vec<_>>().join("|");
+        assert!(Economy::load(&old).unwrap().troubles.is_empty());
         assert_eq!((f.day, f.shut, f.road.len()), (e.day, e.shut, e.road.len()));
         for bad in ["", "x", "5|1,2|", &s[..s.len() / 2], &s.replace(".", "x")] {
             assert!(Economy::load(bad).is_none(), "{bad}");

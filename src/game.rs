@@ -73,6 +73,7 @@ pub mod storeys;
 pub mod storm;
 pub mod studio;
 pub mod travel;
+pub mod troubles;
 pub mod vampire;
 pub mod void;
 
@@ -961,6 +962,8 @@ pub struct Game {
     pub travels: Vec<travel::Travel>,
     /// the caravans and boats of China, and the ways they go (`game/cargo.rs`)
     pub convoys: Vec<cargo::Convoy>,
+    /// rebels on the roads, relief officers in the towns (`game/troubles.rs`)
+    pub posts: Vec<troubles::Post>,
     pub goods_roads: std::collections::HashMap<(usize, usize), std::rc::Rc<Vec<(i32, i32)>>>,
     /// the mood of drowned Saltgrave toward the player
     pub salt: saltgrave::Salt,
@@ -1211,9 +1214,15 @@ impl Game {
             dev: console::Dev::default(),
             restock_day: i64::MIN,
             shorn: vec![],
-            sim: crate::sim::Sim::new(crate::pack::get()),
+            sim: {
+                let mut sim = crate::sim::Sim::new(crate::pack::get());
+                // (no two worlds have the same troubles)
+                sim.economy.seed = seed;
+                sim
+            },
             travels: vec![],
             convoys: vec![],
+            posts: vec![],
             goods_roads: Default::default(),
             salt: saltgrave::Salt::default(),
             patrol: dolgrim::Patrol::default(),
@@ -1932,6 +1941,10 @@ impl Game {
             }
             // (a caravan keeps its own places on the road)
             if !self.convoys.is_empty() && self.convoy_of(self.ents[i].id).is_some() {
+                continue;
+            }
+            // (and rebels at their barricade, until it comes to blows)
+            if !self.posts.is_empty() && self.post_of(self.ents[i].id).is_some() {
                 continue;
             }
             match self.ents[i].k {
@@ -3539,6 +3552,7 @@ impl Game {
         }
         self.travel_tick(dt);
         self.cargo_tick(dt);
+        self.troubles_tick();
         self.deep_tick(dt);
         self.dolgrim_tick(dt);
         self.salt_tick(dt);
@@ -4612,6 +4626,13 @@ impl Game {
                             if let Some((lines, _)) = self.cargo_talk(id) {
                                 let all: Vec<&str> = lines.iter().map(|l| unquote(l)).collect();
                                 own = vec![all.join(" ")];
+                            } else if own.is_empty() && self.clock as i64 / 4 % 2 == 0 {
+                                // (every other time, what troubles the town)
+                                let (x, y) = self.ents[i].home;
+                                if let Some(t) = self.map.trade_town(x, y) {
+                                    let e = &self.sim.economy;
+                                    own = e.troubles.iter().filter_map(|x| x.said_in(t)).collect();
+                                }
                             }
                             if self.reciting(id) {
                                 // a verse is not broken off to say good day
@@ -5697,12 +5718,13 @@ impl Game {
                 EK::Npc(v) => {
                     self.cancel_activity();
                     self.hail_convoy(id);
+                    let whom = self.post_voice(id);
                     let (x, y) = self.ents[i].tile();
                     if self.ents[i].dist(self.ents[0].x, self.ents[0].y) <= 3.0 {
                         self.ents[0].path.truncate(1);
-                        self.pl.pending = Pending::Talk(id);
+                        self.pl.pending = Pending::Talk(whom);
                     } else if self.walk_to(x, y, 2) {
-                        self.pl.pending = Pending::Talk(id);
+                        self.pl.pending = Pending::Talk(whom);
                     }
                     if matches!(
                         v,
