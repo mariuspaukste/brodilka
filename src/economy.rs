@@ -619,7 +619,7 @@ impl Trouble {
             None
         }
     }
-    fn shuts(&self, a: usize, b: usize) -> bool {
+    pub fn shuts(&self, a: usize, b: usize) -> bool {
         let (_, t, o) = self.key;
         match self.kind().roads {
             Roads::Open => false,
@@ -631,6 +631,10 @@ impl Trouble {
 /// Does anybody in that part of the world make this?
 pub fn made_in(region: usize, g: usize) -> bool {
     REGIONS[region].clone().any(|t| CAP[t][g] > 0.0)
+}
+/// Does town `t` make good `g`?
+pub fn makes(t: usize, g: usize) -> bool {
+    CAP[t][g] > 0.0
 }
 /// Does town `t` deal in good `g` at all?
 pub fn deals(t: usize, g: usize) -> bool {

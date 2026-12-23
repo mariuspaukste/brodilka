@@ -75,6 +75,7 @@ pub mod studio;
 pub mod travel;
 pub mod troubles;
 pub mod vampire;
+pub mod vans;
 pub mod void;
 
 pub const C_SYS: u32 = 0xe8e0c8ff;
@@ -529,6 +530,8 @@ pub enum Win {
     /// the date, the powers beyond the map, its hostile places and the news
     Chronicle,
     Vendor(u32, bool),
+    /// the player's caravan, loaded before this provisioner (`game/vans.rs`)
+    Van(u32),
     Bank,
     Loot(u32),
     Craft,
@@ -629,6 +632,8 @@ pub struct Pl {
     pub skills: [i32; N_SKILLS],
     pub gold: i64,
     pub bank_gold: i64,
+    /// the player's own caravans (`game/vans.rs`)
+    pub vans: Vec<vans::Van>,
     pub pack: Vec<Item>,
     pub bank: Vec<Item>,
     pub weapon: Option<Item>,
@@ -748,6 +753,7 @@ impl Pl {
             skills: [0; N_SKILLS],
             gold: 0,
             bank_gold: 0,
+            vans: vec![],
             pack: vec![],
             bank: vec![],
             weapon: None,
@@ -3557,6 +3563,7 @@ impl Game {
         }
         self.travel_tick(dt);
         self.cargo_tick(dt);
+        self.vans_tick();
         self.troubles_tick();
         self.deep_tick(dt);
         self.dolgrim_tick(dt);

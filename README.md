@@ -1150,6 +1150,28 @@ and the corn, Greyhallow the iron and the salt.
   little it wants of them. Nothing brings them but a traveller through a
   moongate.
 
+**A caravan of one's own** (`src/game/vans.rs`). Any provisioner of a town
+that trades has *Thy caravan* at the foot of the shop's window: beasts and a
+carter for 500 gold, three at the most. Pick a town, fill it with what is in
+the pack or straight from the town's store (*Fill* goes as far as room and
+purse do), and send it off for the carter's wage. The window says what ten of
+each fetch at the other end, and what the whole load should. It sells there,
+each piece a little cheaper than the last, the gold goes to the bank, and it
+comes home empty.
+
+- It goes the same roads, among the same wolves and bandits, whether or not
+  the player is by. A **guard** (40 gold) cuts the loss of an attacked load
+  from one in two to one in eight; riding beside it and fighting, to none.
+  Only the load is ever lost.
+- It will not go where the road is shut. From Quanzhou and Velaquara it goes
+  as hold-room in a ship, two nights each way and safe.
+- A load that has just been sold has brought the price down: the same again
+  tomorrow brings less. Every town has some trade worth making; the best at
+  rest are porcelain out of Jingdezhen and silk out of Suzhou, and what comes
+  from China through a moongate sells for three times its price in the North.
+
+The Chronicle and the console's `caravans` say where they are.
+
 What the towns do not make (magic, herbs, potions) still goes by the state of
 trade on the roads, as told in the Chronicle.
 

@@ -1059,6 +1059,7 @@ static ITEMS_DEF: &[ItemDef] = &[
         price: 5,
         stack: true,
         icon: "🍞",
+        plural: "loaves of bread",
         ..B
     },
     // a bull elephant's tusk (`game/elephant.rs`): only the bone-peddler

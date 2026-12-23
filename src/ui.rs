@@ -1,6 +1,7 @@
 //! UI state as JSON (rendered by the JS host as HTML "gumps") and UI commands.
 use crate::data::*;
-use crate::economy::good_of;
+use crate::economy::{self, good_of};
+use crate::game::vans;
 use crate::game::*;
 use crate::world::*;
 use std::fmt::Write;
@@ -641,6 +642,7 @@ impl Game {
                     ("🧗", "Walk straight at a ledge or a mountain's lower slopes to climb it, on foot. A slip puts thee back down, hurt; Climbing rises with use."),
                     ("🛶", "A provisioner sells a small boat: use it by open water to launch it, and tap the shore to land."),
                     ("🔮", "The mage sells Recall and Mark scrolls and recall runes: Mark a rune where thou standest, and Recall takes thee back there from anywhere."),
+                    ("🐴", "Any provisioner in a town that trades sells a caravan: load it, choose a town, send it off. It sells there and the gold comes to thy bank. Hire a guard, or ride beside it."),
                     ("🏠", "A provisioner sells a deed to a house: use it on open ground away from towns and roads, and a house of three rooms rises there with a garden before it: a hall with a great fireplace, a kitchen and a bedroom. Its strongbox opens on thy bank box, and its bed is free."),
                     ("🍳", "Use a raw fish by a forge, campfire or hearth to cook it: cooked fish mends far more than raw."),
                     ("👤", "At peace, with nothing close on thy heels, press X (or Hide in the skills) to hide: creatures lose thee. Walk softly; running, fighting, casting or a blow brings thee out."),
@@ -956,6 +958,9 @@ impl Game {
                     Some(t) => self.sim.economy.talk(t),
                     None => format!("Trade on the roads is {}.", self.sim.trade_word()),
                 });
+                if v == V_PROV && self.trade_town().is_some() {
+                    w.foot("Thy caravan", &format!("van:open:{id}"));
+                }
                 if !sell {
                     for sid in wares {
                         let ix = item_idx(sid);
@@ -1025,6 +1030,114 @@ impl Game {
                         w.head.push("Thou hast nothing I wish to buy.".into());
                     }
                 }
+                w
+            }
+            Win::Van(id) => {
+                let town = self.van_ctx()?;
+                let mut w = WinJ::new("vendor", "Thy caravan");
+                w.foot("Back to the shop", &format!("vendor:{id}:buy"));
+                let Some(v) = self.van_at(town) else {
+                    w.head.push(format!("🪙 Thou hast {} gold", pl.gold));
+                    w.head.push(
+                        "Beasts and a carter of thy own: they take thy goods to another town, sell them there, put the gold in thy bank and come home."
+                            .into(),
+                    );
+                    for (_, what, _) in self.van_rows() {
+                        w.head.push(format!("{what}."));
+                    }
+                    if pl.vans.len() < vans::MOST {
+                        w.foot(&format!("Buy a caravan · {} gp", vans::PRICE), "van:new");
+                    }
+                    return Some(w);
+                };
+                let there = vans::ways_from(town);
+                let to = if there.contains(&v.to) {
+                    v.to
+                } else {
+                    there[0]
+                };
+                for &t in &there {
+                    let label = cap_first(&economy::name(t));
+                    w.tabs.push((label, format!("van:to:{t}"), t == to));
+                }
+                w.head.push(format!(
+                    "🪙 Thou hast {} gold · {:.0}% laden",
+                    pl.gold,
+                    v.used() / vans::ROOM * 100.0
+                ));
+                if !v.load.is_empty() {
+                    w.head.push(format!(
+                        "All of it should fetch about {} gp in {}.",
+                        self.load_fetches(to, &v.load),
+                        economy::name(to)
+                    ));
+                }
+                match self.way_shut(town, to) {
+                    Some(why) => w.head.push(why),
+                    None => {
+                        let days = economy::Economy::way_days((town, to, 0));
+                        w.head.push(
+                            match (economy::by_water(town, to), days) {
+                                (_, 3..) => "By ship, two nights each way.",
+                                (true, _) => "By water, and nobody robs the boats.",
+                                _ if town >= economy::TOWN => {
+                                    "By road, there and back in a day. There are wolves about."
+                                }
+                                _ => "By road, there and back in a day. There are bandits about.",
+                            }
+                            .into(),
+                        );
+                    }
+                }
+                let fetch = |ix: usize| match self.fetches_in(to, ix, 10) {
+                    0 => "nobody wants it there".to_string(),
+                    p => format!("ten fetch {p} there"),
+                };
+                for (j, &(ix, n)) in v.load.iter().enumerate() {
+                    let it = Item::new(ix, n);
+                    let mut r = self.item_row(&it);
+                    r.sub = format!("aboard · {}", fetch(ix));
+                    w.rows.push(r.btn("Take off", &format!("van:unload:{j}")));
+                }
+                // what the town sells, straight into the wagon
+                for sid in self.van_wares(town) {
+                    let ix = item_idx(sid);
+                    let d = &ITEMS[ix];
+                    let Some((t, g, size)) = self.market_of(d) else {
+                        continue;
+                    };
+                    let (cost, left) = (self.load_cost(d, 10), self.sim.economy.left(t, g, size));
+                    let mut r = Row::new(
+                        &icon(d),
+                        d.name,
+                        &format!("ten for {cost} gp · {}", fetch(ix)),
+                    )
+                    .btn("+10", &format!("van:buy:{sid}:10"))
+                    .btn("Fill", &format!("van:buy:{sid}:999"));
+                    r.dim = left == 0 || v.takes(ix) == 0 || pl.gold * 10 < cost;
+                    w.rows.push(r);
+                }
+                // and what is in the pack
+                for (k, it) in pl.pack.iter().enumerate() {
+                    if it.magic != 0 || good_of(it.def()).is_none() {
+                        continue;
+                    }
+                    let mut r = self.item_row(it);
+                    r.sub = format!("in thy pack · {}", fetch(it.id));
+                    r.dim = v.takes(it.id) == 0;
+                    w.rows
+                        .push(r.btn("Load", &format!("van:load:{k}:{}", it.qty)));
+                }
+                w.foot(
+                    &if v.guard {
+                        format!("Guard hired · {} gp", vans::GUARD)
+                    } else {
+                        format!("Hire a guard · {} gp", vans::GUARD)
+                    },
+                    "van:guard:",
+                );
+                let wages = vans::WAGE + if v.guard { vans::GUARD } else { 0 };
+                w.foot(&format!("Send it off · {wages} gp"), "van:send:");
                 w
             }
             Win::Bank => {
@@ -1380,6 +1493,14 @@ impl Game {
                 self.scene_cmd(&what, num(2) as usize);
             }
             "cargo" => self.hire_on(num(1) as u32),
+            "van" if arg(1) == "open" => self.win = Win::Van(num(2) as u32),
+            "van" => match self.van_ctx() {
+                Some(t) => {
+                    let (op, a) = (arg(1).to_string(), arg(2).to_string());
+                    self.van_cmd(t, &op, &a, num(3));
+                }
+                None => self.msg("Thou art too far away to trade.", C_WARN),
+            },
             "passage" => self.take_passage(num(1) as u32),
             "trouble" => {
                 let what = arg(1).to_string();
@@ -1633,6 +1754,16 @@ impl Game {
         self.ents
             .iter()
             .any(|e| e.k == EK::Npc(v) && e.dist(px, py) <= 5.0)
+    }
+
+    /// The town whose provisioner the player is loading a caravan before.
+    fn van_ctx(&self) -> Option<usize> {
+        let Win::Van(id) = self.win else { return None };
+        let e = &self.ents[self.find(id)?];
+        if e.k != EK::Npc(V_PROV) || e.dist(self.ents[0].x, self.ents[0].y) > 5.0 {
+            return None;
+        }
+        self.trade_town()
     }
 
     fn vendor_ctx(&self) -> Option<(usize, bool, usize)> {

@@ -688,7 +688,8 @@ impl Game {
 
     /// The caravans and boats of China (`game/cargo.rs`).
     fn caravan_console(&mut self, a: &[&str]) -> String {
-        let rows = self.cargo_rows();
+        let mut rows = self.van_rows();
+        rows.extend(self.cargo_rows());
         match a.first() {
             None if rows.is_empty() => {
                 "none under way (they go by day, in the North, China and Velaquara)".into()

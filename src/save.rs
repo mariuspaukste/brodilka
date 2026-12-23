@@ -63,6 +63,9 @@ impl Game {
         kv("skills", sk.join(","));
         kv("gold", pl.gold.to_string());
         kv("bank_gold", pl.bank_gold.to_string());
+        for v in &pl.vans {
+            kv("van", v.save());
+        }
         kv("karma", pl.karma.to_string());
         kv("fame", pl.fame.to_string());
         kv("kills", pl.kills.to_string());
@@ -263,6 +266,11 @@ impl Game {
                 "spells" => pl.spells = v.parse().unwrap_or(0),
                 "ghost" => pl.ghost = v == "1",
                 "tale" => tales.push(v.to_string()),
+                "van" => {
+                    if pl.vans.len() < vans::MOST {
+                        pl.vans.extend(vans::Van::load_line(v));
+                    }
+                }
                 "quests" => quests = Some(quests::Quests::load_line(v)),
                 "pets" => pets = v.to_string(),
                 "uchest" => uchest = v.split(',').filter_map(|x| x.parse().ok()).collect(),

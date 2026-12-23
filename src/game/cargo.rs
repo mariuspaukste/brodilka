@@ -33,8 +33,9 @@ use crate::sim::DAY;
 /// how far off before it is not
 const SEEN: f32 = 30.0;
 const UNSEEN: f32 = 38.0;
-/// tiles a second, at the least: a laden camel does not hurry
-const PACE_LADEN: f32 = 0.8;
+/// tiles a second of the game's clock, which by day runs at a third of real
+/// time (`night.rs`): half a tile a second to look at, as a laden camel goes
+const PACE_LADEN: f32 = 1.7;
 /// it stands loading so long before it leaves, and unloading at the end
 const LOADS: f32 = 70.0;
 const UNLOADS: f32 = 25.0;
@@ -95,6 +96,9 @@ pub struct Convoy {
     pub hired: Option<i64>,
     /// robbed of everything, it lingers so long
     over: Option<f32>,
+    /// the player's own (`vans.rs`), and when that set out
+    pub own: Option<u32>,
+    start: f32,
 }
 
 fn by_water(w: Way) -> bool {
@@ -108,15 +112,34 @@ fn lot(w: Way, salt: u32) -> f32 {
     crate::world::hash(w.0 as i32 * 7 + w.1 as i32, w.2 as i32, 0xca6a_0000 ^ salt)
 }
 
+fn pace(tiles: usize, sea: bool) -> f32 {
+    // (a day's way is done by evening; the ships are out two nights)
+    if sea {
+        tiles as f32 / (DAY * 2.4)
+    } else {
+        PACE_LADEN.max(tiles as f32 / (DAY * 0.42))
+    }
+}
+/// The seconds it takes over a road of so many tiles between two towns.
+pub(super) fn way_time(tiles: usize, (a, b): (usize, usize)) -> f32 {
+    let sea = (a.min(b), a.max(b)) == (PORT, VELA);
+    (tiles.max(2) - 1) as f32 / pace(tiles, sea)
+}
+
 impl Convoy {
     /// When it sets out, on the game's clock.
     pub fn leaves(&self) -> f32 {
+        if self.own.is_some() {
+            return self.start;
+        }
         (self.way.2 as f32 + 0.16 + 0.36 * lot(self.way, 1)) * DAY
     }
     fn pace(&self) -> f32 {
-        // (a day's way is done by evening; the ships are out two nights)
-        let days = if self.sea.is_some() { 2.4 } else { 0.42 };
-        PACE_LADEN.max(self.road.len() as f32 / (DAY * days))
+        pace(self.road.len(), self.sea.is_some())
+    }
+    /// Where its master is.
+    pub fn here(&self) -> (f32, f32) {
+        self.place(0.0).0
     }
     fn at_sea(&self) -> bool {
         self.sea.is_some_and(|(a, b)| self.at > a && self.at < b)
@@ -207,6 +230,26 @@ impl Game {
         self.goods_roads[&(w.0, w.1)].clone()
     }
 
+    /// What one carries.
+    fn aboard(&self, c: &Convoy) -> [f32; economy::GOODS] {
+        match c.own {
+            Some(id) => self.van(id).map_or([0.0; economy::GOODS], |v| v.goods()),
+            None => self.sim.economy.cargo(c.way),
+        }
+    }
+    /// How likely it is that somebody waits for a caravan.
+    pub(super) fn road_risk(&self, way: Way) -> f32 {
+        // three in ten have bandits before them; in the North it is wolves,
+        // and as many as the wilds are restless
+        let wilds = self.sim.sites[4].strength;
+        match (by_water(way), north(way), wilds < 25.0) {
+            (true, ..) => 0.0,
+            (_, false, _) => 0.3,
+            (.., true) => 0.0,
+            _ => 0.15 + wilds / 300.0,
+        }
+    }
+
     pub(super) fn cargo_tick(&mut self, dt: f32) {
         let (px, py) = self.ents[0].tile();
         let here = self.map.trade_region(px, py);
@@ -221,13 +264,32 @@ impl Game {
         let mut ways = self.sim.economy.convoys();
         ways.retain(|w| region_of(w.0) == here);
         for &w in &ways {
-            if !self.convoys.iter().any(|c| c.way == w) {
-                self.convoy_new(w);
+            if !(self.convoys.iter()).any(|c| c.way == w && c.own.is_none()) {
+                self.convoy_new(w, None);
+            }
+        }
+        // and the player's own
+        let own: Vec<(u32, Way)> = (self.pl.vans.iter())
+            .filter_map(|v| {
+                let (a, b) = v.leg()?;
+                let t = v.trip.as_ref()?;
+                let w = (a, b, (t.start / DAY).floor() as i64);
+                (region_of(a) == here && self.time < t.start + t.dur).then_some((v.id, w))
+            })
+            .collect();
+        for &(id, w) in &own {
+            if !self.convoys.iter().any(|c| c.own == Some(id)) {
+                self.convoy_new(w, Some(id));
             }
         }
         let mut k = 0;
         while k < self.convoys.len() {
-            let there = ways.contains(&self.convoys[k].way);
+            let c = &self.convoys[k];
+            let there = match c.own {
+                // (one that is late is still on the road)
+                Some(id) => (self.van(id).and_then(|v| v.leg())) == Some((c.way.0, c.way.1)),
+                None => ways.contains(&c.way),
+            };
             if self.convoy_tick(k, there, dt) {
                 k += 1;
             } else {
@@ -236,24 +298,26 @@ impl Game {
         }
     }
 
-    fn convoy_new(&mut self, way: Way) {
+    fn convoy_new(&mut self, way: Way, own: Option<u32>) {
         let road = self.goods_road(way);
         if road.len() < 20 {
             return;
         }
         let water = by_water(way);
-        // three in ten caravans have someone waiting for them; in the North
-        // it is wolves, and as many as the wilds are restless
-        let wilds = self.sim.sites[4].strength;
-        let risk = match (north(way), wilds < 25.0) {
-            (false, _) => 0.3,
-            (_, true) => 0.0,
-            _ => 0.15 + wilds / 300.0,
+        let trip = own.and_then(|id| self.van(id)).and_then(|v| v.trip.clone());
+        let ambush = match &trip {
+            Some(t) => t.risk,
+            None => (lot(way, 2) < self.road_risk(way)).then(|| 0.25 + 0.5 * lot(way, 3)),
         };
-        let ambush = (!water && lot(way, 2) < risk)
-            .then(|| road.len() as f32 * (0.25 + 0.5 * lot(way, 3)))
-            .filter(|&a| self.ambush_spot(&road, a));
-        let units: f32 = self.sim.economy.cargo(way).iter().sum();
+        let ambush = ambush
+            .map(|a| road.len() as f32 * a)
+            .filter(|&a| !water && self.ambush_spot(&road, a));
+        let start = trip.map_or(0.0, |t| t.start);
+        let units: f32 = match own {
+            // (one is one: a wagon, or two camels)
+            Some(_) => 1.0,
+            None => self.sim.economy.cargo(way).iter().sum(),
+        };
         // (the longest stretch of the way that stays where it is)
         let sea = ((way.0.min(way.1), way.0.max(way.1)) == (PORT, VELA)).then(|| {
             let still = |k: &usize| road[*k] == road[*k + 1];
@@ -286,6 +350,8 @@ impl Game {
             beset: 0.0,
             hired: None,
             over: None,
+            own,
+            start,
         };
         // (one come upon half way has its troubles behind it)
         c.at = ((self.time - c.leaves()) * c.pace()).clamp(0.0, c.end());
@@ -306,6 +372,20 @@ impl Game {
         self.despawn(&ids);
     }
     fn convoy_gone(&mut self, k: usize) {
+        // (one's own goes on out of sight, as late as it is, and with what
+        // it has come through behind it)
+        let c = &self.convoys[k];
+        let (own, late, past) = (c.own, c.delay, c.ambush.is_none());
+        let leg = (c.way.0, c.way.1);
+        if let Some(v) = (self.pl.vans.iter_mut()).find(|v| Some(v.id) == own) {
+            if v.leg() == Some(leg) {
+                let t = v.trip.as_mut().unwrap();
+                t.start += late;
+                if past {
+                    t.risk = None;
+                }
+            }
+        }
         self.convoy_hide(k);
         let foes = std::mem::take(&mut self.convoys[k].foes);
         self.despawn(&foes);
@@ -327,7 +407,9 @@ impl Game {
         let stopped = c.beset > 0.0 || (talking || c.hail > 0.0) && c.delay < 60.0;
         self.convoys[k].hail -= dt;
         if stopped {
-            self.convoys[k].delay += dt;
+            // (lost by the clock, not by the player's watch: or they would
+            // be pushed back along the road while they stand)
+            self.convoys[k].delay += dt * self.day_pace();
         }
         let c = &self.convoys[k];
         let t = self.time - c.leaves() - c.delay;
@@ -363,6 +445,16 @@ impl Game {
             }
         }
         if !there {
+            return false;
+        }
+        if let Some(id) = self.convoys[k].own.filter(|_| at >= end && !stopped) {
+            if let Some(i) = lead.and_then(|id| self.alive(id)) {
+                self.ents[i].talk("Here we are, and all of it with us.", 0xffffffff);
+            }
+            // (it is on the way home now, and that is another)
+            self.convoys[k].ambush = None;
+            self.convoys[k].delay = 0.0;
+            self.van_in(id);
             return false;
         }
         // to be seen, or not
@@ -415,6 +507,9 @@ impl Game {
                 0.6 + each * (j + 1) as f32 - (each - LINE) * 0.4,
             ));
         }
+        if c.own.and_then(|id| self.van(id)).is_some_and(|v| v.guard) && !water {
+            line.push(("a hired guard".into(), EK::Npc(V_FOLK), -1.2));
+        }
         if !water {
             line.push((
                 "a drover".into(),
@@ -445,7 +540,7 @@ impl Game {
     /// their places on the road themselves: `npc_tick` and `mon_tick` leave
     /// them be.)
     fn convoy_pose(&mut self, k: usize, walking: bool, dt: f32) {
-        let pace = self.convoys[k].pace();
+        let pace = self.convoys[k].pace() * self.day_pace();
         for m in 0..self.convoys[k].members.len() {
             let (id, behind) = self.convoys[k].members[m];
             let Some(i) = self.alive(id) else { continue };
@@ -473,7 +568,12 @@ impl Game {
         let (from, to) = (self.convoys[k].way.0, self.convoys[k].way.1);
         // nobody by to see it: most fight them off
         if self.convoys[k].members.is_empty() {
-            if self.rng.chance(0.35) {
+            let odds = match self.convoys[k].own.and_then(|id| self.van(id)) {
+                Some(v) if v.guard => 0.12,
+                Some(_) => 0.5,
+                None => 0.35,
+            };
+            if self.rng.chance(odds) {
                 self.convoy_lost(k);
             }
             return;
@@ -486,6 +586,9 @@ impl Game {
         } else {
             ("bandit", 2 + (self.convoys[k].camels > 2) as usize)
         };
+        // (a guard sees to one of them)
+        let own = self.convoys[k].own.and_then(|id| self.van(id));
+        let n = n - own.is_some_and(|v| v.guard) as usize;
         for _ in 0..n {
             if let Some(p) = self.free_near(pos, 3, 6) {
                 let id = self.add_mon(what, p, 0);
@@ -556,7 +659,11 @@ impl Game {
             if self.ents[0].dist(x, y) > 18.0 || self.pl.ghost {
                 return;
             }
-            let worth = economy::worth(&self.sim.economy.cargo(self.convoys[k].way));
+            if self.convoys[k].own.is_some() {
+                self.msg("They are beaten off, and thy load is safe.", C_GOOD);
+                return;
+            }
+            let worth = economy::worth(&self.aboard(&self.convoys[k]));
             let gold = (30.0 + worth * 0.04).min(250.0) as i64;
             self.pl.gold += gold;
             self.pl.karma = (self.pl.karma + 100).min(15000);
@@ -578,6 +685,16 @@ impl Game {
     /// Bandits have all of it.
     fn convoy_lost(&mut self, k: usize) {
         let way = self.convoys[k].way;
+        if let Some(id) = self.convoys[k].own {
+            let foes = std::mem::take(&mut self.convoys[k].foes);
+            self.despawn(&foes);
+            let at = self.convoys[k].at / self.convoys[k].end();
+            self.convoys[k].beset = 0.0;
+            self.convoys[k].delay = 0.0;
+            self.convoys[k].over = Some(6.0);
+            self.van_robbed(id, at);
+            return;
+        }
         let v = self.sim.economy.rob(way, 1.0);
         if north(way) {
             self.sim.caravan_lost();
@@ -653,6 +770,14 @@ impl Game {
         let way = self.convoys[k].way;
         self.convoys[k].members.retain(|m| m.0 != id);
         self.convoys[k].camels = left - 1;
+        if let Some(id) = self.convoys[k].own {
+            // (one's own beast: the load is in the road, all of it)
+            let load = self.van(id).map_or(vec![], |v| v.load.clone());
+            let at = self.convoys[k].at / self.convoys[k].end();
+            self.convoys[k].over = Some(6.0);
+            self.van_robbed(id, at);
+            return load.into_iter().map(|(ix, n)| Item::new(ix, n)).collect();
+        }
         let v = self.sim.economy.rob(way, 1.0 / left as f32);
         let mut out = vec![];
         for (g, &n) in v.iter().enumerate() {
@@ -702,7 +827,21 @@ impl Game {
         if c.over.is_some() {
             return Some((vec!["\"All of it. Every last crate.\"".into()], vec![]));
         }
-        let v = self.sim.economy.cargo(c.way);
+        if let Some(v) = c.own.and_then(|id| self.van(id)) {
+            let line =
+                match (c.beset > 0.0, v.trip.as_ref().is_some_and(|t| t.back)) {
+                    (true, _) => "\"Later! Look out!\"".to_string(),
+                    (_, true) => format!("\"All sold, and the gold in thy bank. Home to {to}.\""),
+                    _ => {
+                        format!(
+                    "\"Thy goods are safe with me. {to} by {}, if nothing eats the horse.\"",
+                    if self.time / DAY % 1.0 < 0.3 { "nightfall" } else { "morning" }
+                )
+                    }
+                };
+            return Some((vec![line], vec![]));
+        }
+        let v = self.aboard(c);
         let mut lines = vec![format!(
             "\"{} for {to}, out of {}.\"",
             {
@@ -787,7 +926,7 @@ impl Game {
         self.touch_ui();
     }
     fn guard_pay(&self, c: &Convoy) -> i64 {
-        let worth = economy::worth(&self.sim.economy.cargo(c.way));
+        let worth = economy::worth(&self.aboard(c));
         (40.0 + (c.end() - c.at) * 0.8 + (worth * 0.02).min(80.0)) as i64
     }
     /// Called to: the caravan waits for the player to come up.
@@ -805,7 +944,12 @@ impl Game {
             return;
         };
         let c = &self.convoys[k];
-        if c.water || c.over.is_some() || c.hired.is_some() || c.at >= c.end() * 0.5 {
+        if c.water
+            || c.own.is_some()
+            || c.over.is_some()
+            || c.hired.is_some()
+            || c.at >= c.end() * 0.5
+        {
             return;
         }
         if self.convoys.iter().any(|c| c.hired.is_some()) {
@@ -838,7 +982,7 @@ impl Game {
     /// Those on the way, for the Chronicle.
     pub(super) fn cargo_rows(&self) -> Vec<(&'static str, String, (f32, f32))> {
         (self.convoys.iter())
-            .filter(|c| c.over.is_none() && c.at < c.end())
+            .filter(|c| c.over.is_none() && c.at < c.end() && c.own.is_none())
             .filter(|c| self.time > c.leaves() - c.loads())
             .map(|c| {
                 let what = match (c.sea.is_some(), c.water) {
@@ -922,7 +1066,7 @@ mod tests {
         g.ents[0].path.clear();
     }
     fn of(g: &Game, w: Way) -> &Convoy {
-        g.convoys.iter().find(|c| c.way == w).expect("still going")
+        (g.convoys.iter().find(|c| c.way == w && c.own.is_none())).expect("still going")
     }
 
     #[test]
@@ -993,6 +1137,8 @@ mod tests {
                 }
                 g.update(1.0 / 30.0);
                 assert!(g.pl.gold > gold);
+                // (not a step back for having stopped)
+                assert!((of(&g, w).at - at).abs() < 0.5);
                 for _ in 0..60 {
                     g.update(1.0 / 30.0);
                 }
