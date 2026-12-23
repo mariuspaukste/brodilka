@@ -8,6 +8,7 @@
 //! It costs next to nothing: every few seconds the count is looked at, and
 //! only when a house is wanted is a place for it sought. What was built is
 //! kept with the character, not in the studio's plan.
+use super::petitions::folk_of;
 use super::rebuild::{DONE_AT, SCAFFOLD_AT};
 use super::*;
 use crate::economy::{self, FOUNDED, GROWN_MOST, TOWNS};
@@ -59,6 +60,10 @@ const SQUARES: [i32; 2] = [5, 3];
 pub struct Growth {
     pub lots: Vec<Lot>,
     pub works: Vec<Work>,
+    /// where its tales are told (`petitions.rs`)
+    pub sites: Vec<super::petitions::Sites>,
+    /// just loaded: everyone is where they live at once, seen or not
+    fresh: bool,
     check: f32,
     waited: u32,
     /// the works there was no place for (a bit each), till the studio is
@@ -83,6 +88,20 @@ impl Game {
         let mut works = std::mem::take(&mut self.growth.works);
         works.retain(|w| self.work_stands(w));
         self.growth.works = works;
+        if self.growth.fresh {
+            for t in (FOUNDED..TOWNS).filter(|&t| economy::there(t)) {
+                let want = self.sim.economy.growth[t - FOUNDED].size as usize;
+                let mine: Vec<usize> = (0..self.growth.lots.len())
+                    .filter(|&k| self.growth.lots[k].town == t)
+                    .collect();
+                for (n, &k) in mine.iter().enumerate() {
+                    self.settle(k, n, n < want);
+                }
+                self.keep_works(t);
+            }
+            self.growth.fresh = false;
+        }
+        self.petitions_tick();
         for t in (FOUNDED..TOWNS).filter(|&t| economy::there(t)) {
             let how = self.sim.economy.growth[t - FOUNDED];
             let (want, room) = (how.size as usize, how.room as usize);
@@ -90,7 +109,7 @@ impl Game {
                 .filter(|&k| self.growth.lots[k].town == t)
                 .collect();
             for (n, &k) in mine.iter().enumerate() {
-                self.settle(k, n < want);
+                self.settle(k, n, n < want);
             }
             self.keep_works(t);
             // the market place before the sixth house, or the ground is gone
@@ -128,12 +147,24 @@ impl Game {
 
     /// Somebody lives in house `k`, or nobody any more; they come and go
     /// unseen.
-    fn settle(&mut self, k: usize, lived_in: bool) {
+    fn settle(&mut self, k: usize, n: usize, lived_in: bool) {
         let l = self.growth.lots[k];
         let at = (l.x + l.w / 2, l.y + l.h);
-        self.growth.lots[k].folk = self.come_or_go(l.folk, V_FOLK, at, lived_in);
+        self.growth.lots[k].folk = {
+            // (the first two are the neighbours of the tales)
+            let known = folk_of(l.town);
+            let name = [known[1], known[2]].get(n).copied();
+            self.come_or_go(l.folk, V_FOLK, name, at, lived_in)
+        };
     }
-    fn come_or_go(&mut self, id: u32, v: usize, (x, y): (i32, i32), here: bool) -> u32 {
+    fn come_or_go(
+        &mut self,
+        id: u32,
+        v: usize,
+        name: Option<&str>,
+        (x, y): (i32, i32),
+        here: bool,
+    ) -> u32 {
         match (id != 0).then(|| self.find(id)).flatten() {
             Some(i) if !here => {
                 let (ex, ey) = self.ents[i].tile();
@@ -144,14 +175,19 @@ impl Game {
                 0
             }
             Some(_) => id,
-            None if here && self.far_from(x, y, 14.0) => {
+            None if here && (self.growth.fresh || self.far_from(x, y, 14.0)) => {
                 let Some((x, y)) = self.map.nearest_open(x, y, 4) else {
                     return 0;
                 };
                 let id = self.nid();
-                let name = self.name_folk(v, x, y);
+                let named = name.map(String::from);
+                let name = named.unwrap_or_else(|| self.name_folk(v, x, y));
+                // (the same face each time, for those with a name of their own)
+                let look = name
+                    .bytes()
+                    .fold(7u32, |h, b| h.wrapping_mul(31) ^ b as u32);
                 let mut e = Ent::new(id, EK::Npc(v), name, x, y, 500);
-                e.look = self.rng.next_u32();
+                e.look = look;
                 e.ai_t = self.rng.f() * 5.0;
                 e.anim.vz = self.map.surface(x, y);
                 self.ents.push(e);
@@ -185,7 +221,11 @@ impl Game {
             let here = size * 2 >= WORK_AT[w.what];
             for (n, v) in KEEPERS[w.what].into_iter().enumerate() {
                 let at = (w.x - 1 + 2 * n as i32, w.y + 2);
-                self.growth.works[k].folk[n] = self.come_or_go(w.folk[n], v, at, here);
+                self.growth.works[k].folk[n] = {
+                    // (one of the market's keepers speaks for the town)
+                    let name = ((w.what, n) == (0, 1)).then(|| folk_of(t)[0]);
+                    self.come_or_go(w.folk[n], v, name, at, here)
+                };
             }
         }
     }
@@ -511,6 +551,7 @@ impl Game {
                 (self.growth.works.iter())
                     .map(|w| format!("{},{},{},{},{}", w.town, w.what, w.x, w.y, w.wide)),
             )
+            .chain(self.growth.sites.iter().map(|s| s.line()))
             .collect()
     }
     /// The houses built before, put up again where there is still a town and
@@ -518,6 +559,7 @@ impl Game {
     pub(crate) fn load_growth(&mut self, lines: &[String]) {
         // (a path to one may go by another: whatever finds no way yet is
         // tried again after the rest)
+        self.growth.fresh = true;
         let left = self.lay_lines(lines);
         self.lay_lines(&left);
     }
@@ -525,9 +567,13 @@ impl Game {
         let mut left = vec![];
         for s in lines
             .iter()
-            .take((TOWNS - FOUNDED) * (GROWN_MOST as usize + 2))
+            .take((TOWNS - FOUNDED) * (GROWN_MOST as usize + 3))
         {
             let v: Vec<i32> = s.split(',').filter_map(|n| n.parse().ok()).collect();
+            if v.len() > 7 {
+                self.growth.sites.extend(super::petitions::Sites::parse(&v));
+                continue;
+            }
             if let [t, what, x, y, wide] = v[..] {
                 let known = (FOUNDED as i32..TOWNS as i32).contains(&t)
                     && economy::there(t as usize)

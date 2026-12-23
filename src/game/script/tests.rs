@@ -691,6 +691,7 @@ fn stand(g: &mut Game, x: i32, y: i32) {
 fn watch(g: &mut Game, answers: &[&str]) {
     let mut a = answers.iter();
     run(g, 0.2);
+    well(g);
     assert!(
         g.in_scene(),
         "no scene: {answers:?}, {:?}",
@@ -1441,4 +1442,222 @@ fn a_hold_half_empty_is_filled() {
         .map(|&(i, n)| ITEMS[item_idx(i)].price as i64 * n)
         .sum();
     assert!(cost < 500, "{cost}");
+}
+
+// ------------------------------------------------- the tales of founded towns
+
+/// A founded town at (x, y), grown up, its tales begun.
+fn grown_town(x: i32, y: i32) -> Game {
+    use crate::economy::{FOUNDED, GROWN_MOST};
+    studio::hand_plan("", true);
+    let mut g = Game::new(640);
+    g.create("Tess", false, 0, "warrior", [0, 0, 0]);
+    g.studio_cmd("enter");
+    g.studio_cmd(&format!("look:{x}:{y}"));
+    g.studio_cmd(&format!("trade:found:{x}:{y}:Far"));
+    assert!(crate::economy::there(FOUNDED), "{x} {y}");
+    g.studio_cmd("leave");
+    g.sim.economy.growth[0].size = GROWN_MOST;
+    for _ in 0..30 {
+        g.growth_tick(3.1);
+    }
+    g.spawners.clear();
+    g.ents
+        .retain(|e| !matches!(e.k, EK::Mon(_) | EK::Npc(V_GUARD)));
+    g.dev_tp(x, y);
+    run(&mut g, 0.2);
+    assert!(g.tales.town_has(20_000), "{:?}", g.growth.works);
+    well(&g);
+    g
+}
+/// The next morning; and tonight.
+fn morrow(g: &mut Game) {
+    g.time = ((g.time / crate::sim::DAY).floor() + 1.1) * crate::sim::DAY;
+    g.sim.economy.growth[0].size = 10;
+    run(g, 0.1);
+}
+fn tonight(g: &mut Game) {
+    g.time = ((g.time / crate::sim::DAY).floor() + 0.63) * crate::sim::DAY;
+    run(g, 0.1);
+}
+fn over(g: &Game, k: u16, with: &str) {
+    let q = &g.tales.kept[&(20_000 + k)];
+    assert!(q.done, "{k}: {q:?}");
+    assert!(q.journal.contains(with), "{k}: {}", q.journal);
+}
+fn fell(g: &mut Game) {
+    for _ in 0..12 {
+        let Some(i) =
+            (1..g.ents.len()).find(|&i| g.ents[i].spawner == QUEST_FOE && !g.ents[i].dead)
+        else {
+            break;
+        };
+        g.damage(i, 9999, true);
+        run(g, 0.1);
+    }
+}
+
+#[test]
+fn a_founded_towns_tales_are_played_in_every_land() {
+    for (x, y) in [(133, 160), (43, 1060), (142, 241), (124, 376), (34, 628)] {
+        let mut g = grown_town(x, y);
+        let [reeve, a, b, carter] = crate::game::petitions::folk_of(crate::economy::FOUNDED);
+        let at = g.growth.sites[0].at;
+        println!("{reeve}: {:?}", g.growth.sites[0]);
+        // the first, by the kind way
+        assert!(talk(&mut g, reeve).iter().any(|t| t.contains("the matter")));
+        say(&mut g, "the matter");
+        say(&mut g, "go and look");
+        bye(&mut g);
+        stand(&mut g, at[0].0, at[0].1);
+        watch(&mut g, &["Whose spades"]);
+        talk(&mut g, reeve);
+        say(&mut g, "The men on the road");
+        say(&mut g, "Give me the purse");
+        bye(&mut g);
+        stand(&mut g, at[0].0 + 12, at[0].1);
+        stand(&mut g, at[0].0, at[0].1);
+        watch(&mut g, &["Count them"]);
+        talk(&mut g, reeve);
+        say(&mut g, "The men on the road");
+        bye(&mut g);
+        over(&g, 0, "have been paid");
+        // nothing more that day
+        assert!(!talk(&mut g, reeve)
+            .iter()
+            .any(|t| t.contains("watching the road")));
+        morrow(&mut g);
+        talk(&mut g, reeve);
+        say(&mut g, "watching the road");
+        say(&mut g, "What was he carrying");
+        say(&mut g, "find him");
+        bye(&mut g);
+        stand(&mut g, at[1].0, at[1].1);
+        watch(&mut g, &[]);
+        fell(&mut g);
+        stand(&mut g, at[2].0, at[2].1);
+        run(&mut g, 3.2);
+        watch(&mut g, &["What is in the crate", "Take him"]);
+        // (kept, and gone on with another day)
+        let (plan, save) = (g.studio_text(false), g.save());
+        studio::hand_plan(&plan, true);
+        let mut g = Game::new(640);
+        assert!(g.load(&save));
+        g.spawners.clear();
+        g.ents.retain(|e| !matches!(e.k, EK::Mon(_)));
+        for _ in 0..4 {
+            g.growth_tick(3.1);
+        }
+        run(&mut g, 0.3);
+        talk(&mut g, reeve);
+        say(&mut g, "The cart");
+        say(&mut g, "Who paid");
+        bye(&mut g);
+        watch(&mut g, &[]);
+        over(&g, 1, carter);
+        // the stone
+        morrow(&mut g);
+        talk(&mut g, a);
+        say(&mut g, "mud to the elbows");
+        bye(&mut g);
+        talk(&mut g, b);
+        say(&mut g, "The boundary stone");
+        bye(&mut g);
+        tonight(&mut g);
+        stand(&mut g, at[3].0 + 1, at[3].1 + 1);
+        run(&mut g, 1.2);
+        watch(&mut g, &["Say nothing"]);
+        talk(&mut g, reeve);
+        say(&mut g, "who moves the stone");
+        say(&mut g, "your children");
+        bye(&mut g);
+        watch(&mut g, &[]);
+        over(&g, 2, "bench");
+        // the light
+        morrow(&mut g);
+        talk(&mut g, reeve);
+        say(&mut g, "Thou art not looking");
+        say(&mut g, "go and see");
+        bye(&mut g);
+        tonight(&mut g);
+        stand(&mut g, at[4].0, at[4].1);
+        run(&mut g, 1.2);
+        fell(&mut g);
+        run(&mut g, 1.2);
+        watch(&mut g, &["They are safe"]);
+        talk(&mut g, reeve);
+        say(&mut g, "The other light");
+        bye(&mut g);
+        over(&g, 3, "answered");
+        // and the day
+        morrow(&mut g);
+        talk(&mut g, reeve);
+        say(&mut g, "whispering");
+        bye(&mut g);
+        watch(&mut g, &["To Far"]);
+        over(&g, 4, "the day that thou didst come");
+        well(&g);
+        assert_eq!(g.map.obj(at[3].0, at[3].1), O_NONE);
+    }
+    studio::hand_plan("", true);
+    let _ = Game::new(640);
+}
+
+#[test]
+fn a_founded_towns_tales_may_go_ill() {
+    let mut g = grown_town(133, 160);
+    let [reeve, a, ..] = crate::game::petitions::folk_of(crate::economy::FOUNDED);
+    let at = g.growth.sites[0].at;
+    talk(&mut g, reeve);
+    say(&mut g, "the matter");
+    say(&mut g, "go and look");
+    bye(&mut g);
+    stand(&mut g, at[0].0, at[0].1);
+    watch(&mut g, &["drive you off"]);
+    fell(&mut g);
+    talk(&mut g, reeve);
+    say(&mut g, "The men on the road");
+    bye(&mut g);
+    over(&g, 0, "is clear");
+    morrow(&mut g);
+    talk(&mut g, reeve);
+    say(&mut g, "watching the road");
+    say(&mut g, "find him");
+    bye(&mut g);
+    stand(&mut g, at[1].0, at[1].1);
+    watch(&mut g, &[]);
+    fell(&mut g);
+    stand(&mut g, at[2].0, at[2].1);
+    run(&mut g, 3.2);
+    watch(&mut g, &["Take the crate"]);
+    talk(&mut g, reeve);
+    say(&mut g, "The cart");
+    say(&mut g, "Let us hear");
+    watch(&mut g, &[]);
+    bye(&mut g);
+    over(&g, 1, "as far as he could");
+    morrow(&mut g);
+    talk(&mut g, a);
+    say(&mut g, "mud to the elbows");
+    bye(&mut g);
+    tonight(&mut g);
+    stand(&mut g, at[3].0 + 1, at[3].1 + 1);
+    run(&mut g, 1.2);
+    watch(&mut g, &["Good evening"]);
+    let luck = g.sim.economy.growth[0].luck;
+    talk(&mut g, reeve);
+    say(&mut g, "who moves the stone");
+    say(&mut g, &format!("It is {a}"));
+    bye(&mut g);
+    over(&g, 2, "It was wrong");
+    assert!(g.sim.economy.growth[0].luck < luck);
+    well(&g);
+    // the town given up, its tales go with it
+    g.studio_cmd("enter");
+    g.studio_cmd(&format!("trade:unfound:{}", crate::economy::FOUNDED));
+    g.studio_cmd("leave");
+    g.growth_tick(3.1);
+    assert!(!g.tales.town_has(20_000) && !g.tales.kept.contains_key(&20_000));
+    studio::hand_plan("", true);
+    let _ = Game::new(640);
 }

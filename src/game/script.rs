@@ -34,7 +34,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 54] = [
+const FUNCS: [&str; 56] = [
     "print",
     "say",
     "choose",
@@ -89,6 +89,8 @@ const FUNCS: [&str; 54] = [
     "_hide",
     "till",
     "kept",
+    "_town",
+    "_fortune",
 ];
 
 const PRELUDE: &str = r#"
@@ -253,6 +255,8 @@ struct Talk {
 pub struct Tales {
     /// the quests of the plan, and whether they are to be begun anew
     want: Vec<PlanQuest>,
+    /// and those of the founded towns (`petitions.rs`)
+    town: Vec<PlanQuest>,
     stale: bool,
     list: Vec<Tale>,
     kept: BTreeMap<u16, Kept>,
@@ -280,6 +284,22 @@ impl Tales {
             self.stale = true;
         }
     }
+    /// The tales of a founded town, besides the plan's.
+    pub(super) fn town_hand(&mut self, v: Vec<PlanQuest>) {
+        self.town.extend(v);
+        self.stale = true;
+    }
+    pub(super) fn town_has(&self, first: u16) -> bool {
+        self.town.iter().any(|q| q.id == first)
+    }
+    pub(super) fn town_drop(&mut self, first: u16, n: u16) {
+        self.town.retain(|q| !(first..first + n).contains(&q.id));
+        for k in first..first + n {
+            self.kept.remove(&k);
+        }
+        self.list.retain(|t| !(first..first + n).contains(&t.id));
+        self.stale = true;
+    }
     pub(super) fn at(&self, id: u16) -> Option<usize> {
         self.list.iter().position(|t| t.id == id)
     }
@@ -289,7 +309,7 @@ impl Tales {
     }
     /// Have them all begun again from what they have come to.
     pub(super) fn begin_anew(&mut self) {
-        self.stale |= !self.want.is_empty();
+        self.stale |= !self.want.is_empty() || !self.town.is_empty();
     }
     /// How far a quest is: 0 not begun, 1 under way, 2 done.
     pub(super) fn how(&self, id: u16) -> u8 {
@@ -1251,6 +1271,19 @@ impl Host for Hand<'_> {
                 }
                 e.ai_t = e.ai_t.max(3.0);
             }
+            "_town" => {
+                // how many families a founded town has drawn, and whether its
+                // landmark stands
+                let k = a.int(0)?.clamp(0, 3) as usize;
+                let t = crate::economy::FOUNDED + k;
+                let mark = (self.g.growth.works.iter()).any(|w| (w.town, w.what) == (t, 1));
+                out = num(self.g.sim.economy.growth[k].size as f64);
+                out.push(Value::Bool(mark));
+            }
+            "_fortune" => {
+                let k = a.int(0)?.clamp(0, 3) as usize;
+                self.g.sim.economy.fortune(k, a.num(1)? as f32);
+            }
             "_on" => self.hook(&a)?,
             "_who" => {
                 self.who(&a.text(0)?)?;
@@ -1350,6 +1383,9 @@ impl Game {
     }
 
     /// The townsman of that name: one set down in the studio, or the land's.
+    pub(super) fn named(&self, name: &str) -> Option<usize> {
+        self.person(name)
+    }
     fn person(&self, name: &str) -> Option<usize> {
         let n = name.trim().to_lowercase();
         let is = |i: &usize| {
@@ -1740,7 +1776,11 @@ impl Game {
         self.scene_over();
         self.tales.sent.clear();
         self.tales.list.clear();
-        for q in self.tales.want.clone() {
+        let all: Vec<PlanQuest> = (self.tales.want.iter())
+            .chain(&self.tales.town)
+            .cloned()
+            .collect();
+        for q in all {
             let mut lua = new_lua(self.rng.next_u32() as u64 + 1);
             let k = self.tales.kept.entry(q.id).or_default().clone();
             let keep = lua.table();
@@ -2093,7 +2133,7 @@ impl Game {
             })
             .collect();
         self.tales.list.clear();
-        self.tales.stale = !self.tales.want.is_empty();
+        self.tales.stale = !self.tales.want.is_empty() || !self.tales.town.is_empty();
     }
 
     /// The console's `quest`.

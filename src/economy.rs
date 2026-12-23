@@ -1451,6 +1451,12 @@ impl Economy {
         }
         out
     }
+    /// Something has been done for founded town `k`, or to it: its fortunes
+    /// lean that way.
+    pub fn fortune(&mut self, k: usize, n: f32) {
+        let g = &mut self.growth[k];
+        g.luck = (g.luck + n).clamp(Growth::GO, Growth::COME);
+    }
     /// How many live in town `t` when all is well there, of those it began
     /// with: 1, and something for each family come since.
     pub fn full(&self, t: usize) -> f32 {

@@ -411,7 +411,14 @@ healer by it, each as its land has them (`src/bake/towns.rs`): a tea pavilion
 and a drum tower in China, a market cross and a beacon in the North, a
 garlanded well and a hill shrine in the tropics, a shaded cistern and a
 lantern tower in the desert, a round market and a victory column in Rome. The
-same ten are in the studio, under *Great works*. All of it can be undone
+same ten are in the studio, under *Great works*. A town with a market place
+has stories too: whoever speaks for it (a reeve, a headman, an aedile) stands
+by the market and calls out, and one tale leads to the next, a day apart: men
+who take one thing in ten from the carts, a cart that never came, a boundary
+stone that walks, a light that answers the landmark, and the day the town
+keeps for whoever founded it. Each can end well or badly, and the town's luck
+turns on it. They are quests in Lua (`src/game/stories/`), filled in with each
+town's people and places by `src/game/petitions.rs`. All of it can be undone
 and is part of the plan (`trade make town grain = 60`), but for troubles
 begun and days run, which are of the game being played. The code is
 `src/game/studio/ledger.rs` over `economy::Book`.

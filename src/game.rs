@@ -45,6 +45,7 @@ pub mod nemesis;
 pub mod night;
 pub mod panda;
 pub mod peddler;
+mod petitions;
 pub mod pets;
 pub mod poison;
 pub mod quake;
