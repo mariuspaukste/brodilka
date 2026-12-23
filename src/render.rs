@@ -2843,7 +2843,11 @@ impl Game {
         // China's things, when there is anyone to see them
         if self.sprites.china.is_none()
             && (self.studio.on
-                || self.map.realm(self.ents[0].tile().0, self.ents[0].tile().1) == R_CHINA)
+                || self.map.realm(self.ents[0].tile().0, self.ents[0].tile().1) == R_CHINA
+                // (the ships and the relief stall are among them)
+                || self.map.in_vela(self.ents[0].tile().0, self.ents[0].tile().1)
+                    && (self.convoys.iter().any(|c| !c.members.is_empty())
+                        || self.posts.iter().any(|p| !p.ents.is_empty())))
         {
             let id = self.sprites.next;
             self.sprites.next += 2;

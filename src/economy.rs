@@ -1,6 +1,7 @@
 //! The economy: towns that make goods out of goods, keep a real store of
-//! them, and send one another what is dear there and cheap here. So far the
-//! four cities of China (`world/china.rs`).
+//! them, and send one another what is dear there and cheap here. The
+//! four cities of China (`world/china.rs`), and over the sea from their
+//! port, Velaquara (`world/vela.rs`).
 //!
 //! One **production matrix** (`USES`) says what is used up in making a unit
 //! of each good, and `WORK` how many days of work it takes. From what the
@@ -28,8 +29,8 @@
 
 use crate::data::ItemDef;
 
-pub const GOODS: usize = 7;
-pub const TOWNS: usize = 4;
+pub const GOODS: usize = 9;
+pub const TOWNS: usize = 5;
 pub const GRAIN: usize = 0;
 pub const SILK: usize = 1;
 pub const TEA: usize = 2;
@@ -37,6 +38,8 @@ pub const TIMBER: usize = 3;
 pub const PORCELAIN: usize = 4;
 pub const IRON: usize = 5;
 pub const CARTS: usize = 6;
+pub const GLASS: usize = 7;
+pub const SALT: usize = 8;
 type Goods = [f32; GOODS];
 
 pub const GOOD_NAMES: [&str; GOODS] = [
@@ -47,55 +50,71 @@ pub const GOOD_NAMES: [&str; GOODS] = [
     "porcelain",
     "iron & tools",
     "boats & carts",
+    "glass",
+    "salt",
 ];
-pub const TOWN_NAMES: [&str; TOWNS] = ["Chang'an", "Suzhou", "Jingdezhen", "Quanzhou"];
+pub const TOWN_NAMES: [&str; TOWNS] = ["Chang'an", "Suzhou", "Jingdezhen", "Quanzhou", "Velaquara"];
+/// over the sea from the rest, and joined to them only by ship
+pub const VELA: usize = 4;
+pub const PORT: usize = 3;
 
 /// `USES[j][i]`: how much of good i is used up in making one of good j.
+/// (Glass is sand, and the ash of seaweed and a great deal of firewood.)
 pub const USES: [Goods; GOODS] = [
-    [0.10, 0.0, 0.0, 0.0, 0.0, 0.02, 0.02],
-    [0.30, 0.0, 0.0, 0.10, 0.0, 0.03, 0.03],
-    [0.15, 0.0, 0.0, 0.10, 0.0, 0.02, 0.04],
-    [0.0, 0.0, 0.0, 0.0, 0.0, 0.06, 0.03],
-    [0.10, 0.0, 0.0, 0.60, 0.0, 0.02, 0.05],
-    [0.05, 0.0, 0.0, 0.50, 0.0, 0.10, 0.04],
-    [0.0, 0.02, 0.0, 0.45, 0.0, 0.15, 0.02],
+    [0.10, 0.0, 0.0, 0.0, 0.0, 0.02, 0.02, 0.0, 0.0],
+    [0.30, 0.0, 0.0, 0.10, 0.0, 0.03, 0.03, 0.0, 0.0],
+    [0.15, 0.0, 0.0, 0.10, 0.0, 0.02, 0.04, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.06, 0.03, 0.0, 0.0],
+    [0.10, 0.0, 0.0, 0.60, 0.0, 0.02, 0.05, 0.0, 0.0],
+    [0.05, 0.0, 0.0, 0.50, 0.0, 0.10, 0.04, 0.0, 0.0],
+    [0.0, 0.02, 0.0, 0.45, 0.0, 0.15, 0.02, 0.0, 0.0],
+    [0.10, 0.0, 0.0, 0.50, 0.0, 0.03, 0.04, 0.0, 0.15],
+    [0.05, 0.0, 0.0, 0.12, 0.0, 0.02, 0.04, 0.0, 0.0],
 ];
 /// days of work in the making of one of each
-pub const WORK: Goods = [0.50, 1.60, 0.70, 0.40, 1.10, 0.90, 1.00];
+pub const WORK: Goods = [0.50, 1.60, 0.70, 0.40, 1.10, 0.90, 1.00, 1.20, 0.45];
 
 /// the most a town makes of each good in a day, its people all there
 const CAP: [Goods; TOWNS] = [
-    [52.0, 2.0, 0.0, 9.0, 0.0, 15.0, 3.0],
-    [78.0, 14.0, 4.0, 7.0, 0.0, 2.0, 3.0],
-    [14.0, 0.0, 14.0, 26.0, 14.0, 2.0, 1.0],
-    [32.0, 0.0, 7.0, 7.0, 0.0, 4.0, 9.0],
+    [52.0, 2.0, 0.0, 9.0, 0.0, 15.0, 3.0, 0.0, 0.0],
+    [78.0, 14.0, 4.0, 7.0, 0.0, 2.0, 3.0, 0.0, 1.5],
+    [14.0, 0.0, 14.0, 26.0, 14.0, 2.0, 1.0, 0.0, 0.0],
+    [32.0, 0.0, 7.0, 7.0, 0.0, 4.0, 9.0, 0.0, 2.0],
+    [27.0, 0.0, 0.0, 13.0, 0.0, 2.0, 6.0, 11.0, 16.0],
 ];
 /// what its people ask for in a day
 const WANT: [Goods; TOWNS] = [
-    [40.0, 4.0, 5.0, 2.0, 2.5, 2.4, 1.0],
-    [27.0, 2.0, 3.5, 1.2, 1.5, 1.5, 0.8],
-    [11.0, 0.6, 1.5, 0.8, 0.6, 0.8, 0.4],
-    [22.0, 1.4, 2.5, 1.0, 1.0, 1.3, 0.8],
+    [40.0, 4.0, 5.0, 2.0, 2.5, 2.4, 1.0, 0.9, 2.0],
+    [27.0, 2.0, 3.5, 1.2, 1.5, 1.5, 0.8, 0.6, 1.3],
+    [11.0, 0.6, 1.5, 0.8, 0.6, 0.8, 0.4, 0.2, 0.5],
+    [22.0, 1.4, 2.5, 1.0, 1.0, 1.3, 0.8, 0.5, 1.0],
+    [24.0, 2.2, 2.8, 1.5, 2.0, 1.5, 1.0, 1.6, 1.6],
 ];
-/// and the ships at Quanzhou, on an ordinary day
-const SHIPS: Goods = [0.0, 2.0, 2.5, 0.0, 2.4, 0.0, 0.0];
+/// and the ships of farther lands at Quanzhou, on an ordinary day
+const SHIPS: Goods = [0.0, 1.0, 1.3, 0.0, 1.2, 0.0, 0.0, 0.0, 0.0];
+/// what goes through its warehouses besides, to Velaquara or from it
+const TRANSIT: Goods = [5.0, 2.2, 2.8, 0.5, 2.0, 1.2, 0.0, 2.0, 4.5];
 /// days of work its people have in them
-const HANDS: [f32; TOWNS] = [70.0, 78.0, 54.0, 44.0];
+const HANDS: [f32; TOWNS] = [70.0, 78.0, 54.0, 44.0, 52.0];
 /// what a town is known for it makes cheaper; what it makes badly, dearer
 const COST: [Goods; TOWNS] = [
-    [1.05, 1.25, 1.30, 1.10, 1.30, 0.80, 1.05],
-    [0.85, 0.75, 1.10, 1.15, 1.25, 1.20, 1.05],
-    [1.20, 1.30, 0.80, 0.80, 0.70, 1.10, 1.10],
-    [1.05, 1.25, 1.00, 1.10, 1.25, 1.15, 0.80],
+    [1.05, 1.25, 1.30, 1.10, 1.30, 0.80, 1.05, 1.20, 1.10],
+    [0.85, 0.75, 1.10, 1.15, 1.25, 1.20, 1.05, 1.20, 1.20],
+    [1.20, 1.30, 0.80, 0.80, 0.70, 1.10, 1.10, 1.20, 1.15],
+    [1.05, 1.25, 1.00, 1.10, 1.25, 1.15, 0.80, 1.10, 1.10],
+    [1.10, 1.25, 1.25, 1.10, 1.30, 1.20, 1.00, 0.70, 0.65],
 ];
 /// the freight of one of anything between two towns, in days of work, and
 /// the days it is on the way; by canal boat, camel or porter
 const ROAD: [[(f32, u8); TOWNS]; TOWNS] = [
-    [(0.0, 0), (0.12, 2), (0.10, 1), (0.16, 2)],
-    [(0.12, 2), (0.0, 0), (0.12, 2), (0.10, 1)],
-    [(0.10, 1), (0.12, 2), (0.0, 0), (0.12, 1)],
-    [(0.16, 2), (0.10, 1), (0.12, 1), (0.0, 0)],
+    [(0.0, 0), (0.12, 2), (0.10, 1), (0.16, 2), NONE],
+    [(0.12, 2), (0.0, 0), (0.12, 2), (0.10, 1), NONE],
+    [(0.10, 1), (0.12, 2), (0.0, 0), (0.12, 1), NONE],
+    [(0.16, 2), (0.10, 1), (0.12, 1), (0.0, 0), (0.15, 3)],
+    [NONE, NONE, NONE, (0.15, 3), (0.0, 0)],
 ];
+/// two towns nothing goes straight between
+const NONE: (f32, u8) = (0.0, 0);
 /// a town likes so many days' use of everything in its store
 const STORE_DAYS: f32 = 8.0;
 /// the least and the most scarcity does to a price
@@ -105,7 +124,7 @@ pub const HIGH: f32 = 3.0;
 /// asks for so many times what the ships ordinarily do.
 const FLEET_EVERY: i64 = 30;
 const FLEET_DAYS: i64 = 6;
-const FLEET_ASKS: f32 = 3.0;
+const FLEET_ASKS: f32 = 6.5;
 /// days run before a world begins, for the stores and prices to settle
 const SETTLE: i64 = 120;
 
@@ -120,6 +139,18 @@ pub struct Town {
     pub short: Goods,
     /// how much of the town is there: 1 when none have left it
     pub people: f32,
+}
+impl Town {
+    /// Town `t` in an ordinary year.
+    fn quiet(t: usize) -> Town {
+        Town {
+            store: std::array::from_fn(|g| STORE_DAYS * usual(t)[g]),
+            price: COST[t],
+            made: [0.0; GOODS],
+            short: [0.0; GOODS],
+            people: 1.0,
+        }
+    }
 }
 /// Goods on the road: where from and to, the day they were sent, what, how
 /// much, and the days left. All that goes one way on one day goes together:
@@ -178,7 +209,8 @@ pub enum Roads {
 pub const REBELS: usize = 7;
 pub const FLOOD: usize = 1;
 pub const STORMS: usize = 9;
-pub const KINDS: [Kind; 11] = [
+pub const HURRICANE: usize = 10;
+pub const KINDS: [Kind; 12] = [
     Kind {
         id: "drought",
         icon: "☀️",
@@ -318,16 +350,31 @@ pub const KINDS: [Kind; 11] = [
         id: "storms",
         icon: "🌀",
         name: "Storms at sea, {t} to {o}",
-        at: &[(1, 3)],
+        at: &[(1, 3), (PORT, VELA)],
         days: (4, 8),
         makes: &[],
         asks: &[],
         leaves: &[],
         roads: Roads::Between,
-        comes: "Great storms off the coast. No junk will sail between {t} and {o}.",
-        over: "The sea is quiet. Junks sail again between {t} and {o}.",
-        say: "Nobody puts to sea in this. The junks for {o} wait.",
+        comes: "Great storms off the coast. No ship will sail between {t} and {o}.",
+        over: "The sea is quiet. Ships sail again between {t} and {o}.",
+        say: "Nobody puts to sea in this. The ships for {o} wait.",
         help: None,
+    },
+    Kind {
+        id: "hurricane",
+        icon: "🌴",
+        name: "A hurricane at {t}",
+        at: &[(VELA, VELA)],
+        days: (8, 14),
+        makes: &[(GRAIN, 0.4), (GLASS, 0.2), (SALT, 0.1), (CARTS, 0.5)],
+        asks: &[(TIMBER, 5.0)],
+        leaves: &[(GRAIN, 0.5), (GLASS, 0.3), (SALT, 0.2)],
+        roads: Roads::Open,
+        comes: "A hurricane has gone over {t}. The salt pans are sea, and the glasshouses are open to the sky.",
+        over: "{t} has its roofs on again, and the furnaces are lit.",
+        say: "The roof went over the harbour like a gull. We are still finding pieces.",
+        help: Some(("logs", 25)),
     },
     Kind {
         id: "war",
@@ -378,9 +425,9 @@ impl Trouble {
         }
     }
 }
-/// The two pairs of cities that send by water.
+/// The pairs of cities that send by water.
 pub fn by_water(a: usize, b: usize) -> bool {
-    matches!((a.min(b), a.max(b)), (0, 1) | (1, 3))
+    matches!((a.min(b), a.max(b)), (0, 1) | (1, 3) | (PORT, VELA))
 }
 
 /// A caravan or boat: from, to, and the day it left.
@@ -427,13 +474,7 @@ pub fn fleet(day: i64) -> bool {
 
 impl Economy {
     pub fn new(day: i64) -> Economy {
-        let towns = std::array::from_fn(|t| Town {
-            store: std::array::from_fn(|g| STORE_DAYS * usual(t)[g]),
-            price: COST[t],
-            made: [0.0; GOODS],
-            short: [0.0; GOODS],
-            people: 1.0,
-        });
+        let towns = std::array::from_fn(Town::quiet);
         let mut e = Economy {
             day: day - SETTLE,
             towns,
@@ -534,7 +575,10 @@ impl Economy {
     }
     /// Does nothing go between these two?
     pub fn closed(&self, a: usize, b: usize) -> bool {
-        self.shut[a] || self.shut[b] || self.troubles.iter().any(|t| t.shuts(a, b))
+        a != b && ROAD[a][b].1 == 0
+            || self.shut[a]
+            || self.shut[b]
+            || self.troubles.iter().any(|t| t.shuts(a, b))
     }
     /// How many times the usual, by what troubles the town.
     fn times(&self, t: usize, g: usize, of: fn(&Kind) -> &'static [(usize, f32)]) -> f32 {
@@ -655,6 +699,10 @@ impl Economy {
                     // stop it: tools are made with tools, and a land that
                     // had once run out of them would make nothing again)
                     .map(|i| match i {
+                        // (seed corn is not eaten)
+                        GRAIN if g == GRAIN => {
+                            (s.store[GRAIN] / (go[GRAIN] * USES[GRAIN][GRAIN]).max(1e-3)).min(1.0)
+                        }
                         IRON | CARTS => part[i].max(0.35),
                         _ => part[i],
                     })
@@ -989,26 +1037,42 @@ impl Economy {
     pub fn load(s: &str) -> Option<Economy> {
         let mut p = s.split('|');
         let day = p.next()?.parse().ok()?;
-        let row = |s: &str, lo: f32, hi: f32| -> Option<Goods> {
+        let row = |s: &str, lo: f32, hi: f32| -> Option<Vec<f32>> {
             let v: Vec<f32> = s
                 .split(',')
                 .map(|x| x.parse::<f32>().ok().filter(|x| x.is_finite()))
                 .map(|x| x.map(|x| x.clamp(lo, hi)))
                 .collect::<Option<_>>()?;
-            v.try_into().ok()
+            Some(v)
         };
-        let towns: Vec<Town> = (p.next()?.split(';'))
-            .map(|t| {
+        // (the first saves knew neither glass nor salt, nor Velaquara: what
+        // they do not say is as in a quiet year)
+        let row = |s: &str, lo: f32, hi: f32, usual: Goods| -> Option<Goods> {
+            let v = row(s, lo, hi)?;
+            let mut out = usual;
+            (7..=GOODS).contains(&v.len()).then_some(())?;
+            out[..v.len()].copy_from_slice(&v);
+            Some(out)
+        };
+        let mut towns: Vec<Town> = (p.next()?.split(';'))
+            .enumerate()
+            .take(TOWNS)
+            .map(|(k, t)| {
                 let mut f = t.split('/');
+                let was = Town::quiet(k);
                 Some(Town {
-                    store: row(f.next()?, 0.0, 1e6)?,
-                    price: row(f.next()?, 0.05, 10.0)?,
-                    made: row(f.next()?, 0.0, 1e6)?,
-                    short: row(f.next()?, 0.0, 1.0)?,
+                    store: row(f.next()?, 0.0, 1e6, was.store)?,
+                    price: row(f.next()?, 0.05, 10.0, was.price)?,
+                    made: row(f.next()?, 0.0, 1e6, was.made)?,
+                    short: row(f.next()?, 0.0, 1.0, was.short)?,
                     people: f.next()?.parse::<f32>().ok()?.clamp(0.25, 1.0),
                 })
             })
             .collect::<Option<_>>()?;
+        if towns.len() < 4 {
+            return None;
+        }
+        towns.extend((towns.len()..TOWNS).map(Town::quiet));
         let road = (p.next()?.split(';'))
             .filter(|l| !l.is_empty())
             .map(|l| {
@@ -1070,7 +1134,11 @@ impl Economy {
 fn usual(t: usize) -> Goods {
     std::array::from_fn(|i| {
         let into: f32 = (0..GOODS).map(|g| 0.65 * CAP[t][g] * USES[g][i]).sum();
-        let ships = if t == 3 { SHIPS[i] } else { 0.0 };
+        let ships = if t == PORT {
+            SHIPS[i] + TRANSIT[i]
+        } else {
+            0.0
+        };
         WANT[t][i] + ships + into + 0.3 * CAP[t][i]
     })
 }
@@ -1096,6 +1164,8 @@ pub fn good_of(d: &ItemDef) -> Option<(usize, f32)> {
         "tea" | "rosetea" => TEA,
         "porcelain" => PORCELAIN,
         "logs" => TIMBER,
+        "goblet" => GLASS,
+        "salt" => SALT,
         "boat" => CARTS,
         "ingot" | "dagger" | "katana" | "broadsword" | "longsword" | "hatchet" | "mace"
         | "warhammer" | "pickaxe" | "ringmail" | "chainmail" | "platemail" | "buckler"
@@ -1117,8 +1187,8 @@ pub fn worth(v: &[f32; GOODS]) -> f32 {
     (0..GOODS).map(|i| x[i] * WORK[i]).sum::<f32>() * 100.0
 }
 
-/// What a provisioner in the four cities has besides the usual.
-pub const TRADE_WARES: [&str; 4] = ["bread", "tea", "silk", "porcelain"];
+/// What a provisioner in the five cities has besides the usual.
+pub const TRADE_WARES: [&str; 6] = ["bread", "tea", "silk", "porcelain", "goblet", "salt"];
 
 #[cfg(test)]
 mod tests {
@@ -1126,7 +1196,7 @@ mod tests {
 
     #[test]
     fn the_matrix_gives_what_the_plan_worked_through() {
-        let d = [100.0, 10.0, 15.0, 5.0, 8.0, 6.0, 3.0];
+        let d = [100.0, 10.0, 15.0, 5.0, 8.0, 6.0, 3.0, 0.0, 0.0];
         let x = gross(&d);
         for (a, b) in x.iter().zip([118.6, 10.2, 15.0, 22.4, 8.0, 13.0, 8.0]) {
             assert!((a - b).abs() < 0.06, "{x:?}");
@@ -1177,7 +1247,14 @@ mod tests {
             }
         }
         // each is cheapest where it is known for it
-        for (g, t) in [(SILK, 1), (TEA, 2), (PORCELAIN, 2), (IRON, 0), (CARTS, 3)] {
+        for (g, t) in [
+            (SILK, 1),
+            (TEA, 2),
+            (PORCELAIN, 2),
+            (IRON, 0),
+            (GLASS, 4),
+            (SALT, 4),
+        ] {
             for o in (0..TOWNS).filter(|&o| o != t) {
                 assert!(sum[t][g] < sum[o][g], "{}", GOOD_NAMES[g]);
             }
@@ -1331,6 +1408,9 @@ mod tests {
             ("lowwater", 0, 1, 0, SILK, true),
             ("storms", 1, 3, 3, SILK, true),
             ("war", 0, 0, 0, IRON, true),
+            ("hurricane", 4, 4, 3, GLASS, true),
+            ("storms", 3, 4, 4, SILK, true),
+            ("storms", 3, 4, 0, SALT, true),
             ("flood", 0, 0, 0, PORCELAIN, true),
         ] {
             let r = after((k(id), a, b), 9, t, g);
@@ -1403,6 +1483,30 @@ mod tests {
         let old = s.split('|').take(4).collect::<Vec<_>>().join("|");
         assert!(Economy::load(&old).unwrap().troubles.is_empty());
         assert_eq!((f.day, f.shut, f.road.len()), (e.day, e.shut, e.road.len()));
+        // and one from before Velaquara was in it
+        let short = |t: &str| {
+            let mut v: Vec<String> = t.split('/').map(String::from).collect();
+            for r in &mut v[..4] {
+                *r = r.split(',').take(7).collect::<Vec<_>>().join(",");
+            }
+            v.join("/")
+        };
+        let mut p: Vec<String> = s.split('|').map(String::from).collect();
+        p[1] = p[1]
+            .split(';')
+            .take(4)
+            .map(short)
+            .collect::<Vec<_>>()
+            .join(";");
+        let mut old = Economy::load(&p.join("|")).expect("an older save");
+        assert_eq!(old.towns[0].store[..7], f.towns[0].store[..7]);
+        assert_eq!(old.towns[VELA].people, 1.0);
+        old.shut = [false; TOWNS];
+        for _ in 0..200 {
+            old.day += 1;
+            old.step();
+        }
+        assert!(old.towns[VELA].people > 0.9);
         for bad in ["", "x", "5|1,2|", &s[..s.len() / 2], &s.replace(".", "x")] {
             assert!(Economy::load(bad).is_none(), "{bad}");
         }

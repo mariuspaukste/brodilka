@@ -42,7 +42,9 @@ pub const G_PAIFANG: usize = 1;
 pub const G_KILN: usize = 2;
 pub const G_PAVILION: usize = 3;
 pub const G_BUDDHA: usize = 4;
-pub const N_CHINA_GREAT: usize = 5;
+/// (Velaquara's, but it calls at Quanzhou)
+pub const G_CARRACK: usize = 5;
+pub const N_CHINA_GREAT: usize = 6;
 
 const WOOD: u32 = 0x6a4428ff;
 const WOOD_DK: u32 = 0x3e2616ff;
@@ -148,6 +150,7 @@ fn great(k: usize) -> (P, B) {
         G_PAIFANG => paifang(&mut p, &mut b),
         G_KILN => kiln(&mut p, &mut b),
         G_PAVILION => pavilion(&mut p, &mut b),
+        G_CARRACK => carrack(&mut p, &mut b),
         _ => buddha(&mut p, &mut b),
     }
     (p, b)
@@ -2079,6 +2082,223 @@ fn junk(p: &mut P, b: &mut B) {
         Mat::Wood,
     );
     ball(p, [-2.42, 0.0, 2.1], 0.12, 0xf07038ff, Mat::Glow);
+}
+
+/// A ship of Velaquara: a white hull with a coral strake, blue and gold at
+/// the stern, and big-bellied sails with the city's wave on them.
+fn carrack(p: &mut P, b: &mut B) {
+    const CORAL: u32 = 0xe8705cff;
+    const SEA: u32 = 0x2a7a9cff;
+    const SAIL: u32 = 0xf4ecd8ff;
+    hull(p, 2.45, 0.8, 0.9, 0.62, 0xe6dcc8ff, 0x4a6a78ff);
+    deck(p, 2.35, 0.76, 0.7, 0.56, 0xb08a58ff);
+    // the coral strake, and a gilt line over it
+    for s in [-1.0f32, 1.0] {
+        for (dz, r, c) in [(0.0f32, 0.05f32, CORAL), (0.09, 0.022, GOLD)] {
+            let v = arc(14, |t| {
+                let u = t * 2.0 - 1.0;
+                [
+                    u * 2.4,
+                    s * (1.0 - u.abs().powi(3) * 0.78) * 0.83,
+                    0.72 + dz + u.abs().powi(3) * 0.6,
+                ]
+            });
+            chain(p, &v, r, r, c, Mat::Wood);
+        }
+        // round ports along the side
+        for k in 0..5 {
+            let x = -1.1 + k as f32 * 0.52;
+            let y = s * (0.8 - (x / 2.4f32).abs().powi(3) * 0.6);
+            ball(p, [x, y, 0.55], 0.055, 0x1c2a34ff, Mat::Matte);
+        }
+    }
+    // the stern castle: two decks of windows, and a rail
+    bx(b, [-1.9, 0.0, 1.22], [0.46, 0.52, 0.4], 0.0, SEA, Mat::Wood);
+    bx(
+        b,
+        [-1.9, 0.0, 1.66],
+        [0.54, 0.6, 0.045],
+        0.0,
+        0xf0e4ccff,
+        Mat::Wood,
+    );
+    bx(
+        b,
+        [-2.05, 0.0, 1.86],
+        [0.3, 0.46, 0.18],
+        0.0,
+        0xe6dcc8ff,
+        Mat::Wood,
+    );
+    bx(
+        b,
+        [-2.05, 0.0, 2.07],
+        [0.38, 0.54, 0.035],
+        0.0,
+        CORAL,
+        Mat::Wood,
+    );
+    for s in [-1.0f32, 1.0] {
+        for k in 0..3 {
+            let x = -2.2 + k as f32 * 0.3;
+            ball(p, [x, s * 0.52, 1.26], 0.075, 0xf8d080ff, Mat::Glow);
+            ring(p, [x, s * 0.53, 1.26], 0.02, 0.02, GOLD, Mat::Metal);
+        }
+        for k in 0..4 {
+            let x = -1.62 + k as f32 * 0.09;
+            pr(
+                p,
+                [x, s * 0.56, 1.7],
+                [x, s * 0.56, 1.88],
+                0.02,
+                0.02,
+                GOLD,
+                Mat::Wood,
+            );
+        }
+    }
+    // the bowsprit, and a gilt dolphin under it
+    pr(
+        p,
+        [2.1, 0.0, 1.25],
+        [3.0, 0.0, 1.95],
+        0.05,
+        0.028,
+        WOOD_DK,
+        Mat::Wood,
+    );
+    let v = arc(8, |t| [2.3 + t * 0.45, 0.0, 1.12 + 0.22 * (t * 3.0).sin()]);
+    chain(p, &v, 0.075, 0.03, GOLD, Mat::Metal);
+    // two masts with square sails full of wind, and a lateen astern
+    for (x, h, w, tiers) in [(1.05f32, 3.5f32, 0.92f32, 2usize), (-0.35, 4.1, 1.08, 2)] {
+        pr(
+            p,
+            [x, 0.0, 0.7],
+            [x, 0.0, h],
+            0.065,
+            0.035,
+            WOOD_DK,
+            Mat::Wood,
+        );
+        for q in 0..tiers {
+            let (z0, z1) = if q == 0 {
+                (1.35, 0.68 * h)
+            } else {
+                (0.71 * h, 0.95 * h)
+            };
+            let half = if q == 0 { w } else { w * 0.68 };
+            let n = ((z1 - z0) / 0.075) as i32;
+            for k in 0..=n {
+                let t = k as f32 / n as f32;
+                let z = z0 + (z1 - z0) * t;
+                let belly = 0.42 * (t * 3.14159).sin().powf(0.7) * (half / 1.0);
+                let wide = half * (1.0 - 0.14 * t);
+                let v = arc(9, |s| {
+                    let u = s * 2.0 - 1.0;
+                    [x + 0.06 + belly * (1.0 - u * u * 0.75), u * wide, z]
+                });
+                // (the wave: three crests across the great sails)
+                for (i, sg) in v.windows(2).enumerate() {
+                    let u = (i as f32 + 0.5) / 9.0;
+                    let crest = 0.45 + 0.16 * (u * 14.0).sin().abs();
+                    let c = if q == 0 && t > crest - 0.2 && t < crest {
+                        SEA
+                    } else if k == 0 || k == n {
+                        0xd8c8a4ff
+                    } else if i % 3 == 2 {
+                        0xe8dec4ff
+                    } else {
+                        SAIL
+                    };
+                    pr(p, sg[0], sg[1], 0.046, 0.046, c, Mat::Matte);
+                }
+            }
+            pr(
+                p,
+                [x + 0.04, -half * 0.92, z1 + 0.05],
+                [x + 0.04, half * 0.92, z1 + 0.05],
+                0.035,
+                0.035,
+                WOOD,
+                Mat::Wood,
+            );
+        }
+        for q in 0..5 {
+            let q = q as f32;
+            pr(
+                p,
+                [x, 0.0, h + 0.05 - q * 0.035],
+                [x - 0.55, 0.08, h - 0.02 - q * 0.02],
+                0.024,
+                0.01,
+                CORAL,
+                Mat::Matte,
+            );
+        }
+    }
+    pr(
+        p,
+        [-1.5, 0.0, 1.6],
+        [-1.5, 0.0, 3.1],
+        0.05,
+        0.03,
+        WOOD_DK,
+        Mat::Wood,
+    );
+    pr(
+        p,
+        [-0.95, 0.0, 1.95],
+        [-2.3, 0.0, 3.3],
+        0.032,
+        0.022,
+        WOOD,
+        Mat::Wood,
+    );
+    for k in 0..16 {
+        let t = k as f32 / 15.0;
+        let top = [-0.95 - 1.35 * t, 0.03, 1.95 + 1.35 * t];
+        let foot = [-1.15 - 1.05 * t, 0.12, 1.98 + 0.12 * t];
+        let mid = [
+            (top[0] + foot[0]) / 2.0,
+            0.03 + 0.2 * (t * 3.0).sin(),
+            (top[2] + foot[2]) / 2.0,
+        ];
+        let c = if k % 5 == 4 { CORAL } else { SAIL };
+        chain(p, &[top, mid, foot], 0.05, 0.05, c, Mat::Matte);
+    }
+    // shrouds, and what is lashed on deck
+    for s in [-1.0f32, 1.0] {
+        for (x, h) in [(1.05f32, 2.5f32), (-0.35, 2.9)] {
+            for d in [-0.3f32, 0.0, 0.3] {
+                pr(
+                    p,
+                    [x + d - 0.1, s * 0.74, 0.95],
+                    [x - 0.02, s * 0.03, h],
+                    0.011,
+                    0.009,
+                    0x4a3a28ff,
+                    Mat::Wood,
+                );
+            }
+        }
+    }
+    for (x, y, c) in [
+        (0.4f32, 0.3f32, 0x9a7444ffu32),
+        (0.55, -0.28, 0xc8b890ff),
+        (0.3, 0.0, 0x8a6234ff),
+    ] {
+        bx(b, [x, y, 0.9], [0.17, 0.15, 0.15], 0.3, c, Mat::Wood);
+    }
+    pr(
+        p,
+        [-2.45, 0.0, 2.1],
+        [-2.45, 0.0, 2.4],
+        0.02,
+        0.02,
+        GOLD,
+        Mat::Metal,
+    );
+    ball(p, [-2.45, 0.0, 2.44], 0.1, 0xffd070ff, Mat::Glow);
 }
 
 /// A memorial arch over the road: four red pillars, three roofs.

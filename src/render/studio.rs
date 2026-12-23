@@ -56,7 +56,7 @@ impl Game {
             lights.push((gx, gy, reach, col));
         };
         if sheet == crate::world::china::SHEET_GREAT {
-            let bob = if k == G_JUNK {
+            let bob = if matches!(k, G_JUNK | G_CARRACK) {
                 (t * 0.9 + own).sin() * 1.5 * z
             } else {
                 0.0
@@ -67,6 +67,7 @@ impl Game {
                     shine(c, 60.0, -18.0, 170.0 * f, 0xff8030ff);
                     self.smoke_from(x, y, sx - 62.0 * dir * z, sy - 74.0 * z, 1.2, SMOKE_FORGE);
                 }
+                G_CARRACK if lit => shine(c, -78.0, 30.0, 120.0, 0xffc060ff),
                 G_JUNK if lit => shine(c, -78.0, 20.0, 110.0, 0xff8040ff),
                 G_PAIFANG if lit => shine(c, 0.0, 50.0, 60.0, 0x80482aff),
                 G_PAVILION if lit => shine(c, 0.0, 30.0, 130.0, 0xffb060ff),

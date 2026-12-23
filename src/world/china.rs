@@ -27,6 +27,7 @@
 //! Its land is drawn from its own stream of chance, so nothing else of a
 //! seed's world hangs on it.
 use super::empires::{CYPRESS, OLIVE};
+use super::vela::{VELA_END, VELA_Y0};
 use super::*;
 
 /// the band of rows it lies in, first and one past the last
@@ -47,6 +48,12 @@ pub const SUZHOU: (i32, i32, i32, i32) = (166, 1092, 54, 44);
 /// the port
 pub const QUANZHOU: (i32, i32, i32, i32) = (94, 1104, 50, 34);
 /// the monastery in the Yellow Mountains
+/// the towns that trade, as in `economy::TOWN_NAMES`
+const TRADE_TOWNS: [(i32, i32, i32, i32); 5] =
+    [CHANGAN, SUZHOU, JINGDEZHEN, QUANZHOU, (6, 770, 224, 120)];
+/// in Velaquara, the quay by the harbour, and where its ships lie
+const VELA_QUAY: (i32, i32) = (227, 846);
+const VELA_BERTH: (i32, i32) = (234, 847);
 pub const CLOUDS: (i32, i32, i32, i32) = (24, 1096, 18, 16);
 /// the column of the Great Wall's one gate, and the row it runs about
 pub const JADE_GATE: i32 = 120;
@@ -86,33 +93,67 @@ impl Map {
     /// The city whose market a place in China goes by (its number in
     /// `economy::TOWN_NAMES`): the nearest, and not too far away.
     pub fn trade_town(&self, x: i32, y: i32) -> Option<usize> {
+        if self.in_vela(x, y) {
+            return Some(crate::economy::VELA);
+        }
         (0..4)
             .map(|t| (self.city_away(t, x, y), t))
             .min()
             .filter(|&(d, _)| d <= 40 && self.chinese(x, y))
             .map(|(_, t)| t)
     }
+    /// Where the towns trade with one another, and it is kept account of:
+    /// China, and Velaquara over the sea.
+    pub fn trade_land(&self, x: i32, y: i32) -> bool {
+        self.chinese(x, y) || self.in_vela(x, y)
+    }
     /// How many tiles a place is outside a city (by its number, as above).
     pub fn city_away(&self, t: usize, x: i32, y: i32) -> i32 {
-        let (x0, y0, w, h) = [CHANGAN, SUZHOU, JINGDEZHEN, QUANZHOU][t];
+        let (x0, y0, w, h) = TRADE_TOWNS[t];
         let dx = (x0 - x).max(x - (x0 + w - 1)).max(0);
         let dy = (y0 - y).max(y - (y0 + h - 1)).max(0);
         dx.max(dy)
     }
     /// And the middle of one.
     pub fn city_mid(&self, t: usize) -> (i32, i32) {
-        let (x, y, w, h) = [CHANGAN, SUZHOU, JINGDEZHEN, QUANZHOU][t];
+        if t == crate::economy::VELA {
+            return VELA_QUAY;
+        }
+        let (x, y, w, h) = TRADE_TOWNS[t];
         (x + w / 2, y + h / 2)
     }
     /// The way goods go from one city to another (numbers as in
     /// `economy::TOWN_NAMES`), square to the streets and by the roads where
     /// there are any; or by water, for those that send by boat.
     pub fn goods_way(&self, from: usize, to: usize, water: bool) -> Vec<(i32, i32)> {
-        let at = [CHANGAN, SUZHOU, JINGDEZHEN, QUANZHOU].map(|(x, y, w, h)| (x + w / 2, y + h / 2));
-        let n = (W * (CH_Y1 - CH_Y0)) as usize;
-        let ix = |x: i32, y: i32| ((y - CH_Y0) * W + x) as usize;
+        let (a, b) = (self.city_mid(from), self.city_mid(to));
+        self.way_between((CH_Y0, CH_Y1), a, b, water)
+    }
+    /// The way of the ships between Quanzhou and Velaquara: out to the edge
+    /// of the one sea, and from the edge of the other in to the harbour. The
+    /// open sea between is not on any map.
+    pub fn sea_way(&self) -> (Vec<(i32, i32)>, Vec<(i32, i32)>) {
+        // (a berth of their own, along the quay from the junks')
+        let (x, y) = self.city_mid(crate::economy::PORT);
+        let port = (x - 13, y + 14);
+        (
+            self.way_between((CH_Y0, CH_Y1), port, (W - 2, CH_Y1 - 30), true),
+            self.way_between((VELA_Y0, VELA_END), (W - 2, VELA_END - 3), VELA_BERTH, true),
+        )
+    }
+    /// The cheapest way between the open places nearest to two others, in a
+    /// band of rows.
+    fn way_between(
+        &self,
+        (y0, y1): (i32, i32),
+        from: (i32, i32),
+        to: (i32, i32),
+        water: bool,
+    ) -> Vec<(i32, i32)> {
+        let n = (W * (y1 - y0)) as usize;
+        let ix = |x: i32, y: i32| ((y - y0) * W + x) as usize;
         let open = |x: i32, y: i32| {
-            if x < 1 || y < CH_Y0 + 1 || x >= W - 1 || y >= CH_Y1 - 1 {
+            if x < 1 || y < y0 + 1 || x >= W - 1 || y >= y1 - 1 {
                 return false;
             }
             let i = idx(x, y);
@@ -129,7 +170,7 @@ impl Map {
         // (the sea and all that runs into it is one water)
         let sea = || {
             let mut seen = vec![false; n];
-            let mut next: Vec<(i32, i32)> = (CH_Y0 + 160..CH_Y1 - 1)
+            let mut next: Vec<(i32, i32)> = ((y0 + y1) / 2..y1 - 1)
                 .map(|y| (W - 2, y))
                 .filter(|&(x, y)| open(x, y))
                 .collect();
@@ -144,7 +185,7 @@ impl Map {
         let seen = if water { sea() } else { vec![] };
         let near = |(cx, cy): (i32, i32)| {
             let mut best = None;
-            for y in (cy - 40).max(CH_Y0 + 1)..(cy + 40).min(CH_Y1 - 1) {
+            for y in (cy - 40).max(y0 + 1)..(cy + 40).min(y1 - 1) {
                 for x in (cx - 40).max(1)..(cx + 40).min(W - 1) {
                     if open(x, y) && (water && seen[ix(x, y)] || !water && self.road[idx(x, y)]) {
                         let d = (x - cx).pow(2) + (y - cy).pow(2);
@@ -156,7 +197,7 @@ impl Map {
             }
             best.map(|(_, p)| p)
         };
-        let (Some(a), Some(b)) = (near(at[from]), near(at[to])) else {
+        let (Some(a), Some(b)) = (near(from), near(to)) else {
             return vec![];
         };
         cost[ix(a.0, a.1)] = 0;
@@ -200,7 +241,7 @@ impl Map {
         let mut way = vec![b];
         while back[k] != usize::MAX {
             k = back[k];
-            way.push((k as i32 % W, k as i32 / W + CH_Y0));
+            way.push((k as i32 % W, k as i32 / W + y0));
         }
         way.reverse();
         way
@@ -1671,6 +1712,25 @@ mod tests {
                 let (x, y) = mid(r);
                 assert!(m.guarded(x, y));
             }
+        }
+    }
+
+    #[test]
+    fn ships_find_the_open_sea_from_either_port() {
+        for seed in [1, 42, 1997, 640] {
+            let m = generate(seed);
+            let (a, b) = m.sea_way();
+            for (w, port) in [(&a, a.first()), (&b, b.last())] {
+                assert!((12..200).contains(&w.len()), "{seed}: {}", w.len());
+                // a quay is near enough to hail them from
+                let &(px, py) = port.unwrap();
+                let quay = (-3..=3).any(|dy| {
+                    (-3..=3)
+                        .any(|dx| m.passable(px + dx, py + dy) && m.reach[idx(px + dx, py + dy)])
+                });
+                assert!(quay, "{seed}: no quay by {px} {py}");
+            }
+            assert!(a.last().unwrap().0 > W - 5 && b.first().unwrap().0 > W - 5);
         }
     }
 

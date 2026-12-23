@@ -3,6 +3,10 @@
 //! the Grand Canal between Chang'an and Suzhou, junks by sea between Suzhou
 //! and Quanzhou.
 //!
+//! Between Quanzhou and Velaquara go Velaquara's own great ships, two days
+//! over the open sea, which is on no map: a ship sails off the edge of one
+//! and in at the edge of the other. They take **passengers**.
+//!
 //! What goes one way on one day goes together. Where it has got to follows
 //! from the hour, so a caravan nobody is near is only a place on its road;
 //! it has bodies while the player is about (`SEEN`). Everything on it is
@@ -14,11 +18,11 @@
 //! - A camel can be **robbed** of its share of the load, by those who can
 //!   live with it.
 //!
-//! Only while the player is in China: the rest of the time the goods go
+//! Only while the player is in China or in Velaquara: the rest of the time the goods go
 //! safe. Caravans are not saved, only what they carry (the economy's own
 //! line in the save), and take their places again from the hour.
 use super::*;
-use crate::economy::{self, Economy, Way, GOOD_NAMES, TOWN_NAMES};
+use crate::economy::{self, Economy, Way, GOOD_NAMES, PORT, TOWN_NAMES, VELA};
 use crate::sim::DAY;
 
 /// how near the player must be for a caravan to be there in the flesh, and
@@ -30,6 +34,12 @@ const PACE_LADEN: f32 = 0.8;
 /// it stands loading so long before it leaves, and unloading at the end
 const LOADS: f32 = 70.0;
 const UNLOADS: f32 = 25.0;
+/// the ships over the sea lie in port longer, for whoever would go too
+const SHIP_LOADS: f32 = 200.0;
+/// so many steps of a ship's way are the open sea
+const OPEN_SEA: usize = 1000;
+/// what a passage costs
+const PASSAGE: i64 = 60;
 /// how long one can hold out against bandits
 const BESET: f32 = 60.0;
 /// how far one paid to ride along may stray
@@ -38,14 +48,25 @@ const STRAY: f32 = 45.0;
 const LINE: f32 = 1.7;
 
 /// What a stolen camel-load of each good looks like in the pack.
-const SPOILS: [&str; economy::GOODS] =
-    ["bread", "silk", "tea", "logs", "porcelain", "ingot", "logs"];
+const SPOILS: [&str; economy::GOODS] = [
+    "bread",
+    "silk",
+    "tea",
+    "logs",
+    "porcelain",
+    "ingot",
+    "logs",
+    "goblet",
+    "salt",
+];
 
 pub struct Convoy {
     pub id: u32,
     pub way: Way,
     pub road: std::rc::Rc<Vec<(i32, i32)>>,
     pub water: bool,
+    /// the part of it that is open sea, where nobody sees it
+    sea: Option<(f32, f32)>,
     /// how far along, as an index into the road
     pub at: f32,
     /// seconds lost on the way
@@ -82,7 +103,19 @@ impl Convoy {
         (self.way.2 as f32 + 0.16 + 0.36 * lot(self.way, 1)) * DAY
     }
     fn pace(&self) -> f32 {
-        PACE_LADEN.max(self.road.len() as f32 / (DAY * 0.42))
+        // (a day's way is done by evening; the ships are out two nights)
+        let days = if self.sea.is_some() { 2.4 } else { 0.42 };
+        PACE_LADEN.max(self.road.len() as f32 / (DAY * days))
+    }
+    fn at_sea(&self) -> bool {
+        self.sea.is_some_and(|(a, b)| self.at > a && self.at < b)
+    }
+    fn loads(&self) -> f32 {
+        if self.sea.is_some() {
+            SHIP_LOADS
+        } else {
+            LOADS
+        }
     }
     fn end(&self) -> f32 {
         self.road.len() as f32 - 1.0
@@ -121,7 +154,9 @@ impl Game {
             return Some(k);
         }
         let c = self.convoy_of(id).filter(|c| c.water)?;
-        Some(if c.way.0.max(c.way.1) == 3 {
+        Some(if c.sea.is_some() {
+            crate::bake::china::G_CARRACK | 1 << 8
+        } else if c.way.0.max(c.way.1) == 3 {
             crate::bake::china::G_JUNK | 1 << 8
         } else {
             crate::bake::china::C_SAMPAN
@@ -132,7 +167,18 @@ impl Game {
         let (a, b) = (w.0.min(w.1), w.0.max(w.1));
         for (p, q) in [(a, b), (b, a)] {
             if !self.goods_roads.contains_key(&(p, q)) {
-                let mut r = self.map.goods_way(a, b, by_water(w));
+                let mut r = if (a, b) == (PORT, VELA) {
+                    let (mut r, there) = self.map.sea_way();
+                    if r.is_empty() || there.is_empty() {
+                        r.clear();
+                    } else {
+                        r.extend(std::iter::repeat_n(there[0], OPEN_SEA));
+                        r.extend(there);
+                    }
+                    r
+                } else {
+                    self.map.goods_way(a, b, by_water(w))
+                };
                 if p > q {
                     r.reverse();
                 }
@@ -144,7 +190,7 @@ impl Game {
 
     pub(super) fn cargo_tick(&mut self, dt: f32) {
         let (px, py) = self.ents[0].tile();
-        if !self.map.chinese(px, py) {
+        if !self.map.trade_land(px, py) {
             for k in (0..self.convoys.len()).rev() {
                 self.convoy_gone(k);
             }
@@ -178,12 +224,21 @@ impl Game {
             .then(|| road.len() as f32 * (0.25 + 0.5 * lot(way, 3)))
             .filter(|&a| self.ambush_spot(&road, a));
         let units: f32 = self.sim.economy.cargo(way).iter().sum();
+        // (the longest stretch of the way that stays where it is)
+        let sea = ((way.0.min(way.1), way.0.max(way.1)) == (PORT, VELA)).then(|| {
+            let still = |k: &usize| road[*k] == road[*k + 1];
+            let n = road.len() - 1;
+            let a = (0..n).find(still).unwrap_or(0);
+            let b = (0..n).rfind(still).unwrap_or(0);
+            (a as f32 - 0.5, b as f32 + 1.5)
+        });
         let id = self.nid();
         let mut c = Convoy {
             id,
             way,
             road,
             water,
+            sea,
             at: 0.0,
             delay: 0.0,
             hail: 0.0,
@@ -278,7 +333,8 @@ impl Game {
             return false;
         }
         // to be seen, or not
-        let about = t > -LOADS && t < done + UNLOADS;
+        let c = &self.convoys[k];
+        let about = t > -c.loads() && t < done + UNLOADS && !c.at_sea();
         let shown = !self.convoys[k].members.is_empty();
         if about && !shown && away < SEEN {
             self.convoy_show(k);
@@ -302,8 +358,11 @@ impl Game {
         let (way, water, camels) = (c.way, c.water, c.camels);
         const MEN: [&str; 6] = ["Luo", "Ma", "Shen", "An", "Kang", "Qin"];
         let man = MEN[(lot(way, 4) * 6.0) as usize % 6];
+        const SAILORS: [&str; 6] = ["Bento", "Inês", "Duarte", "Amparo", "Tomé", "Leonor"];
+        let sailor = SAILORS[(lot(way, 4) * 6.0) as usize % 6];
         let who = match (water, way.0.max(way.1) == 3) {
             (false, _) => format!("Caravan master {man}"),
+            _ if c.sea.is_some() => format!("Captain {sailor}"),
             (_, true) => format!("Shipmaster {man}"),
             _ => format!("Boatman {man}"),
         };
@@ -562,6 +621,18 @@ impl Game {
         let mut asks = vec![];
         if c.beset > 0.0 {
             lines.push("\"Later! The bandits!\"".into());
+        } else if c.sea.is_some() {
+            if self.passage_open(c) {
+                lines.push(format!(
+                    "\"There's a hammock free, if thou'rt going our way. {PASSAGE} gold, and thou bring'st thy own bread.\""
+                ));
+                asks.push((
+                    format!("Take passage to {to} · {PASSAGE} gp"),
+                    format!("passage:{id}"),
+                ));
+            } else {
+                lines.push("\"Two nights out. Not a bad crossing, for the time of year.\"".into());
+            }
         } else if c.water {
             lines.push("\"The river does the walking.\"".into());
         } else if let Some(pay) = c.hired {
@@ -579,6 +650,43 @@ impl Game {
             lines.push("\"Nearly there, and nobody robbed.\"".into());
         }
         Some((lines, asks))
+    }
+    /// Will the ship still take one along?
+    fn passage_open(&self, c: &Convoy) -> bool {
+        c.sea.is_some_and(|(a, _)| c.at < a.min(12.0)) && c.over.is_none()
+    }
+    /// Over the sea with the ship: two nights, and in at the other port.
+    pub(crate) fn take_passage(&mut self, id: u32) {
+        let Some(c) = self.convoy_of(id).filter(|c| self.passage_open(c)) else {
+            return;
+        };
+        let (to, quay) = (c.way.1, *c.road.last().unwrap());
+        let i = self.find(id).unwrap_or(0);
+        if self.pl.ghost || self.ents[0].dist(self.ents[i].x, self.ents[i].y) > 8.0 {
+            self.msg("Thou art too far away.", C_WARN);
+            return;
+        }
+        if self.pl.gold < PASSAGE {
+            self.msg("Thou hast not so much gold.", C_WARN);
+            return;
+        }
+        if self.foes_near() {
+            self.msg("Not with foes at thy heels.", C_WARN);
+            return;
+        }
+        self.pl.gold -= PASSAGE;
+        self.sfx_me(sfx::S_COIN);
+        self.win = Win::None;
+        self.dev_tp(quay.0, quay.1);
+        self.time += DAY * 2.0;
+        self.msg(
+            &format!(
+                "Two nights at sea: salt pork, a fiddle, and more stars than thou hast ever seen. Then gulls, and {}.",
+                TOWN_NAMES[to]
+            ),
+            C_LORE,
+        );
+        self.touch_ui();
     }
     fn guard_pay(&self, c: &Convoy) -> i64 {
         let worth = economy::worth(&self.sim.economy.cargo(c.way));
@@ -633,16 +741,25 @@ impl Game {
     pub(super) fn cargo_rows(&self) -> Vec<(&'static str, String, (f32, f32))> {
         (self.convoys.iter())
             .filter(|c| c.over.is_none() && c.at < c.end())
-            .filter(|c| self.time > c.leaves() - LOADS)
+            .filter(|c| self.time > c.leaves() - c.loads())
             .map(|c| {
-                let what = if c.water { "Boat" } else { "Caravan" };
+                let what = match (c.sea.is_some(), c.water) {
+                    (true, _) => "Ship",
+                    (_, true) => "Boat",
+                    _ => "Caravan",
+                };
                 let how = match (c.beset > 0.0, c.at <= 0.0) {
+                    _ if c.at_sea() => " · at sea",
                     (true, _) => " · beset by bandits",
                     (_, true) => " · loading",
                     _ => "",
                 };
                 (
-                    if c.water { "⛵" } else { "🐪" },
+                    match (c.sea.is_some(), c.water) {
+                        (true, _) => "🚢",
+                        (_, true) => "⛵",
+                        _ => "🐪",
+                    },
                     format!(
                         "{what}, {} to {}: {}{how}",
                         TOWN_NAMES[c.way.0],
@@ -664,6 +781,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sim::Sim;
 
     /// In Chang'an, at the dawn of a day, with nothing in wait for anyone.
     fn china() -> Game {
@@ -715,7 +833,12 @@ mod tests {
             assert!(c.leaves() + c.end() / c.pace() < Game::way_ends(c.way));
             assert!(economy::worth(&g.sim.economy.cargo(c.way)) > 0.0);
         }
-        assert!(g.cargo_rows().is_empty(), "nobody sets out before light");
+        // (but for the ships, which lie in port for passengers)
+        let rows = g.cargo_rows();
+        assert!(
+            rows.iter().all(|r| r.1.starts_with("Ship")),
+            "nobody else before light"
+        );
         g.time += DAY * 0.4;
         g.update(1.0 / 30.0);
         assert!(!g.cargo_rows().is_empty());
@@ -809,6 +932,66 @@ mod tests {
     }
 
     #[test]
+    fn a_ship_takes_one_over_the_sea_and_back() {
+        let mut g = china();
+        let mut gold = 1000;
+        g.pl.gold = gold;
+        for (from, to) in [(PORT, VELA), (VELA, PORT)] {
+            // (a ship goes most days)
+            let way = (0..6)
+                .find_map(|_| {
+                    let w = (g.convoys.iter())
+                        .find(|c| (c.way.0, c.way.1) == (from, to) && c.at <= 0.0)
+                        .map(|c| c.way);
+                    if w.is_none() {
+                        g.time = (Sim::day(g.time) + 1) as f32 * DAY + 5.0;
+                        g.update(1.0 / 30.0);
+                    }
+                    w
+                })
+                .expect("a ship");
+            let berth = of(&g, way).road[0];
+            g.dev_tp(berth.0, berth.1);
+            g.time = of(&g, way).leaves() - 20.0;
+            g.update(1.0 / 30.0);
+            assert_eq!(g.trade_town(), Some(from));
+            let id = of(&g, way).members[0].0;
+            assert!(g.cargo_boat(id).is_some());
+            assert!(g
+                .find(id)
+                .is_some_and(|i| g.ents[0].dist(g.ents[i].x, g.ents[i].y) <= 5.0));
+            let (_, asks) = g.cargo_talk(id).unwrap();
+            let day = Sim::day(g.time);
+            for e in g.ents.iter_mut().skip(1) {
+                if matches!(e.k, EK::Mon(_)) {
+                    e.dead = true;
+                }
+            }
+            g.ui_cmd(&asks[0].1);
+            gold -= PASSAGE;
+            assert_eq!(g.pl.gold, gold);
+            assert_eq!(Sim::day(g.time), day + 2);
+            g.update(1.0 / 30.0);
+            assert_eq!(g.trade_town(), Some(to));
+        }
+    }
+
+    #[test]
+    fn a_ship_is_out_of_sight_on_the_open_sea() {
+        let mut g = china();
+        let w = (g.convoys.iter().find(|c| c.sea.is_some()).expect("a ship")).way;
+        g.time = of(&g, w).leaves() + DAY;
+        g.update(1.0 / 30.0);
+        assert!(of(&g, w).at_sea());
+        let rows = g.cargo_rows();
+        assert!(rows.iter().any(|r| r.1.contains("at sea")), "{rows:?}");
+        let (x, y) = of(&g, w).road[of(&g, w).at as usize];
+        stand(&mut g, (x, y));
+        g.update(1.0 / 30.0);
+        assert!(of(&g, w).members.is_empty());
+    }
+
+    #[test]
     fn out_of_china_there_are_no_caravans_and_a_save_brings_them_back() {
         let mut g = china();
         let w = beside(&mut g);
@@ -819,6 +1002,7 @@ mod tests {
         h.update(1.0 / 30.0);
         assert!((of(&h, w).at - at).abs() < 2.0);
         let ids: Vec<u32> = of(&g, w).members.iter().map(|m| m.0).collect();
+        assert!(!g.map.trade_land(g.map.town.0, g.map.town.1));
         let town = g.map.town;
         stand(&mut g, ((town.0 + town.2) / 2, (town.1 + town.3) / 2));
         g.update(1.0 / 30.0);

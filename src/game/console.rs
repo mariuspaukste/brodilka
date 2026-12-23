@@ -760,7 +760,7 @@ impl Game {
             }
             t => match town(t) {
                 Some(t) => e.table(Some(t)),
-                None => "! no such town (Chang'an, Suzhou, Jingdezhen, Quanzhou)".into(),
+                None => "! no such town (Chang'an, Suzhou, Jingdezhen, Quanzhou, Velaquara)".into(),
             },
         }
     }

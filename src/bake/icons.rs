@@ -99,6 +99,8 @@ pub const ICONS: &[&str] = &[
     "starglass",
     "moonblade",
     "starcloak",
+    "goblet",
+    "salt",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -1011,6 +1013,112 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0xb02820ff,
                 Mat::Matte,
             );
+        }
+        "goblet" => {
+            // blown thin: a bowl of sea-green, a twist of red in the stem
+            m.plate(
+                -0.02,
+                0.42,
+                |v| {
+                    let t = (v + 0.02) / 0.44;
+                    0.05 + 0.21 * (t * 1.9).sin().max(0.0).powf(0.6)
+                },
+                0x4ab8a8ff,
+                Mat::Metal,
+                0.05,
+            );
+            m.seg(
+                (-0.2, 0.43),
+                (0.2, 0.43),
+                0.025,
+                0.025,
+                0xc8f4ecff,
+                Mat::Metal,
+            );
+            m.seg3(
+                [-0.12, 0.08, 0.1],
+                [-0.15, 0.34, 0.1],
+                0.025,
+                0.018,
+                0xe8fffaff,
+                Mat::Metal,
+            );
+            for i in 0..9 {
+                let t = i as f32 / 8.0;
+                let h = (t * 12.0).sin() * 0.035;
+                m.seg3(
+                    [h, -0.32 + t * 0.3, 0.02],
+                    [h, -0.31 + t * 0.3, 0.02],
+                    0.042,
+                    0.042,
+                    if i % 2 == 0 { 0xd84a50ff } else { 0x9ce4d8ff },
+                    Mat::Metal,
+                );
+            }
+            m.seg(
+                (-0.19, -0.37),
+                (0.19, -0.37),
+                0.045,
+                0.045,
+                0x3a9c90ff,
+                Mat::Metal,
+            );
+        }
+        "salt" => {
+            for (v, w) in [(-0.3, 0.27), (-0.18, 0.3), (-0.04, 0.28), (0.08, 0.22)] {
+                m.seg((-w, v), (w, v), 0.13, 0.13, 0xc8b890ff, Mat::Matte);
+            }
+            m.seg(
+                (-0.2, 0.17),
+                (0.2, 0.17),
+                0.07,
+                0.07,
+                0xa8946aff,
+                Mat::Matte,
+            );
+            // heaped white at the mouth, and spilt
+            for i in 0..16 {
+                let a = i as f32 * 2.4;
+                let d = 0.17 * (i as f32 / 16.0).sqrt();
+                m.seg3(
+                    [
+                        a.cos() * d,
+                        0.25 + a.sin() * d * 0.45 + (0.17 - d) * 0.6,
+                        0.06,
+                    ],
+                    [
+                        a.cos() * d,
+                        0.26 + a.sin() * d * 0.45 + (0.17 - d) * 0.6,
+                        0.06,
+                    ],
+                    0.06,
+                    0.05,
+                    if i % 3 == 0 { 0xd4e0ecff } else { 0xfafcffff },
+                    Mat::Matte,
+                );
+            }
+            for (h, v) in [(0.33, -0.4), (0.24, -0.43), (0.4, -0.43)] {
+                m.seg3(
+                    [h, v, 0.1],
+                    [h, v, 0.1],
+                    0.045,
+                    0.04,
+                    0xf4f8ffff,
+                    Mat::Matte,
+                );
+            }
+            // a blue wave stamped on the cloth
+            for i in 0..8 {
+                let t = i as f32 / 7.0;
+                m.seg3(
+                    [-0.18 + t * 0.36, -0.14 + (t * 12.0).sin() * 0.05, 0.15],
+                    [-0.17 + t * 0.36, -0.14 + (t * 12.0).sin() * 0.05, 0.15],
+                    0.03,
+                    0.03,
+                    0x2a6a9cff,
+                    Mat::Matte,
+                );
+            }
         }
         "mooncake" => {
             for i in 0..14 {

@@ -10,7 +10,7 @@
 //! Like the caravans, they are there while the player is near, and follow
 //! from the economy's own list; nothing of them is saved.
 use super::*;
-use crate::economy::{Key, Trouble, FLOOD, REBELS, STORMS, TOWN_NAMES};
+use crate::economy::{Key, Trouble, FLOOD, HURRICANE, REBELS, STORMS, TOWN_NAMES, VELA};
 use crate::sim::DAY;
 
 const SEEN: f32 = 30.0;
@@ -59,7 +59,7 @@ impl Game {
 
     pub(super) fn troubles_tick(&mut self) {
         let (px, py) = self.ents[0].tile();
-        let here = self.map.chinese(px, py);
+        let here = self.map.trade_land(px, py);
         // what is over is cleared away
         for k in (0..self.posts.len()).rev() {
             if !here || self.trouble(self.posts[k].key).is_none() {
@@ -131,10 +131,16 @@ impl Game {
             let (p, q) = (road[mid], road[mid + 1]);
             return Some((p, (q.0 - p.0, q.1 - p.1)));
         }
-        // (every city has a road to some other)
-        let to = if a == 2 { 0 } else { 2 };
-        let end = *self.goods_road((a, to, 0)).first()?;
-        let spot = (2..6i32).find_map(|r| {
+        // (every city has a road to some other, but Velaquara: there it is by
+        // the harbour)
+        let end = if a == VELA {
+            self.map.city_mid(a)
+        } else {
+            *self
+                .goods_road((a, if a == 2 { 0 } else { 2 }, 0))
+                .first()?
+        };
+        let spot = (2..10i32).find_map(|r| {
             (-r..=r)
                 .flat_map(|dy| (-r..=r).map(move |dx| (end.0 + dx, end.1 + dy)))
                 .find(|&(x, y)| {
@@ -187,10 +193,14 @@ impl Game {
                 put(self, "a rebel", EK::Mon(m), at, MONS[m].hp, false);
             }
         } else {
-            let man = ["Wen", "Song", "Pei", "Du"][key.1 & 3];
+            let man = ["Wen", "Song", "Pei", "Du", "Dona Rosa"][key.1];
             put(
                 self,
-                &format!("Relief officer {man}"),
+                &if key.1 == VELA {
+                    format!("{man} of the Relief")
+                } else {
+                    format!("Relief officer {man}")
+                },
                 EK::Npc(V_FOLK),
                 (x + 1, y + 1),
                 500,
@@ -374,6 +384,7 @@ impl Game {
             .filter_map(|t| {
                 let (w, towns) = match t.key.0 {
                     FLOOD => (sky::Weather::Rain, [t.key.1, t.key.1]),
+                    HURRICANE => (sky::Weather::Storm, [t.key.1, t.key.1]),
                     STORMS => (sky::Weather::Storm, [t.key.1, t.key.2]),
                     _ => return None,
                 };
@@ -382,7 +393,7 @@ impl Game {
                 let near = ((34 - away) as f32 / 14.0).clamp(0.0, 1.0);
                 let since = self.time / DAY - t.start as f32;
                 let k = near * (since * 12.0).clamp(0.0, 1.0);
-                (k > 0.0 && self.map.chinese(x, y)).then_some((w, k))
+                (k > 0.0 && self.map.trade_land(x, y)).then_some((w, k))
             })
             .max_by(|a, b| a.1.total_cmp(&b.1))
     }
@@ -390,7 +401,7 @@ impl Game {
     /// The troubles, for the Chronicle.
     pub(super) fn trouble_rows(&self) -> Vec<(&'static str, String, (f32, f32))> {
         let (x, y) = self.ents[0].tile();
-        if !self.map.chinese(x, y) {
+        if !self.map.trade_land(x, y) {
             return vec![];
         }
         (self.sim.economy.troubles.iter())

@@ -789,6 +789,10 @@ pub fn catalog() -> &'static [Thing] {
                 ),
                 ("Junk", china(2, bake::china::G_JUNK, true, true)),
                 (
+                    "Ship of Velaquara",
+                    china(2, bake::china::G_CARRACK, true, true),
+                ),
+                (
                     "Memorial arch",
                     china(2, bake::china::G_PAIFANG, false, false),
                 ),

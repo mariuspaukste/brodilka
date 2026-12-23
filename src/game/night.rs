@@ -164,7 +164,7 @@ impl Game {
     }
 
     /// Foes about that would not let the player sleep.
-    fn foes_near(&self) -> bool {
+    pub(super) fn foes_near(&self) -> bool {
         let pid = self.ents[0].id;
         let (px, py) = (self.ents[0].x, self.ents[0].y);
         self.ents.iter().skip(1).any(|e| {

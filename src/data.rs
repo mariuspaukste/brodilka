@@ -853,6 +853,26 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "goblet",
+        name: "goblet of Velaquara glass",
+        k: K::Resource,
+        price: 45,
+        stack: true,
+        icon: "🍷",
+        plural: "goblets of Velaquara glass",
+        ..B
+    },
+    ItemDef {
+        id: "salt",
+        name: "sack of sea salt",
+        k: K::Resource,
+        price: 12,
+        stack: true,
+        icon: "🧂",
+        plural: "sacks of sea salt",
+        ..B
+    },
+    ItemDef {
         id: "porcelain",
         name: "porcelain vase",
         k: K::Resource,

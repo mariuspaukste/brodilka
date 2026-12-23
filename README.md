@@ -1046,9 +1046,9 @@ of it is in the build studio, under China. A save, a rune or a studio plan
 from when China shared Rome's band is moved along with it
 (`china::moved`).
 
-**The economy** (`src/economy.rs`): the four cities make seven goods (grain,
-silk, tea, clay & wood, porcelain, iron & tools, boats & carts) out of one
-another. One production matrix says what is used up in making a unit of
+**The economy** (`src/economy.rs`): four cities of China and Velaquara make nine goods (grain,
+silk, tea, clay & wood, porcelain, iron & tools, boats & carts, glass, salt)
+out of one another. One production matrix says what is used up in making a unit of
 each: porcelain wants clay, bread, tools and carts; carts want wood and
 iron, and a little silk. From what the towns' people and the ships in port
 ask for, the orders are x = A x + d, all that goes into the making counted
@@ -1056,10 +1056,10 @@ in. Once a game day each town makes what its hands, kilns, fields and
 stores allow, eats, sets its prices by how full its store is, and sends
 goods to where they fetch more than here and the freight; they are a day or
 two on the way. A town short of bread loses people until there is some
-again. Every thirtieth day or so a fleet lies at Quanzhou and buys three
-times the usual porcelain, silk and tea.
+again. Every thirtieth day or so a fleet lies at Quanzhou and buys
+many times the usual porcelain, silk and tea.
 
-The shops of the four cities go by it: bread, silk, tea, porcelain, wood,
+The shops of the five cities go by it: bread, silk, tea, porcelain, wood,
 boats and metal goods cost what they fetch there that day, each one bought
 makes the next dearer, and when the store is empty there is none to be had.
 Magic keeps its own prices, and so does the rest of the world. The
@@ -1120,7 +1120,18 @@ without what has become very dear. The tests strip all four cities bare and
 see them on their feet again within four hundred days, and run three worlds
 through a hundred years of troubles.
 
-Not in it yet: money between the towns, and the world outside China.
+**Velaquara trades too.** Over the sea from Quanzhou, it makes **glass** and
+**salt**, which China has little of, and wants its silk, tea, porcelain and
+bread. Its own ships, white with a coral strake, go between its Harbour and
+Quanzhou's quay: they sail off the edge of the one sea and in at the edge of
+the other two nights later (`Map::sea_way`). A ship lies in port some
+minutes before it sails, and its captain takes **passengers** for 60 gold:
+two days go by, and one steps off at the other end. (The moongates are as
+they were.) The chandlers buy and sell all that is traded. Hurricanes come
+over it, and storms can shut the crossing.
+
+Not in it yet: money between the towns, and the North, the empires and the
+other realms, whose shops keep to their old prices.
 
 Its people go in long robes crossed at the breast and sashed, the men's
 hair up in a knot with a pin through it, the field hands in blue cotton
