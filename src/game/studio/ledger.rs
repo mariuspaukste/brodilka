@@ -6,6 +6,8 @@
 use super::*;
 use crate::economy::{self, Book, Changes, FOUNDED, GOODS, KINDS, TOWNS, TOWN_WORDS};
 
+/// the quarter (`QUARTERS`) a town founded in each of the `LANDS` is built as
+const BUILT_AS: [usize; 6] = [3, 7, 0, 6, 6, 2];
 /// how wide a founded town is, and how far from the next
 const WIDE: i32 = 24;
 const APART: i32 = 14;
@@ -33,7 +35,7 @@ impl Game {
         match word {
             "set" => {
                 let (k, v) = rest.split_once('=').ok_or("That is no change.")?;
-                self.trade_set(&[(k.trim().into(), v.trim().into())], None)
+                self.trade_set(&[(k.trim().into(), v.trim().into())])
             }
             // (all as the game has it)
             "plain" => self.change((0, 0, 0, 0), |g| {
@@ -101,8 +103,15 @@ impl Game {
 
     /// Write changes into the player's plan; one with nothing for a value is
     /// taken out again, and so is one that changes nothing.
-    /// (With a name for the map, for a place founded.)
-    fn trade_set(&mut self, new: &[(String, String)], place: Option<(i32, i32, String)>) -> Res {
+    fn trade_set(&mut self, new: &[(String, String)]) -> Res {
+        let mine = self.trade_with(new)?;
+        self.change((0, 0, 0, 0), |g| {
+            g.studio.meta.trade = mine;
+            Ok(())
+        })
+    }
+    /// The player's changes with these among them.
+    fn trade_with(&self, new: &[(String, String)]) -> Result<Changes, String> {
         let mut mine = self.studio.meta.trade.clone();
         for (k, v) in new {
             // (a road is the same there and back)
@@ -126,14 +135,7 @@ impl Game {
                 mine.insert(k.clone(), v.clone());
             }
         }
-        self.change((0, 0, 0, 0), |g| {
-            g.studio.meta.trade = mine;
-            if let Some(p) = place {
-                g.studio.meta.places.retain(|o| (o.0, o.1) != (p.0, p.1));
-                g.studio.meta.places.push(p);
-            }
-            Ok(())
-        })
+        Ok(mine)
     }
 
     fn found_market(&mut self, (x, y): (i32, i32), name: &str) -> Res {
@@ -172,14 +174,172 @@ impl Game {
                 format!("{freight:.3} {days}"),
             ));
         }
-        self.trade_set(&new, Some((x, y, short.clone())))?;
-        let seen = (near.first()).is_some_and(|n| !self.map.goods_way(t, n.1, false).is_empty());
-        self.studio_note(&if seen {
-            format!("{short} is in the books. Set a Provisioner down there to trade with.")
-        } else {
-            format!("{short} is in the books, but no road leads there: no carts will be seen.")
-        });
+        let mine = self.trade_with(&new)?;
+        // (one may have built there already: then it is that town)
+        let r = (x0, y0 + 4, x0 + WIDE - 1, y0 + 21);
+        let there: Vec<usize> = (self.map.buildings.iter().enumerate())
+            .filter(|(_, b)| b.x <= r.2 && b.y <= r.3 && b.x + b.w > r.0 && b.y + b.h > r.1)
+            .map(|(k, _)| k)
+            .collect();
+        let own = |k: &usize| self.studio.meta.houses.contains(k);
+        let stands = there.len() >= 3 || there.iter().any(own);
+        let to = near.first().map(|n| n.1);
+        let (mut built, mut way) = (0, None);
+        self.change((r.0 - 2, r.1 - 2, r.2 + 2, r.3 + 2), |g| {
+            if !stands {
+                let trades = vec![V_PROV, V_BARKEEP, V_SMITH];
+                built = g.lay_quarter(r, BUILT_AS[land], trades, 0)?;
+            }
+            way = to.filter(|&o| g.lay_road((x, y), o, land));
+            g.studio.meta.trade = mine;
+            let m = &mut g.studio.meta.places;
+            m.retain(|o| (o.0, o.1) != (x, y));
+            m.push((x, y, short.clone()));
+            Ok(())
+        })?;
+        let shop = (self.studio.meta.folk.iter().chain(&self.studio.base.folk))
+            .any(|f| f.who == format!("npc:{V_PROV}") && self.map.city_away(t, f.x, f.y) == 0);
+        let mut said = match built {
+            0 => format!("{short} is in the books."),
+            1 => format!("{short} is founded: there was room for but one house."),
+            n => format!("{short} is founded: {n} houses and shops."),
+        };
+        said += &match way {
+            Some(o) => format!(" Its road goes to {}.", economy::name(o)),
+            None => " No road could be laid to it: no carts will be seen.".into(),
+        };
+        if !shop {
+            said += " Set a Provisioner down there to trade with.";
+        }
+        self.studio_note(&said);
         Ok(())
+    }
+
+    /// A dirt road from a new town to town `o`, within a change: by the old
+    /// roads as far as they go, over water by a bridge, round rock and
+    /// houses. Whether there is a way.
+    fn lay_road(&mut self, from: (i32, i32), o: usize, land: usize) -> bool {
+        let made = |t: u8| matches!(t, T_DIRT | T_COBBLE | T_FLOOR | T_BRIDGE);
+        let wild = |o: u8| matches!(o, O_TREE | O_BUSH | O_BOULDER | O_FLOWERS);
+        // what a step onto a tile costs, where there can be one
+        let cost = |g: &Game, x: i32, y: i32| {
+            if !inb(x, y) || g.map.building_at(x, y).is_some() {
+                return None;
+            }
+            let (t, o) = (g.map.tile(x, y), g.map.obj(x, y));
+            if matches!(t, T_MOUNT | T_VOID)
+                || crate::world::blocks(o) && !wild(o)
+                || g.map.trade_land(x, y) != Some(land)
+                || g.may_build(x, y).is_err()
+            {
+                return None;
+            }
+            Some(match t {
+                T_WATER => 140,
+                _ if made(t) => 10,
+                _ if o != O_NONE => 40,
+                _ => 30,
+            })
+        };
+        let near = tiles((from.0 - 8, from.1 - 8, from.0 + 8, from.1 + 8))
+            .filter(|&(x, y)| self.map.tile(x, y) != T_WATER && cost(self, x, y).is_some())
+            .min_by_key(|&(x, y)| {
+                let far = (x - from.0).pow(2) + (y - from.1).pow(2);
+                (!made(self.map.tile(x, y)), far)
+            });
+        let Some(a) = near else {
+            return false;
+        };
+        let mut best = vec![u32::MAX; (W * H) as usize];
+        let mut back = vec![usize::MAX; (W * H) as usize];
+        let mut heap = std::collections::BinaryHeap::new();
+        best[idx(a.0, a.1)] = 0;
+        heap.push(std::cmp::Reverse((0u32, a)));
+        let mut end = None;
+        while let Some(std::cmp::Reverse((c, (x, y)))) = heap.pop() {
+            let i = idx(x, y);
+            if c > best[i] {
+                continue;
+            }
+            if self.map.city_away(o, x, y) == 0 && self.map.reach[i] && made(self.map.t[i]) {
+                end = Some(i);
+                break;
+            }
+            for d in DIRS.iter().step_by(2) {
+                let (nx, ny) = (x + d.0, y + d.1);
+                let Some(n) = cost(self, nx, ny) else {
+                    continue;
+                };
+                let j = idx(nx, ny);
+                if c + n < best[j] {
+                    (best[j], back[j]) = (c + n, i);
+                    heap.push(std::cmp::Reverse((c + n, (nx, ny))));
+                }
+            }
+        }
+        let Some(mut k) = end else {
+            return false;
+        };
+        // where it leaves the made roads it is laid, as wide as they are
+        let mut new = vec![];
+        loop {
+            let (x, y) = (k as i32 % W, k as i32 / W);
+            if !made(self.map.t[k]) {
+                for (x, y) in [(x, y), (x + 1, y), (x, y + 1)] {
+                    if cost(self, x, y).is_some() && !made(self.map.tile(x, y)) {
+                        new.push(idx(x, y));
+                    }
+                }
+            }
+            if back[k] == usize::MAX {
+                break;
+            }
+            k = back[k];
+        }
+        new.sort();
+        new.dedup();
+        for &i in &new {
+            let (x, y) = (i as i32 % W, i as i32 / W);
+            self.clear_whole(x, y);
+            let c = self.map.cell(i);
+            let wet = c.t == T_WATER;
+            let t = if wet { T_BRIDGE } else { T_DIRT };
+            // (the banks go down to the bridge)
+            let bank =
+                |d: &(i32, i32)| matches!(self.map.tile(x + d.0, y + d.1), T_WATER | T_BRIDGE);
+            let low = wet || c.lv == 1 && DIRS.iter().step_by(2).any(bank);
+            let lv = if low { 0 } else { c.lv };
+            let was = Cell {
+                t,
+                lv,
+                ramp: false,
+                style: 0,
+                ..c
+            };
+            self.write(i, was);
+        }
+        // and slopes where it climbs
+        for &i in &new {
+            let (x, y) = (i as i32 % W, i as i32 / W);
+            let lv = self.map.lv[i];
+            for d in DIRS.iter().step_by(2) {
+                let (p, q) = (x + d.0, y + d.1);
+                if !inb(p, q) || !made(self.map.tile(p, q)) {
+                    continue;
+                }
+                let j = idx(p, q);
+                let up = match self.map.lv[j] {
+                    n if n == lv + 1 => i,
+                    n if n + 1 == lv && self.map.building_at(p, q).is_none() => j,
+                    _ => continue,
+                };
+                let c = self.map.cell(up);
+                if c.t != T_BRIDGE {
+                    self.write(up, Cell { ramp: true, ..c });
+                }
+            }
+        }
+        true
     }
 
     /// The books, for the panel.
@@ -341,7 +501,28 @@ mod tests {
             .unwrap();
         let (x, y) = at;
         g.studio_cmd(&format!("trade:found:{x}:{y}:Fernhollow"));
-        assert!(g.studio.note.starts_with("Fernhollow"), "{}", g.studio.note);
+        assert!(
+            g.studio.note.starts_with("Fernhollow is founded")
+                && g.studio.note.contains("road goes"),
+            "{}",
+            g.studio.note
+        );
+        assert!(!g.studio.note.contains("Set a Provisioner"));
+        // one can walk in, and the carts do; to trade there
+        let o = *(economy::towns_of(1).iter())
+            .filter(|&&o| o < FOUNDED)
+            .min_by_key(|&&o| (g.map.city_away(o, x, y), o))
+            .unwrap();
+        assert!(g.map.goods_way(FOUNDED, o, false).len() > 10);
+        let text = g.studio_text(false);
+        let prov = |g: &Game| {
+            (g.ents.iter()).any(|e| {
+                e.k == EK::Npc(V_PROV)
+                    && !e.dead
+                    && g.map.trade_town(e.home.0, e.home.1) == Some(FOUNDED)
+            })
+        };
+        assert!(prov(&g));
         assert_eq!(g.map.trade_town(x, y), Some(FOUNDED));
         assert!(g.trade_json().contains("Fernhollow"));
         for _ in 0..6 {
@@ -360,5 +541,54 @@ mod tests {
         assert!(!(g.sim.economy.road.iter()).any(|l| l.to == FOUNDED || l.from == FOUNDED));
         g.studio_cmd("undo");
         assert!(economy::there(FOUNDED));
+        // it is all one step
+        g.studio_cmd("undo");
+        assert_eq!(g.studio_text(false).lines().count(), 1);
+        // and there in another game, road and all
+        hand_plan(&text, true);
+        let h = Game::new(640);
+        hand_plan("", true);
+        assert!(prov(&h) && h.map.goods_way(FOUNDED, o, false).len() > 10);
+    }
+
+    #[test]
+    fn a_town_can_be_founded_in_every_land() {
+        for land in [0, 2, 3, 4, 5] {
+            let mut g = open();
+            let (mut tried, mut well) = (0, 0);
+            let mut at: Vec<(i32, i32)> = (16..W - 16)
+                .step_by(9)
+                .flat_map(|x| (16..H - 16).step_by(9).map(move |y| (x, y)))
+                .filter(|&(x, y)| {
+                    g.map.trade_land(x, y) == Some(land)
+                        && (0..FOUNDED).all(|t| g.map.city_away(t, x, y) >= APART)
+                        && g.map.passable(x, y)
+                        && g.map.reach[idx(x, y)]
+                })
+                .collect();
+            at.sort_by_key(|&(x, y)| (x * 7919 + y * 104_729) % 1009);
+            for (x, y) in at {
+                if tried == 8 {
+                    break;
+                }
+                g.studio_cmd(&format!("look:{x}:{y}"));
+                g.studio_cmd(&format!("trade:found:{x}:{y}:Far"));
+                println!("{land} {x} {y}: {}", g.studio.note);
+                if !economy::there(FOUNDED) {
+                    continue;
+                }
+                tried += 1;
+                let carts = (0..FOUNDED).any(|o| {
+                    economy::land_of(o) == land && !g.map.goods_way(FOUNDED, o, false).is_empty()
+                });
+                well += (carts && g.studio.note.contains("road goes")) as u32;
+                g.studio_cmd("undo");
+            }
+            println!("land {land}: {well} of {tried}");
+            assert!(
+                well * 3 >= tried * 2 && well > 0,
+                "land {land}: {well} of {tried}"
+            );
+        }
     }
 }

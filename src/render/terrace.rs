@@ -102,8 +102,12 @@ impl Game {
                 let (p0, p1) = (top[k], top[(k + 1) % 6]);
                 let (nq, nr) = (q + HEX_NB[k].0, r + HEX_NB[k].1);
                 let (_, _, _, nt) = cell(nq, nr);
-                // only the edges toward the viewer show a face
-                if (p0.1 + p1.1) * 0.5 < hy {
+                // only the edges toward the viewer show a face (as they lie on
+                // the flat: a slope's raised corners do not turn them away,
+                // or there is a hole down its side)
+                if (scr(hex_corner(q, r, k), lv).1 + scr(hex_corner(q, r, (k + 1) % 6), lv).1) * 0.5
+                    < hy
+                {
                     continue;
                 }
                 // the neighbour's heights at the same two corners

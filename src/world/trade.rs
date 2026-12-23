@@ -8,8 +8,8 @@ use super::south::{KANAK as KANAK_AT, SURYA as SURYA_AT};
 use super::vela::{VELA_END, VELA_Y0};
 use super::*;
 use crate::economy::{
-    book, land_of, towns_of, DESERT, DUSKHOLD, FOUNDED, KANAK, LANDS, OSTIA, PORT, ROMA, SHABWA,
-    SURYA, TOWN, VELA, VILLAGE,
+    book, land_of, there, towns_of, DESERT, DUSKHOLD, FOUNDED, KANAK, LANDS, OSTIA, PORT, ROMA,
+    SHABWA, SURYA, TOWN, TOWNS, VELA, VILLAGE,
 };
 
 /// in Velaquara, the quay by the harbour, and where its ships lie
@@ -213,15 +213,21 @@ impl Map {
             seen
         };
         let seen = if water { sea() } else { vec![] };
+        // (a town founded in the studio has but its own streets)
+        let founded = |p| (FOUNDED..TOWNS).any(|t| there(t) && self.city_mid(t) == p);
         // the nearest place to begin or end, of those one can get to
         let near = |(cx, cy): (i32, i32), got: &dyn Fn(usize) -> bool| {
             let mut best = None;
+            let own = founded((cx, cy));
             for y in (cy - 40).max(y0 + 1)..(cy + 40).min(y1 - 1) {
                 for x in (cx - 40).max(1)..(cx + 40).min(W - 1) {
                     if open(x, y)
                         && got(ix(x, y))
                         && (water && seen[ix(x, y)]
-                            || !water && (y0 < CH_Y0 || self.road[idx(x, y)]))
+                            || !water
+                                && (y0 < CH_Y0
+                                    || self.road[idx(x, y)]
+                                    || own && matches!(self.t[idx(x, y)], T_DIRT | T_COBBLE)))
                     {
                         let d = (x - cx).pow(2) + (y - cy).pow(2);
                         if best.is_none_or(|(b, _)| d < b) {
@@ -254,7 +260,7 @@ impl Map {
                     let rough = if water {
                         (-1..=1).any(|v| (-1..=1).any(|u| !open(nx + u, ny + v)))
                     } else {
-                        !self.road[idx(nx, ny)] && self.t[idx(nx, ny)] != T_COBBLE
+                        !self.road[idx(nx, ny)] && !matches!(self.t[idx(nx, ny)], T_COBBLE | T_DIRT)
                     };
                     let step = if dx != 0 && dy != 0 { 14 } else { 10 };
                     let nc = c + if rough { step * 3 } else { step };

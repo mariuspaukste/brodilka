@@ -395,9 +395,13 @@ prices and stores stand, how much work its people can do, its roads (open or
 closed, the days on the way, the freight) and what can go wrong there, to be
 begun or ended. *1, 10 or 100 days on* runs the towns ahead to see what comes
 of it, and *How often things go wrong* is set for the whole world. **Found a
-market** puts a new town in the books, up to four: tap a place well away from
-the others, give it a name, and it trades with its two nearest neighbours;
-build it, and set down a Provisioner to deal with. All of it can be undone
+market** puts a new town in the books, up to four: tap an open place well
+away from the others and give it a name. A small town goes up there, built as
+that land builds: a street or two of houses, a Provisioner to deal with, a
+tavern and a smith if there is room, a watchman, and a road to the nearest
+town, by the old roads as far as they go and over water by a bridge. Where
+one has built already, that is the town, and only the road is added. It
+trades with its two nearest neighbours. All of it can be undone
 and is part of the plan (`trade make town grain = 60`), but for troubles
 begun and days run, which are of the game being played. The code is
 `src/game/studio/ledger.rs` over `economy::Book`.

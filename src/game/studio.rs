@@ -2939,179 +2939,139 @@ impl Game {
     /// is built there already, and water and rock, are left as they are.
     fn new_quarter(&mut self, r: Rect, k: usize) -> Res {
         self.quarter_room(r)?;
+        self.change((r.0 - 2, r.1 - 2, r.2 + 2, r.3 + 2), |g| {
+            let trades = vec![V_BARKEEP, V_PROV, V_SMITH, V_HEALER, V_MAGE, V_BANKER];
+            let built = g.lay_quarter(r, k, trades, 1)?;
+            g.studio.note = format!("{built} houses and shops.");
+            g.studio.note_n += 1;
+            Ok(())
+        })
+    }
+    /// The building of it, within a change: how many houses there came to
+    /// be. The `trades` come in turn, each third house from the `lead`.
+    fn lay_quarter(
+        &mut self,
+        r: Rect,
+        k: usize,
+        mut trades: Vec<usize>,
+        lead: i32,
+    ) -> Result<usize, String> {
         const DEEP: i32 = 6;
         const STREET: i32 = 3;
         let (_, walls, shop, tree) = QUARTERS[k];
-        self.change((r.0 - 2, r.1 - 2, r.2 + 2, r.3 + 2), |g| {
-            let land = |g: &Game, x: i32, y: i32| {
-                g.may_build(x, y).is_ok()
-                    && g.map.building_at(x, y).is_none()
-                    && !matches!(g.map.tile(x, y), T_WATER | T_BRIDGE | T_MOUNT | T_VOID)
+        let g = self;
+        let land = |g: &Game, x: i32, y: i32| {
+            g.may_build(x, y).is_ok()
+                && g.map.building_at(x, y).is_none()
+                && !matches!(g.map.tile(x, y), T_WATER | T_BRIDGE | T_MOUNT | T_VOID)
+        };
+        let free: HashSet<(i32, i32)> = tiles(r).filter(|&(x, y)| land(g, x, y)).collect();
+        if free.len() * 2 < ((r.2 - r.0 + 1) * (r.3 - r.1 + 1)) as usize {
+            return Err("There is too little open land there.".into());
+        }
+        // cleared, and levelled to what most of it has
+        let mut n = [0; LV_MAX as usize + 1];
+        for &(x, y) in &free {
+            n[g.map.level(x, y).min(LV_MAX) as usize] += 1;
+        }
+        let lv = (0..n.len()).max_by_key(|&k| n[k]).unwrap_or(0) as u8;
+        for (x, y) in tiles(r).filter(|p| free.contains(p)) {
+            g.clear_whole(x, y);
+            let i = idx(x, y);
+            let c = g.map.cell(i);
+            let t = if matches!(c.t, T_SAND | T_CAVE | T_ASTRAL) {
+                c.t
+            } else {
+                T_GRASS
             };
-            let free: HashSet<(i32, i32)> = tiles(r).filter(|&(x, y)| land(g, x, y)).collect();
-            if free.len() * 2 < ((r.2 - r.0 + 1) * (r.3 - r.1 + 1)) as usize {
-                return Err("There is too little open land there.".into());
-            }
-            // cleared, and levelled to what most of it has
-            let mut n = [0; LV_MAX as usize + 1];
-            for &(x, y) in &free {
-                n[g.map.level(x, y).min(LV_MAX) as usize] += 1;
-            }
-            let lv = (0..n.len()).max_by_key(|&k| n[k]).unwrap_or(0) as u8;
-            for (x, y) in tiles(r).filter(|p| free.contains(p)) {
-                g.clear_whole(x, y);
+            g.write(
+                i,
+                Cell {
+                    t,
+                    lv,
+                    ramp: false,
+                    style: 0,
+                    ..c
+                },
+            );
+        }
+        let pave = |g: &mut Game, x: i32, y: i32| {
+            if free.contains(&(x, y)) && g.map.building_at(x, y).is_none() {
                 let i = idx(x, y);
+                // a slope up or down to the land beyond, at its edges
+                let step = DIRS.iter().step_by(2).any(|d| {
+                    let p = (x + d.0, y + d.1);
+                    !free.contains(&p) && g.map.level(p.0, p.1) == lv + 1
+                });
                 let c = g.map.cell(i);
-                let t = if matches!(c.t, T_SAND | T_CAVE | T_ASTRAL) {
-                    c.t
-                } else {
-                    T_GRASS
-                };
                 g.write(
                     i,
                     Cell {
-                        t,
-                        lv,
-                        ramp: false,
-                        style: 0,
+                        t: T_COBBLE,
+                        ramp: step,
                         ..c
                     },
                 );
-            }
-            let pave = |g: &mut Game, x: i32, y: i32| {
-                if free.contains(&(x, y)) && g.map.building_at(x, y).is_none() {
-                    let i = idx(x, y);
-                    // a slope up or down to the land beyond, at its edges
-                    let step = DIRS.iter().step_by(2).any(|d| {
-                        let p = (x + d.0, y + d.1);
-                        !free.contains(&p) && g.map.level(p.0, p.1) == lv + 1
-                    });
-                    let c = g.map.cell(i);
-                    g.write(
-                        i,
-                        Cell {
-                            t: T_COBBLE,
-                            ramp: step,
-                            ..c
-                        },
-                    );
-                    for d in DIRS.iter().step_by(2) {
-                        let p = (x + d.0, y + d.1);
-                        if land(g, p.0, p.1)
-                            && !free.contains(&p)
-                            && g.map.level(p.0, p.1) + 1 == lv
-                        {
-                            let j = idx(p.0, p.1);
-                            let c = g.map.cell(j);
-                            g.write(j, Cell { ramp: true, ..c });
-                        }
+                for d in DIRS.iter().step_by(2) {
+                    let p = (x + d.0, y + d.1);
+                    if land(g, p.0, p.1) && !free.contains(&p) && g.map.level(p.0, p.1) + 1 == lv {
+                        let j = idx(p.0, p.1);
+                        let c = g.map.cell(j);
+                        g.write(j, Cell { ramp: true, ..c });
                     }
                 }
-            };
-            let mut trades = vec![V_BARKEEP, V_PROV, V_SMITH, V_HEALER, V_MAGE, V_BANKER];
-            let rows = (r.3 - r.1 + 1) / (DEEP + STREET);
-            let square = rows >= 3 && r.2 - r.0 + 1 >= 24;
-            let mut built = 0;
-            for row in 0..rows {
-                let y = r.1 + row * (DEEP + STREET);
-                let last = row == rows - 1;
-                let end = if last { r.3 } else { y + DEEP + STREET - 1 };
-                for (x, y) in tiles((r.0, y + DEEP, r.2, end)) {
+            }
+        };
+        let rows = (r.3 - r.1 + 1) / (DEEP + STREET);
+        let square = rows >= 3 && r.2 - r.0 + 1 >= 24;
+        let mut built = 0;
+        for row in 0..rows {
+            let y = r.1 + row * (DEEP + STREET);
+            let last = row == rows - 1;
+            let end = if last { r.3 } else { y + DEEP + STREET - 1 };
+            for (x, y) in tiles((r.0, y + DEEP, r.2, end)) {
+                pave(g, x, y);
+            }
+            // the square, in the middle of the middle row
+            let mid = (r.0 + r.2) / 2;
+            let sq = (square && row == rows / 2).then_some((mid - 4, mid + 4));
+            if let Some((a, b)) = sq {
+                for (x, y) in tiles((a, y, b, y + DEEP - 1)) {
                     pave(g, x, y);
                 }
-                // the square, in the middle of the middle row
-                let mid = (r.0 + r.2) / 2;
-                let sq = (square && row == rows / 2).then_some((mid - 4, mid + 4));
-                if let Some((a, b)) = sq {
-                    for (x, y) in tiles((a, y, b, y + DEEP - 1)) {
+                let _ = g.set_thing(styled(O_FOUNTAIN, 0), mid + 1, y + 3);
+                for (dx, dy) in [(-3, 1), (3, 1), (-3, 4), (3, 4)] {
+                    let _ = g.set_thing(plant(tree), mid + dx, y + dy);
+                }
+            }
+            let mut x = r.0;
+            let mut since = 0;
+            while x + 4 <= r.2 {
+                if let Some((_, b)) = sq.filter(|s| x <= s.1 && x + 9 >= s.0) {
+                    x = b + 1;
+                    continue;
+                }
+                // a lane across after every few houses
+                if since >= 3 && x + 7 <= r.2 {
+                    for (x, y) in tiles((x, y, x + 1, y + DEEP - 1)) {
                         pave(g, x, y);
                     }
-                    let _ = g.set_thing(styled(O_FOUNTAIN, 0), mid + 1, y + 3);
-                    for (dx, dy) in [(-3, 1), (3, 1), (-3, 4), (3, 4)] {
-                        let _ = g.set_thing(plant(tree), mid + dx, y + dy);
-                    }
+                    x += 2;
+                    since = 0;
                 }
-                let mut x = r.0;
-                let mut since = 0;
-                while x + 4 <= r.2 {
-                    if let Some((_, b)) = sq.filter(|s| x <= s.1 && x + 9 >= s.0) {
-                        x = b + 1;
-                        continue;
-                    }
-                    // a lane across after every few houses
-                    if since >= 3 && x + 7 <= r.2 {
-                        for (x, y) in tiles((x, y, x + 1, y + DEEP - 1)) {
-                            pave(g, x, y);
-                        }
-                        x += 2;
-                        since = 0;
-                    }
-                    let left = r.2 - x + 1;
-                    let h = g.rng.range(5, DEEP);
-                    let w = g.rng.range(5, 8).min(left);
-                    // a shop now and then, the trades in turn
-                    let trade = (built % 3 == 1 && left >= 8 && !trades.is_empty())
-                        .then(|| trades.remove(0));
-                    if let Some(v) = trade.filter(|_| g.house_room((x, y, x + 7, y + 5)).is_ok()) {
-                        let folk = g.map.plan_shop(x, y, shop, v);
-                        let b = g.map.buildings.len() - 1;
-                        g.studio.meta.houses.insert(b);
-                        for (v, x, y) in folk {
-                            g.studio.meta.folk.push(PlanFolk {
-                                who: format!("npc:{v}"),
-                                x,
-                                y,
-                                fl: 0,
-                                info: Info::default(),
-                            });
-                        }
-                        // (its sign and wares stand on the street)
-                        for x in x..x + 8 {
-                            pave(g, x, y + DEEP);
-                        }
-                        x += 8;
-                    } else {
-                        let top = y + DEEP - h;
-                        if g.house_room((x, top, x + w - 1, y + DEEP - 1)).is_err() {
-                            x += 1;
-                            continue;
-                        }
-                        let style = *g.rng.pick(walls);
-                        let up = [0, 0, 1, 1, 2][g.rng.range(0, 4) as usize];
-                        let b = g.map.plan_house((x, top, w, h), style, up, R_HOME);
-                        g.studio.meta.houses.insert(b);
-                        x += w;
-                    }
-                    built += 1;
-                    since += 1;
-                    // a strip of garden beside it
-                    let gap = g.rng.range(1, 2);
-                    for (gx, gy) in tiles((x, y, (x + gap - 1).min(r.2), y + DEEP - 1)) {
-                        if !free.contains(&(gx, gy)) || g.map.building_at(gx, gy).is_some() {
-                            continue;
-                        }
-                        let a = match g.rng.range(0, 9) {
-                            0 => plant(tree),
-                            1 | 2 => strewn(O_BUSH, 0, 0),
-                            3..=5 => strewn(O_FLOWERS, 0, 0),
-                            _ => continue,
-                        };
-                        let _ = g.set_thing(a, gx, gy);
-                    }
-                    x += gap;
-                }
-                // lamps down the street, clear of every door
-                let ly = y + DEEP + 2;
-                for x in (r.0 + 2..=r.2 - 2).step_by(7) {
-                    if free.contains(&(x, ly)) && g.map.obj(x, ly) == O_NONE {
-                        let _ = g.set_thing(styled(O_LAMP, 0), x, ly);
-                    }
-                }
-                // and those who live there
-                for (k, x) in (r.0 + 4..=r.2 - 2).step_by(9).enumerate() {
-                    let y = y + DEEP + 1;
-                    let v = if row == 0 && k == 0 { V_GUARD } else { V_FOLK };
-                    if free.contains(&(x, y)) && g.map.passable_as(x, y, PERSON) {
+                let left = r.2 - x + 1;
+                let h = g.rng.range(5, DEEP);
+                let w = g.rng.range(5, 8).min(left);
+                // a shop now and then, the trades in turn
+                let trade = (built % 3 == lead && left >= 8 && !trades.is_empty())
+                    .then(|| trades[0])
+                    .filter(|_| g.house_room((x, y, x + 7, y + 5)).is_ok());
+                if let Some(v) = trade {
+                    trades.remove(0);
+                    let folk = g.map.plan_shop(x, y, shop, v);
+                    let b = g.map.buildings.len() - 1;
+                    g.studio.meta.houses.insert(b);
+                    for (v, x, y) in folk {
                         g.studio.meta.folk.push(PlanFolk {
                             who: format!("npc:{v}"),
                             x,
@@ -3120,15 +3080,67 @@ impl Game {
                             info: Info::default(),
                         });
                     }
+                    // (its sign and wares stand on the street)
+                    for x in x..x + 8 {
+                        pave(g, x, y + DEEP);
+                    }
+                    x += 8;
+                } else {
+                    let top = y + DEEP - h;
+                    if g.house_room((x, top, x + w - 1, y + DEEP - 1)).is_err() {
+                        x += 1;
+                        continue;
+                    }
+                    let style = *g.rng.pick(walls);
+                    let up = [0, 0, 1, 1, 2][g.rng.range(0, 4) as usize];
+                    let b = g.map.plan_house((x, top, w, h), style, up, R_HOME);
+                    g.studio.meta.houses.insert(b);
+                    x += w;
+                }
+                built += 1;
+                since += 1;
+                // a strip of garden beside it
+                let gap = g.rng.range(1, 2);
+                for (gx, gy) in tiles((x, y, (x + gap - 1).min(r.2), y + DEEP - 1)) {
+                    if !free.contains(&(gx, gy)) || g.map.building_at(gx, gy).is_some() {
+                        continue;
+                    }
+                    let a = match g.rng.range(0, 9) {
+                        0 => plant(tree),
+                        1 | 2 => strewn(O_BUSH, 0, 0),
+                        3..=5 => strewn(O_FLOWERS, 0, 0),
+                        _ => continue,
+                    };
+                    let _ = g.set_thing(a, gx, gy);
+                }
+                x += gap;
+            }
+            // lamps down the street, clear of every door
+            let ly = y + DEEP + 2;
+            for x in (r.0 + 2..=r.2 - 2).step_by(7) {
+                if free.contains(&(x, ly)) && g.map.obj(x, ly) == O_NONE {
+                    let _ = g.set_thing(styled(O_LAMP, 0), x, ly);
                 }
             }
-            if built == 0 {
-                return Err("No house would fit there.".into());
+            // and those who live there
+            for (k, x) in (r.0 + 4..=r.2 - 2).step_by(9).enumerate() {
+                let y = y + DEEP + 1;
+                let v = if row == 0 && k == 0 { V_GUARD } else { V_FOLK };
+                if free.contains(&(x, y)) && g.map.passable_as(x, y, PERSON) {
+                    g.studio.meta.folk.push(PlanFolk {
+                        who: format!("npc:{v}"),
+                        x,
+                        y,
+                        fl: 0,
+                        info: Info::default(),
+                    });
+                }
             }
-            g.studio.note = format!("{built} houses and shops.");
-            g.studio.note_n += 1;
-            Ok(())
-        })
+        }
+        if built == 0 {
+            return Err("No house would fit there.".into());
+        }
+        Ok(built as usize)
     }
 
     fn lay_rug(&mut self, r: Rect, pal: u8) -> Res {
