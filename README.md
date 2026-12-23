@@ -448,7 +448,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Sixteen come with the game (`web/studio/plan.txt`), to be played and to be taken
+Seventeen come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -465,7 +465,8 @@ Eight-Legged Essay*, of an examination paper sold in Chang'an before the day;
 *The Cold Kiln*, at Jingdezhen; *The Ninth King*, at Thornmere, and
 *The Stone in Her Shoe*, which goes on from it into Vathmor; *The Short Noon*,
 at Kanakpur, where somebody is drinking the daylight, and is found by taking
-the bearings of three shadows; and, made with the form, *A Hold Half Empty*,
+the bearings of three shadows; *The Twelfth Game*, in Starfall Vale, of a peace
+that lasts as long as nobody finishes a game of chess; and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The tests play them through (`src/game/script/tests.rs`).
 
@@ -935,6 +936,8 @@ three ends. In a scene, `picture "the workings"` holds a plate up over the
 world (`PLATES` in `src/bake/plates.rs`; `picture()` puts it down), and one of
 the plan's folk may go about in a creature's figure: `$as orc`.
 `eclipse(30)` puts the sun out for half a minute.
+`picture "board:6k1/5ppp/8/8/8/8/5PPP/4R1K1"` shows a chessboard with the
+pieces so (the first part of a FEN).
 
 ## The Library of Velaquara
 

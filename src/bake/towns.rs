@@ -12,7 +12,7 @@ pub const T_TOWNS: usize = 128;
 /// the market places, by land (`LOOKS`), and then the landmarks
 pub const T_MARKET: usize = 0;
 pub const T_MARK: usize = 5;
-pub const N_TOWNS: usize = 13;
+pub const N_TOWNS: usize = 14;
 /// which look each of the `economy::LANDS` has
 pub const LOOKS: [usize; 6] = [0, 0, 1, 2, 3, 4];
 pub const TOWN_NAMES: [&str; N_TOWNS] = [
@@ -30,6 +30,7 @@ pub const TOWN_NAMES: [&str; N_TOWNS] = [
     "Witch's adit",
     "Great sundial",
     "Dry stepwell",
+    "Elven chessboard",
 ];
 
 const WOOD: u32 = 0x7a5432ff;
@@ -83,7 +84,8 @@ fn picture(k: usize) -> (P, B) {
         9 => column(pp, bb),
         10 => adit(pp, bb),
         11 => gnomon(pp, bb),
-        _ => stepwell(pp, bb),
+        12 => stepwell(pp, bb),
+        _ => chessboard(pp, bb),
     }
     if k >= T_MARK {
         // (a landmark is to be seen from the next valley)
@@ -1647,4 +1649,155 @@ fn stepwell(p: &mut P, b: &mut B) {
         }
     }
     jar(p, 1.12, -0.9, 0.62, 0.8, TILE);
+}
+
+/// Starfall Vale's great chessboard: pale stone and green, on a round step,
+/// an arch of white boughs over it, lamps in the boughs, and a game standing.
+fn chessboard(p: &mut P, b: &mut B) {
+    const PALE: u32 = 0xe4e6dcff;
+    const GREEN: u32 = 0x5a8a78ff;
+    const BOUGH: u32 = 0xd8d4c8ff;
+    const JADE_MEN: u32 = 0x2e6a58ff;
+    bx0(b, [0.0, 0.0, 0.05], [1.3, 1.3, 0.05], STONE_LT, Mat::Stone);
+    bx0(
+        b,
+        [0.0, 0.0, 0.13],
+        [1.12, 1.12, 0.05],
+        0xb8bcb0ff,
+        Mat::Matte,
+    );
+    let at = |k: i32| (k as f32 - 3.5) * 0.262;
+    for x in 0..8 {
+        for y in 0..8 {
+            let c = if (x + y) % 2 == 0 { PALE } else { GREEN };
+            bx0(b, [at(x), at(y), 0.2], [0.127, 0.127, 0.025], c, Mat::Matte);
+        }
+    }
+    // the men: how it has stood these three hundred years
+    let mut man = |x: i32, y: i32, h: f32, color: u32, top: u8| {
+        let (x, y) = (at(x), at(y));
+        for k in 0..=5 {
+            let t = k as f32 / 5.0;
+            let r = 0.1 - 0.055 * (t * PI * 0.9).sin();
+            ring(p, [x, y, 0.24 + h * t], r * 0.6, 0.045, color, Mat::Matte);
+        }
+        let z = 0.24 + h;
+        ball(p, [x, y, z + 0.05], 0.07, color, Mat::Matte);
+        match top {
+            1 => {
+                // a crown
+                for k in 0..5 {
+                    let a = k as f32 / 5.0 * TAU;
+                    ball(
+                        p,
+                        [x + a.cos() * 0.07, y + a.sin() * 0.07, z + 0.12],
+                        0.028,
+                        GOLD,
+                        Mat::Metal,
+                    );
+                }
+            }
+            2 => {
+                pr(
+                    p,
+                    [x, y, z + 0.1],
+                    [x, y, z + 0.24],
+                    0.018,
+                    0.018,
+                    GOLD,
+                    Mat::Metal,
+                );
+                pr(
+                    p,
+                    [x, y - 0.05, z + 0.19],
+                    [x, y + 0.05, z + 0.19],
+                    0.018,
+                    0.018,
+                    GOLD,
+                    Mat::Metal,
+                );
+            }
+            3 => {
+                for k in 0..4 {
+                    let a = k as f32 / 4.0 * TAU + 0.4;
+                    ball(
+                        p,
+                        [x + a.cos() * 0.065, y + a.sin() * 0.065, z + 0.08],
+                        0.036,
+                        color,
+                        Mat::Matte,
+                    );
+                }
+            }
+            _ => {}
+        }
+    };
+    man(7, 6, 0.4, PALE, 2);
+    for (x, y) in [(6, 5), (6, 6), (6, 7), (2, 7)] {
+        man(x, y, 0.2, PALE, 0);
+    }
+    man(0, 7, 0.4, JADE_MEN, 2);
+    man(1, 7, 0.2, JADE_MEN, 0);
+    man(3, 1, 0.3, JADE_MEN, 3);
+    // the boughs, from the two back corners, meeting
+    for s in [0usize, 1] {
+        let v = arc(22, |t| {
+            let a = t * PI * 0.5;
+            let along = 1.18 - 1.18 * (1.0 - a.cos());
+            let q = [
+                -1.18,
+                1.18 - (1.18 - along) - 1.18 + 1.18,
+                0.1 + 2.3 * a.sin(),
+            ];
+            if s == 0 {
+                [q[0], q[1], q[2]]
+            } else {
+                [q[0], -q[1], q[2]]
+            }
+        });
+        chain(p, &v, 0.085, 0.04, BOUGH, Mat::Wood);
+        for (k, q) in v.iter().enumerate().skip(6).step_by(3) {
+            for j in 0..5 {
+                let a = j as f32 * 1.3 + k as f32;
+                let c = [
+                    q[0] + a.cos() * 0.16,
+                    q[1] + a.sin() * 0.18,
+                    q[2] + 0.06 + 0.1 * (a * 2.0).sin(),
+                ];
+                ball(
+                    p,
+                    c,
+                    0.075,
+                    [0xe8c860ff, 0xf4e098ff, 0xc8a848ff][j % 3],
+                    Mat::Matte,
+                );
+            }
+        }
+    }
+    for (y, z) in [(-0.62f32, 1.72f32), (0.0, 2.12), (0.62, 1.72)] {
+        lantern(p, [-1.1, y, z], 0xc8e8ffff);
+    }
+    // the two chairs: one of them has a cushion
+    for (x, y, c) in [(1.2f32, 0.0f32, 0xa84c50ff), (-0.0, -1.22, 0u32)] {
+        bx0(b, [x, y, 0.24], [0.09, 0.09, 0.02], WOOD_LT, Mat::Wood);
+        for (dx, dy) in [
+            (-0.07f32, -0.07f32),
+            (0.07, -0.07),
+            (-0.07, 0.07),
+            (0.07, 0.07),
+        ] {
+            pr(
+                p,
+                [x + dx, y + dy, 0.1],
+                [x + dx, y + dy, 0.24],
+                0.015,
+                0.015,
+                WOOD,
+                Mat::Wood,
+            );
+        }
+        if c != 0 {
+            ball(p, [x, y, 0.28], 0.075, c, Mat::Cloth);
+        }
+    }
 }

@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, sixteen quests to play and to take apart (Quests, in the studio).
+# So far, seventeen quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -3096,5 +3096,262 @@ lua     keep.wait = "ghats"
 lua     if stage() == 6 then dark() else show() end
 lua   else
 lua     keep.wait = nil
+lua   end
+lua end)
+# The Twelfth Game, in Starfall Vale: written in Lua. Chess, on boards that
+# are drawn from their positions (`picture "board:<the pieces, as in FEN>"`);
+# every one of them has been checked by a program that knows the rules.
+folk npc:12 195 78 0 | Aelindra | 6 195 78 | It is somebody's move. | They do go so quickly. | $face 3 | $dress c8d4ec e8e8f4
+folk npc:12 169 76 0 | Liriel | 6 169 76 | I am only two hundred and forty. | The swans are in a mood. | $face 1 | $dress 9cc8a4 e8c468
+folk npc:12 195 74 0 | Faelar of the watch | 6 195 74 | Nobody touches the board. | Three hundred years. My feet are fine, thank thee. | $face 5 | $dress 3a5a4c 5a4030
+quest 17 The Twelfth Game
+lua -- The Twelfth Game: Queen Edlin lost eleven, on purpose. Nobody has
+lua -- finished the twelfth.
+lua
+lua local aelindra = person "Aelindra"
+lua local liriel   = person "Liriel"
+lua local faelar   = person "Faelar of the watch"
+lua
+lua local BOARD = spot(197, 76)
+lua local HALL  = spot(177, 81)
+lua local HOUSE = spot(172, 88)
+lua local QUEEN, MOVE = "the ivory queen", "a sealed move"
+lua
+lua local function raise()
+lua   if keep.built or not near(BOARD, 50) then return end
+lua   keep.built = true
+lua   build("Elven chessboard", BOARD)
+lua end
+lua raise()
+lua every(0.5, raise)
+lua
+lua -- Problems: how it stands, how it stands when it is solved, the moves
+lua -- offered (the first is the one), and what is said.
+lua local GAMES = {
+lua   { "6k1/5ppp/8/8/8/8/5PPP/4R1K1", "4R1k1/5ppp/8/8/8/8/5PPP/6K1",
+lua     { "Rook to e8", "Rook to e7", "The h-pawn, two squares" },
+lua     "\"He has three soldiers standing in front of him, to keep him safe,\" says Liriel; \"and he cannot get OUT.\"" },
+lua   { "6rk/6pp/8/6N1/8/8/5PPP/6K1", "6rk/5Npp/8/8/8/8/5PPP/6K1",
+lua     { "Knight to f7", "Knight takes the pawn on h7", "Knight to e6" },
+lua     "\"Everybody that he has is sitting on top of him,\" says Liriel. \"It is like being hugged by one's aunts.\"" },
+lua   { "7k/R7/5N2/8/8/1p6/5PPP/6K1", "7k/7R/5N2/8/8/1p6/5PPP/6K1",
+lua     { "Rook to h7", "Rook to a8", "Rook to b7" },
+lua     "The horse holds the rook up, and the rook holds the door. \"That one is older than I am,\" says Aelindra. \"I had it from a man in a turban.\"" },
+lua   { "3rkr2/8/8/8/8/7Q/5PPP/6K1", "3rkr2/8/4Q3/8/8/8/5PPP/6K1",
+lua     { "Queen to e6", "Queen to d7", "Queen to h5" },
+lua     "He has a castle on each shoulder, and may not put them down. \"He looks so SMART,\" says Aelindra, \"for somebody who has lost.\"" },
+lua   { "5r2/4N1pk/8/8/8/4R3/5PPP/6K1", "5r2/4N1pk/8/8/8/7R/5PPP/6K1",
+lua     { "Rook to h3", "Rook to e6", "Knight to f5" },
+lua     "\"One goes all the way round by the side,\" says Aelindra, \"and knocks at the window.\"" },
+lua   { "6br/5Ppk/7p/8/8/8/5PPP/6K1", "5Nbr/6pk/7p/8/8/8/5PPP/6K1",
+lua     { "The pawn to f8, and make it a knight", "The pawn to f8, and make it a queen", "The pawn takes the bishop, and is a queen" },
+lua     "\"A KNIGHT?\" says Aelindra. She is delighted. \"It might have been a queen, and it would sooner be of use!\"" },
+lua   { "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR", "r1bqkbnr/pppp1Qpp/2n5/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR",
+lua     { "Queen takes the pawn on f7", "Queen takes the pawn on e5", "Bishop takes the pawn on f7" },
+lua     "\"Every child tries that, once,\" says Aelindra; \"and somebody lets it work, once. It is how one gets them.\"" },
+lua }
+lua -- one of them, in a scene: true if it is solved
+lua local function problem(k)
+lua   local g = GAMES[k]
+lua   picture("board:" .. g[1])
+lua   say "Thou hast the white. It is thy move; and one move is enough."
+lua   -- (not always in the same order)
+lua   local r = (day() + k) % 3
+lua   local t = {}
+lua   for i = 1, 3 do t[(i + r - 1) % 3 + 1] = g[3][i] end
+lua   local n, words = choose(t)
+lua   if words ~= g[3][1] then return false end
+lua   picture("board:" .. g[2])
+lua   sound "glass"
+lua   say(g[4])
+lua   return true
+lua end
+lua
+lua local function gather()
+lua   local q, m = has(QUEEN), has(MOVE)
+lua   if stage() ~= 1 or not (q and m) then return end
+lua   stage(2)
+lua   journal "Thou hast the ivory queen, and Edlin's sealed move. Take them to Aelindra, by the great chessboard at the east end of Starfall Vale, and finish the twelfth game."
+lua   mark("Aelindra", aelindra:spot())
+lua end
+lua
+lua faelar:topic(function()
+lua   if done() then return "What dost thou guard now?" end
+lua   return "What dost thou guard?"
+lua end, function()
+lua   if done() then
+lua     say "\"The THIRTEENTH,\" says Faelar. He has not looked so happy for three hundred years. \"It is in the new treaty. 'There shall be peace, for as long as somebody sets them up again.' I set them up. Every morning. I have a cloth.\""
+lua     return
+lua   end
+lua   say "\"The peace,\" says the elf. He does not take his eyes off the board. \"Between the Vale and the Kingdom of Ardun. It is quite short. 'There shall be peace for as long as this game is not over.'\""
+lua   say "\"They were eleven games in; and the queen of Ardun lost them all; and there was an apple each time. Then came the twelfth, and it grew dark. She wrote down her move, and sealed it, for the morning. And she died in the night.\" He swallows. \"So nobody has touched it. One finger, seest thou? One SWAN.\""
+lua end)
+lua
+lua aelindra:topic(function()
+lua   if done() then return "Shall we have a game?" end
+lua   if stage() == 0 then return "Whose move is it?" end
+lua   if stage() == 2 then return "I have come to play her side" end
+lua   return "The twelfth game"
+lua end, function()
+lua   if done() then
+lua     if keep.last == day() then
+lua       say "\"Tomorrow,\" says Aelindra. \"One should look forward to things. I had quite forgotten about it.\""
+lua       return
+lua     end
+lua     if keep.ending == "lost" then say "\"And thou art not to LET me,\" says Aelindra. \"Or, if thou must, do it better.\""
+lua     elseif keep.ending == "even" then say "\"I have been thinking about those two kings,\" says Aelindra. \"I expect that they have put the kettle on.\""
+lua     else say "\"I have been beaten,\" says Aelindra happily, to a swan. \"It was that one. That is the one who did it.\"" end
+lua     if kept("The Stone in Her Shoe", "ending") == "dog" and not keep.ned then
+lua       keep.ned = true
+lua       say "\"NED was here,\" she says. \"On Saturday, with that dog. It ate a bishop. He let me win; and I let him see that I saw.\" She has to look at something else for some time. \"Six hundred years,\" says Aelindra, \"and he still holds his sleeve out of the way with his other hand.\""
+lua     end
+lua     say "She has thought of one for thee. She has been saving it."
+lua     scene(function()
+lua       camera(BOARD)
+lua       keep.last = day()
+lua       keep.n = (keep.n or 2) % #GAMES + 1
+lua       if problem(keep.n) then
+lua         keep.won = (keep.won or 0) + 1
+lua         fame(15) karma(15)
+lua         give("gold", 40)
+lua         if keep.won == 5 then
+lua           say "\"That is five,\" says Aelindra. She has something in her hand; she has been waiting to have the excuse. It is an apple. It is of a kind that has not grown in Ardun since Queen Edlin's time."
+lua           give("starglass", 3) give("moonpetal", 3) heal()
+lua         end
+lua       else
+lua         say "\"Hm,\" says Aelindra; and she shows thee, very gently, what he would have done about that. \"Tomorrow,\" she says."
+lua       end
+lua       picture()
+lua       camera()
+lua     end)
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"Hers,\" says the elf. She is looking at a chessboard as large as a room. \"She said, 'I shall have thee in the morning, Aelindra'; and she put her hand on my arm. They are so warm. And in the morning they came to tell me. She was only seventy.\""
+lua     say "\"I beat her eleven times. I was so PROUD. I had it put in a song. And then, a little while ago (it was a hundred years, or so) I was going over the games, in the bath. And I saw that in the fourth she had had me. In four moves. She had moved a pawn instead.\""
+lua     say "\"I looked at the fifth. I looked at all of them.\" It is a voice that does not know what to do with itself. \"She was letting me. Every year. So that there would be peace. She looked at me, across this board; and she saw somebody who had to win.\""
+lua     say "\"I should like to finish it,\" says Aelindra. \"Properly. I should like to know what she wrote down.\""
+lua     if choose("I will find her move, and play it", "Then the peace would be over") == 1 then
+lua       stage(1)
+lua       journal "Queen Edlin of Ardun died in the middle of her twelfth game with the elf Aelindra, and it has never been finished. Two things are wanted: the sealed move, which was put away in the lore-hall for safety (Aelindra thinks in a book, in 'A Courtesy to the Short-lived'; read it to the end); and the ivory queen, which is not on the board. Ask Liriel, at the west end of the Vale."
+lua       mark("Liriel", liriel:spot())
+lua       say "\"Two things, then,\" says Aelindra. \"The move is in the lore-hall. I put it in a book, so as not to lose it, and then I lost the book. I believe that it was one of mine. And her queen is gone from the board. I have an idea about that. I have a granddaughter.\""
+lua     else
+lua       say "\"So Faelar tells me,\" says Aelindra. \"Every hour. I wonder if it is a peace, that one is afraid to touch.\""
+lua     end
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say((has(QUEEN) and "\"There she is,\" says Aelindra, and does not take her. \"Not yet. The move. In the lore-hall, at the back of 'A Courtesy to the Short-lived', I am nearly sure.\"")
+lua       or "\"Her queen,\" says Aelindra: \"ask Liriel, at the west end of the street, and be firm. And the move: in the lore-hall, at the back of a book of mine, 'A Courtesy to the Short-lived'. I was rather pleased with the title.\"")
+lua     return
+lua   end
+lua   say "\"Sit there,\" says Aelindra. \"No: there. That was hers.\" It is a mortal's chair, with a cushion. The cushion has been changed, one sees, from time to time."
+lua   scene(function()
+lua     camera(BOARD)
+lua     fade(1)
+lua     till(20)
+lua     picture "the twelfth game"
+lua     fade(0)
+lua     say "They have lit the lamps, all down the street, and in the boughs. Everyone in the Vale has come, and is pretending to have been going somewhere else. Faelar of the watch has his eyes shut."
+lua     picture "board:3r3k/7p/7P/8/8/8/5PPP/2Q3K1"
+lua     take(QUEEN)
+lua     say "Thou settest the ivory queen on her square, where there has been a small round clean place for three hundred years. Aelindra breaks the seal."
+lua     say "It is a round, quick, cheerful hand. \"Queen to g5,\" it says. And, underneath: \"A., I am old, and I find that I should like to win one. Dost thou mind? E.\""
+lua     picture "board:3r3k/7p/7P/6Q1/8/8/5PPP/6K1"
+lua     say "Nobody says anything. A swan goes over, a long way up, and one can hear its wings."
+lua     take(MOVE)
+lua     say "\"No,\" says Aelindra. \"I do not mind.\" And she plays what she had meant to play, that morning. She has thought of a better since. But one keeps one's word."
+lua     picture "board:7k/7p/7P/3r2Q1/8/8/5PPP/6K1"
+lua     say "Rook to d5. It is at the queen's throat; and if the queen goes to the wrong place, it will be at the king's. \"It is thy move,\" says Aelindra. \"Thou art Edlin.\""
+lua     local n = choose("Queen to g7", "Queen takes the rook", "Queen to g3")
+lua     if n == 1 then
+lua       picture "board:7k/6Qp/7P/3r4/8/8/5PPP/6K1"
+lua       sound "bell"
+lua       say "The queen goes in beside him, on the arm of that one small pawn, and there is nowhere that he can go."
+lua       say "Aelindra looks at it. She looks for so long that some of the younger ones begin to edge toward the trees. She is eleven hundred years old, and nobody has ever beaten her. They were all so polite."
+lua       say "\"OH,\" says Aelindra. \"Is THAT what it is like?\" And she begins to laugh. The swans complain. \"It is horrible! Do it again!\""
+lua       keep.ending = "won"
+lua     elseif n == 2 then
+lua       picture "board:7k/7p/7P/3Q4/8/8/5PPP/6K1"
+lua       sound "glass"
+lua       say "The rook is off; and it is Aelindra's move; and she puts out her hand, and stops. The king is not attacked by anybody. But there is not one square left in all the world to which he may go."
+lua       say "\"Then he shall have to stay where he is,\" says Aelindra slowly; \"and so shall she; and neither of them has lost.\" She touches the two kings, one with each hand. \"I never saw it. I never looked for it! I thought that there were only the two ways for it to end.\""
+lua       keep.ending = "even"
+lua     else
+lua       picture "board:7k/7p/7P/3r4/8/6Q1/5PPP/6K1"
+lua       say "Thou movest the queen to g3. It is quite a nice square. One gets the evening sun. Aelindra's hand goes out to the rook; and there it stays."
+lua       say "\"Thou art doing it on PURPOSE,\" says Aelindra."
+lua       hero:say "I am Edlin."
+lua       picture "board:7k/7p/7P/8/8/6Q1/5PPP/3r2K1"
+lua       sound "glass"
+lua       say "She plays it. She has to; it is mate. And she puts both hands over her face, and her shoulders shake, and it is some time before anyone can be certain which it is. \"Twelve,\" says Aelindra. \"Oh, my dear. TWELVE.\""
+lua       keep.ending = "lost"
+lua     end
+lua     picture "the twelfth game"
+lua     say "And then there is a silence; because it is over, and so is the peace. Four hundred elves look at thee. There is a very small sound, which is Faelar of the watch, not crying."
+lua     say "Aelindra has got up. She goes round the board, with her sleeves turned back. And she picks up a pawn, and puts it on its square; and then the next one."
+lua     say "\"Well, do not just stand there,\" says Aelindra to the elves of Starfall Vale. \"It is not in the GAME, you geese. It was never in the game. It is in setting them up again.\""
+lua     picture "the apples"
+lua     say "There are apples. There is a good deal of singing, of a kind that is not in any book. Somebody has written on the back of the treaty, and everybody has signed it; one of them was a swan."
+lua     heal()
+lua     give("gold", 500) give("starglass", 2) give("waybread", 5)
+lua     fame(450) karma(600)
+lua     keep.last = day()
+lua     picture()
+lua     camera()
+lua     unmark()
+lua     finish(({ won = "The twelfth game is over, and Queen Edlin won it, three hundred years after she was dead. The peace holds. Aelindra will play anybody, once a day, and has asked particularly for thee.",
+lua       even = "The twelfth game is over, and nobody lost. The peace holds. Aelindra will play anybody, once a day; she says that there turned out to be three ways for it to end.",
+lua       lost = "The twelfth game is over, and Ardun has lost it, beautifully. The peace holds. Aelindra will play anybody, once a day, and watches their hands." })[keep.ending])
+lua   end)
+lua end)
+lua
+lua liriel:topic(function()
+lua   if done() then return "Art thou any better at it?" end
+lua   if stage() == 1 and not keep.where then return "Hast thou an ivory queen?" end
+lua   if keep.where and not keep.found then return "Where did she go?" end
+lua end, function()
+lua   if done() then say "\"I beat a SWAN,\" says Liriel. \"It walked across the board. I have decided that it resigned.\"" return end
+lua   if keep.where then
+lua     say "\"Under the mountain, behind the lore-hall,\" says Liriel. \"She has a house there. It is made of pebbles. I was going to put her BACK.\""
+lua     return
+lua   end
+lua   say "\"No,\" says Liriel. And, after a moment: \"What would she look like?\" And, after another: \"I might know. But thou hast to play me. Nobody will ever play me. They say, 'Wait until thou art five hundred.'\""
+lua   scene(function()
+lua     camera(liriel:spot())
+lua     say "She has a board of her own, drawn on a slate, and most of the pieces are acorns."
+lua     for k = (keep.k or 0) + 1, 2 do
+lua       if not problem(k) then
+lua         say "\"NO,\" says Liriel, with enormous satisfaction. \"Then he goes THERE. Come back when thou hast thought about it.\""
+lua         picture()
+lua         camera()
+lua         return
+lua       end
+lua       keep.k = k
+lua     end
+lua     picture()
+lua     camera()
+lua     keep.where = true
+lua     say "\"Thou didst not LET me,\" says Liriel. She is quite pink. \"Everyone always lets me.\" And then it all comes out at once: how the queen was only standing there; and it was so dull, that century; and she had looked as if she would like to see the mountain."
+lua     lay(QUEEN, HOUSE)
+lua     journal "Liriel took the ivory queen to see the mountain, about a hundred years ago. She is in a house of pebbles at the foot of it, south of the lore-hall. The sealed move is in the lore-hall itself: read 'A Courtesy to the Short-lived' to the end, there."
+lua     mark("the house of pebbles", HOUSE)
+lua   end)
+lua end)
+lua
+lua on.found(QUEEN, function()
+lua   keep.found = true
+lua   tell "She is as long as thy hand, and has gone the colour of honey. Somebody has made her a hat."
+lua   if not has(MOVE) then mark("the lore-hall", HALL) end
+lua   gather()
+lua end)
+lua
+lua every(1, function()
+lua   if stage() == 1 and not keep.move and read "courtesy" and near(HALL, 7) then
+lua     keep.move = true
+lua     give(MOVE)
+lua     tell "Something has slipped out of the back of 'A Courtesy to the Short-lived': a small square of paper, folded in four, and sealed with an E."
+lua     gather()
 lua   end
 lua end)

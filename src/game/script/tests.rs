@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (16, 40));
+        assert_eq!((p.quests.len(), p.folk.len()), (17, 43));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -1961,4 +1961,80 @@ fn an_eclipse_comes_and_goes_and_lamps_are_lit_in_it() {
     assert!(g.eclipse.0 == 1.0 && g.lamps_lit() && g.daylight().0 == 0.0);
     run(&mut g, 14.0);
     assert!(g.eclipse == (0.0, 0.0) && !g.lamps_lit());
+}
+
+#[test]
+fn the_twelfth_game_is_finished_in_three_ways() {
+    for (seed, last, with) in [
+        (640, "Queen to g7", "Queen Edlin won it"),
+        (1997, "Queen takes the rook", "nobody lost"),
+        (640, "Queen to g3", "has lost it, beautifully"),
+    ] {
+        let mut g = shipped(seed);
+        dusk(&mut g, false);
+        stand(&mut g, 196, 79);
+        run(&mut g, 1.0);
+        assert_ne!(g.map.obj(197, 76), O_NONE);
+        talk(&mut g, "Faelar of the watch");
+        assert!(say(&mut g, "What dost thou guard").contains("not over"));
+        bye(&mut g);
+        talk(&mut g, "Aelindra");
+        assert!(say(&mut g, "Whose move").contains("She was letting me"));
+        say(&mut g, "I will find her move");
+        bye(&mut g);
+        // Liriel's two, with a wrong one between
+        talk(&mut g, "Liriel");
+        say(&mut g, "ivory queen");
+        bye(&mut g);
+        watch(&mut g, &["Rook to e8", "Knight to e6"]);
+        assert!(!g.tales.carried().any(|c| c.0 == "the ivory queen"));
+        talk(&mut g, "Liriel");
+        say(&mut g, "ivory queen");
+        bye(&mut g);
+        watch(&mut g, &["Knight to f7"]);
+        assert!(g.map.reach[idx(172, 88)]);
+        stand(&mut g, 172, 88);
+        run(&mut g, 1.2);
+        assert!(g.tales.carried().any(|c| c.0 == "the ivory queen"));
+        g.pl.read = Game::read_of("courtesy");
+        stand(&mut g, 177, 85);
+        run(&mut g, 1.5);
+        assert_eq!(g.tales.kept[&17].stage, 2);
+        talk(&mut g, "Aelindra");
+        say(&mut g, "play her side");
+        bye(&mut g);
+        watch(&mut g, &[last]);
+        let q = &g.tales.kept[&17];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        assert!(g.tales.carried().next().is_none());
+        // and a game a day, for as long as anyone likes
+        for first in [
+            "Rook to h7",
+            "Queen to e6",
+            "Rook to h3",
+            "a knight",
+            "on f7",
+            "Rook to e8",
+            "Knight to f7",
+        ] {
+            morrow(&mut g);
+            g.ents.retain(|e| !matches!(e.k, EK::Mon(_)));
+            talk(&mut g, "Aelindra");
+            say(&mut g, "Shall we have a game");
+            bye(&mut g);
+            watch(&mut g, &[first]);
+            talk(&mut g, "Aelindra");
+            assert!(say(&mut g, "Shall we have a game").contains("Tomorrow"));
+            bye(&mut g);
+        }
+        for who in ["Liriel", "Faelar of the watch"] {
+            let t = talk(&mut g, who);
+            assert!(say(&mut g, &t[0]).len() > 40);
+            bye(&mut g);
+        }
+        well(&g);
+    }
+    use crate::bake::plates::known;
+    assert!(known("board:7k/7p/7P/3r2Q1/8/8/5PPP/6K1"));
+    assert!(!known("board:7k/7p/7P/3r2Q1/8/8/5PPP") && !known("board:9/8/8/8/8/8/8/x7"));
 }

@@ -308,7 +308,7 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 26] = [
+const PLATES: [(&str, fn() -> Art); 28] = [
     ("kings", || kings(false)),
     // (once somebody has put him back)
     ("kings+", || kings(true)),
@@ -336,12 +336,20 @@ const PLATES: [(&str, fn() -> Art); 26] = [
     ("the swallower", swallower),
     ("the play", play),
     ("the drums", drums),
+    ("the twelfth game", twelfth),
+    ("the apples", apples),
 ];
 pub fn known(id: &str) -> bool {
+    if let Some(men) = id.strip_prefix("board:") {
+        return men_of(men).is_some();
+    }
     PLATES.iter().any(|p| p.0 == id)
 }
 /// The plate of this id: `W` by `H`, RGBA.
 pub fn plate(id: &str) -> Option<Vec<u8>> {
+    if let Some(men) = id.strip_prefix("board:") {
+        return Some(board(&men_of(men)?).done());
+    }
     let p = PLATES.iter().find(|p| p.0 == id)?;
     Some(p.1().done())
 }
@@ -2434,5 +2442,391 @@ fn drums() -> Art {
         );
         a.oval(x + s * 7.0, y - h * 0.5 - 1.0, 2.6, 1.6, 0x2a1a18);
     }
+    a
+}
+
+// ------------------------------------------------------------- a chessboard
+
+/// The pieces of the first part of a FEN, by squares from a8 on.
+fn men_of(fen: &str) -> Option<[char; 64]> {
+    let mut v = [' '; 64];
+    let rows: Vec<&str> = fen.split('/').collect();
+    if rows.len() != 8 {
+        return None;
+    }
+    for (y, row) in rows.iter().enumerate() {
+        let mut x = 0;
+        for c in row.chars() {
+            match c {
+                '1'..='8' => x += c as usize - '0' as usize,
+                _ if "kqrbnpKQRBNP".contains(c) && x < 8 => {
+                    v[y * 8 + x] = c;
+                    x += 1;
+                }
+                _ => return None,
+            }
+        }
+        if x != 8 {
+            return None;
+        }
+    }
+    Some(v)
+}
+/// The men, eleven wide: `#` the body, `+` its lit side, `o` a gold touch.
+const MEN: [(char, [&str; 11]); 6] = [
+    (
+        'p',
+        [
+            "", "", "", "    ##", "   +###", "   +###", "    ##", "   +###", "   +###", "  +#####",
+            "",
+        ],
+    ),
+    (
+        'r',
+        [
+            "",
+            "  ## # ##",
+            "  +######",
+            "  +######",
+            "   +####",
+            "   +####",
+            "   +####",
+            "   +####",
+            "  +######",
+            " +########",
+            "",
+        ],
+    ),
+    (
+        'n',
+        [
+            "",
+            "    # #",
+            "   +####",
+            "  +#####",
+            " +#######",
+            " +### ###",
+            "     +###",
+            "    +####",
+            "   +#####",
+            "  +######",
+            "",
+        ],
+    ),
+    (
+        'b',
+        [
+            "     o",
+            "    ##",
+            "   +###",
+            "  +#####",
+            "  +## ##",
+            "  +#####",
+            "   +###",
+            "    ##",
+            "   +###",
+            "  +######",
+            "",
+        ],
+    ),
+    (
+        'q',
+        [
+            "o   o   o",
+            "#   #   #",
+            "##  #  ##",
+            " ## # ##",
+            "  +####",
+            "   +##",
+            "   ooo",
+            "   +##",
+            "  +####",
+            " +######",
+            "",
+        ],
+    ),
+    (
+        'k',
+        [
+            "    o", "   ooo", "    o", "  +####", " +######", " +######", "  +####", "   ooo",
+            "  +####", " +######", "",
+        ],
+    ),
+];
+/// a to h, and 1 to 8, three wide and five high, a row in each octal digit
+const SIGNS: [u32; 16] = [
+    0o25755, 0o65656, 0o34443, 0o65556, 0o74647, 0o74644, 0o34553, 0o55755, 0o26227, 0o61247,
+    0o61216, 0o55711, 0o74616, 0o34657, 0o71122, 0o75757,
+];
+
+fn board(men: &[char; 64]) -> Art {
+    let mut a = Art::new(0x24382e, 0x14201c);
+    // leaves about it
+    for k in 0..90 {
+        let s = if k % 2 == 0 { 0.0 } else { 140.0 };
+        let (x, y) = (s + hash(k, 1, 401) * 36.0, hash(k, 2, 401) * 104.0);
+        let c = [0x2c4a38, 0x3a5f44, 0x1e3428, 0x4c7450][k as usize % 4];
+        a.poly(&[(x, y - 4.0), (x + 3.0, y), (x, y + 4.0), (x - 3.0, y)], c);
+    }
+    for x in [16.0f32, 160.0] {
+        a.line((x, 0.0), (x, 24.0), 1.0, 0x8a7040);
+        a.lamp(x, 30.0, 30.0);
+    }
+    a.rect(29.0, 0.0, 109.0, 104.0, 0x6a4a2c);
+    a.rect(30.0, 0.0, 107.0, 104.0, 0x8a6440);
+    a.rect(38.0, 0.0, 98.0, 98.0, 0x3a2818);
+    let sign = |a: &mut Art, n: usize, x: f32, y: f32| {
+        for r in 0..5 {
+            let bits = SIGNS[n] >> ((4 - r) * 3) & 7;
+            for c in 0..3 {
+                if bits >> (2 - c) & 1 == 1 {
+                    a.dot(x + c as f32, y + r as f32, 0xf0dca8);
+                }
+            }
+        }
+    };
+    for y in 0..8usize {
+        sign(&mut a, 15 - y, 32.0, y as f32 * 12.0 + 4.0);
+        sign(&mut a, y, y as f32 * 12.0 + 44.0, 99.0);
+        for x in 0..8usize {
+            let (sx, sy) = (39.0 + x as f32 * 12.0, 1.0 + y as f32 * 12.0);
+            let c = if (x + y) % 2 == 0 { 0xe0dcc4 } else { 0x6a947c };
+            a.rect(sx, sy, 12.0, 12.0, c);
+            for k in 0..5 {
+                let g = (x * 8 + y) as i32;
+                let c = if (x + y) % 2 == 0 { 0xd0cab0 } else { 0x5e866f };
+                a.dot(sx + hash(g, k, 402) * 11.0, sy + hash(g, k, 403) * 11.0, c);
+            }
+            let man = men[y * 8 + x];
+            let Some(m) = MEN.iter().find(|m| m.0 == man.to_ascii_lowercase()) else {
+                continue;
+            };
+            let (body, lit, edge) = if man.is_uppercase() {
+                (0xf4ead0, 0xffffff, 0x4a3420)
+            } else {
+                (0x1e4a40, 0x4a8874, 0x081410)
+            };
+            let on = |r: i32, c: i32| {
+                (r >= 0 && c >= 0)
+                    .then(|| m.1.get(r as usize)?.as_bytes().get(c as usize).copied())
+                    .flatten()
+                    .filter(|b| *b != b' ')
+            };
+            for r in -1..12 {
+                for c in -1..12 {
+                    let (px, py) = (sx + 1.0 + c as f32, sy + 1.0 + r as f32);
+                    match on(r, c) {
+                        Some(b'o') => a.dot(px, py, 0xe0a830),
+                        Some(b'+') => a.dot(px, py, lit),
+                        Some(_) => a.dot(px, py, body),
+                        None if [(0, 1), (0, -1), (1, 0), (-1, 0)]
+                            .iter()
+                            .any(|d| on(r + d.0, c + d.1).is_some()) =>
+                        {
+                            a.dot(px, py, edge)
+                        }
+                        None => {}
+                    }
+                }
+            }
+        }
+    }
+    a
+}
+
+/// By the lake, by lamplight: who is playing, and who used to.
+fn twelfth() -> Art {
+    let mut a = Art::new(0x0e1838, 0x4a5c88);
+    a.stars(110, 52.0, 411);
+    a.moon(34.0, 18.0, 8.0, true, 0);
+    a.hills(52.0, 18.0, 60.0, 412, 0x2c3c58, 0x223048);
+    a.rect(0.0, 52.0, 176.0, 22.0, 0x2a4060);
+    for k in 0..60 {
+        let (x, y) = (hash(k, 1, 413) * 176.0, 53.0 + hash(k, 2, 413) * 20.0);
+        a.rect(
+            x,
+            y,
+            3.0 + hash(k, 3, 413) * 7.0,
+            1.0,
+            [0x3c5878, 0x6a88a8, 0x203450][k as usize % 3],
+        );
+    }
+    for k in 0..9 {
+        a.rect(
+            30.0 - (k % 3) as f32 * 2.0,
+            54.0 + k as f32 * 2.0,
+            8.0 + (k % 2) as f32 * 4.0,
+            1.0,
+            0xd8dcc8,
+        );
+    }
+    // swans, that have views on it
+    for (x, s) in [(62.0f32, 1.0f32), (134.0, -1.0)] {
+        a.oval(x, 62.0, 6.0, 2.6, 0xe8ecf0);
+        a.line((x + s * 5.0, 61.0), (x + s * 7.0, 55.0), 1.6, 0xe8ecf0);
+        a.dot(x + s * 9.0, 55.0, 0xe08030);
+    }
+    a.hills(80.0, 5.0, 40.0, 414, 0x34543c, 0x1a2c20);
+    // the onlookers, at the edge of the light
+    for k in 0..15 {
+        let x = 4.0 + k as f32 * 12.0;
+        if (50.0..126.0).contains(&x) {
+            continue;
+        }
+        let c = [0x44587c, 0x3c6a5c, 0x6a5a80][k as usize % 3];
+        a.one(
+            x,
+            84.0 + (k % 3) as f32 * 2.0,
+            20.0,
+            0.0,
+            c,
+            0x98a8c4,
+            [0xd8d4e4, 0xc8a860][k as usize % 2],
+            if x < 88.0 { 1.0 } else { -1.0 },
+        );
+    }
+    // the board, seen from the side, and the men on it
+    a.poly(
+        &[(56.0, 92.0), (120.0, 92.0), (130.0, 101.0), (46.0, 101.0)],
+        0xc8ccb8,
+    );
+    for r in 0..3 {
+        for c in 0..8 {
+            if (r + c) % 2 == 0 {
+                let (y0, y1) = (92.0 + r as f32 * 3.0, 95.0 + r as f32 * 3.0);
+                let at = |c: f32, y: f32| (88.0 + (c - 4.0) * (8.0 + (y - 92.0) * 0.28), y);
+                let c = c as f32;
+                a.poly(
+                    &[at(c, y0), at(c + 1.0, y0), at(c + 1.0, y1), at(c, y1)],
+                    0x5a8470,
+                );
+            }
+        }
+    }
+    for (x, h, c) in [
+        (62.0f32, 12.0f32, 0x2a6454),
+        (69.0, 7.0, 0x2a6454),
+        (82.0, 9.0, 0x2a6454),
+        (98.0, 13.0, 0xf0e4c4),
+        (108.0, 7.0, 0xf0ead8),
+        (113.0, 12.0, 0xf0ead8),
+        (118.0, 7.0, 0xf0ead8),
+    ] {
+        a.poly(
+            &[
+                (x - 2.6, 97.0),
+                (x - 1.0, 97.0 - h * 0.7),
+                (x + 1.0, 97.0 - h * 0.7),
+                (x + 2.6, 97.0),
+            ],
+            c,
+        );
+        a.oval(x, 97.0 - h * 0.8, 1.8, 1.8, c);
+    }
+    a.one(42.0, 102.0, 42.0, 0.06, 0x8c9cc0, 0xd0dcf0, 0xe8e4f0, 1.0);
+    a.poly(
+        &[(38.0, 66.0), (38.0, 86.0), (43.0, 84.0), (44.0, 66.0)],
+        0xe8e4f0,
+    );
+    a.one(
+        134.0, 102.0, 40.0, -0.06, 0x6a4a34, 0xa87a50, 0x5a3c28, -1.0,
+    );
+    // and behind the chair somebody with a crown, a hand on its back
+    let (gx, gy) = (150.0, 100.0);
+    a.glow(gx, gy - 22.0, 30.0, 0x90b8ff, 0.7);
+    a.one(gx, gy, 38.0, -0.03, 0x7890c0, 0xb0c8f0, 0xc8d4f0, -1.0);
+    a.crown(gx - 1.0, gy - 43.0, 5.0);
+    a.line((gx - 5.0, gy - 24.0), (gx - 13.0, gy - 22.0), 2.0, 0xb0c8f0);
+    a.line((20.0, 0.0), (20.0, 30.0), 1.0, 0x8a7040);
+    for (x, y) in [(20.0f32, 34.0f32), (88.0, 20.0), (156.0, 30.0)] {
+        a.line((x, 0.0), (x, y - 4.0), 1.0, 0x8a7040);
+        a.lamp(x, y, 34.0);
+    }
+    a
+}
+
+/// Afterwards: apples, and everyone setting them up again.
+fn apples() -> Art {
+    let mut a = Art::new(0x1c2448, 0xd89868);
+    a.stars(40, 34.0, 421);
+    a.hills(60.0, 14.0, 60.0, 422, 0x5a5c78, 0x3c4a54);
+    a.hills(76.0, 6.0, 44.0, 423, 0x4a7048, 0x24402c);
+    a.tree(30.0, 84.0, 82.0, 0x5a6a30, 0x8a9a40, 0xd0c868, 424);
+    a.tree(150.0, 82.0, 76.0, 0x5a6a30, 0x8a9a40, 0xd0c868, 425);
+    for k in 0..44 {
+        let s = if k % 2 == 0 { 30.0 } else { 150.0 };
+        let (x, y) = (
+            s + (hash(k, 1, 426) - 0.5) * 62.0,
+            16.0 + hash(k, 2, 426) * 30.0,
+        );
+        a.oval(x, y, 1.8, 1.8, 0xd83c30);
+        a.dot(x - 1.0, y - 1.0, 0xffa080);
+    }
+    // a string of lamps from one to the other
+    for k in 0..=30 {
+        let t = k as f32 / 30.0;
+        let (x, y) = (34.0 + t * 112.0, 28.0 + (t * PI).sin() * 14.0);
+        a.dot(x, y, 0x8a7040);
+        if k % 5 == 0 && k > 0 && k < 30 {
+            a.glow(x, y + 3.0, 20.0, 0xffc070, 0.8);
+            a.rect(x - 1.0, y + 1.0, 3.0, 4.0, 0xfff0b0);
+        }
+    }
+    a.poly(
+        &[(52.0, 84.0), (124.0, 84.0), (136.0, 97.0), (40.0, 97.0)],
+        0xc8ccb8,
+    );
+    for r in 0..4 {
+        for c in 0..8 {
+            if (r + c) % 2 == 0 {
+                let (y0, y1) = (84.0 + r as f32 * 3.25, 87.25 + r as f32 * 3.25);
+                let at = |c: f32, y: f32| (88.0 + (c - 4.0) * (9.0 + (y - 84.0) * 0.23), y);
+                let c = c as f32;
+                a.poly(
+                    &[at(c, y0), at(c + 1.0, y0), at(c + 1.0, y1), at(c, y1)],
+                    0x5a8470,
+                );
+            }
+        }
+    }
+    for k in 0..8 {
+        for (y, c) in [(86.5f32, 0x2a6454), (95.5, 0xf4ead0)] {
+            let x = 88.0 + (k as f32 - 3.5) * (9.0 + (y - 84.0) * 0.23);
+            a.poly(
+                &[
+                    (x - 2.0, y),
+                    (x - 0.8, y - 5.0),
+                    (x + 0.8, y - 5.0),
+                    (x + 2.0, y),
+                ],
+                c,
+            );
+            a.oval(x, y - 6.0, 1.6, 1.6, c);
+        }
+    }
+    let folk: [(f32, f32, f32, f32, u32, u32, u32); 7] = [
+        (22.0, 98.0, 32.0, 1.0, 0x44587c, 0x98a8c4, 0xd8d4e4),
+        (40.0, 92.0, 30.0, 1.0, 0x8c9cc0, 0xd0dcf0, 0xe8e4f0),
+        (72.0, 82.0, 18.0, 1.0, 0x5a9468, 0x9cc8a4, 0xe8c468),
+        (100.0, 82.0, 26.0, -1.0, 0x3a5a4c, 0x6a9480, 0x5a4030),
+        (136.0, 91.0, 30.0, -1.0, 0x6a4a34, 0xa87a50, 0x5a3c28),
+        (154.0, 97.0, 32.0, -1.0, 0x6a5a80, 0xa898c0, 0xc8a860),
+        (168.0, 101.0, 31.0, -1.0, 0x3c6a5c, 0x7ab09c, 0xd8d4e4),
+    ];
+    for (x, y, h, s, g, l, hair) in folk {
+        a.one(x, y, h, 0.0, g, l, hair, s);
+        a.line(
+            (x + s * h * 0.12, y - h * 0.66),
+            (x + s * h * 0.32, y - h * 0.6),
+            2.0,
+            l,
+        );
+        a.oval(x + s * h * 0.36, y - h * 0.62, 2.0, 2.0, 0xd83c30);
+    }
+    // and one that signed
+    a.oval(112.0, 101.0, 8.0, 3.4, 0xf0f0ec);
+    a.line((106.0, 100.0), (103.0, 92.0), 2.2, 0xf0f0ec);
+    a.dot(100.0, 92.0, 0xe08030);
+    a.dot(101.0, 92.0, 0xe08030);
     a
 }
