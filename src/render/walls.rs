@@ -202,7 +202,12 @@ impl Game {
         }
         // shading: the south faces darker than the east, the inside of a
         // house darker still, and soot toward the ground
+        let pale = style == WALL_GOTHIC && self.map.in_magd(x, y);
         let shade_a = match (style, along_x, inner) {
+            // the cathedral's stone, kept clean
+            _ if pale && inner => 0x1c120820,
+            _ if pale && along_x => 0xa89a80a0,
+            _ if pale => 0xc4b59ca8,
             (WALL_ELVEN, _, _) => 0,
             (WALL_DWARF, true, _) => 0x10141aa8,
             (WALL_DWARF, false, _) => 0x10141a70,

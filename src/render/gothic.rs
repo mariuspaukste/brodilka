@@ -191,6 +191,9 @@ impl Game {
             return false;
         }
         let ink = self.pix.max(z);
+        // Maidenburg's cathedral: the same work in pale stone, blue slate
+        let dom = self.map.in_magd(b.x, b.y);
+        let slate = if dom { super::dom::DOM_SLATE } else { SLATE };
         let (bw, bh) = (b.w - 1, b.h - 1);
         let eave = STOREY_PX * z * wall_h(b.style) * b.storeys() as f32;
         let floor = self.map.level(b.x + 1, b.y + 1) as f32 * LH * z;
@@ -221,7 +224,7 @@ impl Game {
         self.slates(c, &north, 0.55, b, z);
         let snowy = self.snowy(b.x, b.y);
         if snowy {
-            self.snow_slope(c, &north, 0.55, b.x * 13 + b.y * 7, z, false, SLATE);
+            self.snow_slope(c, &north, 0.55, b.x * 13 + b.y * 7, z, false, slate);
         }
 
         // ---- the east gable: stone, with a rose window
@@ -230,9 +233,9 @@ impl Game {
         self.face_pat(c, TEX_ASHLAR, true);
         c.poly(&gable);
         c.outline(0, 0.0);
-        c.fill(0x0a100eb0);
+        c.fill(if dom { 0xc8b89850 } else { 0x0a100eb0 });
         c.poly(&gable);
-        c.fill(0x0a140c40);
+        c.fill(if dom { 0x20180c18 } else { 0x0a140c40 });
         c.poly(&[
             sp(gx1, wy0 + 0.6, eave),
             sp(gx1, wy1 - 0.6, eave),
@@ -253,7 +256,7 @@ impl Game {
         ];
         self.slates(c, &south, 1.0, b, z);
         if snowy {
-            self.snow_slope(c, &south, 1.0, b.x * 13 + b.y * 7 + 303, z, true, SLATE);
+            self.snow_slope(c, &south, 1.0, b.x * 13 + b.y * 7 + 303, z, true, slate);
         }
         // the verge boards where the slopes end over the gable
         c.stroke(shade(SLATE, 0.4), 1.5 * ink);
@@ -298,7 +301,7 @@ impl Game {
         self.spire(c, fx, fy, ridge, sp, z);
 
         // ---- crows on the ridge
-        for (k, t) in [0.58f32, 0.82].iter().enumerate() {
+        for (k, t) in [0.58f32, 0.82].iter().enumerate().filter(|_| !dom) {
             let (px, py) = (r0.0 + (r1.0 - r0.0) * t, r0.1 + (r1.1 - r0.1) * t);
             let bob = ((self.clock * 0.7 + k as f32 * 2.1).sin() > 0.93) as i32 as f32;
             self.crow(c, px, py - 1.0 * z, z, k % 2 == 0, bob);
@@ -320,8 +323,13 @@ impl Game {
         z: f32,
     ) {
         let ink = self.pix.max(z);
+        let slate = if self.map.in_magd(b.x, b.y) {
+            super::dom::DOM_SLATE
+        } else {
+            SLATE
+        };
         c.outline(INK, ink);
-        c.fill(shade(SLATE, k));
+        c.fill(shade(slate, k));
         c.poly(pts);
         c.outline(0, 0.0);
         let lerp =
@@ -334,11 +342,11 @@ impl Game {
             let (l0, l1) = (lerp(pts[0], pts[3], t0), lerp(pts[1], pts[2], t0));
             let (m0, m1) = (lerp(pts[0], pts[3], t1), lerp(pts[1], pts[2], t1));
             // the course's lit lower lip, and the dark line above it
-            c.stroke(with_a(shade(SLATE, k * 1.6), 0.55), ink);
+            c.stroke(with_a(shade(slate, k * 1.6), 0.55), ink);
             let (o0, o1) = (lerp(l0, m0, 0.15), lerp(l1, m1, 0.15));
             c.line(o0.0, o0.1, o1.0, o1.1);
             if r > 0 {
-                c.stroke(shade(SLATE, k * 0.55), ink);
+                c.stroke(shade(slate, k * 0.55), ink);
                 c.line(l0.0, l0.1, l1.0, l1.1);
             }
             // the rounded tails of the slates
@@ -356,14 +364,14 @@ impl Game {
                 } else if hv > 0.93 {
                     0x3a5a2a90
                 } else {
-                    with_a(shade(SLATE, k * 0.6), 0.8)
+                    with_a(shade(slate, k * 0.6), 0.8)
                 };
                 c.stroke(col, ink);
                 c.line(p.0, p.1, p.0, p.1 - 2.5 * z);
             }
         }
         // the eave
-        c.stroke(shade(SLATE, k * 0.35), 1.5 * ink);
+        c.stroke(shade(slate, k * 0.35), 1.5 * ink);
         c.line(pts[0].0, pts[0].1, pts[1].0, pts[1].1);
     }
 

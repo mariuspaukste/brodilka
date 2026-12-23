@@ -1908,6 +1908,20 @@ and mythril to **mythril ingots**. With mythril ingots in the pack the
 smithing window offers a **mythril sword** (8 ingots, 85 Blacksmithy) and a
 **mythril shirt** (14 ingots, 90): armour stronger than plate.
 
+## Maidenburg
+
+On the east coast, between the Vale and the elves' haven, stands a fortress
+city in little, after Magdeburg on the Elbe (`src/world/magd.rs`): a curtain
+wall with round towers under red tile, earth bastions thrown out in points
+and a wet moat round them that runs to the sea. The road from the Vale to the
+haven goes through it, by a gate and a bridge at each end.
+Inside, a cathedral of pale stone with two great towers side by side, the
+tallest things in the North (`src/render/dom.rs` draws them whole, even when
+their feet are below the view); and before it the old market, where a
+**Golden Rider** sits his horse under a canopy, with a smithy, a bank and a
+tavern. It is guarded ground, and whoever keeps the cathedral can heal. Where
+another seed's roads already run through the place, it is not built.
+
 ## Greyveil Abbey
 
 High in the southern range, just east of the old pass road, the mountain

@@ -376,8 +376,9 @@ pub fn poi_icon(name: &str) -> Option<&'static str> {
         "Mines" | "Dwarf gate" => "\u{26cf}\u{fe0f}",
         "Great forge" => "\u{2692}\u{fe0f}",
         "Mill" => "\u{1f33e}",
-        "Castle" | "Castle Morvaine" | "Gloamhold" | "Palace" | "Governor's Palace"
-        | "Emperor's palace" | "Kamal Mahal" | "King's hall" | "Imperial City" => "\u{1f3f0}",
+        "Castle" | "Maidenburg" | "Castle Morvaine" | "Gloamhold" | "Palace"
+        | "Governor's Palace" | "Emperor's palace" | "Kamal Mahal" | "King's hall"
+        | "Imperial City" => "\u{1f3f0}",
         "Temple of the Tides"
         | "Temple of Jupiter"
         | "Sun temple"
@@ -385,7 +386,7 @@ pub fn poi_icon(name: &str) -> Option<&'static str> {
         | "Pagoda"
         | "Forum" => "\u{1f3db}\u{fe0f}",
         "Colosseum" => "\u{1f3df}\u{fe0f}",
-        "Old chapel" | "The Drowned Chapel" | "Greyveil Abbey" => "\u{26ea}",
+        "Old chapel" | "Cathedral" | "The Drowned Chapel" | "Greyveil Abbey" => "\u{26ea}",
         "Baths" => "\u{2668}\u{fe0f}",
         "Oasis" => "\u{1f334}",
         "Bandstand" => "\u{1f3b5}",

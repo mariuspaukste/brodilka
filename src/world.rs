@@ -667,6 +667,8 @@ pub struct Map {
     /// round towers with conical roofs, drawn whole rather than tile by
     /// tile: each one's corner and size (Gloamhold's, `world/castle.rs`)
     pub turrets: Vec<(i32, i32, i32)>,
+    /// the cathedral's towers, likewise (`render/dom.rs`)
+    pub spires: Vec<(i32, i32, i32)>,
     /// how Velaquara's Powder Yard is set out (`world/yard.rs`)
     pub yard: yard::YardPlan,
     /// the Proving Ground, where the steam carriages are tried
@@ -1312,6 +1314,7 @@ impl Map {
             || self.in_raj(x, y)
             || self.in_hold(x, y)
             || self.in_abbey(x, y)
+            || self.in_magd(x, y)
             || self.in_shabwa(x, y)
             || self.in_empire_town(x, y)
             || self.in_vela_town(x, y)
@@ -2398,6 +2401,7 @@ pub mod empires;
 mod farms;
 mod forts;
 pub mod house;
+mod magd;
 pub mod monastery;
 mod morvaine;
 mod ostia;
@@ -2419,6 +2423,7 @@ pub use desert::{OASIS, PALM, SHABWA};
 pub use drowned::SALT;
 pub use dwarves::HOLD;
 pub use farms::*;
+pub use magd::MAGD;
 pub use morvaine::{MORV, THRONE};
 pub use realms::*;
 pub use south::{KANAK, SURYA};
@@ -2487,6 +2492,7 @@ pub fn generate(seed: u32) -> Map {
         herds: vec![],
         old_woods: vec![],
         turrets: vec![],
+        spires: vec![],
         yard: Default::default(),
         course: Default::default(),
         open: vec![],
@@ -2998,6 +3004,9 @@ pub fn generate(seed: u32) -> Map {
 
     // --- Greyveil Abbey, high in the southern range, and its vineyards
     m.monastery(&mut elev, seed);
+
+    // --- Maidenburg: a fortress and its cathedral on the east coast
+    m.maidenburg(&mut elev, seed);
 
     m.thin_walls();
     // --- spawn regions (monster, x, y, radius, max) (the farms' beasts

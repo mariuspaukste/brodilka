@@ -64,6 +64,11 @@ pub struct Growth {
     pub sites: Vec<super::petitions::Sites>,
     /// just loaded: everyone is where they live at once, seen or not
     fresh: bool,
+    /// while loading: the ground of all that is to be put up again, which no
+    /// path may be trodden over meanwhile
+    kept: Vec<(i32, i32, i32, i32)>,
+    /// and, last: that what stood before stands again, path or no path
+    pathless: bool,
     check: f32,
     waited: u32,
     /// the works there was no place for (a bit each), till the studio is
@@ -385,6 +390,11 @@ impl Game {
     /// Open, level ground with a tile to spare all round, and a street no
     /// more than a few steps from the door.
     fn lot_free(&self, x: i32, y: i32, w: i32, h: i32) -> bool {
+        self.lot_clear(x, y, w, h)
+            && (self.growth.pathless || self.door_path((x, y, w, h)).is_some())
+    }
+    /// The ground alone: open, near enough level, nothing built against it.
+    fn lot_clear(&self, x: i32, y: i32, w: i32, h: i32) -> bool {
         let m = &self.map;
         if !inb(x - 1, y - 1) || !inb(x + w, y + h + STEPS) {
             return false;
@@ -432,7 +442,7 @@ impl Game {
                 return false;
             }
         }
-        self.door_path((x, y, w, h)).is_some()
+        true
     }
     /// The shortest way over open, level ground from a house's door to a
     /// street: the tiles to be trodden into a path.
@@ -468,7 +478,10 @@ impl Game {
                 }
             }
             let open = matches!(m.o[i], O_NONE | O_TREE | O_BUSH | O_FLOWERS);
-            if !matches!(m.t[i], T_GRASS | T_SAND) || !open {
+            let kept = |r: &(i32, i32, i32, i32)| {
+                (r.0..r.0 + r.2).contains(&a) && (r.1..r.1 + r.3).contains(&b)
+            };
+            if !matches!(m.t[i], T_GRASS | T_SAND) || !open || self.growth.kept.iter().any(kept) {
                 continue;
             }
             for d in DIRS.iter().step_by(2) {
@@ -557,11 +570,35 @@ impl Game {
     /// The houses built before, put up again where there is still a town and
     /// still room.
     pub(crate) fn load_growth(&mut self, lines: &[String]) {
-        // (a path to one may go by another: whatever finds no way yet is
-        // tried again after the rest)
+        // (a path to one may go by another, and that by a third: whatever
+        // finds no way yet is tried again, for as long as any is found)
         self.growth.fresh = true;
-        let left = self.lay_lines(lines);
+        let ground = |s: &String| {
+            let v: Vec<i32> = s.split(',').filter_map(|n| n.parse().ok()).collect();
+            match v[..] {
+                [_, _, x, y, wide] => Some((x - wide / 2, y - wide / 2, wide, wide)),
+                [_, x, y, w, h, ..] if v.len() == 7 => Some((x, y, w, h)),
+                _ => None,
+            }
+        };
+        self.growth.kept = lines.iter().filter_map(ground).collect();
+        // (the market and the landmark first: a house may have been built
+        // right against one, but neither right against a house)
+        let mut lines = lines.to_vec();
+        lines.sort_by_key(|s| s.split(',').count() != 5);
+        let mut left = self.lay_lines(&lines);
+        loop {
+            let more = self.lay_lines(&left);
+            if more.is_empty() || more.len() == left.len() {
+                break;
+            }
+            left = more;
+        }
+        // (paths trodden in another order may have left one without its own)
+        self.growth.pathless = true;
         self.lay_lines(&left);
+        self.growth.pathless = false;
+        self.growth.kept.clear();
     }
     fn lay_lines(&mut self, lines: &[String]) -> Vec<String> {
         let mut left = vec![];

@@ -22,6 +22,7 @@ mod rooms;
 mod see;
 use light::{SMOKE_FIRE, SMOKE_FORGE, SMOKE_TORCH};
 pub use see::{see, set_see, SEE_SIZES};
+mod dom;
 mod snow;
 mod south;
 mod stairs;
@@ -3639,6 +3640,8 @@ impl Game {
                 }
             }
         }
+        // (Maidenburg's towers reach up from below the view)
+        self.dom_below(c, s1, z, &mut lights);
         while oi < order.len() {
             oi += 1;
         }
@@ -5410,6 +5413,8 @@ impl Game {
             }
             O_WALL if style == WALL_BURROW => self.burrow_wall(c, x, y, sx, sy, z),
             // Gloamhold's round towers, drawn whole from their front tile
+            // (and Maidenburg's cathedral towers)
+            O_WALL if style == WALL_TOWER && self.dom_tile(c, x, y, sx, sy, z, lights) => {}
             O_WALL if style == WALL_TOWER && self.map.in_turret(x, y) => {
                 self.gloam_tower_tile(c, x, y, sx, sy, z, t, lights)
             }

@@ -52,6 +52,8 @@ impl Game {
         } else if self.map.in_morv(x, y) {
             // Morvaine: black slate, and the Count's blood-red
             (0x1a181eff, 0x8a0a1aff)
+        } else if self.map.in_magd(x, y) {
+            (super::dom::TILES, super::dom::GREEN)
         } else {
             (DUSK_CONE, DUSK_PENNANT)
         }

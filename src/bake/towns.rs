@@ -12,7 +12,9 @@ pub const T_TOWNS: usize = 128;
 /// the market places, by land (`LOOKS`), and then the landmarks
 pub const T_MARKET: usize = 0;
 pub const T_MARK: usize = 5;
-pub const N_TOWNS: usize = 14;
+pub const N_TOWNS: usize = 15;
+/// Maidenburg's (`world/magd.rs`), as the map has it
+pub const T_RIDER: usize = T_TOWNS + 14;
 /// which look each of the `economy::LANDS` has
 pub const LOOKS: [usize; 6] = [0, 0, 1, 2, 3, 4];
 pub const TOWN_NAMES: [&str; N_TOWNS] = [
@@ -31,6 +33,7 @@ pub const TOWN_NAMES: [&str; N_TOWNS] = [
     "Great sundial",
     "Dry stepwell",
     "Elven chessboard",
+    "Golden rider",
 ];
 
 const WOOD: u32 = 0x7a5432ff;
@@ -85,7 +88,8 @@ fn picture(k: usize) -> (P, B) {
         10 => adit(pp, bb),
         11 => gnomon(pp, bb),
         12 => stepwell(pp, bb),
-        _ => chessboard(pp, bb),
+        13 => chessboard(pp, bb),
+        _ => rider(pp, bb),
     }
     if k >= T_MARK {
         // (a landmark is to be seen from the next valley)
@@ -1800,4 +1804,257 @@ fn chessboard(p: &mut P, b: &mut B) {
             ball(p, [x, y, 0.28], 0.075, c, Mat::Cloth);
         }
     }
+}
+
+/// The Golden Rider of Maidenburg's old market: an emperor on his horse, all
+/// gilt, on a tall foot between two maids with a shield and a banner, under
+/// a stone canopy.
+fn rider(p: &mut P, b: &mut B) {
+    bx0(
+        b,
+        [0.0, 0.0, 0.06],
+        [0.86, 0.86, 0.06],
+        STONE_DK,
+        Mat::Stone,
+    );
+    bx0(b, [0.0, 0.0, 0.17], [0.7, 0.7, 0.05], STONE, Mat::Stone);
+    bx0(
+        b,
+        [0.0, 0.0, 0.55],
+        [0.46, 0.24, 0.36],
+        STONE_LT,
+        Mat::Stone,
+    );
+    bx0(b, [0.0, 0.0, 0.93], [0.52, 0.3, 0.035], STONE, Mat::Matte);
+    // the horse, walking
+    let z = 0.97;
+    let g = GOLD;
+    pr(
+        p,
+        [-0.26, 0.0, z + 0.42],
+        [0.22, 0.0, z + 0.44],
+        0.13,
+        0.125,
+        g,
+        Mat::Metal,
+    );
+    for (x, y, dx) in [
+        (-0.3f32, 0.07f32, -0.06f32),
+        (-0.24, -0.07, 0.06),
+        (0.22, 0.07, 0.12),
+        (0.2, -0.07, -0.02),
+    ] {
+        pr(
+            p,
+            [x, y, z + 0.36],
+            [x + dx, y, z + 0.18],
+            0.055,
+            0.04,
+            g,
+            Mat::Metal,
+        );
+        let lift = if dx > 0.1 { 0.1 } else { 0.0 };
+        pr(
+            p,
+            [x + dx, y, z + 0.18],
+            [x + dx * 0.6, y, z + 0.02 + lift],
+            0.036,
+            0.034,
+            g,
+            Mat::Metal,
+        );
+    }
+    pr(
+        p,
+        [0.24, 0.0, z + 0.48],
+        [0.4, 0.0, z + 0.74],
+        0.1,
+        0.07,
+        g,
+        Mat::Metal,
+    );
+    pr(
+        p,
+        [0.4, 0.0, z + 0.76],
+        [0.55, 0.0, z + 0.62],
+        0.065,
+        0.045,
+        g,
+        Mat::Metal,
+    );
+    for y in [-0.035f32, 0.035] {
+        pr(
+            p,
+            [0.39, y, z + 0.8],
+            [0.38, y, z + 0.87],
+            0.02,
+            0.01,
+            g,
+            Mat::Metal,
+        );
+    }
+    chain(
+        p,
+        &[
+            [-0.38, 0.0, z + 0.46],
+            [-0.48, 0.0, z + 0.36],
+            [-0.5, 0.0, z + 0.16],
+        ],
+        0.04,
+        0.03,
+        BRONZE,
+        Mat::Metal,
+    );
+    // the emperor: cloak, crown, a hand held out
+    pr(
+        p,
+        [-0.04, 0.0, z + 0.52],
+        [-0.02, 0.0, z + 0.84],
+        0.11,
+        0.09,
+        g,
+        Mat::Metal,
+    );
+    pr(
+        p,
+        [-0.1, 0.0, z + 0.82],
+        [-0.24, 0.0, z + 0.44],
+        0.09,
+        0.13,
+        0xa83428ff,
+        Mat::Cloth,
+    );
+    for y in [-0.14f32, 0.14] {
+        pr(
+            p,
+            [-0.02, y * 0.6, z + 0.54],
+            [0.08, y, z + 0.3],
+            0.05,
+            0.04,
+            g,
+            Mat::Metal,
+        );
+        pr(
+            p,
+            [0.08, y, z + 0.3],
+            [0.05, y, z + 0.14],
+            0.04,
+            0.035,
+            g,
+            Mat::Metal,
+        );
+    }
+    pr(
+        p,
+        [0.0, 0.1, z + 0.78],
+        [0.2, 0.16, z + 0.72],
+        0.038,
+        0.03,
+        g,
+        Mat::Metal,
+    );
+    pr(
+        p,
+        [0.0, -0.1, z + 0.78],
+        [0.16, -0.08, z + 0.6],
+        0.038,
+        0.03,
+        g,
+        Mat::Metal,
+    );
+    ball(p, [0.0, 0.0, z + 0.97], 0.07, 0xe8c078ff, Mat::Metal);
+    for k in 0..6 {
+        let a = k as f32 / 6.0 * TAU;
+        pr(
+            p,
+            [a.cos() * 0.065, a.sin() * 0.065, z + 1.0],
+            [a.cos() * 0.075, a.sin() * 0.075, z + 1.08],
+            0.014,
+            0.01,
+            0xf8d860ff,
+            Mat::Metal,
+        );
+    }
+    // the maids at the sides of the foot
+    for (y, c) in [(-0.44f32, 0x5a8a68ff), (0.44, 0xa84c40ff)] {
+        pr(p, [0.1, y, 0.24], [0.1, y, 0.62], 0.11, 0.06, c, Mat::Cloth);
+        ball(p, [0.1, y, 0.74], 0.055, 0xe0b890ff, Mat::Matte);
+        ball(p, [0.09, y, 0.765], 0.055, 0xc89040ff, Mat::Matte);
+    }
+    pr(
+        p,
+        [0.22, 0.44, 0.24],
+        [0.22, 0.44, 1.1],
+        0.015,
+        0.015,
+        WOOD,
+        Mat::Wood,
+    );
+    for k in 0..4 {
+        pr(
+            p,
+            [0.22, 0.44, 1.05 - k as f32 * 0.05],
+            [0.22, 0.68, 1.02 - k as f32 * 0.05],
+            0.028,
+            0.022,
+            0x2f7a44ff,
+            Mat::Cloth,
+        );
+    }
+    disc(p, [0.24, -0.42, 0.44], 0.1, 0xd8d0c0ff, Mat::Matte);
+    // the canopy on its pillars, a steep cap, pinnacles
+    for (x, y) in [(0.6f32, 0.6f32), (0.6, -0.6), (-0.6, 0.6), (-0.6, -0.6)] {
+        pr(
+            p,
+            [x, y, 0.2],
+            [x, y, 2.18],
+            0.055,
+            0.045,
+            STONE_LT,
+            Mat::Matte,
+        );
+        ring(p, [x, y, 0.28], 0.05, 0.03, STONE, Mat::Matte);
+        ring(p, [x, y, 2.12], 0.05, 0.035, STONE, Mat::Matte);
+    }
+    for f in 0..4 {
+        let v = arc(12, |t| {
+            let u = t * 1.2 - 0.6;
+            let z = 2.14 + 0.16 * (1.0 - (u.abs() / 0.6)).powf(0.6);
+            match f {
+                0 => [0.6, u, z],
+                1 => [u, 0.6, z],
+                2 => [-0.6, u, z],
+                _ => [u, -0.6, z],
+            }
+        });
+        chain(p, &v, 0.035, 0.035, STONE_LT, Mat::Matte);
+    }
+    bx0(b, [0.0, 0.0, 2.38], [0.7, 0.7, 0.05], STONE, Mat::Matte);
+    roof(p, 2.42, 0.7, 0.05, 0.62, 0.0, 0x4c5a6cff, 0x3a4656ff);
+    for (x, y) in [
+        (0.66f32, 0.66f32),
+        (0.66, -0.66),
+        (-0.66, 0.66),
+        (-0.66, -0.66),
+    ] {
+        pr(
+            p,
+            [x, y, 2.42],
+            [x, y, 2.72],
+            0.05,
+            0.012,
+            STONE_LT,
+            Mat::Matte,
+        );
+    }
+    pr(
+        p,
+        [0.0, 0.0, 3.02],
+        [0.0, 0.0, 3.24],
+        0.022,
+        0.012,
+        GOLD,
+        Mat::Metal,
+    );
+    ball(p, [0.0, 0.0, 3.1], 0.05, GOLD, Mat::Metal);
 }

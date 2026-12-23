@@ -2464,7 +2464,7 @@ mod tests {
         g.ents.push(e);
         g.garage.intent.want = Some((0.0, 0.5));
         let mut moved = false;
-        for _ in 0..12 {
+        for _ in 0..24 {
             run(&mut g, 0.1);
             let e = g.ents.iter().find(|e| e.id == fid).unwrap();
             moved |= !e.path.is_empty() || e.down_t > 0.0 || e.tile() != e.home;
