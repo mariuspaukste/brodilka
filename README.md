@@ -405,7 +405,13 @@ trades with its two nearest neighbours. A founded town that is fed and has livel
 families, up to ten, and builds each a house on open ground by its streets,
 in scaffolding first, while the player is elsewhere; cut off or hungry it
 loses them again and their houses stand empty (`src/game/growth.rs`; kept
-with the character, not in the plan). All of it can be undone
+with the character, not in the plan). At five families it lays out a market
+place, where a banker can be found, and at ten a landmark with a guard and a
+healer by it, each as its land has them (`src/bake/towns.rs`): a tea pavilion
+and a drum tower in China, a market cross and a beacon in the North, a
+garlanded well and a hill shrine in the tropics, a shaded cistern and a
+lantern tower in the desert, a round market and a victory column in Rome. The
+same ten are in the studio, under *Great works*. All of it can be undone
 and is part of the plan (`trade make town grain = 60`), but for troubles
 begun and days run, which are of the game being played. The code is
 `src/game/studio/ledger.rs` over `economy::Book`.

@@ -41,7 +41,7 @@ impl Map {
     }
     /// One of the great ones, whatever stood there; `part` is the ground it
     /// shuts, in tiles from it (with none of its own, one walks under it).
-    pub(super) fn w_great(&mut self, x: i32, y: i32, k: usize, turn: bool, part: &[(i32, i32)]) {
+    pub fn w_great(&mut self, x: i32, y: i32, k: usize, turn: bool, part: &[(i32, i32)]) {
         for &(dx, dy) in part {
             let (dx, dy) = if turn { (dy, dx) } else { (dx, dy) };
             if inb(x + dx, y + dy) {

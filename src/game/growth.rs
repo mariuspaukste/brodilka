@@ -17,9 +17,9 @@ use crate::economy::{self, FOUNDED, GROWN_MOST, TOWNS};
 const OUT_OF_SIGHT: f32 = 26.0;
 const PATIENCE: u32 = 80;
 /// how far outside a town's bounds its houses may stand
-const SKIRTS: i32 = 14;
+const SKIRTS: i32 = 18;
 /// how far a door may be from the street
-const STEPS: i32 = 12;
+const STEPS: i32 = 16;
 
 /// A house a town has built for itself.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -34,11 +34,36 @@ pub struct Lot {
     /// who lives there now (an entity's id, or 0)
     pub folk: u32,
 }
+/// What a town builds itself as a whole: at five families a market place, at
+/// ten a landmark, each as its land has them (`bake/towns.rs`). By its middle.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Work {
+    pub town: usize,
+    /// 0 the market place, 1 the landmark
+    pub what: usize,
+    pub x: i32,
+    pub y: i32,
+    /// how wide the square about it is (`SQUARES`)
+    pub wide: i32,
+    /// those who keep it (as `Lot::folk`)
+    pub folk: [u32; 2],
+}
+/// How many families bring each; and who comes with it.
+pub const WORK_AT: [u8; 2] = [5, GROWN_MOST];
+const KEEPERS: [[usize; 2]; 2] = [[V_BANKER, V_FOLK], [V_GUARD, V_HEALER]];
+/// a square of so many tiles, the thing itself in the middle three; or, in
+/// a cramped town, only as much as it stands on
+const SQUARES: [i32; 2] = [5, 3];
+
 #[derive(Default)]
 pub struct Growth {
     pub lots: Vec<Lot>,
+    pub works: Vec<Work>,
     check: f32,
     waited: u32,
+    /// the works there was no place for (a bit each), till the studio is
+    /// next shut
+    pub no_room: u32,
 }
 
 impl Game {
@@ -55,13 +80,29 @@ impl Game {
         let mut lots = std::mem::take(&mut self.growth.lots);
         lots.retain(|l| self.lot_stands(l));
         self.growth.lots = lots;
+        let mut works = std::mem::take(&mut self.growth.works);
+        works.retain(|w| self.work_stands(w));
+        self.growth.works = works;
         for t in (FOUNDED..TOWNS).filter(|&t| economy::there(t)) {
-            let want = self.sim.economy.growth[t - FOUNDED].size as usize;
+            let how = self.sim.economy.growth[t - FOUNDED];
+            let (want, room) = (how.size as usize, how.room as usize);
             let mine: Vec<usize> = (0..self.growth.lots.len())
                 .filter(|&k| self.growth.lots[k].town == t)
                 .collect();
             for (n, &k) in mine.iter().enumerate() {
                 self.settle(k, n < want);
+            }
+            self.keep_works(t);
+            // the market place before the sixth house, or the ground is gone
+            let due = (0..2).find(|&w| {
+                want >= WORK_AT[w] as usize
+                    && (mine.len() + 1 >= WORK_AT[w] as usize || mine.len() >= room)
+                    && !(self.growth.works.iter()).any(|o| (o.town, o.what) == (t, w))
+                    && self.growth.no_room & (1 << (t - FOUNDED) * 2 + w) == 0
+            });
+            if let Some(w) = due {
+                self.work_for(t, w);
+                return;
             }
             if want > mine.len() {
                 self.build_for(t);
@@ -89,47 +130,156 @@ impl Game {
     /// unseen.
     fn settle(&mut self, k: usize, lived_in: bool) {
         let l = self.growth.lots[k];
-        let who = (l.folk != 0).then(|| self.find(l.folk)).flatten();
-        let (x, y) = (l.x + l.w / 2, l.y + l.h);
-        match who {
-            Some(i) if !lived_in => {
+        let at = (l.x + l.w / 2, l.y + l.h);
+        self.growth.lots[k].folk = self.come_or_go(l.folk, V_FOLK, at, lived_in);
+    }
+    fn come_or_go(&mut self, id: u32, v: usize, (x, y): (i32, i32), here: bool) -> u32 {
+        match (id != 0).then(|| self.find(id)).flatten() {
+            Some(i) if !here => {
                 let (ex, ey) = self.ents[i].tile();
-                if self.far_from(ex, ey, OUT_OF_SIGHT) {
-                    self.ents[i].dead = true;
-                    self.growth.lots[k].folk = 0;
+                if !self.far_from(ex, ey, OUT_OF_SIGHT) {
+                    return id;
                 }
+                self.ents[i].dead = true;
+                0
             }
-            None if lived_in && self.far_from(x, y, 14.0) => {
+            Some(_) => id,
+            None if here && self.far_from(x, y, 14.0) => {
                 let Some((x, y)) = self.map.nearest_open(x, y, 4) else {
-                    return;
+                    return 0;
                 };
                 let id = self.nid();
-                let name = self.name_folk(V_FOLK, x, y);
-                let mut e = Ent::new(id, EK::Npc(V_FOLK), name, x, y, 500);
+                let name = self.name_folk(v, x, y);
+                let mut e = Ent::new(id, EK::Npc(v), name, x, y, 500);
                 e.look = self.rng.next_u32();
                 e.ai_t = self.rng.f() * 5.0;
                 e.anim.vz = self.map.surface(x, y);
                 self.ents.push(e);
-                self.growth.lots[k].folk = id;
+                id
             }
-            _ => {}
+            None => 0,
         }
     }
 
-    fn build_for(&mut self, t: usize) {
+    // -------------------------------------------------------- the works
+
+    /// Its number on the sheet (`bake/towns.rs`).
+    fn work_pic(&self, w: &Work) -> usize {
+        use crate::bake::towns::{LOOKS, T_MARK, T_MARKET, T_TOWNS};
+        T_TOWNS + [T_MARKET, T_MARK][w.what] + LOOKS[economy::land_of(w.town)]
+    }
+    fn work_stands(&self, w: &Work) -> bool {
+        economy::there(w.town)
+            && self.map.city_away(w.town, w.x, w.y) <= SKIRTS + 8
+            && self.map.obj(w.x, w.y) == O_PROP
+            && self.map.res[idx(w.x, w.y)] as usize == self.work_pic(w)
+    }
+    fn keep_works(&mut self, t: usize) {
+        let size = self.sim.economy.growth[t - FOUNDED].size;
+        for k in 0..self.growth.works.len() {
+            let w = self.growth.works[k];
+            if w.town != t {
+                continue;
+            }
+            // (kept up until the town is all but empty again)
+            let here = size * 2 >= WORK_AT[w.what];
+            for (n, v) in KEEPERS[w.what].into_iter().enumerate() {
+                let at = (w.x - 1 + 2 * n as i32, w.y + 2);
+                self.growth.works[k].folk[n] = self.come_or_go(w.folk[n], v, at, here);
+            }
+        }
+    }
+    fn work_for(&mut self, t: usize, what: usize) {
+        let Some(near) = self.how_near(t) else {
+            return;
+        };
+        let ground = |q: i32| Some((self.ground_for(t, near, q, q)?, q));
+        let Some(((x, y), wide)) = SQUARES.into_iter().find_map(ground) else {
+            self.growth.no_room |= 1 << ((t - FOUNDED) * 2 + what);
+            return;
+        };
+        let w = Work {
+            town: t,
+            what,
+            x: x + wide / 2,
+            y: y + wide / 2,
+            wide,
+            folk: [0; 2],
+        };
+        self.lay_work(&w);
+        self.growth.works.push(w);
+        let (px, py) = self.ents[0].tile();
+        if self.map.trade_region(px, py) == Some(economy::region_of(t)) {
+            let name =
+                crate::bake::towns::TOWN_NAMES[self.work_pic(&w) - crate::bake::towns::T_TOWNS];
+            let name = name.to_lowercase();
+            let s = match what {
+                0 => format!(
+                    "{} has a market place now, and a {name}.",
+                    cap(&economy::name(t))
+                ),
+                _ => format!(
+                    "{} has grown into a town of note: a {name} stands over it.",
+                    cap(&economy::name(t))
+                ),
+            };
+            self.msg(&s, C_LORE);
+        }
+    }
+    fn lay_work(&mut self, w: &Work) {
+        let wide = w.wide;
+        let (x, y) = (w.x - wide / 2, w.y - wide / 2);
+        let lv = self.map.level(w.x, y + wide - 1);
+        let mut at = self.tread((x, y, wide, wide));
+        for b in y..y + wide {
+            for a in x..x + wide {
+                let i = idx(a, b);
+                let c = crate::world::plan::Cell {
+                    t: T_COBBLE,
+                    o: O_NONE,
+                    style: 0,
+                    res: 0,
+                    ramp: false,
+                    lv,
+                    ..self.map.cell(i)
+                };
+                self.map.set_cell(i, c);
+                at.push(i);
+            }
+        }
+        let pic = self.work_pic(w);
+        let part: Vec<(i32, i32)> = (-1..=1)
+            .flat_map(|dy| (-1..=1).map(move |dx| (dx, dy)))
+            // (one may cut the corners of a market)
+            .filter(|&(dx, dy): &(i32, i32)| w.what == 1 || dx.abs() + dy.abs() < 2)
+            .collect();
+        self.map.w_great(w.x, w.y, pic, false, &part);
+        for (dx, dy) in part {
+            self.map.reach[idx(w.x + dx, w.y + dy)] = false;
+        }
+        self.redraw(&at);
+        self.mini_ver += 1;
+        self.step_out((x, y, wide, wide));
+    }
+
+    /// How near the player town `t` may be built in just now, if at all.
+    fn how_near(&mut self, t: usize) -> Option<f32> {
         let (x, y) = self.map.city_mid(t);
         self.growth.waited += 1;
-        let near = if self.growth.waited < PATIENCE {
-            OUT_OF_SIGHT
-        } else {
-            9.0
-        };
+        let patient = self.growth.waited < PATIENCE;
         // (seen from its middle: a town is not looked over for nothing)
-        if near == OUT_OF_SIGHT && !self.far_from(x, y, OUT_OF_SIGHT) {
-            return;
+        if patient && !self.far_from(x, y, OUT_OF_SIGHT) {
+            return None;
         }
-        let lot = self.lot_for(t, near);
         self.growth.waited = 0;
+        Some(if patient { OUT_OF_SIGHT } else { 9.0 })
+    }
+
+    fn build_for(&mut self, t: usize) {
+        let Some(near) = self.how_near(t) else {
+            return;
+        };
+        let lot = self.lot_for(t, near);
         let Some(l) = lot else {
             // no room for another
             let n = self.growth.lots.iter().filter(|l| l.town == t).count();
@@ -151,38 +301,43 @@ impl Game {
         }
     }
 
-    /// The best open ground for a house: level, by a street, as near the
-    /// middle of the town as there is any.
+    /// The next house of town `t`, and where.
     fn lot_for(&self, t: usize, near: f32) -> Option<Lot> {
         let (mx, my) = self.map.city_mid(t);
-        let (x0, y0, w0, h0) = economy::book().found[t - FOUNDED].as_ref()?.rect;
         let n = self.growth.lots.iter().filter(|l| l.town == t).count() as i32;
         let pick = crate::world::hash(mx + n, my, 0x6e0);
         let (w, h) = (5 + (pick * 2.99) as i32, 5 + (pick * 7.0) as i32 % 2);
         let styles = super::studio::walls_of(economy::land_of(t));
-        let style = styles[(pick * 97.0) as usize % styles.len()];
-        let up = (pick * 31.0) as u8 % 2;
-        let mut best: Option<(i32, Lot)> = None;
+        // (as big as it was to be, or as small as a house is)
+        let ((x, y), (w, h)) = [(w, h), (5, 5), (4, 4)]
+            .into_iter()
+            .find_map(|q| Some((self.ground_for(t, near, q.0, q.1)?, q)))?;
+        Some(Lot {
+            town: t,
+            x,
+            y,
+            w,
+            h,
+            style: styles[(pick * 97.0) as usize % styles.len()],
+            up: (pick * 31.0) as u8 % 2,
+            folk: 0,
+        })
+    }
+    /// The best open ground for something so wide and deep: level, by a
+    /// street, as near the middle of the town as there is any.
+    fn ground_for(&self, t: usize, near: f32, w: i32, h: i32) -> Option<(i32, i32)> {
+        let (mx, my) = self.map.city_mid(t);
+        let (x0, y0, w0, h0) = economy::book().found[t - FOUNDED].as_ref()?.rect;
+        let mut best: Option<(i32, (i32, i32))> = None;
         for y in y0 - SKIRTS..y0 + h0 + SKIRTS - h {
             for x in x0 - SKIRTS..x0 + w0 + SKIRTS - w {
                 let d = (x + w / 2 - mx).pow(2) + (y + h - my).pow(2);
-                if best.as_ref().is_some_and(|b| b.0 <= d) {
-                    continue;
+                if best.is_none_or(|b| d < b.0)
+                    && self.far_from(x + w / 2, y + h / 2, near)
+                    && self.lot_free(x, y, w, h)
+                {
+                    best = Some((d, (x, y)));
                 }
-                if !self.far_from(x + w / 2, y + h / 2, near) || !self.lot_free(x, y, w, h) {
-                    continue;
-                }
-                let l = Lot {
-                    town: t,
-                    x,
-                    y,
-                    w,
-                    h,
-                    style,
-                    up,
-                    folk: 0,
-                };
-                best = Some((d, l));
             }
         }
         best.map(|b| b.1)
@@ -291,9 +446,9 @@ impl Game {
         None
     }
 
-    /// Put the house up; which building it is.
-    fn lay_lot(&mut self, l: &Lot) -> usize {
-        let path = self.door_path((l.x, l.y, l.w, l.h)).unwrap_or_default();
+    /// Tread the path from there to the street.
+    fn tread(&mut self, r: (i32, i32, i32, i32)) -> Vec<usize> {
+        let path = self.door_path(r).unwrap_or_default();
         for &i in &path {
             let c = crate::world::plan::Cell {
                 t: T_DIRT,
@@ -303,6 +458,25 @@ impl Game {
             };
             self.map.set_cell(i, c);
         }
+        path
+    }
+    /// Whoever stands where something has been built steps out of it.
+    fn step_out(&mut self, (x, y, w, h): (i32, i32, i32, i32)) {
+        for i in 1..self.ents.len() {
+            let (a, b) = self.ents[i].tile();
+            if (x..x + w).contains(&a) && (y..y + h).contains(&b) {
+                if let Some((a, b)) = self.map.nearest_open(x + w / 2, y + h, 6) {
+                    let e = &mut self.ents[i];
+                    (e.x, e.y) = (a as f32, b as f32);
+                    e.path.clear();
+                }
+            }
+        }
+    }
+
+    /// Put the house up; which building it is.
+    fn lay_lot(&mut self, l: &Lot) -> usize {
+        let path = self.tread((l.x, l.y, l.w, l.h));
         let size = (l.x, l.y, l.w, l.h);
         let b = (self.map).plan_house(size, l.style, l.up as usize, crate::world::R_HOME);
         self.ground.stale_roofs();
@@ -312,17 +486,7 @@ impl Game {
         }
         self.redraw(&at);
         self.mini_ver += 1;
-        // (whoever stood there steps out)
-        for i in 1..self.ents.len() {
-            let (x, y) = self.ents[i].tile();
-            if (l.x..l.x + l.w).contains(&x) && (l.y..l.y + l.h).contains(&y) {
-                if let Some((x, y)) = self.map.nearest_open(l.x + l.w / 2, l.y + l.h, 6) {
-                    let e = &mut self.ents[i];
-                    (e.x, e.y) = (x as f32, y as f32);
-                    e.path.clear();
-                }
-            }
-        }
+        self.step_out(size);
         b
     }
 
@@ -343,13 +507,55 @@ impl Game {
                 } = l;
                 format!("{town},{x},{y},{w},{h},{style},{up}")
             })
+            .chain(
+                (self.growth.works.iter())
+                    .map(|w| format!("{},{},{},{},{}", w.town, w.what, w.x, w.y, w.wide)),
+            )
             .collect()
     }
     /// The houses built before, put up again where there is still a town and
     /// still room.
     pub(crate) fn load_growth(&mut self, lines: &[String]) {
-        for s in lines.iter().take((TOWNS - FOUNDED) * GROWN_MOST as usize) {
+        // (a path to one may go by another: whatever finds no way yet is
+        // tried again after the rest)
+        let left = self.lay_lines(lines);
+        self.lay_lines(&left);
+    }
+    fn lay_lines(&mut self, lines: &[String]) -> Vec<String> {
+        let mut left = vec![];
+        for s in lines
+            .iter()
+            .take((TOWNS - FOUNDED) * (GROWN_MOST as usize + 2))
+        {
             let v: Vec<i32> = s.split(',').filter_map(|n| n.parse().ok()).collect();
+            if let [t, what, x, y, wide] = v[..] {
+                let known = (FOUNDED as i32..TOWNS as i32).contains(&t)
+                    && economy::there(t as usize)
+                    && (0..2).contains(&what)
+                    && SQUARES.contains(&wide)
+                    && inb(x, y)
+                    && self.map.city_away(t as usize, x, y) <= SKIRTS + 8;
+                if !known {
+                    continue;
+                }
+                let w = Work {
+                    town: t as usize,
+                    what: what as usize,
+                    x,
+                    y,
+                    wide,
+                    folk: [0; 2],
+                };
+                let r = wide / 2;
+                if self.work_stands(&w) {
+                } else if self.lot_free(x - r, y - r, wide, wide) {
+                    self.lay_work(&w);
+                    self.growth.works.push(w);
+                } else {
+                    left.push(s.clone());
+                }
+                continue;
+            }
             let [t, x, y, w, h, style, up] = v[..] else {
                 continue;
             };
@@ -370,11 +576,17 @@ impl Game {
                 && inb(x, y)
                 && super::studio::HOUSE_STYLES.iter().any(|s| s.0 == l.style)
                 && self.map.city_away(l.town, x, y) <= SKIRTS + 8;
-            if known && !self.lot_stands(&l) && self.lot_free(x, y, w, h) {
+            if !known || self.lot_stands(&l) {
+                continue;
+            }
+            if self.lot_free(x, y, w, h) {
                 self.lay_lot(&l);
                 self.growth.lots.push(l);
+            } else {
+                left.push(s.clone());
             }
         }
+        left
     }
 }
 
@@ -481,6 +693,62 @@ mod tests {
             format!("14,{},{},5,5,1,0", l.x, l.y),
         ]);
         assert_eq!(g.map.buildings.len(), had);
+        hand_plan("", true);
+        let _ = Game::new(640);
+    }
+
+    #[test]
+    fn a_grown_town_has_its_market_place_and_its_landmark() {
+        for (x, y, what) in [
+            (133, 160, "market cross"),
+            (43, 1060, "tea pavilion"),
+            (142, 241, "garlanded well"),
+            (124, 376, "shaded cistern"),
+            (34, 628, "round market"),
+        ] {
+            hand_plan("", true);
+            let mut g = Game::new(640);
+            g.create("Sim", false, 0, "warrior", [0, 0, 0]);
+            g.studio_cmd("enter");
+            g.studio_cmd(&format!("look:{x}:{y}"));
+            g.studio_cmd(&format!("trade:found:{x}:{y}:Far"));
+            assert!(economy::there(FOUNDED), "{what}");
+            g.studio_cmd("leave");
+            g.sim.economy.growth[0].size = 5;
+            beats(&mut g, 14);
+            assert_eq!(g.growth.works.len(), 1, "{what}");
+            assert_eq!(g.growth.works[0].what, 0);
+            g.sim.economy.growth[0].size = GROWN_MOST;
+            beats(&mut g, 14);
+            println!(
+                "{what}: {} houses, {:?}",
+                g.growth.lots.len(),
+                g.growth.works
+            );
+            assert_eq!(g.growth.works.len(), 2, "{what}");
+            // one can walk up to each, and find its keepers there
+            let (mx, my) = g.map.city_mid(FOUNDED);
+            let from = g.map.nearest_open(mx, my, 6).unwrap();
+            for w in g.growth.works.clone() {
+                assert!(w.folk.iter().all(|&f| f != 0), "{what} {w:?}");
+                assert!(!g.map.passable(w.x, w.y));
+                let p = (g.map).find_path_as(from.0, from.1, w.x, w.y + 2, 0, PERSON);
+                assert!(p.is_some(), "{what} {w:?}");
+            }
+            // kept, and there again
+            let (plan, save) = (g.studio_text(false), g.save());
+            hand_plan(&plan, true);
+            let mut h = Game::new(640);
+            assert!(h.load(&save));
+            let at = |g: &Game| {
+                let mut v: Vec<_> = (g.growth.works.iter())
+                    .map(|w| (w.what, w.x, w.y))
+                    .collect();
+                v.sort();
+                (v, g.growth.lots.len())
+            };
+            assert_eq!(at(&h), at(&g), "{what}");
+        }
         hand_plan("", true);
         let _ = Game::new(640);
     }

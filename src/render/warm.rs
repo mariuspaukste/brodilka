@@ -21,6 +21,10 @@ impl Game {
         t: f32,
         lights: &mut Vec<(f32, f32, f32, u32)>,
     ) {
+        if k >= bake::towns::T_TOWNS {
+            let k = k - bake::towns::T_TOWNS;
+            return self.town_work(c, k, x, y, sx, sy, flip, z, t, lights);
+        }
         let Some((small, great)) = self.sprites.warm else {
             return;
         };
@@ -117,6 +121,78 @@ impl Game {
             c.sprite_lean(small, k, fw, fh, ax, ay, sx, sy, z, flip, lean);
         } else {
             c.sprite(small, k, fw, fh, ax, ay, sx, sy + bob, z, flip);
+        }
+    }
+
+    /// A founded town's market place or landmark (`bake/towns.rs`).
+    #[allow(clippy::too_many_arguments)]
+    fn town_work(
+        &self,
+        c: &mut Canvas,
+        k: usize,
+        x: i32,
+        y: i32,
+        sx: f32,
+        sy: f32,
+        flip: u32,
+        z: f32,
+        t: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
+        if k >= bake::towns::N_TOWNS {
+            return;
+        }
+        let Some(id) = self.sprites.towns else {
+            self.sprites.towns_asked.set(true);
+            return;
+        };
+        let (ax, ay) = bake::china::CHINA_GREAT_ANCHOR;
+        let (fw, fh) = (bake::GREAT_FW, bake::GREAT_FH);
+        c.sprite(id, k, fw, fh, ax, ay, sx, sy, z, flip);
+        let own = (x * 7 + y * 13) as f32 * 0.37;
+        let flick = 0.88 + 0.12 * (t * 8.0 + own).sin() * (t * 5.3 + own).cos();
+        let dir = if flip == 1 { -1.0 } else { 1.0 };
+        // where it shines after dark: across, up, how far, what colour
+        let shine: &[(f32, f32, f32, u32)] = match k {
+            0 => &[
+                (-11.0, -4.0, 150.0, 0xff7040ff),
+                (11.0, -4.0, 150.0, 0xff7040ff),
+            ],
+            1 => &[(0.0, 4.0, 130.0, 0xffb060ff)],
+            2 => &[
+                (-46.0, -2.0, 90.0, 0xffb050ff),
+                (46.0, -2.0, 90.0, 0xffb050ff),
+            ],
+            3 => &[(0.0, 8.0, 120.0, 0xffa850ff)],
+            4 => &[(0.0, 8.0, 150.0, 0xffc070ff)],
+            5 => &[
+                (0.0, 26.0, 190.0, 0xffa050ff),
+                (0.0, 60.0, 160.0, 0xffa050ff),
+            ],
+            // (its fire; the smoke is there by day as well)
+            6 => &[(15.0, 55.0, 380.0, 0xffa040ff)],
+            7 => &[(33.0, 7.0, 120.0, 0xffb050ff)],
+            8 => &[(0.0, 82.0, 420.0, 0xffc860ff)],
+            _ => &[(0.0, 10.0, 120.0, 0xffb860ff)],
+        };
+        if k == 6 {
+            self.smoke_from(x, y, sx + 15.0 * dir * z, sy - 60.0 * z, 0.5, SMOKE_FIRE);
+        }
+        if k == 0 {
+            // (the kettle)
+            self.smoke_from(x, y, sx + 4.0 * z, sy - 8.0 * z, 0.25, SMOKE_TORCH);
+        }
+        if !self.lamps_lit() {
+            return;
+        }
+        for &(dx, up, reach, col) in shine {
+            let (gx, gy) = (sx + dx * dir * z, sy - up * z);
+            c.outline(0, 0.0);
+            c.alpha(0.45);
+            c.glow(gx, gy, (reach * 0.14).min(34.0) * flick * z, col);
+            c.alpha(1.0);
+            c.outline(INK, self.pix.max(z));
+            lights.push((gx, gy, reach * flick, col));
         }
     }
 

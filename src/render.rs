@@ -122,6 +122,7 @@ enum Things {
     China,
     Warm,
     Road,
+    Towns,
 }
 /// Baked character atlases: baked on first sight, handed to the host once,
 /// dropped after a while off screen.
@@ -145,6 +146,10 @@ pub struct SpriteCache {
     warm: Option<(u32, u32)>,
     /// the North's wagons (`bake/road.rs`)
     road: Option<u32>,
+    /// what founded towns have built themselves (`bake/towns.rs`), baked once
+    /// some of it has been in view and could not be drawn
+    pub(super) towns: Option<u32>,
+    pub(super) towns_asked: std::cell::Cell<bool>,
     /// the great trees' atlas, baked the first time one is in view
     pub great: Option<u32>,
     /// the steam carriages' atlases (`render/carriage.rs`)
@@ -172,6 +177,8 @@ impl Default for SpriteCache {
             sheets: vec![],
             warm: None,
             road: None,
+            towns: None,
+            towns_asked: Default::default(),
             great: None,
             cars: Default::default(),
             whole: false,
@@ -2880,6 +2887,7 @@ impl Game {
                         Things::China => self.sprites.china = Some((id, id + 1)),
                         Things::Warm => self.sprites.warm = Some((id, id + 1)),
                         Things::Road => self.sprites.road = Some(id),
+                        Things::Towns => self.sprites.towns = Some(id),
                     }
                 }
             }
@@ -2927,6 +2935,10 @@ impl Game {
         let road = wants(self.sprites.road.is_some(), Things::Road)
             && (self.convoys.iter())
                 .any(|c| c.way.0 >= crate::economy::TOWN && !c.members.is_empty());
+        if self.sprites.towns_asked.get() && wants(self.sprites.towns.is_some(), Things::Towns) {
+            let one = vec![bake::towns::sheet()];
+            self.sprites.sheets.push((Things::Towns, one));
+        }
         if china {
             let two = vec![bake::china::small_sheet(), bake::china::great_sheet()];
             self.sprites.sheets.push((Things::China, two));

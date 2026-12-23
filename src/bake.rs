@@ -23,6 +23,7 @@ mod panda;
 pub mod road;
 mod rooms;
 mod shore;
+pub mod towns;
 pub mod treefolk;
 mod trees;
 mod tropic;

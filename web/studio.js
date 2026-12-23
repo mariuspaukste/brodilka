@@ -1450,7 +1450,7 @@ end)
         bad.append(r);
       }
       show(here.name, [
-        field('People', dial('Can do so much work', here.hands, (v) => go(`set:hands ${here.word}=${Math.max(5, v)}`, true)), `${here.new ? `${here.grown ? `${here.grown} ${here.grown === 1 ? 'family has' : 'families have'} come since it was founded. ` : ''}It draws families, and builds them houses, while it is fed and trade is lively; in bad times they leave. ` : `${here.people}% of those there would be in good times live here now. `}What is made needs hands: with too few, less is made.`),
+        field('People', dial('Can do so much work', here.hands, (v) => go(`set:hands ${here.word}=${Math.max(5, v)}`, true)), `${here.new ? `${here.grown ? `${here.grown} ${here.grown === 1 ? 'family has' : 'families have'} come since it was founded. ` : ''}It draws families, and builds them houses, while it is fed and trade is lively; in bad times they leave. ${here.grown < 5 ? 'At five it gets a market place, at ten a landmark. ' : here.grown < 10 ? 'At ten it gets a landmark. ' : ''}` : `${here.people}% of those there would be in good times live here now. `}What is made needs hands: with too few, less is made.`),
         field('Goods', goods, 'A day’s work and a day’s wants. Making silk, carts, glass and the rest uses up other goods.'),
         field('Roads', here.roads.length ? roads : mk('small', '', 'There is no other town to go to by land.')),
         field('What can go wrong', here.bad.length ? bad : mk('small', '', 'Nothing much.'), here.bad.length ? 'This is of your game, not of the plan.' : ''),

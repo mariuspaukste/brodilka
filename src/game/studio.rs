@@ -892,6 +892,12 @@ pub fn catalog() -> &'static [Thing] {
             .map(|(k, m)| (cap_first(m.name), Act::Beast(k)))
             .collect();
         add(
+            "Great works",
+            (bake::towns::TOWN_NAMES.iter().enumerate())
+                .map(|(k, n)| (*n, china(3, bake::towns::T_TOWNS + k, true, false)))
+                .collect(),
+        );
+        add(
             "Beasts",
             beasts.iter().map(|(n, a)| (n.as_str(), *a)).collect(),
         );
@@ -1691,6 +1697,7 @@ impl Game {
         for g in &mut self.sim.economy.growth {
             g.room = crate::economy::GROWN_MOST;
         }
+        self.growth.no_room = 0;
         self.tales.begin_anew();
         self.studio.undo.clear();
         self.studio.redo.clear();

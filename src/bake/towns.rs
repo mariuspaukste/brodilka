@@ -1,0 +1,1274 @@
+//! What a founded town gives itself as it grows (`game/growth.rs`): a
+//! market place of its land's own kind, and, when it has all but become a
+//! city, something to be seen from afar. One sheet of great frames, baked
+//! only where there is such a town. In tiles, facing +x.
+use super::china::{arc, ball, bx, chain, pr, ring, Sheet, B, P};
+use super::*;
+use std::f32::consts::{PI, TAU};
+
+/// the pictures' numbers begin here, on the warm lands' sheet as the map
+/// has it (`world/warm.rs`)
+pub const T_TOWNS: usize = 128;
+/// the market places, by land (`LOOKS`), and then the landmarks
+pub const T_MARKET: usize = 0;
+pub const T_MARK: usize = 5;
+pub const N_TOWNS: usize = 10;
+/// which look each of the `economy::LANDS` has
+pub const LOOKS: [usize; 6] = [0, 0, 1, 2, 3, 4];
+pub const TOWN_NAMES: [&str; N_TOWNS] = [
+    "Tea pavilion",
+    "Market cross",
+    "Garlanded well",
+    "Shaded cistern",
+    "Round market",
+    "Drum tower",
+    "Beacon tower",
+    "Hill shrine",
+    "Lantern tower",
+    "Victory column",
+];
+
+const WOOD: u32 = 0x7a5432ff;
+const WOOD_DK: u32 = 0x4a3020ff;
+const WOOD_LT: u32 = 0x9a7448ff;
+const STONE: u32 = 0x9a968cff;
+const STONE_DK: u32 = 0x6e6a62ff;
+const STONE_LT: u32 = 0xbab4a4ff;
+const LACQUER: u32 = 0xa83428ff;
+const JADE: u32 = 0x3a7466ff;
+const JADE_DK: u32 = 0x264e48ff;
+const GOLD: u32 = 0xe0b040ff;
+const PAPER: u32 = 0xe8583cff;
+const SHINGLE: u32 = 0x6a4a3cff;
+const SHINGLE_DK: u32 = 0x4e362eff;
+const SAND: u32 = 0xc8a878ff;
+const SAND_LT: u32 = 0xdcc094ff;
+const SAND_DK: u32 = 0x9c7c54ff;
+const PINK: u32 = 0xc88468ff;
+const PINK_DK: u32 = 0x9a5c48ff;
+const PINK_LT: u32 = 0xe0a888ff;
+const MARIGOLD: u32 = 0xf0a028ff;
+const MARBLE: u32 = 0xe8e2d4ff;
+const MARBLE_DK: u32 = 0xb8b0a0ff;
+const TILE: u32 = 0xb0583aff;
+const TILE_DK: u32 = 0x8a4028ff;
+const BRONZE: u32 = 0xb08444ff;
+const IRON: u32 = 0x5a5e66ff;
+const WATER: u32 = 0x3a7c9cff;
+const DARK: u32 = 0x241a16ff;
+const LEAF: u32 = 0x4a7a34ff;
+
+pub fn sheet() -> Sheet {
+    let at = super::china::CHINA_GREAT_ANCHOR;
+    Sheet::new(N_TOWNS, N_TOWNS, (GREAT_FW, GREAT_FH), at, picture)
+}
+
+fn picture(k: usize) -> (P, B) {
+    let (mut p, mut b) = (vec![], vec![]);
+    let (pp, bb) = (&mut p, &mut b);
+    match k {
+        0 => tea_pavilion(pp, bb),
+        1 => market_cross(pp, bb),
+        2 => garlanded_well(pp, bb),
+        3 => cistern(pp, bb),
+        4 => macellum(pp, bb),
+        5 => drum_tower(pp, bb),
+        6 => beacon(pp, bb),
+        7 => shrine(pp, bb),
+        8 => lantern_tower(pp, bb),
+        _ => column(pp, bb),
+    }
+    if k >= T_MARK {
+        // (a landmark is to be seen from the next valley)
+        for v in &mut p {
+            for i in 0..3 {
+                (v.a[i], v.b[i]) = (v.a[i] * TALL, v.b[i] * TALL);
+            }
+            (v.ra, v.rb) = (v.ra * TALL, v.rb * TALL);
+        }
+        for v in &mut b {
+            for i in 0..3 {
+                (v.c[i], v.h[i]) = (v.c[i] * TALL, v.h[i] * TALL);
+            }
+        }
+    }
+    (p, b)
+}
+const TALL: f32 = 1.24;
+
+// ------------------------------------------------------------- the makings
+
+fn bx0(b: &mut B, c: V3, h: V3, color: u32, mat: Mat) {
+    bx(b, c, h, 0.0, color, mat);
+}
+/// A roof of four slopes from `out` half a side at height `z` to `inn` at
+/// `z + h`, hollowed a little, its corners turned up by `lift`.
+#[allow(clippy::too_many_arguments)]
+fn roof(p: &mut P, z: f32, out: f32, inn: f32, h: f32, lift: f32, a: u32, dark: u32) {
+    let rows = ((out - inn) / 0.06).ceil().max(5.0) as i32;
+    for k in 0..=rows {
+        let t = k as f32 / rows as f32;
+        let s = out + (inn - out) * t;
+        let up = z + h * t.powf(1.35);
+        for side in 0..4 {
+            let v = arc(10, |u| {
+                let u = u * 2.0 - 1.0;
+                let q = [s, u * s];
+                let [x, y] = match side {
+                    0 => q,
+                    1 => [q[1], q[0]],
+                    2 => [-q[0], q[1]],
+                    _ => [q[1], -q[0]],
+                };
+                [x, y, up + lift * u.abs().powi(4) * (1.0 - t).powi(2)]
+            });
+            chain(
+                p,
+                &v,
+                0.05,
+                0.05,
+                if k % 3 == 1 { dark } else { a },
+                Mat::Matte,
+            );
+        }
+    }
+    // the hips
+    for (x, y) in [(1.0f32, 1.0f32), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
+        let v = arc(8, |t| {
+            let s = out + (inn - out) * t + 0.02;
+            let l = lift * (1.0 - t).powi(2);
+            [x * s, y * s, z + h * t.powf(1.35) + l + 0.03]
+        });
+        chain(p, &v, 0.055, 0.045, dark, Mat::Matte);
+    }
+}
+/// A dome or a spire: rings of the radius `r(t)` over a height `h`.
+fn dome(p: &mut P, c: V3, h: f32, n: usize, r: impl Fn(f32) -> f32, col: [u32; 2]) {
+    for k in 0..=n {
+        let t = k as f32 / n as f32;
+        let q = [c[0], c[1], c[2] + h * t];
+        ring(
+            p,
+            q,
+            r(t).max(0.0),
+            0.055,
+            col[(k % 4 == 3) as usize],
+            Mat::Matte,
+        );
+    }
+}
+/// A flat round: a table's top, still water.
+fn disc(p: &mut P, c: V3, r: f32, color: u32, mat: Mat) {
+    for k in 0..(r / 0.055) as i32 {
+        ring(p, c, 0.02 + k as f32 * 0.055, 0.038, color, mat);
+    }
+}
+fn lantern(p: &mut P, c: V3, color: u32) {
+    pr(
+        p,
+        [c[0], c[1], c[2] + 0.2],
+        c,
+        0.012,
+        0.012,
+        DARK,
+        Mat::Matte,
+    );
+    pr(
+        p,
+        [c[0], c[1], c[2] - 0.03],
+        [c[0], c[1], c[2] + 0.05],
+        0.075,
+        0.075,
+        color,
+        Mat::Glow,
+    );
+    ball(p, [c[0], c[1], c[2] - 0.12], 0.025, GOLD, Mat::Matte);
+}
+fn barrel(p: &mut P, x: f32, y: f32) {
+    for k in 0..5 {
+        let t = k as f32 / 4.0;
+        let r = 0.13 + 0.035 * (t * PI).sin();
+        ring(p, [x, y, 0.05 + 0.3 * t], r, 0.045, WOOD, Mat::Wood);
+    }
+    ring(p, [x, y, 0.12], 0.17, 0.018, IRON, Mat::Metal);
+    ring(p, [x, y, 0.28], 0.17, 0.018, IRON, Mat::Metal);
+    pr(
+        p,
+        [x, y, 0.32],
+        [x, y, 0.34],
+        0.12,
+        0.12,
+        WOOD_LT,
+        Mat::Wood,
+    );
+}
+fn basket(p: &mut P, x: f32, y: f32, fruit: u32) {
+    for k in 0..3 {
+        let t = k as f32 / 2.0;
+        let c = if k == 1 { WOOD } else { WOOD_LT };
+        ring(
+            p,
+            [x, y, 0.05 + 0.1 * t],
+            0.12 + 0.04 * t,
+            0.035,
+            c,
+            Mat::Wood,
+        );
+    }
+    for k in 0..7 {
+        let a = k as f32 * 2.4;
+        let d = if k == 0 { 0.0 } else { 0.09 };
+        let z = 0.2 + if k == 0 { 0.05 } else { 0.0 };
+        ball(
+            p,
+            [x + a.cos() * d, y + a.sin() * d, z],
+            0.055,
+            fruit,
+            Mat::Matte,
+        );
+    }
+}
+fn jar(p: &mut P, x: f32, y: f32, z: f32, s: f32, color: u32) {
+    for k in 0..=6 {
+        let t = k as f32 / 6.0;
+        let r = 0.06 + 0.085 * (t * 2.9).sin().max(0.0);
+        ball(p, [x, y, z + 0.36 * s * t], r * s, color, Mat::Matte);
+    }
+    ring(
+        p,
+        [x, y, z + 0.4 * s],
+        0.06 * s,
+        0.022 * s,
+        color,
+        Mat::Matte,
+    );
+}
+/// An arched opening on the two faces one sees, `d` from the middle: dark,
+/// and framed.
+#[allow(clippy::too_many_arguments)]
+fn arch(p: &mut P, u: f32, z: f32, w: f32, h: f32, d: f32, frame: u32, dark: u32) {
+    for f in 0..2 {
+        let at = |u: f32, z: f32, d: f32| if f == 0 { [d, u, z] } else { [u, d, z] };
+        let n = (h / 0.045) as i32;
+        for j in 0..=n {
+            let t = j as f32 / n as f32;
+            let half = if t > 0.55 {
+                w * (1.0 - ((t - 0.55) / 0.45).powi(2)).max(0.0).sqrt()
+            } else {
+                w
+            };
+            let z = z + h * t;
+            pr(
+                p,
+                at(u - half, z, d),
+                at(u + half, z, d),
+                0.026,
+                0.026,
+                dark,
+                Mat::Matte,
+            );
+        }
+        let v = arc(12, |t| {
+            let a = t * PI;
+            at(
+                u - a.cos() * (w + 0.04),
+                z + h * 0.55 + a.sin() * (h * 0.45 + 0.04),
+                d + 0.02,
+            )
+        });
+        chain(p, &v, 0.03, 0.03, frame, Mat::Matte);
+    }
+}
+fn flag(p: &mut P, a: V3, h: f32, long: f32, color: u32) {
+    let top = [a[0], a[1], a[2] + h];
+    pr(p, a, top, 0.025, 0.018, WOOD_DK, Mat::Wood);
+    ball(p, top, 0.035, GOLD, Mat::Metal);
+    for k in 0..6 {
+        let z = top[2] - 0.06 - k as f32 * 0.05;
+        let v = arc(7, |t| {
+            [
+                a[0] - t * long * 0.5,
+                a[1] + t * long,
+                z - 0.05 * t + 0.035 * (t * 7.0).sin(),
+            ]
+        });
+        chain(p, &v, 0.032, 0.026, color, Mat::Cloth);
+    }
+}
+
+// ------------------------------------------------------- the market places
+
+/// China: an open pavilion on a stone floor, two roofs one on the other,
+/// lanterns at its corners, and a kettle always on.
+fn tea_pavilion(p: &mut P, b: &mut B) {
+    bx0(b, [0.0, 0.0, 0.07], [1.42, 1.42, 0.07], STONE, Mat::Matte);
+    bx0(
+        b,
+        [0.0, 0.0, 0.17],
+        [1.28, 1.28, 0.04],
+        STONE_LT,
+        Mat::Matte,
+    );
+    for (x, y) in [(1.0f32, 1.0f32), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
+        let (x, y) = (x * 1.05, y * 1.05);
+        pr(p, [x, y, 0.2], [x, y, 1.5], 0.07, 0.065, LACQUER, Mat::Wood);
+        ring(p, [x, y, 0.24], 0.08, 0.04, STONE_DK, Mat::Matte);
+    }
+    // beams and a fret under the eaves
+    for s in [-1.05f32, 1.05] {
+        bx0(b, [0.0, s, 1.44], [1.12, 0.05, 0.07], JADE, Mat::Wood);
+        bx0(b, [s, 0.0, 1.44], [0.05, 1.12, 0.07], JADE, Mat::Wood);
+    }
+    for k in 0..9 {
+        let u = -0.92 + k as f32 * 0.23;
+        for f in 0..2 {
+            let at = |z: f32| if f == 0 { [1.05, u, z] } else { [u, 1.05, z] };
+            pr(p, at(1.2), at(1.38), 0.018, 0.018, GOLD, Mat::Wood);
+        }
+    }
+    roof(p, 1.52, 1.52, 0.5, 0.46, 0.24, JADE, JADE_DK);
+    bx0(b, [0.0, 0.0, 2.05], [0.44, 0.44, 0.1], LACQUER, Mat::Wood);
+    roof(p, 2.12, 0.82, 0.06, 0.5, 0.18, JADE, JADE_DK);
+    for (r, z) in [(0.09f32, 2.68f32), (0.11, 2.8), (0.06, 2.93)] {
+        ball(p, [0.0, 0.0, z], r, GOLD, Mat::Metal);
+    }
+    for (x, y) in [(1.4f32, 1.4f32), (1.4, -1.4), (-1.4, 1.4)] {
+        lantern(p, [x, y, 1.42], PAPER);
+    }
+    // the table, the kettle, cups, and stools
+    pr(
+        p,
+        [0.35, 0.3, 0.2],
+        [0.35, 0.3, 0.5],
+        0.06,
+        0.06,
+        WOOD_DK,
+        Mat::Wood,
+    );
+    disc(p, [0.35, 0.3, 0.54], 0.33, WOOD, Mat::Wood);
+    ball(p, [0.3, 0.26, 0.66], 0.1, 0x3a3e46ff, Mat::Metal);
+    for a in [0.4f32, 1.9, 4.6] {
+        let q = [0.35 + a.cos() * 0.22, 0.3 + a.sin() * 0.22, 0.6];
+        ball(p, q, 0.035, 0xdce8f0ff, Mat::Matte);
+    }
+    for (x, y) in [(0.85f32, 0.35f32), (0.3, 0.85)] {
+        pr(p, [x, y, 0.22], [x, y, 0.4], 0.12, 0.13, LACQUER, Mat::Wood);
+    }
+    basket(p, 1.62, 0.4, LEAF);
+    basket(p, 1.6, -0.2, 0xd8b060ff);
+}
+
+/// The North: a stone cross on its steps, a shingled roof about its shaft
+/// on oak posts, barrels, and somebody's cabbages.
+fn market_cross(p: &mut P, b: &mut B) {
+    for (k, r) in [1.4f32, 1.15, 0.9].into_iter().enumerate() {
+        let z = 0.06 + k as f32 * 0.12;
+        let c = if k == 1 { STONE_LT } else { STONE };
+        bx0(b, [0.0, 0.0, z], [r, r, 0.06], c, Mat::Matte);
+    }
+    bx0(b, [0.0, 0.0, 1.2], [0.16, 0.16, 0.85], STONE_LT, Mat::Matte);
+    for (x, y) in [(1.0f32, 1.0f32), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
+        let (x, y) = (x * 0.98, y * 0.98);
+        pr(p, [x, y, 0.24], [x, y, 1.42], 0.075, 0.07, WOOD, Mat::Wood);
+        // a brace each way
+        pr(
+            p,
+            [x, y, 1.05],
+            [x * 0.62, y, 1.4],
+            0.04,
+            0.04,
+            WOOD_DK,
+            Mat::Wood,
+        );
+        pr(
+            p,
+            [x, y, 1.05],
+            [x, y * 0.62, 1.4],
+            0.04,
+            0.04,
+            WOOD_DK,
+            Mat::Wood,
+        );
+    }
+    for s in [-0.98f32, 0.98] {
+        bx0(b, [0.0, s, 1.42], [1.06, 0.06, 0.06], WOOD_DK, Mat::Wood);
+        bx0(b, [s, 0.0, 1.42], [0.06, 1.06, 0.06], WOOD_DK, Mat::Wood);
+    }
+    roof(p, 1.48, 1.32, 0.2, 0.78, 0.0, SHINGLE, SHINGLE_DK);
+    // the cross over all, with a ring about its arms
+    bx0(b, [0.0, 0.0, 2.7], [0.1, 0.1, 0.5], STONE_LT, Mat::Matte);
+    bx0(
+        b,
+        [0.0, 0.0, 2.92],
+        [0.08, 0.36, 0.08],
+        STONE_LT,
+        Mat::Matte,
+    );
+    let v = arc(20, |t| {
+        let a = t * TAU;
+        [0.04, a.cos() * 0.24, 2.92 + a.sin() * 0.24]
+    });
+    chain(p, &v, 0.035, 0.035, STONE, Mat::Matte);
+    // a bell for the opening of the market
+    pr(
+        p,
+        [0.98, 0.0, 1.38],
+        [0.98, 0.0, 1.26],
+        0.015,
+        0.015,
+        IRON,
+        Mat::Metal,
+    );
+    pr(
+        p,
+        [0.98, 0.0, 1.24],
+        [0.98, 0.0, 1.1],
+        0.06,
+        0.1,
+        BRONZE,
+        Mat::Metal,
+    );
+    barrel(p, 1.55, 0.55);
+    barrel(p, 1.62, 0.12);
+    basket(p, 0.5, 1.6, 0x8ab858ff);
+    basket(p, 0.05, 1.62, 0xc83c30ff);
+    flag(p, [-0.98, 0.98, 1.4], 1.05, 0.5, 0x2c4a8cff);
+}
+
+/// The tropics: a well under a small domed kiosk of pink stone, hung with
+/// marigolds, lamps on its steps.
+fn garlanded_well(p: &mut P, b: &mut B) {
+    bx0(b, [0.0, 0.0, 0.07], [1.4, 1.4, 0.07], PINK_DK, Mat::Matte);
+    bx0(b, [0.0, 0.0, 0.2], [1.14, 1.14, 0.07], PINK, Mat::Matte);
+    // the well
+    for k in 0..4 {
+        ring(
+            p,
+            [0.0, 0.0, 0.3 + k as f32 * 0.08],
+            0.44,
+            0.055,
+            PINK_LT,
+            Mat::Matte,
+        );
+    }
+    disc(p, [0.0, 0.0, 0.44], 0.42, WATER, Mat::Metal);
+    for (x, y) in [(1.0f32, 1.0f32), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
+        let (x, y) = (x * 0.92, y * 0.92);
+        bx0(b, [x, y, 0.36], [0.12, 0.12, 0.09], PINK_LT, Mat::Matte);
+        pr(
+            p,
+            [x, y, 0.42],
+            [x, y, 1.5],
+            0.075,
+            0.06,
+            PINK_LT,
+            Mat::Matte,
+        );
+        bx0(b, [x, y, 1.52], [0.12, 0.12, 0.05], PINK_LT, Mat::Matte);
+    }
+    // cusped arches between the posts, and the eave
+    for f in 0..2 {
+        let v = arc(26, |t| {
+            let a = t * PI;
+            let cusp = 0.05 * (t * PI * 5.0).sin().abs();
+            let (u, z) = (-a.cos() * 0.8, 1.16 + a.sin() * 0.3 - cusp);
+            if f == 0 {
+                [0.92, u, z]
+            } else {
+                [u, 0.92, z]
+            }
+        });
+        chain(p, &v, 0.05, 0.05, PINK, Mat::Matte);
+    }
+    bx0(b, [0.0, 0.0, 1.62], [1.05, 1.05, 0.05], PINK, Mat::Matte);
+    bx0(b, [0.0, 0.0, 1.7], [1.24, 1.24, 0.035], PINK_LT, Mat::Matte);
+    bx0(b, [0.0, 0.0, 1.8], [0.86, 0.86, 0.08], PINK, Mat::Matte);
+    let onion = |t: f32| 0.74 * (1.0 - t * t).max(0.0).powf(0.55) * (1.0 + 0.16 * (t * PI).sin());
+    dome(p, [0.0, 0.0, 1.88], 0.78, 15, onion, [PINK_LT, PINK]);
+    pr(
+        p,
+        [0.0, 0.0, 2.64],
+        [0.0, 0.0, 3.0],
+        0.03,
+        0.015,
+        GOLD,
+        Mat::Metal,
+    );
+    ball(p, [0.0, 0.0, 2.74], 0.07, GOLD, Mat::Metal);
+    ball(p, [0.0, 0.0, 2.88], 0.045, GOLD, Mat::Metal);
+    for (x, y) in [(1.0f32, 1.0f32), (1.0, -1.0), (-1.0, 1.0)] {
+        let c = [x * 1.05, y * 1.05, 1.74];
+        dome(
+            p,
+            c,
+            0.26,
+            5,
+            |t| 0.16 * (1.0 - t * t).max(0.0).sqrt(),
+            [PINK_LT, PINK],
+        );
+        ball(p, [c[0], c[1], 2.06], 0.03, GOLD, Mat::Metal);
+    }
+    // garlands swagged from the eave
+    for f in 0..2 {
+        for g in 0..3 {
+            let u0 = -1.14 + g as f32 * 0.76;
+            for k in 0..=10 {
+                let t = k as f32 / 10.0;
+                let (u, z) = (u0 + t * 0.76, 1.62 - 0.24 * (t * PI).sin());
+                let q = if f == 0 { [1.25, u, z] } else { [u, 1.25, z] };
+                let c = [MARIGOLD, 0xe86820ff, MARIGOLD, 0xf4e8c8ff][k % 4];
+                ball(p, q, 0.05, c, Mat::Matte);
+            }
+        }
+    }
+    // brass pots, and lamps on the steps
+    for (x, y, s) in [
+        (1.5f32, 0.5f32, 0.8f32),
+        (1.55, 0.15, 0.65),
+        (0.45, 1.52, 0.75),
+    ] {
+        jar(p, x, y, 0.0, s, 0xc89a44ff);
+    }
+    for (x, y) in [(1.28f32, -0.6f32), (-0.6, 1.28)] {
+        ball(p, [x, y, 0.17], 0.05, 0x8a4e30ff, Mat::Matte);
+        ball(p, [x, y, 0.23], 0.03, 0xffd070ff, Mat::Glow);
+    }
+}
+
+/// The desert: a round cistern in a floor of mud brick, sails of striped
+/// cloth over it on palm trunks, water jars, a trough.
+fn cistern(p: &mut P, b: &mut B) {
+    bx0(b, [0.0, 0.0, 0.05], [1.42, 1.42, 0.05], SAND, Mat::Matte);
+    for k in 0..6 {
+        let c = if k == 3 { SAND_DK } else { SAND_LT };
+        ring(
+            p,
+            [0.0, 0.0, 0.12 + k as f32 * 0.075],
+            0.68,
+            0.06,
+            c,
+            Mat::Matte,
+        );
+    }
+    disc(p, [0.0, 0.0, 0.42], 0.66, WATER, Mat::Metal);
+    for a in [0.3f32, 2.2, 4.0] {
+        let v = arc(6, |t| {
+            let a = a + t * 0.9;
+            [a.cos() * 0.36, a.sin() * 0.36, 0.46]
+        });
+        chain(p, &v, 0.02, 0.01, 0x9cd0e0ff, Mat::Metal);
+    }
+    let post = [
+        (1.2f32, 1.2f32, 1.55f32),
+        (1.2, -1.2, 1.75),
+        (-1.2, 1.2, 1.75),
+        (-1.2, -1.2, 2.35),
+    ];
+    for (x, y, h) in post {
+        for k in 0..9 {
+            let z = h * k as f32 / 8.0;
+            let c = if k % 2 == 0 { WOOD } else { WOOD_LT };
+            pr(
+                p,
+                [x, y, z],
+                [x, y, z + h / 9.0],
+                0.085,
+                0.065,
+                c,
+                Mat::Wood,
+            );
+        }
+    }
+    // the sail, sagging between its four corners
+    let at = |u: f32, v: f32| {
+        let z = post[3].2 * (1.0 - u) * (1.0 - v)
+            + post[1].2 * u * (1.0 - v)
+            + post[2].2 * (1.0 - u) * v
+            + post[0].2 * u * v;
+        let sag = 0.32 * (u * PI).sin() * (v * PI).sin();
+        // (its edges drawn in)
+        let (iu, iv) = (0.2 * (v * PI).sin(), 0.2 * (u * PI).sin());
+        let (x, y) = ((u * 2.0 - 1.0) * (1.25 - iu), (v * 2.0 - 1.0) * (1.25 - iv));
+        [x, y, z - sag]
+    };
+    for k in 0..=34 {
+        let u = k as f32 / 34.0;
+        let c = [0xb03a2cff, 0xb03a2cff, 0xf0dcb4ff, 0xc8963cff, 0xf0dcb4ff][(k / 2) % 5];
+        chain(p, &arc(16, |v| at(u, v)), 0.05, 0.05, c, Mat::Cloth);
+    }
+    for u in [0.0f32, 1.0] {
+        for k in 1..8 {
+            let q = at(u, k as f32 / 8.0);
+            pr(
+                p,
+                q,
+                [q[0], q[1], q[2] - 0.12],
+                0.02,
+                0.012,
+                0xc8963cff,
+                Mat::Cloth,
+            );
+        }
+    }
+    // the bucket on its rope, the jars, a trough of water
+    pr(
+        p,
+        [0.5, 0.45, 0.55],
+        [0.5, 0.45, 0.72],
+        0.08,
+        0.1,
+        WOOD,
+        Mat::Wood,
+    );
+    for (x, y, s) in [
+        (1.5f32, 0.42f32, 1.0f32),
+        (1.52, 0.08, 0.85),
+        (1.25, 0.25, 0.9),
+    ] {
+        jar(p, x, y, 0.05, s, 0xc07848ff);
+    }
+    bx0(b, [0.1, 1.48, 0.15], [0.5, 0.15, 0.13], SAND_DK, Mat::Matte);
+    bx0(b, [0.1, 1.48, 0.28], [0.44, 0.1, 0.012], WATER, Mat::Metal);
+}
+
+/// Rome: a round hall of columns under a tiled cone, fish and figs on its
+/// marble counters.
+fn macellum(p: &mut P, _b: &mut B) {
+    for (r, z) in [(1.42f32, 0.05f32), (1.28, 0.14)] {
+        for k in 0..12 {
+            let q = r * (k as f32 + 0.5) / 12.0;
+            ring(
+                p,
+                [0.0, 0.0, z],
+                q,
+                0.065,
+                if z < 0.1 { MARBLE_DK } else { MARBLE },
+                Mat::Matte,
+            );
+        }
+    }
+    // the counter within, and what is on it
+    for k in 0..5 {
+        ring(
+            p,
+            [0.0, 0.0, 0.24 + k as f32 * 0.07],
+            0.55,
+            0.05,
+            MARBLE_DK,
+            Mat::Matte,
+        );
+    }
+    disc(p, [0.0, 0.0, 0.58], 0.64, MARBLE, Mat::Matte);
+    for k in 0..14 {
+        let a = k as f32 / 14.0 * TAU;
+        let c = [0x9cb0c0ff, 0x6a3a5cff, 0xb8c86cff, 0xd8703cff][k / 4 % 4];
+        ball(
+            p,
+            [a.cos() * 0.46, a.sin() * 0.46, 0.67],
+            0.06,
+            c,
+            Mat::Matte,
+        );
+    }
+    for k in 0..10 {
+        let a = k as f32 / 10.0 * TAU + 0.2;
+        let (x, y) = (a.cos() * 1.12, a.sin() * 1.12);
+        pr(
+            p,
+            [x, y, 0.2],
+            [x, y, 0.27],
+            0.115,
+            0.11,
+            MARBLE,
+            Mat::Matte,
+        );
+        pr(
+            p,
+            [x, y, 0.27],
+            [x, y, 1.42],
+            0.075,
+            0.062,
+            MARBLE,
+            Mat::Matte,
+        );
+        pr(p, [x, y, 1.42], [x, y, 1.5], 0.08, 0.12, MARBLE, Mat::Matte);
+    }
+    ring(p, [0.0, 0.0, 1.56], 1.12, 0.075, MARBLE, Mat::Matte);
+    ring(p, [0.0, 0.0, 1.66], 1.14, 0.05, TILE_DK, Mat::Matte);
+    ring(p, [0.0, 0.0, 1.72], 1.18, 0.06, MARBLE, Mat::Matte);
+    let cone = |t: f32| 1.24 * (1.0 - t) + 0.05;
+    dome(p, [0.0, 0.0, 1.78], 0.72, 20, cone, [TILE, TILE_DK]);
+    // ribs of the tiles, and a bronze dolphin over all
+    for k in 0..16 {
+        let a = k as f32 / 16.0 * TAU;
+        let (x, y) = (a.cos(), a.sin());
+        pr(
+            p,
+            [x * 1.27, y * 1.27, 1.83],
+            [x * 0.08, y * 0.08, 2.54],
+            0.035,
+            0.03,
+            TILE_DK,
+            Mat::Matte,
+        );
+    }
+    let v = arc(10, |t| {
+        let a = t * PI * 0.9;
+        [0.0, 0.2 - 0.4 * t, 2.58 + a.sin() * 0.24]
+    });
+    chain(p, &v, 0.075, 0.03, BRONZE, Mat::Metal);
+    pr(
+        p,
+        [0.0, -0.2, 2.66],
+        [0.0, -0.3, 2.8],
+        0.03,
+        0.05,
+        BRONZE,
+        Mat::Metal,
+    );
+    basket(p, 1.55, 0.35, 0x6a3a5cff);
+    basket(p, 0.4, 1.56, 0xd8b060ff);
+}
+
+// ---------------------------------------------------------- the landmarks
+
+/// China: a drum tower, two storeys of red timber on a stone base.
+fn drum_tower(p: &mut P, b: &mut B) {
+    bx0(b, [0.0, 0.0, 0.4], [1.12, 1.12, 0.4], STONE, Mat::Stone);
+    bx0(b, [0.0, 0.0, 0.83], [1.2, 1.2, 0.05], STONE_LT, Mat::Matte);
+    arch(p, 0.0, 0.05, 0.24, 0.62, 1.13, STONE_LT, DARK);
+    for (z, w, out, h) in [
+        (0.88f32, 0.86f32, 1.22f32, 0.86f32),
+        (2.1, 0.64, 0.98, 0.72),
+    ] {
+        bx0(
+            b,
+            [0.0, 0.0, z + h / 2.0],
+            [w * 0.8, w * 0.8, h / 2.0],
+            0x7a2820ff,
+            Mat::Wood,
+        );
+        for f in 0..2 {
+            for k in 0..4 {
+                let u = (k as f32 / 1.5 - 1.0) * w;
+                let at = |z: f32| if f == 0 { [w, u, z] } else { [u, w, z] };
+                pr(p, at(z), at(z + h), 0.05, 0.05, LACQUER, Mat::Wood);
+            }
+            // a rail, and paper windows lit from within
+            let at = |u: f32, z: f32, d: f32| if f == 0 { [d, u, z] } else { [u, d, z] };
+            for r in [0.12f32, 0.24] {
+                pr(
+                    p,
+                    at(-w, z + r, w + 0.1),
+                    at(w, z + r, w + 0.1),
+                    0.025,
+                    0.025,
+                    GOLD,
+                    Mat::Wood,
+                );
+            }
+            for u in [-0.38f32, 0.0, 0.38] {
+                let u = u * w * 1.6;
+                pr(
+                    p,
+                    at(u, z + 0.36, w * 0.82),
+                    at(u, z + h - 0.16, w * 0.82),
+                    0.08,
+                    0.08,
+                    0xf0d890ff,
+                    Mat::Matte,
+                );
+            }
+        }
+        bx0(
+            b,
+            [0.0, 0.0, z + h + 0.03],
+            [w + 0.08, w + 0.08, 0.05],
+            JADE,
+            Mat::Wood,
+        );
+        let top = if z < 1.0 { 0.6 } else { 0.07 };
+        roof(
+            p,
+            z + h + 0.06,
+            out,
+            top,
+            if z < 1.0 { 0.34 } else { 0.5 },
+            0.2,
+            JADE,
+            JADE_DK,
+        );
+    }
+    // the great drum, seen on the upper floor
+    pr(
+        p,
+        [0.66, 0.0, 2.5],
+        [0.76, 0.0, 2.5],
+        0.2,
+        0.2,
+        0xe8d8b0ff,
+        Mat::Matte,
+    );
+    for (r, z) in [(0.09f32, 3.42f32), (0.11, 3.53), (0.05, 3.66)] {
+        ball(p, [0.0, 0.0, z], r, GOLD, Mat::Metal);
+    }
+    for (x, y) in [(1.2f32, 1.2f32), (1.2, -1.2), (-1.2, 1.2)] {
+        lantern(p, [x * 0.96, y * 0.96, 1.66], PAPER);
+    }
+}
+
+/// The North: a watchtower of oak on splayed legs over a stone foot, a
+/// shingled cap, and a fire basket that is lit at dusk.
+fn beacon(p: &mut P, b: &mut B) {
+    bx0(b, [0.0, 0.0, 0.42], [0.9, 0.9, 0.42], STONE, Mat::Stone);
+    bx0(
+        b,
+        [0.0, 0.0, 0.87],
+        [0.98, 0.98, 0.05],
+        STONE_LT,
+        Mat::Matte,
+    );
+    arch(p, 0.0, 0.03, 0.2, 0.62, 0.91, STONE_LT, DARK);
+    let leg = |t: f32| 0.82 - 0.24 * t;
+    for (x, y) in [(1.0f32, 1.0f32), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
+        let (a, c) = (leg(0.0), leg(1.0));
+        pr(
+            p,
+            [x * a, y * a, 0.9],
+            [x * c, y * c, 2.5],
+            0.075,
+            0.065,
+            WOOD,
+            Mat::Wood,
+        );
+    }
+    // braced crosswise, twice
+    for k in 0..2 {
+        let (t0, t1) = (k as f32 * 0.5, k as f32 * 0.5 + 0.5);
+        let (a, c) = (leg(t0), leg(t1));
+        let (z0, z1) = (0.9 + 1.6 * t0, 0.9 + 1.6 * t1);
+        for f in 0..4 {
+            let at = |d: f32, u: f32, z: f32| match f {
+                0 => [d, u, z],
+                1 => [u, d, z],
+                2 => [-d, u, z],
+                _ => [u, -d, z],
+            };
+            pr(
+                p,
+                at(a, -a, z0),
+                at(c, c, z1),
+                0.035,
+                0.035,
+                WOOD_DK,
+                Mat::Wood,
+            );
+            pr(
+                p,
+                at(a, a, z0),
+                at(c, -c, z1),
+                0.035,
+                0.035,
+                WOOD_DK,
+                Mat::Wood,
+            );
+            pr(
+                p,
+                at(c, -c, z1),
+                at(c, c, z1),
+                0.04,
+                0.04,
+                WOOD_LT,
+                Mat::Wood,
+            );
+        }
+    }
+    // a ladder up the front
+    for y in [-0.13f32, 0.13] {
+        pr(
+            p,
+            [1.0, y, 0.9],
+            [0.72, y, 2.55],
+            0.025,
+            0.025,
+            WOOD_LT,
+            Mat::Wood,
+        );
+    }
+    for k in 0..11 {
+        let t = k as f32 / 10.0;
+        let (x, z) = (1.0 - 0.28 * t, 0.95 + 1.6 * t);
+        pr(
+            p,
+            [x, -0.13, z],
+            [x, 0.13, z],
+            0.02,
+            0.02,
+            WOOD_LT,
+            Mat::Wood,
+        );
+    }
+    // the watch room, open above its boards, and its cap
+    bx0(b, [0.0, 0.0, 2.55], [0.86, 0.86, 0.05], WOOD_DK, Mat::Wood);
+    for s in [-0.8f32, 0.8] {
+        bx0(b, [0.0, s, 2.76], [0.84, 0.035, 0.17], WOOD, Mat::Wood);
+        bx0(b, [s, 0.0, 2.76], [0.035, 0.84, 0.17], WOOD, Mat::Wood);
+    }
+    for (x, y) in [
+        (0.78f32, 0.78f32),
+        (0.78, -0.78),
+        (-0.78, 0.78),
+        (-0.78, -0.78),
+    ] {
+        pr(p, [x, y, 2.6], [x, y, 3.3], 0.05, 0.05, WOOD_DK, Mat::Wood);
+    }
+    roof(p, 3.3, 1.08, 0.06, 0.62, 0.0, SHINGLE, SHINGLE_DK);
+    ball(p, [0.0, 0.0, 3.98], 0.06, IRON, Mat::Metal);
+    // the basket on its arm (its fire is drawn over it)
+    pr(
+        p,
+        [0.8, 0.5, 2.9],
+        [1.25, 0.72, 3.0],
+        0.03,
+        0.03,
+        IRON,
+        Mat::Metal,
+    );
+    for k in 0..3 {
+        ring(
+            p,
+            [1.25, 0.72, 2.98 + k as f32 * 0.07],
+            0.07 + k as f32 * 0.025,
+            0.018,
+            IRON,
+            Mat::Metal,
+        );
+    }
+    for (x, y) in [(1.22f32, 0.72f32), (1.28, 0.7), (1.25, 0.76)] {
+        ball(p, [x, y, 3.1], 0.05, 0x3a2418ff, Mat::Matte);
+    }
+    flag(p, [-0.78, 0.78, 3.2], 0.9, 0.55, 0xa82a24ff);
+}
+
+/// The tropics: a shrine with a curving spire of many tiers, a flag on it,
+/// lions at the door.
+fn shrine(p: &mut P, b: &mut B) {
+    for (r, z, c) in [
+        (1.4f32, 0.08f32, PINK_DK),
+        (1.2, 0.24, PINK),
+        (1.05, 0.4, PINK_LT),
+    ] {
+        bx0(b, [0.0, 0.0, z], [r, r, 0.08], c, Mat::Matte);
+    }
+    bx0(b, [0.0, 0.0, 0.92], [0.8, 0.8, 0.46], PINK, Mat::Matte);
+    for f in 0..2 {
+        for u in [-0.74f32, -0.5, 0.5, 0.74] {
+            let at = |z: f32| if f == 0 { [0.83, u, z] } else { [u, 0.83, z] };
+            pr(p, at(0.5), at(1.34), 0.05, 0.045, PINK_LT, Mat::Matte);
+        }
+    }
+    arch(p, 0.0, 0.5, 0.24, 0.66, 0.84, GOLD, DARK);
+    bx0(b, [0.0, 0.0, 1.42], [0.98, 0.98, 0.05], PINK_LT, Mat::Matte);
+    // the spire: bands that draw in, faster toward the top
+    let n = 22;
+    for k in 0..n {
+        let t = k as f32 / n as f32;
+        let r = 0.84 * (1.0 - t.powf(2.1) * 0.78);
+        let c = [PINK, PINK_LT, PINK, PINK_DK][k % 4];
+        let grow = if k % 4 == 1 { 0.035 } else { 0.0 };
+        bx0(
+            b,
+            [0.0, 0.0, 1.5 + t * 1.75],
+            [r + grow, r * 0.72, 0.042],
+            c,
+            Mat::Matte,
+        );
+        bx0(
+            b,
+            [0.0, 0.0, 1.5 + t * 1.75],
+            [r * 0.72, r + grow, 0.042],
+            c,
+            Mat::Matte,
+        );
+        // a ridge down the middle of each face, with a small niche
+        let q = 0.13 * (1.0 - t * 0.6);
+        bx0(
+            b,
+            [0.0, 0.0, 1.5 + t * 1.75],
+            [r + 0.07, q, 0.042],
+            PINK_LT,
+            Mat::Matte,
+        );
+        bx0(
+            b,
+            [0.0, 0.0, 1.5 + t * 1.75],
+            [q, r + 0.07, 0.042],
+            PINK_LT,
+            Mat::Matte,
+        );
+    }
+    dome(
+        p,
+        [0.0, 0.0, 3.24],
+        0.18,
+        4,
+        |t| 0.3 * (t * PI).sin().max(0.2),
+        [PINK_LT, PINK],
+    );
+    ball(p, [0.0, 0.0, 3.52], 0.1, GOLD, Mat::Metal);
+    ball(p, [0.0, 0.0, 3.66], 0.055, GOLD, Mat::Metal);
+    flag(p, [0.0, 0.0, 3.6], 0.62, 0.45, MARIGOLD);
+    for (x, y) in [(1.32f32, 0.42f32), (1.32, -0.42)] {
+        // a lion, sitting
+        bx0(b, [x, y, 0.12], [0.16, 0.12, 0.1], PINK_LT, Mat::Matte);
+        pr(
+            p,
+            [x - 0.06, y, 0.3],
+            [x + 0.04, y, 0.46],
+            0.1,
+            0.08,
+            SAND_LT,
+            Mat::Matte,
+        );
+        ball(p, [x + 0.07, y, 0.58], 0.09, SAND, Mat::Matte);
+        ring(p, [x + 0.02, y, 0.56], 0.08, 0.04, MARIGOLD, Mat::Matte);
+    }
+    for y in [-0.2f32, 0.2] {
+        ball(p, [1.12, y, 0.53], 0.045, 0x8a4e30ff, Mat::Matte);
+        ball(p, [1.12, y, 0.59], 0.028, 0xffd070ff, Mat::Glow);
+    }
+}
+
+/// The desert: a tower of mud brick, drawn in as it goes up, white bands
+/// of gypsum round it, a lantern room on top for those out on the sands.
+fn lantern_tower(p: &mut P, b: &mut B) {
+    let n = 30;
+    for k in 0..n {
+        let t = k as f32 / n as f32;
+        let r = 0.98 - 0.36 * t;
+        let c = match k {
+            9 | 19 | 28 => 0xf0e8d8ff,
+            _ if k % 2 == 0 => SAND,
+            _ => 0xc0a070ff,
+        };
+        bx0(b, [0.0, 0.0, 0.05 + t * 2.75], [r, r, 0.048], c, Mat::Matte);
+    }
+    arch(p, 0.0, 0.04, 0.2, 0.62, 0.99, 0xf0e8d8ff, WOOD_DK);
+    for (u, z, d) in [
+        (-0.34f32, 1.12f32, 0.86f32),
+        (0.34, 1.12, 0.86),
+        (0.0, 1.95, 0.745),
+    ] {
+        arch(p, u, z, 0.1, 0.34, d, 0xf0e8d8ff, 0x5a3a28ff);
+    }
+    // zigzags in gypsum under the top
+    for f in 0..2 {
+        let v = arc(14, |t| {
+            let (u, z) = (
+                (t * 2.0 - 1.0) * 0.6,
+                2.42 + 0.07 * ((t * 14.0) as i32 % 2) as f32,
+            );
+            if f == 0 {
+                [0.69, u, z]
+            } else {
+                [u, 0.69, z]
+            }
+        });
+        chain(p, &v, 0.022, 0.022, 0xf0e8d8ff, Mat::Matte);
+    }
+    // beam ends, a parapet with horns, and the lantern room
+    for f in 0..2 {
+        for k in 0..5 {
+            let u = -0.5 + k as f32 * 0.25;
+            let at = |d: f32| if f == 0 { [d, u, 2.7] } else { [u, d, 2.7] };
+            pr(p, at(0.5), at(0.86), 0.03, 0.03, WOOD_DK, Mat::Wood);
+        }
+    }
+    bx0(b, [0.0, 0.0, 2.86], [0.76, 0.76, 0.05], SAND_LT, Mat::Matte);
+    for (x, y) in [(1.0f32, 1.0f32), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
+        pr(
+            p,
+            [x * 0.68, y * 0.68, 2.9],
+            [x * 0.7, y * 0.7, 3.2],
+            0.08,
+            0.02,
+            0xf0e8d8ff,
+            Mat::Matte,
+        );
+        pr(
+            p,
+            [x * 0.36, y * 0.36, 2.9],
+            [x * 0.36, y * 0.36, 3.4],
+            0.05,
+            0.05,
+            SAND_LT,
+            Mat::Matte,
+        );
+    }
+    pr(
+        p,
+        [0.0, 0.0, 2.95],
+        [0.0, 0.0, 3.15],
+        0.14,
+        0.1,
+        BRONZE,
+        Mat::Metal,
+    );
+    bx0(
+        b,
+        [0.0, 0.0, 3.43],
+        [0.48, 0.48, 0.05],
+        0xf0e8d8ff,
+        Mat::Matte,
+    );
+    let cap = |t: f32| 0.42 * (1.0 - t * t).max(0.0).sqrt();
+    dome(p, [0.0, 0.0, 3.48], 0.4, 8, cap, [0x4a9a94ff, 0x3a7c80ff]);
+    ball(p, [0.0, 0.0, 3.94], 0.05, GOLD, Mat::Metal);
+}
+
+/// Rome: a column wound about with a tale in marble, the town's own good
+/// fortune in gilded bronze at the top of it.
+fn column(p: &mut P, b: &mut B) {
+    for (r, z) in [(1.1f32, 0.07f32), (0.95, 0.2), (0.8, 0.32)] {
+        bx0(b, [0.0, 0.0, z], [r, r, 0.07], MARBLE_DK, Mat::Matte);
+    }
+    bx0(b, [0.0, 0.0, 0.72], [0.56, 0.56, 0.34], MARBLE, Mat::Matte);
+    bx0(b, [0.0, 0.0, 1.09], [0.66, 0.66, 0.05], MARBLE, Mat::Matte);
+    // words nobody has to read
+    for f in 0..2 {
+        for (k, z) in [0.86f32, 0.74, 0.62].into_iter().enumerate() {
+            for j in 0..8 {
+                let u = -0.38 + j as f32 * 0.1;
+                if (j + k) % 5 == 4 {
+                    continue;
+                }
+                let at = |u: f32| if f == 0 { [0.57, u, z] } else { [u, 0.57, z] };
+                pr(p, at(u), at(u + 0.05), 0.016, 0.016, 0x8a5a3cff, Mat::Matte);
+            }
+        }
+    }
+    for k in 0..46 {
+        let t = k as f32 / 45.0;
+        let c = if k % 9 == 4 { MARBLE_DK } else { MARBLE };
+        let z = 1.18 + t * 1.75;
+        pr(
+            p,
+            [0.0, 0.0, z],
+            [0.0, 0.0, z + 0.02],
+            0.34 - 0.05 * t,
+            0.34 - 0.05 * t,
+            c,
+            Mat::Matte,
+        );
+    }
+    // the tale, going round and up, people in it
+    for k in 0..260 {
+        let t = k as f32 / 260.0;
+        let a = t * TAU * 6.0;
+        let r = 0.355 - 0.05 * t;
+        let q = [a.cos() * r, a.sin() * r, 1.24 + t * 1.66];
+        ball(p, q, 0.022, 0xa89c88ff, Mat::Matte);
+        if k % 5 == 2 {
+            pr(
+                p,
+                [q[0], q[1], q[2] + 0.07],
+                [q[0], q[1], q[2] + 0.17],
+                0.03,
+                0.022,
+                0xd0c6b2ff,
+                Mat::Matte,
+            );
+        }
+    }
+    bx0(b, [0.0, 0.0, 3.0], [0.42, 0.42, 0.06], MARBLE, Mat::Matte);
+    pr(
+        p,
+        [0.0, 0.0, 3.06],
+        [0.0, 0.0, 3.16],
+        0.2,
+        0.17,
+        MARBLE,
+        Mat::Matte,
+    );
+    // Fortune: her gown, her horn of plenty, a wreath held out, wings
+    pr(
+        p,
+        [0.0, 0.0, 3.2],
+        [0.0, 0.0, 3.52],
+        0.14,
+        0.085,
+        GOLD,
+        Mat::Metal,
+    );
+    pr(
+        p,
+        [0.0, 0.0, 3.52],
+        [0.0, 0.0, 3.66],
+        0.085,
+        0.075,
+        GOLD,
+        Mat::Metal,
+    );
+    ball(p, [0.0, 0.0, 3.8], 0.07, GOLD, Mat::Metal);
+    pr(
+        p,
+        [0.02, 0.08, 3.66],
+        [0.18, 0.2, 3.82],
+        0.03,
+        0.025,
+        GOLD,
+        Mat::Metal,
+    );
+    let v = arc(12, |t| {
+        let a = t * TAU;
+        [0.2, 0.24 + a.cos() * 0.07, 3.9 + a.sin() * 0.07]
+    });
+    chain(p, &v, 0.02, 0.02, 0xf4d880ff, Mat::Metal);
+    pr(
+        p,
+        [0.05, -0.1, 3.6],
+        [0.1, -0.24, 3.78],
+        0.03,
+        0.06,
+        GOLD,
+        Mat::Metal,
+    );
+    for s in [-1.0f32, 1.0] {
+        for k in 0..4 {
+            let q = k as f32 * 0.06;
+            pr(
+                p,
+                [-0.05, s * 0.06, 3.62 - q],
+                [-0.16, s * (0.3 - q * 0.6), 3.86 - q * 2.0],
+                0.03,
+                0.02,
+                GOLD,
+                Mat::Metal,
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_picture_is_whole_within_its_frame() {
+        let a = sheet().whole();
+        for k in 0..N_TOWNS {
+            let full = |x: usize, y: usize| a.rgba[(y * a.w + k * a.fw + x) * 4 + 3] == 255;
+            let edge = (0..a.fw)
+                .filter(|&x| full(x, 0) || full(x, a.fh - 1))
+                .count()
+                + (0..a.fh)
+                    .filter(|&y| full(0, y) || full(a.fw - 1, y))
+                    .count();
+            assert_eq!(edge, 0, "{} is cut off", TOWN_NAMES[k]);
+            let n = (0..a.fw * a.fh)
+                .filter(|i| full(i % a.fw, i / a.fw))
+                .count();
+            assert!(n > 2500, "{}: {n}", TOWN_NAMES[k]);
+        }
+    }
+}
