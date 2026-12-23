@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (13, 32));
+        assert_eq!((p.quests.len(), p.folk.len()), (14, 33));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -1660,4 +1660,90 @@ fn a_founded_towns_tales_may_go_ill() {
     assert!(!g.tales.town_has(20_000) && !g.tales.kept.contains_key(&20_000));
     studio::hand_plan("", true);
     let _ = Game::new(640);
+}
+
+/// The Ninth King as far as the lamp, with the books it asks for read.
+fn lamp(seed: u32, more: &[&str]) -> Game {
+    let mut g = shipped(seed);
+    let ids = |l: &str| Game::read_of(l);
+    talk(&mut g, "Ysolde Penhallow");
+    assert!(say(&mut g, "counted that").contains("Listen"));
+    say(&mut g, "I will find out");
+    assert_eq!(g.tales.kept[&14].stage, 1);
+    talk(&mut g, "Ysolde Penhallow");
+    assert!(say(&mut g, "The school-book").contains("Right to the end"));
+    g.pl.read = ids("kings,daybook");
+    talk(&mut g, "Ysolde Penhallow");
+    assert!(say(&mut g, "The school-book").contains("rest of him"));
+    let mark = |g: &Game| g.tales.kept[&14].mark.clone().unwrap().0;
+    assert!(mark(&g).contains("Starfall"));
+    g.pl.read |= ids("courtesy,door,promises");
+    run(&mut g, 4.2);
+    assert_eq!(mark(&g), "Ysolde Penhallow");
+    g.pl.read |= ids(&more.join(","));
+    talk(&mut g, "Ysolde Penhallow");
+    assert!(say(&mut g, "The ninth king").contains("Be sure of the name"));
+    bye(&mut g);
+    assert_eq!(g.tales.kept[&14].stage, 3);
+    g
+}
+fn howe(g: &mut Game) {
+    tonight(g);
+    g.spawners.clear();
+    g.ents.retain(|e| !matches!(e.k, EK::Mon(_)));
+    stand(g, 40, 40);
+    run(g, 1.2);
+    stand(g, 123, 29);
+    run(g, 1.2);
+}
+
+#[test]
+fn the_ninth_king_is_named_and_answered() {
+    for (seed, last, with, done) in [
+        (
+            640,
+            "put back in the school-book",
+            "there are ten of them",
+            "said",
+        ),
+        (1997, "I will come myself", "beginning of a path", "kept"),
+        (640, "I will mind the door", "one night off", "night"),
+    ] {
+        let mut g = lamp(seed, &["letters"]);
+        // a wrong name brings something up
+        howe(&mut g);
+        watch(&mut g, &["Say: Edmer"]);
+        assert_eq!(g.tales.kept[&14].stage, 4);
+        fell(&mut g);
+        howe(&mut g);
+        watch(&mut g, &["Say: Ederic", "so late", "Maerwyn", last]);
+        well(&g);
+        assert_eq!(g.tales.kept[&14].stage, 5);
+        assert_eq!(g.sim.sites[1].id, "orcs");
+        assert!(g.sim.sites[1].strength <= 41.0);
+        talk(&mut g, "Ysolde Penhallow");
+        say(&mut g, "I have spoken with him");
+        bye(&mut g);
+        let q = &g.tales.kept[&14];
+        assert!(q.done && q.journal.contains(with), "{done}: {}", q.journal);
+        assert!(g.sim.sites[0].base <= 20.0);
+        // the school-book has him in it, now
+        assert!(g.page(0, 2).0.contains("Ninth was Ederic"));
+        assert_eq!(g.page(0, 0).1, Some("kings+"));
+        // the howes are as quiet after loading; and he likes to be told things
+        let line = g.save();
+        let mut h = shipped(seed);
+        assert!(h.load(&line));
+        run(&mut h, 0.3);
+        assert!(h.sim.sites[0].base <= 20.0);
+        for _ in 0..3 {
+            morrow(&mut h);
+        }
+        howe(&mut h);
+        watch(&mut h, &["price of wool"]);
+        well(&h);
+        talk(&mut h, "Ysolde Penhallow");
+        assert!(say(&mut h, "school-book").len() > 60);
+        well(&h);
+    }
 }

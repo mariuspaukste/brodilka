@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, thirteen quests to play and to take apart (Quests, in the studio).
+# So far, fourteen quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -2246,3 +2246,260 @@ form item mooncake 4
 form fame 80
 form karma 50
 form end The junk went out on the north-east monsoon with her hold full. Captain Zheng Da says that there is always another ship.
+# The Ninth King, from the House of Records: written in Lua. It asks what has
+# been read (`read "kings"`): the books are in five libraries
+# (src/books/ardun.txt), and so is the name.
+folk npc:6 94 101 0 | Ysolde Penhallow | | Eight, nine... no. Eight. | Mind the ink. | One gets so that one hears the letters. | $face 3 | $dress 3c5a4c e8c468
+quest 14 The Ninth King
+lua -- The Ninth King: a list of kings that goes from the eighth to the tenth.
+lua
+lua local ysolde = person "Ysolde Penhallow"
+lua local STONE  = spot(124, 30)
+lua local LAMP   = "a clerk's old lamp"
+lua local FAR    = { "courtesy", "door", "promises", "passenger", "letters", "invoice",
+lua                  "tables", "cure", "well", "envoy", "ninth", "rubbing" }
+lua
+lua -- (the howes stay as the ending left them)
+lua if done() then _quiet("graveyard", keep.calm or 35) end
+lua
+lua local function found()
+lua   local n = 0
+lua   for _, b in ipairs(FAR) do if read(b) then n = n + 1 end end
+lua   return n
+lua end
+lua
+lua ysolde:topic(function()
+lua   if done() then return "How goes the school-book?" end
+lua   if stage() == 0 then return "Thou hast counted that three times" end
+lua   if stage() == 1 then return "The school-book" end
+lua   if stage() == 5 then return "I have spoken with him" end
+lua   return "The ninth king"
+lua end, function()
+lua   if done() then
+lua     if keep.ending == "said" then
+lua       say "\"Forty schools have it now,\" says Ysolde. \"They shout it. I stood under a window at Hollowbrook, on Monday, and thirty of them got to the ninth, and they simply SHOUTED it.\" She has to take her spectacles off. \"I hope that he is not trying to sleep.\""
+lua     elseif keep.ending == "night" then
+lua       say "\"I dream of it sometimes,\" says Ysolde. \"Not the door. The bit where he asks what they call that star.\""
+lua     else
+lua       say "\"I have put it in my almanack,\" says Ysolde. \"The longest night, every year. In red. If ever thou canst not go, send to me. I have the boots.\""
+lua     end
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"Listen,\" says Ysolde. \"Seventh was Queen Edlin. Eighth was Halewyn. Tenth was King Wymond.\" She holds up her fingers, all inky, and looks at the one that is left over."
+lua     say "\"I have made four hundred copies of this. One goes to every school in Ardun. And it was only this morning that I thought: we say it so FAST there. Eighth-was-Halewyn-tenth-was-Wymond. As thou wouldst go by a door that thou hadst been told not to look in at.\""
+lua     say "\"One of my grandmothers, eight or nine of them back, was a clerk in the King's library. She came here on a cart, with her hair burnt off, and she never would say why. She used to set an extra place at midwinter.\""
+lua     if choose("I will find out who he was", "It is a misprint") == 1 then
+lua       stage(1)
+lua       journal "The list of the kings of Ardun goes from the eighth to the tenth, and nobody has ever said so. Read what the House of Records has: 'The Kings of Ardun', and the 'Day-book of the North Gate'. Tap its shelves."
+lua       mark("the House of Records", spot(92, 97))
+lua       say "\"Begin in there, on the shelves,\" says Ysolde. \"The school-book; and then the wardens' day-book, for the year of the fire. Read them to the end. Things get left at the ends of books.\""
+lua     else
+lua       say "\"Two hundred years of printers,\" says Ysolde, \"and not one of them could count to ten. Yes. I dare say.\""
+lua     end
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     if not (read "kings" and read "daybook") then
+lua       say "\"The school-book, and the day-book of the North Gate. Right to the end, mind.\""
+lua       return
+lua     end
+lua     say "\"FIVE carts,\" says Ysolde. \"So it was not all burnt. And no one of them knew what the others had.\" She has got hold of thy sleeve. \"Then nobody has ever read all of it. Not anybody. Not since.\""
+lua     say "She counts them off. \"One came here. One went to the elves, in the Vale. One to Velaquara, one to the hot countries, and that will be Suryagarh; and one to Chang'an, if the poor girl ever found her uncle.\""
+lua     say "\"There was a boy who cut an E in a gate-post, and then a D. Find me the rest of him.\""
+lua     stage(2)
+lua     journal "Five carts carried what was saved out of the King's library: to Thornmere, Starfall Vale, Velaquara, Suryagarh and Chang'an. Read what those libraries have on old Ardun. Find out what became of the ninth king, and what he was called: it begins with E, D."
+lua     mark("the lore-hall of Starfall Vale", spot(177, 83))
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     if not (read "promises" or read "envoy") then
+lua       local n = found()
+lua       if n == 0 then say "\"The Vale is nearest,\" says Ysolde. \"Elves never throw anything away. They only stop mentioning it.\""
+lua       else say "\"Go on,\" says Ysolde, and she writes it all down. \"But what was DONE for him? Somebody was to do something. Every year. The elves would have it, they are so particular about promises; or that envoy, in Chang'an.\"" end
+lua       return
+lua     end
+lua     say "Ysolde listens to all of it with her pen in the air, and a drop falls off, and neither of you looks at it."
+lua     say "\"A lamp,\" she says. \"His name. And one thing that has happened.\" And then: \"It was such a LITTLE thing to ask.\""
+lua     say "She goes away, and comes back with a lamp, very old, of the sort that clerks had. \"It was hers. It was the only thing on the cart that was not a book. We never knew what it was for.\""
+lua     give(LAMP)
+lua     stage(3)
+lua     journal "Go up to the Howe-downs after dark, to the flat stone in the midst of them, with the clerk's lamp. Say the ninth king's name; and be sure of it. It has six letters. It begins E, D, and a stone in Chang'an has the end of it."
+lua     mark("the stone on the Howe-downs", STONE)
+lua     say "\"Be sure of the name,\" says Ysolde. \"I would not like to be woken after two hundred years, and called something else.\""
+lua     return
+lua   end
+lua   if stage() == 5 then
+lua     if keep.ending == "said" then
+lua       say "Ysolde does not say anything at all. She takes the top sheet off the pile, and turns it over, and dips her pen; and she writes, quite small, and then again, large:"
+lua       say "\"Ninth was Ederic.\""
+lua       say "\"Four hundred copies,\" she says. \"Every school in Ardun. Every morning, before sums.\" She blots it. \"He asked for once a year!\""
+lua       give("gold", 400) fame(300) karma(500)
+lua       keep.calm = 16
+lua       _quiet("graveyard", 16)
+lua       finish "Every child in Ardun has the Kings by heart, and there are ten of them. The Howe-downs are very quiet. On still mornings, about nine o'clock, one would say that they were listening."
+lua     elseif keep.ending == "night" then
+lua       say "\"Thou satst there?\" says Ysolde. \"With thy back to it? All NIGHT?\" She gives thee her stool, and then her shawl, and then the pie that was her supper."
+lua       say "\"What did he do with it? His night?\" And when she is told: \"Dogs,\" says Ysolde, and blows her nose. \"Of course he did.\""
+lua       give("gold", 400) give("starglass", 1) fame(400) karma(600)
+lua       keep.calm = 20
+lua       _quiet("graveyard", 20)
+lua       finish "Ederic, the ninth king of Ardun, had one night off, and went back to his door of his own accord. He says that he feels a great deal better for it."
+lua     else
+lua       say "\"Every year?\" says Ysolde. \"Thou hast promised? Thyself?\" She looks at thee as people look at a bridge that they have walked over without thinking. \"Then I shall come and hold the ink.\""
+lua       give("gold", 400) fame(300) karma(500)
+lua       keep.calm = 18
+lua       _quiet("graveyard", 18)
+lua       finish "The promise that was made on the Howe-downs in the first of the Warded Years is kept again. There is the beginning of a path."
+lua     end
+lua     keep.last = day()
+lua     unmark()
+lua     return
+lua   end
+lua   say "\"After dark,\" says Ysolde. \"With the lamp. And be sure of the name.\""
+lua end)
+lua
+lua -- Libraries that have been read in are ticked off as one goes.
+lua local SHELVES = {
+lua   { "courtesy door promises", "the lore-hall of Starfall Vale", spot(177, 83) },
+lua   { "passenger letters invoice", "the Library of Velaquara", spot(156, 824) },
+lua   { "tables cure well", "the library of Suryagarh", spot(121, 276) },
+lua   { "envoy ninth rubbing", "the library of Chang'an", spot(124, 1015) },
+lua }
+lua every(2, function()
+lua   if stage() ~= 2 then return end
+lua   if (read "promises" or read "envoy") and not keep.enough then
+lua     keep.enough = true
+lua     journal "Now it is known what was done for the ninth king each midwinter, till the library burned. Tell Ysolde Penhallow. The other libraries may have more about him: and his name."
+lua     mark("Ysolde Penhallow", ysolde:spot())
+lua     return
+lua   end
+lua   if keep.enough then return end
+lua   for k, s in ipairs(SHELVES) do
+lua     local all = true
+lua     for b in string.gmatch(s[1], "%a+") do all = all and read(b) end
+lua     if not all then
+lua       if keep.to ~= k then keep.to = k mark(s[2], s[3]) end
+lua       return
+lua     end
+lua   end
+lua end)
+lua
+lua -- What the lamp shows.
+lua local function met()
+lua   local lit = keep.sister
+lua   say "It comes up through the hole in the stone, out of such a long way down that one hears it arrive. It is a young man's voice. It is very polite."
+lua   say "\"I beg your pardon,\" it says. \"Has anyone come?\""
+lua   local n = choose("I have come. I am sorry that it is so late", "Thy brother's people have come. They remember thee", "Is it... art thou well?")
+lua   if n == 1 then say "\"Oh, not at all,\" says Ederic. \"I am sure that there was a great deal to do.\""
+lua   elseif n == 2 then say "\"Do they?\" There is a silence, of the kind that has a face in it. \"Thou needst not say so if they do not,\" says Ederic. \"But it is nice to hear.\""
+lua   else say "\"Do you know,\" says Ederic, \"nobody ever asked that? I am tired. I have been telling myself a story about a dog. I cannot find the end of it.\"" end
+lua   say "Then he waits; and thou rememberest that there was a third thing. He is waiting to be told something that has happened."
+lua   local t = { "It is snowing", "The Midsummer Oak came up. It is enormous", "A baker in Thornmere is feeding a ghost" }
+lua   if read "letters" or read "passenger" then t[#t + 1] = "Maerwyn says thy name, every night" end
+lua   n = choose(t)
+lua   if n == 1 then say "\"Is it?\" he says. \"Is it REALLY?\" And it was not; but as he says so there is something cold on the back of thy hand, and then another."
+lua     weather "snow"
+lua   elseif n == 2 then say "He laughs. It is the laugh that one gives on being woken with good news. \"They all said that it was a stick!\" says Ederic."
+lua   elseif n == 3 then say "\"What does he like?\" says Ederic, at once. He wants to know all about it. He asks what the baker is called; and then the ghost; and he says them both over, to be sure that he has them."
+lua   else
+lua     keep.sister = true
+lua     say "Nothing, for so long that thou thinkest he has gone."
+lua     say "\"She was to have had a LIFE,\" says Ederic. \"That was what it was for.\" And, presently, in quite another voice: \"What does she call me?\""
+lua     hero:say "Ned."
+lua     say "\"That is her,\" says the ninth king of Ardun. \"Oh, that is her. Tell her to come round by the front. Tell her that there was never any stone in her shoe.\""
+lua     _quiet("orcs", 40)
+lua   end
+lua   say "Under it, all this while, there has been another sound; or not a sound: it is as if somebody were breathing in, and had been for six hundred years. And thou hearest him set his shoulder to it."
+lua   say "\"It is all right,\" he says. \"It is a good deal easier now. What I am afraid of is that I shall forget again, thou seest. It gets in by the forgetting.\""
+lua   n = choose("I will have it put back in the school-book. Children shall say it every morning",
+lua              "I will come myself, every midwinter, with a lamp",
+lua              "Come up. I will mind the door till morning")
+lua   if n == 1 then
+lua     say "\"Every MORNING?\" says Ederic."
+lua     say "He thinks about that for some time. \"Will they mind?\" he says. \"I used to hate the Kings. I never could remember Osric.\""
+lua     keep.ending = "said"
+lua   elseif n == 2 then
+lua     say "\"Thou wilt have things to do,\" says Ederic. \"There will be years when it is raining.\" And then, because he was well brought up, and it had been a very long time: \"But I should like it. I should like it more than anything.\""
+lua     keep.ending = "kept"
+lua   else
+lua     say "\"One cannot,\" says Ederic. \"It has to be someone who knows quite well who he is.\" And after a moment, very carefully, like a man putting his weight on ice: \"...Dost thou?\""
+lua     hero:say("I am " .. hero.name .. ".")
+lua     say "The stone is not heavy, when it is pushed from both sides."
+lua     fade(1)
+lua     say "It is a long way down, and there is a passage, and a door that is not there. Thou settest thy back against it. It asks thee, all night, very quietly, what thou art called; and all night thou tellest it."
+lua     say "And up above, on the hill, thou canst hear him. He is asking the name of a star. He is asking it of a dog. There is no dog up there that belongs to anybody. It sounds as if there are several."
+lua     till(6)
+lua     sound "bell"
+lua     say "He comes down when the lamp is nearly out. He has grass all over him. \"It ran home,\" he says. \"That is the end of it! It was so SIMPLE. It ran all the way home, and they had left the door on the latch.\""
+lua     say "And he shoos thee out, and puts his back where thine has been, like somebody getting into a warm bed."
+lua     fade(0)
+lua     keep.ending = "night"
+lua   end
+lua   take(LAMP)
+lua   stage(5)
+lua   journal "Thou hast found Ederic, ninth king of Ardun, and said his name to him. Tell Ysolde Penhallow."
+lua   mark("Ysolde Penhallow", ysolde:spot())
+lua end
+lua
+lua local function rite()
+lua   scene(function()
+lua     camera(STONE)
+lua     say "There is a flat stone in the midst of the howes, with a hole in it as big as a coin. Somebody has cut dogs all the way round it. In the middle, where a name was, it is quite smooth."
+lua     say "The lamp takes at the first spark, as if it had been kept trimmed. It is very still. One could swear that the hill was holding its breath."
+lua     local names = { "Osric", "Emeric", "Ederic", "Edmer", "Aldric" }
+lua     local n = choose("Say: Osric", "Say: Emeric", "Say: Ederic", "Say: Edmer", "Say: Aldric", "Say nothing yet")
+lua     if n == 6 then camera() keep.wait = true return end
+lua     hero:say(names[n] .. ".")
+lua     if n == 3 then
+lua       sound "spell"
+lua       met()
+lua       camera()
+lua       return
+lua     end
+lua     say(({ "\"He was the tall one,\" says somebody, a long way down, sounding puzzled; and then he is not there any more.",
+lua            "\"No,\" says somebody, a long way down. \"No, I do not think... It is very like.\" And then he is not there any more.", "",
+lua            "\"That is how it starts,\" says somebody, a long way down, quite eagerly; and then he is not there any more.",
+lua            "Somebody, a long way down, says it over to himself, to see if it fits. It does not. And then he is not there any more." })[n])
+lua     say "But there is something else down there that is listening for names, and that one was nobody's. It comes up through the stone to see if thou hast any more."
+lua     sound "moan"
+lua     shake(1)
+lua     camera()
+lua     stage(4)
+lua     foes("skeleton", 4, STONE, "what comes for a wrong name")
+lua     journal "That was not his name. Lay what has come up for it; and look again in the libraries. Six letters: it begins with E, D, as he cut it on the gate at Thornmere, and ends as the stone does that was rubbed for Chang'an: R, I, C."
+lua   end)
+lua end
+lua
+lua every(1, function()
+lua   if not near(STONE, 4) then keep.wait = nil return end
+lua   if stage() == 4 and foes_left() == 0 then stage(3) keep.wait = nil end
+lua   if stage() == 3 and not keep.wait and has(LAMP) then
+lua     if night() then keep.wait = true rite() return end
+lua     keep.wait = true
+lua     scene(function()
+lua       say "By day it is only a stone, and somebody has had a picnic on it."
+lua       if choose("Wait here for the dark", "Come back by night") == 1 then
+lua         fade(1)
+lua         till(22)
+lua         fade(0)
+lua         keep.wait = nil
+lua       end
+lua     end)
+lua   elseif done() and night() and not keep.wait and day() >= (keep.last or 0) + 3 then
+lua     -- (and ever after: one thing that has happened)
+lua     keep.wait = true
+lua     keep.last = day()
+lua     scene(function()
+lua       camera(STONE)
+lua       say "\"Oh, good evening!\" says the hill. \"Has anything happened?\""
+lua       local n = choose("I have been walking. I will tell thee where", "The price of wool is up", "Not a thing. It was a very ordinary day")
+lua       if n == 1 then say "He wants all of it. He wants to know what was at the side of the road."
+lua       elseif n == 2 then say "\"Is it?\" says Ederic, with deep satisfaction. \"It was up LAST time.\""
+lua       else say "\"Was it?\" says Ederic. He says nothing for a little. \"Was it really? Tell me about that,\" he says." end
+lua       karma(40)
+lua       heal()
+lua       camera()
+lua     end)
+lua   end
+lua end)

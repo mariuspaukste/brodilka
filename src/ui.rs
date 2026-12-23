@@ -96,6 +96,8 @@ struct WinJ {
     doll: Option<(u32, usize, usize, usize, f32, f32)>,
     /// a teller's portrait: its place on the sheet of faces (`bake/faces.rs`)
     face: Option<usize>,
+    /// a book's plate, to be had of `book_plate`
+    plate: Option<&'static str>,
 }
 impl WinJ {
     fn new(id: &'static str, title: &str) -> WinJ {
@@ -108,6 +110,7 @@ impl WinJ {
             tabs: vec![],
             doll: None,
             face: None,
+            plate: None,
         }
     }
     fn foot(&mut self, l: &str, c: &str) {
@@ -157,6 +160,9 @@ impl WinJ {
         s.push(']');
         if let Some((id, f, fw, fh, ax, ay)) = self.doll {
             let _ = write!(s, ",\"doll\":[{id},{f},{fw},{fh},{ax},{ay}]");
+        }
+        if let Some(p) = self.plate {
+            let _ = write!(s, ",\"plate\":{}", esc(p));
         }
         if let Some(k) = self.face {
             use crate::bake::faces::{FACE_H, FACE_W};
@@ -869,6 +875,9 @@ impl Game {
                 if !vd.buys.is_empty() || !vd.buys_ids.is_empty() {
                     w.foot("Sell", &format!("vendor:{}:sell", id));
                 }
+                if v == V_LIBRARIAN {
+                    w.foot("What hast thou on old Ardun?", "shelf");
+                }
                 if v == V_BANKER {
                     w.foot("Bank box", "open:bank");
                 }
@@ -1431,6 +1440,36 @@ impl Game {
                 w.foot("Leave the library", "close");
                 w
             }
+            Win::Shelf(lib) => {
+                let mut w = WinJ::new("shelf", "Old books: the history of Ardun");
+                for (k, b, read) in self.shelf(lib) {
+                    let r = Row::new(if read { "\u{1f4d6}" } else { "\u{1f4d5}" }, b.title, b.by);
+                    let l = if read { "Again" } else { "Read" };
+                    w.rows.push(r.btn(l, &format!("book:{k}:0")));
+                }
+                w.foot("Put them back", "close");
+                w
+            }
+            Win::Book(_, k, p) => {
+                let b = &crate::game::books::books()[k];
+                let mut w = WinJ::new("book", b.title);
+                let (text, plate) = self.page(k, p);
+                w.plate = plate;
+                w.head = text
+                    .split('\n')
+                    .filter(|l| !l.is_empty())
+                    .map(String::from)
+                    .collect();
+                if p > 0 {
+                    w.foot("Back", &format!("book:{k}:{}", p - 1));
+                }
+                w.foot("The shelf", "shelf");
+                if p + 1 < b.pages.len() {
+                    let l = format!("Turn over \u{b7} {} of {}", p + 1, b.pages.len());
+                    w.foot(&l, &format!("book:{k}:{}", p + 1));
+                }
+                w
+            }
             Win::Shrine => {
                 let mut w = WinJ::new("shrine", "The Shrine");
                 let (head, foot) = self.shrine_lines();
@@ -1509,6 +1548,8 @@ impl Game {
                 }
                 None => self.msg("Thou art too far away to trade.", C_WARN),
             },
+            "shelf" => self.open_shelf(),
+            "book" => self.turn_to(num(1).max(0) as usize, num(2).max(0) as usize),
             "passage" => self.take_passage(num(1) as u32),
             "trouble" => {
                 let what = arg(1).to_string();

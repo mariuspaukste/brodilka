@@ -1411,6 +1411,23 @@ function btn(label, c) {
   b.addEventListener('click', (ev) => { ev.stopPropagation(); cmd(c); });
   return b;
 }
+// a book's plate, painted by the game when the book is first opened
+const plates = new Map();
+function plateOf(id) {
+  if (plates.has(id)) return plates.get(id);
+  if (!ex.book_plate) return null;
+  const b = new TextEncoder().encode(id);
+  const at = ex.pack_buf(b.length);
+  new Uint8Array(ex.memory.buffer, at, b.length).set(b);
+  const n = ex.book_plate(b.length), w = n & 0xffff, h = n >>> 16;
+  if (!n) return null;
+  const px = new Uint8ClampedArray(ex.memory.buffer, ex.book_plate_ptr(), w * h * 4).slice();
+  const cv = el('canvas', 'plate');
+  cv.width = w; cv.height = h;
+  cv.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
+  plates.set(id, cv);
+  return cv;
+}
 let lastWinKey = '';
 let isGhost = false;
 function renderUI(u) {
@@ -1435,6 +1452,8 @@ function renderUI(u) {
   // (a quest's has much to say: on a dark ground, to be read)
   win.classList.toggle('tale', w.id === 'tale');
   // the living hear the line spoken over the speaker's head; a ghost reads it here
+  // a book, open: its page, and the plate over it
+  win.classList.toggle('book', w.id === 'book');
   win.classList.toggle('spoken', w.id === 'ctx' && !isGhost);
   // a teller's portrait, framed, to the left of the replies, as in the old games
   win.classList.toggle('withface', !!(w.face && faces));
@@ -1459,6 +1478,7 @@ function renderUI(u) {
     for (const [l, c, on] of w.tabs) { const b = btn(l, c); if (on) b.classList.add('on'); tabs.appendChild(b); }
     win.appendChild(tabs);
   }
+  if (w.plate) { const cv = plateOf(w.plate); if (cv) win.appendChild(cv); }
   if (w.head.length || w.doll) {
     const hd = el('div', 'head');
     // the paperdoll: the hero as the game baked them, in their gear

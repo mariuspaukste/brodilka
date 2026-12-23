@@ -1,0 +1,352 @@
+# The history of Ardun, as five libraries have it. A book: `= id | library |
+# title | who wrote it`, then its pages, parted by `---`. Its plate is the
+# picture of the same id (`bake/plates.rs`). What is true: the ninth king,
+# Ederic, went down alive under the howes to hold a door shut, on the promise
+# that whoever was king would come each midwinter with a lamp, say his name,
+# and tell him one thing that had happened. The promise was kept four hundred
+# years. King Osmund was ashamed of it, and burned the library. The Witch of
+# Vathmor is Ederic's sister, and is digging.
+
+= kings | records | The Kings of Ardun, for the Use of Schools | printed at Caer Ardun, W.Y. 611
+Children should have the Kings by heart, and say them without looking.
+
+First was Aldwin, called the Builder, who found a hill and put a wall on it. Second was Hereward his son. Third was Queen Sunniva, who planted the Midsummer Oak and was laughed at.
+
+Fourth, Aldwin again. Fifth, Osric, who was tall. Sixth, Hereward the Lame, who was quick.
+---
+Seventh was Queen Edlin, who made the peace with the elves by losing to them at chess, eleven years running, on purpose.
+
+Eighth was Halewyn, a sad man with three children. In his time the wells began to go wrong, and the old count of years was ended.
+
+Tenth was King Wymond, who began the new.
+---
+QUESTIONS.
+
+1. What did Queen Sunniva plant?
+2. Why did Queen Edlin lose?
+3. How many kings are there before King Wymond? Count them on thy fingers. Count them again.
+
+(The Master of the School begs to say that the numbering is correct as printed, that it has been correct as printed for two hundred years, and that he would be obliged if parents would stop writing to him.)
+---
+In this copy somebody has gone down the margin with a pencil, a dot to each king. Between the eighth and the tenth there is no dot. The pencil has been pressed there so hard, and for so long, that it has gone through the page, and through the next one; and made a small grey hole in King Wymond.
+
+= daybook | records | Day-book of the North Gate, W.Y. 402 | kept by the Roadwardens
+Tuesday. Rain. Let in: nine carts, a bishop, geese. Let out: the same bishop.
+
+Wednesday. Rain. Warden Thorley has been told again about the dog.
+
+Thursday, a little after midnight. Fire in the King's library. All hands with buckets. The King was on the steps in his night-shirt. He was not shouting. I put it down because I thought it odd.
+---
+Thursday, still dark. Five carts came down from the back of the library at a run, with a clerk on each, and no lamps. I said, what have you there, and the first one said, Everything we could lift.
+
+I am bound to take a penny a wheel. I found that I had something in my eye, and by the time that it was out they were through.
+---
+They parted at the crossroads. One went no further than Thornmere. One took the wood road, for the Vale. One made for the coast and said Velaquara. One was for the hot countries, if the ox lived. The last one said she did not know, but that she had an uncle who had once met a man from Chang'an.
+
+Not one of them had asked another what was in his cart. I thought that wise, at the time.
+---
+Friday. The King's men came for my book. I gave them last year's.
+
+They have also planed the left-hand gatepost. That was where the boys cut their letters, and there was one from the old count, before the wardens' time, about as high as my belt. He can only have been eight or nine. He had cut an E, and then a D, and then you could see where somebody had caught him.
+
+I had always meant to ask who that was.
+
+= howes | records | What Was Said to Me | the notes of a herb-wife of Thornmere, W.Y. 634
+I am no scholar. I write it down because nobody will believe me, and it is easier not to be believed by paper.
+
+They call it the Grey Pestilence. It is not grey, and I have never been sure that it is a pestilence. Nobody caught it from a well, or a rat, or from me, and I have had it breathe in my face for a year.
+
+It came down off the Howe-downs, on the still nights, and it took the nearest houses first.
+---
+First they would lose small names. The dog's. The thing thou stirrest a pot with. They would laugh.
+
+Then it was the children's; and then they did not laugh. Then their own. And when they had lost that, they were not ill, thou understandest. There was nothing the matter with them. They only lay very quiet, as a house does, when everyone has gone out of it.
+---
+I sat with sixty-one. Toward the end a good many of them spoke, and always the same thing, in the same voice, and it was not theirs. It was a young man's voice. It was very polite.
+
+It said: "I beg your pardon. Has anyone come?"
+
+I used to say no. It seemed a cruelty to lie. I wish now that I had said yes, and asked him who he was.
+---
+What helped was this, and it is not in the books. I had old Joss, who was as far gone as any, and I sat there and called him by his name, over and over, for a night and a day. I called him till I had no voice. And he came back.
+
+So I do not think that it is a sickness. I think that there is something under those hills that is hungry for names. And I think that there was once somebody who stood in its way, and that he is getting tired.
+
+= courtesy | vale | A Courtesy to the Short-lived | by Aelindra of the Vale
+My granddaughter tells me that it is ill-mannered to speak of mortals as though they were weather. She has asked me to describe one. Very well.
+
+He was about twenty, which is a kind of leaf. He came to us with his mother's chess-board under his arm, and he lost to me; and I saw that he was losing on purpose, and he saw that I saw. We both laughed until the swans complained.
+
+I do not think that I had laughed in ninety years.
+---
+He sang, very badly. He could not pass a dog. He asked the name of everything: each star, each step of the stair. "It is only polite," he said. "How else will they know that I mean them?"
+
+His own name takes three breaths to say, as we say things. I have it still. I shall not write it here. I was asked not to; and then, when I went to ask whether I might, there was nobody left alive who knew what I was talking about. They do go so quickly.
+---
+The last time, he came at night, and he did not bring the board. He said: "If one had to stop in a room, for a long time, and mind a door; what would you take?"
+
+I said, a lamp. He said, "I had thought of that. They are to bring me one."
+
+I said that a long time was longer than he knew. He said, "But you have done it." And I, who am eleven hundred years old, could not think of a single useful thing to tell him.
+---
+I told him this. That it is not the dark. One gets used to the dark. It is that nobody says one's name; and one evening one reaches for it, as for a cup on a shelf, and the shelf is bare.
+
+"Oh," he said. "Well, that is easily mended. I shall have them promise."
+
+I have thought since that I might have gone and said it to him myself. It is a day's walk. It did not come into my head until there were four hundred years in the way. One is always so sure that somebody else is seeing to it.
+
+= door | vale | How the Door Was Shut | an account for those who were not there
+Under the hills that men call the Howe-downs there is a place where the world was not finished. We always knew of it. We did not build there. We thought that this was the same thing as telling people.
+
+There is nothing in it. I beg that this may be read slowly. There is Nothing in it; and it is hungry, as a hole in a boat is hungry; and what it is hungry for is whatever makes one thing not another. It begins with names.
+---
+In the eighth king's time a well was dug too deep. First the bucket came up without any water. Then it came up, and nobody could think what it was called.
+
+We went to help. I say so because the men do not remember it. Seven of us sang it shut, and it stayed shut for as long as we sang. That was nine days. Then Ilvara fell down, and it was not shut.
+---
+A door is no use there. A door is only a word for a hole that someone is minding. It had to be minded, from within, by one who knew quite well who he was; and it could not be one of us. We are too many things. We have been so long about it.
+
+The old king said that he would go. But he was ill, and there were mornings when he took his daughter for his wife. The daughter said that she would go, and so she would have. Her brother got up before her.
+---
+He went down on the longest night. He had a lamp, and a clean shirt. He went backwards, down the steps, so as to go on looking at us, and he was telling us a story about a dog.
+
+We put the stone over. From that night they count their years: the Warded Years, they say, and they have quite forgotten what it is short for.
+
+He had not come to the end of the story. I should like to have known what the dog did.
+
+= promises | vale | On Promises | from the lore-hall of Starfall Vale
+There are three parts to a promise, and men remember one.
+
+The first is what is said. The second is what it is for. The third is who is to do it when thou art dead.
+
+As an example of the finest promise that ever I saw men make, I set down the one that was made at the Howe-downs, in the first of the Warded Years. I was asked to hold the ink.
+---
+WHAT WAS SAID. That on the longest night of each year he who is King in Ardun shall go up alone, on foot, with a lamp, and leave his crown at the bottom of the hill, where it can be cold without him.
+
+That he shall go to the stone, and say, aloud, the name of the one who is under it.
+
+And that he shall tell him one thing that has happened.
+---
+WHAT IT WAS FOR. The lamp, so that he should know that it was us. The name, so that he should know that it was he.
+
+The third was his own asking. He said, "It need not be a great thing. Say who has married. Tell me if the oak came up." He said that one could hold a door for ever, if one now and then heard something through it.
+---
+WHO WAS TO DO IT. They thought of that too! I was proud of them. It was to be told to each king, in the night after his crowning, by the keeper of the King's library, out of a book that had one page. And he was to be shown the way.
+
+I have been as far as the hill, lately. There is no path. Grass does not grow on a path that is walked on once a year. I had thought that they were merely late.
+
+= passenger | vela | Log of the Good Intent, out of Velaquara | Captain T. Marchmont, W.Y. 3
+Took on at the Grey Haven: hides, tallow, one passenger. The passenger is a lady of about five-and-twenty, with no baggage but a spade.
+
+It is a good spade. She will not have it stowed.
+
+She asked me, was Velaquara where they knew about doors. I said that they knew about locks, ma'am. She said it would do to begin with.
+---
+Heavy weather. She does not go below. The mate asked her was she not afraid, and she said that she had been afraid three years ago for one night, and used it all.
+
+She is learning the names of the ropes. I never knew a passenger do that. She says them over at night, by the rail. Then there is another name that she says; and she says that one last, every night, like a person trying a handle.
+---
+In the calm she told me a little. That she has a brother. That he is minding something, and that everyone is very grateful. "They are putting up a statue," she said. "They cannot have him out, so they are putting up a statue."
+
+I said that, if it was his own choosing... And she said: "I had my boots on. I had my hand on the lamp. He told me that there was a stone in my shoe."
+---
+Landed her at Lantern Quay. She paid in full, and asked who in the city could teach her glass, and mirrors, and anything that was good for looking round corners.
+
+I said it might take a lifetime to learn that. "Yes," says she. "I shall want several."
+
+I laughed. It was the way that she did not which has stayed with me. If ever I hear that somebody in the north has begun to dig, I shall know who is at the other end of the spade.
+
+= letters | vela | Letters Not Sent | found behind a mirror in the Rua das Lanternas
+Dear Ned,
+
+They would only laugh at this address. "Under the hill." I shall write it all the same, and bring them with me.
+
+I can blow a bottle now. It leans. I made a glass for seeing in the dark with, and saw a cat.
+
+They tell me that Wymond has come up to see you two winters running, and that he told you about the oak. He was always the good one. I am sorry that I threw the inkpot at him.
+
+M.
+---
+Dear Ned,
+
+I am sixty. I do not look it. There is a man here who sells years, and I shall not tell you what they cost, because you would make the face.
+
+I have been thinking about the dog. In the story. I believe that you made it up as you went down, and that you did not know the end of it yourself. You never could bear for anybody to be frightened on a staircase.
+
+M.
+---
+Dear Ned,
+
+I have been north, to look at the back of the hill. There is a country there that nobody wants, all cinders, and the people in it have tusks. I like them. They have never once told me how grateful they are.
+
+They are miners. I asked them if they could dig from there to you. They sat down and worked it out with pebbles. Six hundred years, they said, if they were let alone; and they have been so kind as to begin.
+
+M.
+---
+Dear Ned,
+
+They burned the library. I had it from a clerk who came in on a cart, with his eyebrows gone. He cried when he told me what the King had said, and I went and stood on the quay.
+
+There is nobody now to say it to you. So I say it. Every night, out loud, facing north. I do not know how thick a hill is.
+
+Hold on. I know that you were told that you had to hold the door. I am only asking you to hold on. I am coming round by the back.
+
+M.
+
+= invoice | vela | An Invoice, with Remarks | from the papers of Bastiam Coro, dealer in oil
+TO THE KING'S GRACE OF ARDUN, W.Y. 402.
+
+To lamp oil, best, forty casks.
+To carriage of same, by night.
+To not asking.
+To one man with a torch, that being myself, the first man having looked in at the window and gone home.
+
+The sum is at the foot. I have since sent back half.
+---
+REMARKS. I am old, and I will say it. King Osmund was not a bad man. He was a tidy one.
+
+He had gone up the hill on his first midwinter, as he had been bidden, with the lamp, and said the name, and told him that the price of wool was up. And a voice said out of the ground: "Oh, that is good. Thank you. Is it snowing?"
+---
+He told me this himself, in the cart. He said, "I have ruled for a year. I thought that I sat on a chair. I sit on a boy. All of us, every one, we have been sitting on a boy, and he says THANK YOU."
+
+He said he could not go up again. And if he did not go, he could not bear for anyone to know that there was somewhere that he had not been.
+
+So there was to be no list with that name on it, and no page. There would have been nine kings and then ten. He took out the ninth, and could not count any better than that.
+---
+It burned very well. Paper does.
+
+He stood there in his night-shirt, and when the roof went, he said, quite quietly, "Now nobody has to be ashamed." There was a clerk going by him with her arms full, and her hair alight, and she stopped. She said: "Now nobody has to be thanked, your Grace"; and went on.
+
+I have been in oil for fifty years. I never sold a cask of it since but I have wondered who is sitting in the dark.
+
+= tables | surya | Eclipse Tables, with a Digression | by Madhav Joshi, of Suryagarh
+For the reckoning of the shadow at the third hour, take the sine of the altitude; add the correction; and be patient.
+
+The digression is upon Nothing. A box of papers came to my father from the cold countries, on an ox. The ox had died at our gate, with an air of having done its duty. In the papers there is a hole under a hill. The northerners are greatly afraid of it, and call it a demon. It is no demon. I shall show that it is a kind of number.
+---
+We have a sign for nothing, and it is a great convenience. Write it after a one, and it makes ten. But multiply by it! Then whatever thou hadst, a king or a cow, thou hast nothing; and there is no telling from what is left which one it was.
+
+This is what lies under the hill at Ardun. It does not kill. It multiplies.
+---
+How then is it held? Consider. There is one thing only that nothing cannot be multiplied into, and that is a thing which is not a quantity at all: a this; a thou.
+
+So they have set a name in the gap, as one sets a wedge. The papers do not give it, and are scorched at that place. But the clerk who copied them had left room for it, and he was a neat man, and I have measured the room. The name has six letters. I will stake my instruments on that.
+---
+A wedge will hold for ever, if it be struck now and then. I find that it was struck once in each year, for four hundred and two years; and thereafter not.
+
+I have made the calculation of when it will slip. It was not difficult. I made it again, and then I went out and looked at my daughter for some time.
+
+If any reads this in the north, about the six hundred and twentieth of their years: go up and say it. It is the easiest thing in the world. I cannot think why nobody has.
+
+= cure | surya | The Traveller's Cure for Ardun Fever | by the physician Sushila Vaidya
+A wool-merchant was brought to me from the north. He had no heat in him, and no spots. He had mislaid his name. He was not at all distressed. It was his wife who was distressed.
+
+I tried turmeric. I tried neem. I tried him with a mirror, and he bowed to it.
+---
+I have a small son, who is not permitted in the sick-room, and is always there. He sat upon the merchant's feet, and asked him what was that, and that, and that; as he asks me, all day, until I could weep.
+
+The merchant said that it was a lamp. He said it was a jug. By evening he had said that it was a beard, and that it was his; and he had begun to weep himself, which in this illness is a very good sign.
+---
+THE CURE. Take one child, of about four years. Apply daily.
+
+Where there is no child, let the family sit round the bed, and call the sick one by the name, and tell of things which have happened. Not great things. The great ones slide off. It is the price of onions that brings them back.
+---
+He told me, when he was well, what it had been like. He said that it was like standing in a long passage, with a lamp that had gone out; and there was a young man there who had his back against a door. He was so tired, the merchant said, that he was asleep on his feet.
+
+And the young man opened one eye, and said, "You should not be down here, sir. Go back up. Is there anybody calling you?"
+
+He said, "There is always somebody calling you, if you listen." And then he listened, himself, for a little while.
+
+= well | surya | The King and the Well | a dialogue, for two voices
+THE KING. Well, what is at the bottom of thee?
+
+THE WELL. Water, O King; and under the water, stones; and under the stones, someone.
+
+THE KING. Who?
+
+THE WELL. It is he who holds me up.
+---
+THE KING. I hold thee up. It says so upon the coins.
+
+THE WELL. Then let go, O King, and we shall see which of us falls.
+
+THE KING. I shall give him a palace.
+
+THE WELL. He has no use for a palace.
+
+THE KING. I shall give him a feast-day; I shall give him a temple, with a gold roof.
+
+THE WELL. O King, he can hear the feast. It is just over his head.
+---
+THE KING. What does he want, then?
+
+THE WELL. He wants to know if it has rained.
+
+(Here the King is silent. In our town the player who speaks for the King must be silent at this place until somebody in the crowd cannot bear it, and calls out: "It rained on Thursday!" There is no play until they do. In a good year they all shout.)
+---
+THE WELL. He thanks thee.
+
+THE KING. I did not say anything.
+
+THE WELL. No.
+
+(It is an old piece, and came to us with the northern papers, in a hand that had been in a fire. The children like the Well best. I had to play the King for thirty years before I understood that it is he who is at the bottom.)
+
+= envoy | china | A Sealed Report upon the Kingdom of Ardun | by the envoy Shen Wuling, W.Y. 211
+Your servant has been two years among the northerners. They are large, and damp, and kind to horses. They have no examinations. It is a wonder that they have anything.
+
+Their king is called Edwy. He eats with a knife. Your servant had set him down as a barbarian until the longest night of the year, of which he now begs leave to report under seal.
+---
+The King asked if I would walk with him. There was snow. He carried his own lamp. At the foot of a hill he took off the crown, and set it on a stone, and put his glove on it, as one covers a cage.
+
+At the top there is a flat rock with a hole in it as big as a coin. The King of Ardun lay down on his face in the snow, and put his mouth to the hole, and said a name.
+
+And then he said: "It is Edwy. I have come. My wife has had a girl."
+---
+There came a sound from the rock. Your servant had taken a little wine, and had taken off his hat. It was a laugh; the kind that one gives on being woken with good news.
+
+It said, "What have you called her?"
+
+They talked for as long as the lamp lasted. It was all about the girl. Your servant had turned his back, to be polite, and he finds that he has nothing whatever to report of the northern defences.
+---
+Going down, the King asked me not to write the name. I have not. But I may say that I had made a rubbing of the rock while they were talking, from habit, and that I send it with this, so that it may be locked up by somebody who does not know what it is.
+
+In my opinion it would be useless to conquer Ardun. It is already held.
+
+= ninth | china | The Matter of the Missing Ninth | a model answer, Chang'an, second degree
+QUESTION. A list of kings has an eighth and a tenth. Discuss.
+
+ANSWER. The candidate observes that there are three ways to lose a king. He may be forgotten; he may be hidden; or he may be where one has not looked.
+
+A forgotten king leaves no gap. The list closes over him, like water. Therefore somebody remembered, at the very moment of leaving him out, that he was there.
+---
+Next: who hides a wicked king? Nobody. We have eleven, and are examined on them. They are of great use in frightening princes. One hides only what one owes.
+
+The eighth king had three children. The tenth was the youngest of them. The eldest is said by the northerners to have become a Witch, which is what they call a woman who will not stop asking. One is left over.
+---
+Next: their years are counted from a night on which, by their own chronicles, nothing happened. The candidate respectfully doubts it. People do not begin to count from nothing. They begin from the last time that they saw someone.
+
+It follows that the ninth king reigned for one evening. It follows that he is still reigning, since nobody has recorded that he stopped.
+---
+CONCLUSION. He is at the place where the count begins. He ought to be told that it is the year six hundred and something, and that he may be proud of it.
+
+(In red, in the examiner's hand: "The reasoning is sound. The feeling is excessive. The candidate has wept on the paper. Passed, second in the list." And below it, in the same hand, but smaller: "Has anybody told him?")
+
+= rubbing | china | A Rubbing from a Northern Stone | artist not known; see the sealed report
+It is one large sheet, folded in eight, black with wax. One has to hold it slantwise to the window.
+
+There is a border of dogs. They are running after one another, nose to tail, all the way round, and whoever cut them was fond of dogs, and in a hurry.
+---
+In the middle there is a hand, held up flat, as one holds it against a door. It is about life size. It is not carved. The stone has worn away round it.
+---
+Under the hand there was a name. It has been touched so often, by so many cold fingers, one night in a year, that the front of it is quite smooth. One can only make out the end:
+
+· · · R I C
+
+And someone has scratched beneath, with a knife, and not very well, in letters that get smaller as they come to the edge:
+
+HE ASKED IF IT WAS SNOWING. IT WAS.
+---
+There is something the matter with this sheet. The keeper of the library does not care to be alone with it, and has asked that it should be kept at the back.
+
+It is the hand. When it came here, in the time of the Tang, it was noted by the clerk that there were four fingers and a thumb, spread wide. They are not spread now. They have closed; not all the way; as if it had been a very long time, and he had begun to look for something to hold on to.

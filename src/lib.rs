@@ -615,6 +615,21 @@ pub extern "C" fn studio_figure(len: usize) -> u32 {
 pub extern "C" fn studio_figure_ptr() -> *const u8 {
     unsafe { (*(&raw const FIGURE)).as_ptr() }
 }
+/// The plate of the book named in the pack buffer, at `book_plate_ptr`; its
+/// width + height * 65536, or 0.
+#[no_mangle]
+pub extern "C" fn book_plate(len: usize) -> u32 {
+    use bake::plates::{plate, H, W};
+    let Some(px) = plate(&pack_text(len)) else {
+        return 0;
+    };
+    unsafe { *(&raw mut FIGURE) = px };
+    W as u32 | (H as u32) << 16
+}
+#[no_mangle]
+pub extern "C" fn book_plate_ptr() -> *const u8 {
+    studio_figure_ptr()
+}
 /// Every item there is, JSON in OUT.
 #[no_mangle]
 pub extern "C" fn studio_items() -> usize {

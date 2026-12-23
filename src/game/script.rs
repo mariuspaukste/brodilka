@@ -34,7 +34,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 56] = [
+const FUNCS: [&str; 58] = [
     "print",
     "say",
     "choose",
@@ -91,6 +91,8 @@ const FUNCS: [&str; 56] = [
     "kept",
     "_town",
     "_fortune",
+    "read",
+    "_quiet",
 ];
 
 const PRELUDE: &str = r#"
@@ -1284,6 +1286,22 @@ impl Host for Hand<'_> {
                 let k = a.int(0)?.clamp(0, 3) as usize;
                 self.g.sim.economy.fortune(k, a.num(1)? as f32);
             }
+            "read" => {
+                // whether a book has been read through, by its id
+                let id = a.text(0)?;
+                let Some(r) = self.g.has_read(&id) else {
+                    return Err(format!("there is no book called '{id}'").into());
+                };
+                out = b(r);
+            }
+            "_quiet" => {
+                // a hostile place settles down to this strength, and stays
+                let (id, n) = (a.text(0)?.to_string(), a.num(1)? as f32);
+                for s in self.g.sim.sites.iter_mut().filter(|s| s.id == id) {
+                    s.base = s.base.min(n);
+                    s.strength = s.strength.min(n);
+                }
+            }
             "_on" => self.hook(&a)?,
             "_who" => {
                 self.who(&a.text(0)?)?;
@@ -1749,6 +1767,12 @@ impl Game {
         }
     }
 
+    /// Whether the quest of this title (in small letters) has been done.
+    pub(super) fn tale_is_done(&self, title: &str) -> bool {
+        let t = &self.tales;
+        let mut l = t.list.iter().filter(|q| q.title.to_lowercase() == title);
+        l.any(|q| t.kept.get(&q.id).is_some_and(|k| k.done))
+    }
     /// What scripts have put in `keep`, to be saved.
     fn tale_vals(&self, t: &Tale) -> Vec<(String, Plain)> {
         let Some(l) = &t.lua else {

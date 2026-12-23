@@ -10,6 +10,7 @@ pub mod blast;
 pub mod blaze;
 pub mod bloodmoon;
 pub mod boat;
+pub mod books;
 pub mod bounty;
 pub mod bowcraft;
 pub mod camping;
@@ -580,6 +581,9 @@ pub enum Win {
     /// before the easel in the Library of Velaquara: the host shows its
     /// pictures (web/library)
     Library,
+    /// a library's books on Ardun, and one of them open (`game/books.rs`)
+    Shelf(&'static str),
+    Book(&'static str, usize, usize),
 }
 
 pub struct Corpse {
@@ -673,6 +677,8 @@ pub struct Pl {
     pub kills: i32,
     /// the best score the player has made at Lines in a pub (`game/lines.rs`)
     pub lines_best: i64,
+    /// the books of Ardun read through, a bit each (`game/books.rs`)
+    pub read: u32,
     /// show the dice in the journal (`game/dice.rs`)
     pub dice_log: bool,
     /// seconds till the player may try to talk a monster down again
@@ -792,6 +798,7 @@ impl Pl {
             fame: 0,
             kills: 0,
             lines_best: 0,
+            read: 0,
             dice_log: true,
             parley_t: 0.0,
             tips_t: 0.0,
@@ -4808,6 +4815,8 @@ impl Game {
                     self.sit_to_lines();
                 } else if o == O_EASEL {
                     self.open_library();
+                } else if o == O_SHELF {
+                    self.open_shelf();
                 } else if o == O_HATCH {
                     self.open_hatch();
                 } else if o == O_DEEPDOOR {
@@ -5987,11 +5996,14 @@ impl Game {
             // (the Sleeper's idol only when sent to break it)
             let idol =
                 o == O_RUIN && self.map.style[idx(x, y)] == RUIN_IDOL && self.quests.idol == 1;
+            // (a library's shelves, for what stands on them)
+            let books = o == O_SHELF && self.library_at(x, y).is_some();
             if matches!(
                 o,
                 O_ANVIL | O_FORGE | O_ANKH | O_GAMEBOARD | O_EASEL | O_HATCH | O_DEEPDOOR
             ) || own_box
                 || idol
+                || books
             {
                 self.cancel_activity();
                 let pend = if o == O_ANKH {

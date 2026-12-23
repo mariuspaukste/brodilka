@@ -462,7 +462,7 @@ away; *A Star by Appointment*, of a machine with three rings to be set; and
 they ended (`kept("A Star by Appointment", "ending")`). In China: *The
 Eight-Legged Essay*, of an examination paper sold in Chang'an before the day;
 *The Weaver's Reflection*, after the old tale of the white snake, in Suzhou;
-*The Cold Kiln*, at Jingdezhen; and, made with the form, *A Hold Half Empty*,
+*The Cold Kiln*, at Jingdezhen; *The Ninth King*, at Thornmere; and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The tests play them through (`src/game/script/tests.rs`).
 
@@ -910,6 +910,21 @@ game's own file stays a plain copy: to update it, copy the repository's
 there. The pub chalks your best score on its board (kept in the save), and
 each time you beat it the barkeep, who has money on the regulars, stands you
 a fifth of the new score in gold, up to 300 (`src/game/lines.rs`).
+
+## The books of Ardun
+
+When the King's library at Caer Ardun burned, five carts got away with what
+could be lifted, and nobody has read all of it since. Three books each are in
+the House of Records at Thornmere, the lore-hall of Starfall Vale, the Library
+of Velaquara, the library of Suryagarh and the one in Chang'an: a school-book,
+a gate-keeper's diary, a ship's log, letters, an invoice, a play. No two tell
+it the same way; between them they do tell it. Tap a library's shelves, or ask
+the librarian. Each book opens on a plate, painted by the game in pixels when
+the book is first opened (`src/bake/plates.rs`), and what has been read
+through is kept with the character. The text is `src/books/ardun.txt`, the
+code `src/game/books.rs`. *The Ninth King*, from Ysolde Penhallow outside the
+House of Records, is the quest that needs them; a quest can ask
+`read "daybook"`, whether a book has been read, by its id in that file.
 
 ## The Library of Velaquara
 

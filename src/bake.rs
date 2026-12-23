@@ -20,6 +20,7 @@ mod home;
 pub mod icons;
 mod monkey;
 mod panda;
+pub mod plates;
 pub mod road;
 mod rooms;
 mod shore;
