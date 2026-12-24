@@ -4,6 +4,7 @@
 use std::f32::consts::{PI, TAU};
 
 mod fetes;
+mod norse;
 
 pub const W: usize = 176;
 pub const H: usize = 104;
@@ -310,7 +311,12 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 46] = [
+const PLATES: [(&str, fn() -> Art); 51] = [
+    ("under the ice", norse::under),
+    ("the eye", norse::eye),
+    ("the town sings", norse::sings),
+    ("in the snow", norse::unveiled),
+    ("two cups", norse::cups),
     ("the brown one", fetes::brown),
     ("the mittens", fetes::mittens),
     ("forty-one parcels", fetes::street),
@@ -379,6 +385,10 @@ pub fn known(id: &str) -> bool {
     if let Some(t) = id.strip_prefix("tags:") {
         return t.len() == 4 && t.bytes().all(|c| b"-jhpm".contains(&c));
     }
+    // (a dead man's stone)
+    if let Some(w) = id.strip_prefix("runes:") {
+        return norse::stone_of(w);
+    }
     // (the pages of the calendar: `plates/fetes.rs`)
     if let Some(k) = id.strip_prefix("fete:") {
         return k
@@ -407,6 +417,9 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     }
     if let Some(t) = id.strip_prefix("tags:").filter(|_| known(id)) {
         return Some(fetes::parcels(t.as_bytes()).done());
+    }
+    if let Some(w) = id.strip_prefix("runes:").filter(|_| known(id)) {
+        return Some(norse::runes(w.as_bytes()).done());
     }
     if let Some(k) = id.strip_prefix("fete:").filter(|_| known(id)) {
         return Some(fetes::page(k.parse().ok()?).done());

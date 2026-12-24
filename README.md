@@ -473,7 +473,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Twenty-four come with the game (`web/studio/plan.txt`), to be played and to be taken
+Twenty-six come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -501,7 +501,10 @@ the Hands Said*, at Kanakpur, of an old dancer who has only her signs left; *The
 Down*, at the Hall of Mirrors, of a dancer of stone who is gone from her place,
 and a face to be put together from what three people saw; *The One With No Name
 On It*, in the Town, which can only be begun at midwinter, of five parcels and
-four tags; and, made with the form, *A Hold Half Empty*,
+four tags; *Hush*, at Hrafnvik in Hrimland, of five people who were each woken
+by one word, and what is under the ice; *Who Is It?*, there too, of a dead man
+who cannot say his name at the gate, since it is on his stone and is wrong;
+and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The journal's second tab lists them all (`src/game/ledger.rs`): those under
 way, those not begun, the nearest first, and those told. Each has a page of its

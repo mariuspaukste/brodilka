@@ -5308,3 +5308,606 @@ lua   if not keep.now or done() then return end
 lua   keep.now = nil
 lua   given()
 lua end)
+# Hush, at Hrafnvik in Hrimland: written in Lua. Five people have each been
+# woken by one word, and each believes that it was only they. The words are a
+# line of a song, and are to be put in their order.
+folk npc:6 119 1201 0 | Hallgerd the net-mender | 6 119 1201 | Knot, pull. Knot, pull. | *looks at the water, and then not at it* | There is a hole in this one that thou couldst drive a sledge through. | $face 5 | $dress 4c5c68 c8c4bc
+folk npc:6 130 1221 0 | Tosti | 6 130 1221 | I hold the rivets. It is an important job. | *is not asleep* | $face 2 | $dress 8c3a30 d8b868 | $size 74
+folk npc:6 142 1189 0 | Orm of the night gate | 6 142 1189 | Quiet. I like it quiet. | Name and business. Oh; it is thee. | $face 1 | $dress 3c4450 7c5030
+folk npc:6 149 1217 0 | Bergljot the brewster | 6 149 1217 | Not till it has finished talking. One can hear it, in the vat. | Up before the birds. Every day of my life. | $face 3 | $dress b08838 a8502c
+quest 25 Hush
+lua -- Hush: five words, that five people were woken by.
+lua about("Hallgerd the net-mender", "on the quay at Hrafnvik, in Hrimland",
+lua   "At the same moment, on the same three nights, somebody wakes in Hrafnvik; and has a word in her mouth, and does not know whose it is. And the ice has begun to sing.",
+lua   "asleep=The end of the line=the eye", "follow=What thou wast asked=under the ice", "sung=All of Hrafnvik=the town sings")
+lua
+lua local hal = person "Hallgerd the net-mender"
+lua local tos = person "Tosti"
+lua local orm = person "Orm of the night gate"
+lua local ber = person "Bergljot the brewster"
+lua
+lua -- the end of the long pier
+lua local PIER = spot(109, 1206)
+lua local OUT  = spot(103, 1206)
+lua
+lua local WORDS = { "HUSH", "LITTLE", "ONE", "DOWN", "AGAIN" }
+lua local FROM  = { "Bergljot's: HUSH", "Tosti's: LITTLE", "thine own: ONE", "Hallgerd's: DOWN", "Orm's: AGAIN" }
+lua
+lua local function heard()
+lua   return (keep.hal and 1 or 0) + (keep.tos and 1 or 0) + (keep.orm and 1 or 0) + (keep.ber and 1 or 0)
+lua end
+lua local function enough()
+lua   if heard() == 4 and stage() == 1 then
+lua     stage(2)
+lua     journal "Bergljot woke with HUSH, Tosti with LITTLE, Hallgerd with DOWN and Orm with AGAIN; and each of them thinks that nobody else did. There is something missing. Go to the end of the long pier at Hrafnvik, by night, when the ice sings, and listen."
+lua     mark("the end of the long pier", PIER)
+lua   end
+lua end
+lua
+lua -- -------------------------------------------------------------- Hallgerd
+lua hal:topic(function()
+lua   if done() then return "Is it quiet?" end
+lua   if stage() == 0 then return "What came up in the net?" end
+lua   if stage() == 1 then return "The word that thou didst wake with" end
+lua   return stage() >= 2 and "They all woke. All four of you" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "asleep" and "\"Like a church,\" says Hallgerd. \"I sleep through. I lie there and I think, well, I am sleeping through; and it is morning.\""
+lua       or keep.ending == "follow" and "\"There is herring,\" says Hallgerd. \"There has not been herring since my mother's day. It must have been sitting on them.\" She thinks about how that sounded. \"Lying,\" she says."
+lua       or "\"Thursdays,\" says Hallgerd. \"We go down on Thursdays, now, and do it all through, in case. Orm is flat. I do not think that it minds.\"")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"Nothing,\" says Hallgerd. She does not look up. \"That is what came up. Three nights, and not a fish; not a weed. As though somebody had been round with a broom.\""
+lua     say "She pulls a knot tight. \"And it was WARM,\" she says. \"The net. In that water. It came up as warm as a sheet that somebody has just got out of.\""
+lua     say "One can hear it, now that she has stopped: out where the ice begins there is a note, very low, that goes on, and leans over, and goes on. \"That is the ice,\" says Hallgerd. \"It does that. It sings.\" And then: \"It did not use to have a TUNE.\""
+lua     if choose("What else happened, those three nights?", "Ice is only ice") == 2 then
+lua       say "\"So it is,\" says Hallgerd. \"So I have been telling it.\""
+lua       return
+lua     end
+lua     say "It is some time before she says anything. She has a look along the quay, one way and the other way."
+lua     say "\"I wake up,\" she says. \"In the black of the night; the same moment, each time. And there is a word in my mouth; and it is not MINE. It is as if I had been going to say it, for somebody. It is 'DOWN'.\""
+lua     say "\"I have not told them,\" says Hallgerd. \"My aunt had a voice in the wall. They were very kind to her. I do not want them to be kind to me.\""
+lua     say "\"There was a stop before it,\" she says. \"Like when one takes breath, in the middle of a line. And then: 'down'. And it was going to be something else, after; and I was awake.\""
+lua     keep.hal = true
+lua     stage(1)
+lua     journal "Hallgerd the net-mender wakes each night at the same moment with a word in her mouth that is not hers: DOWN; there was a breath before it, and something was to follow. She thinks that she is going the way of her aunt. Is it only she? Ask whoever else is awake at that hour: Orm at the north gate, Bergljot at the vats before the tavern, and the boy Tosti at the shipyard."
+lua     mark("Orm of the night gate", orm:spot())
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say "\"'Down',\" says Hallgerd. \"With a breath before it. I have looked in the net, and under the bed; and I have been down to look at the pier, in case it was that.\""
+lua     return
+lua   end
+lua   if keep.told_hal then
+lua     say "\"Orm!\" says Hallgerd. \"ORM. With that face.\" She has not got anything done for a quarter of an hour."
+lua     return
+lua   end
+lua   keep.told_hal = true
+lua   say "She stops. It is the first time that thou hast seen her hands with nothing in them."
+lua   say "\"Orm did?\" says Hallgerd. \"And the BOY? And he has not said? And I have been lying there; and Bergljot has been lying there; and there is one wall between us.\" She begins to laugh, and it does not altogether stay a laugh. \"Oh, we are a sensible people,\" says Hallgerd. \"We should sooner be mad than mention it.\""
+lua end)
+lua
+lua -- ------------------------------------------------------------------- Orm
+lua orm:topic(function()
+lua   if done() then return "A quiet watch?" end
+lua   if stage() == 1 then return keep.orm and "'Again'" or "Hast thou slept?" end
+lua   return stage() >= 2 and "It was not only thee" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "sung" and "\"I had never sung before,\" says Orm. \"I was asked not to, at my own wedding. But it was only the one word. I think that I got to the bottom of it.\"" or "\"Very,\" says Orm. He waits a bit, to see whether he is going to mind about that. \"It is all right,\" he says.")
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     if not keep.orm then
+lua       say "\"On watch?\" says Orm. \"No.\" And then, since it is a cold morning, and there is nobody about: \"Not to say slept. I was standing up.\""
+lua       local n = choose("There is no shame in it", "And what woke thee?")
+lua       if n == 1 then say "\"There is a FINE in it,\" says Orm." end
+lua       say "\"It was a word,\" he says. \"'AGAIN'. Out loud; well, not out loud. I had my mouth open. I thought that I had been singing. I have not got a voice. I have been asked to stop, by a dog.\""
+lua       say "\"It was the end of something,\" says Orm. \"I know that much. One always knows the end. There was 'again', and it had gone right down, like that, to the bottom; and then the ice left off. As if somebody had shut a door, very softly, so as not to...\" He stops. He looks at his spear. \"Do not tell the jarl,\" says Orm.\""
+lua       keep.orm = true
+lua       enough()
+lua     else
+lua       say "\"The last thing,\" says Orm. \"After it there was not any more. I was sorry, thou knowest. I should have liked to know how it began.\""
+lua     end
+lua     return
+lua   end
+lua   if not keep.told_orm then
+lua     keep.told_orm = true
+lua     say "Orm hears it to the end. He does not say anything. But he puts his shoulders down; and thou seest that he has had them up around his ears for three days."
+lua     say "\"I had thought that it was the drink,\" says Orm. \"And I had given it UP.\""
+lua     return
+lua   end
+lua   say "\"So that is how it begins,\" says Orm. \"'Hush'. Well, I never.\""
+lua end)
+lua
+lua -- -------------------------------------------------------------- Bergljot
+lua ber:topic(function()
+lua   if done() then return "How is the ale?" end
+lua   if stage() == 1 then return keep.ber and "'Hush'" or "Thou art up early" end
+lua   return stage() >= 2 and "It was not only thee" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"Asleep,\" says Bergljot. She has her ear on the vat. \"Hush.\" And then she hears herself; and goes red; and gives thee a cup of it."
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     if not keep.ber then
+lua       say "\"One has to be,\" says Bergljot. \"It wants looking at every two hours. It is like having a child, only that one may drink it.\""
+lua       if choose("Has anything woken thee?", "It smells very good") == 2 then
+lua         say "\"It ought to,\" says Bergljot. \"I have been up with it for three nights. More or less with it.\" She rubs her eyes."
+lua       end
+lua       say "\"I was awake,\" she says. \"I was by the vat, there; and there was nothing at all; only the cold. And I put up my finger, like this, and I said 'HUSH'. To nobody. The ale was not even working.\""
+lua       say "\"I had five,\" says Bergljot. \"They are all grown; and two are at sea. I have not said it in that voice for twenty years. One does not say it to ALE.\" She looks at the finger. \"And I thought, there, that is right; now for the rest of it. And there was no rest of it. It had only just begun.\""
+lua       keep.ber = true
+lua       enough()
+lua     else
+lua       say "\"It came first,\" says Bergljot. \"There was only the cold before it. It is how one begins. One puts up a finger.\""
+lua     end
+lua     return
+lua   end
+lua   if not keep.told_ber then
+lua     keep.told_ber = true
+lua     say "\"TOSTI?\" says Bergljot. \"That is not three doors down. Has his mother... no. He will not have told her.\" She has got her shawl on. She stands there with it on. \"Hush,\" says Bergljot slowly. \"Little. One does not say that to a thing that one is afraid of. That is not what it is FOR.\""
+lua     return
+lua   end
+lua   say "\"It wants the tune,\" says Bergljot. \"But I dare say that the ice has got that.\""
+lua end)
+lua
+lua -- ----------------------------------------------------------------- Tosti
+lua tos:topic(function()
+lua   if done() then return "Dost thou sleep, now?" end
+lua   if stage() == 1 then return keep.tos and "'Little'" or "Thou hast a yawn there" end
+lua   return stage() >= 2 and "It was not only thee" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "follow" and "\"I hope that it found her,\" says Tosti. He has carved something. It is very long, and it has one eye, and it is smiling. \"She will have been worried,\" he says."
+lua       or "\"I say it to it,\" says Tosti. \"Before I go to bed. Out of the window. Only the first bit. It is just for good manners.\"")
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     if not keep.tos then
+lua       say "\"I have NOT,\" says Tosti. He has rivets in both hands, and has to do it with his mouth shut."
+lua       if choose("I have not slept either", "What woke thee?") == 1 then
+lua         say "He looks at thee with a good deal of interest. \"Was it a word?\" says Tosti."
+lua       end
+lua       say "\"Mine is 'LITTLE',\" he says, very low. \"It is a stupid one. The others would have got SWORD, or something. And I am not. I am nearly eight.\""
+lua       say "\"Somebody had just been told to be quiet,\" says Tosti. \"It was like that. When there is a lot of noise, and then it has stopped; and one is going to be told a nice thing. And then it was 'little'. And then it wanted something else! One cannot just have LITTLE. Little WHAT?\""
+lua       keep.tos = true
+lua       enough()
+lua     else
+lua       say "\"Little WHAT,\" says Tosti. \"I have tried 'fish'.\""
+lua     end
+lua     return
+lua   end
+lua   keep.told_tos = true
+lua   say "\"ORM did?\" says Tosti. \"Orm has got an AXE.\" He thinks about it for some time. He has quite stopped yawning. \"Then I am not the only one who is little,\" says Tosti."
+lua end)
+lua
+lua -- ------------------------------------------------------- the end of the pier
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 450) give("healpotion", 3) fame(400) karma(500)
+lua   fade(0)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua local function line()
+lua   -- the five words, put in a row; true if it is right
+lua   local left, got = { 4, 5, 1, 3, 2 }, {}
+lua   for k = 1, 5 do
+lua     local names = {}
+lua     for i, w in ipairs(left) do names[i] = FROM[w] end
+lua     say(k == 1 and "How does it begin?" or "\"" .. table.concat(got, " ") .. "...\" It is listening. It has stopped breathing, so as to.")
+lua     local n = choose(names)
+lua     got[k] = WORDS[left[n]]
+lua     table.remove(left, n)
+lua   end
+lua   for k = 1, 5 do if got[k] ~= WORDS[k] then return false, got end end
+lua   return true, got
+lua end
+lua
+lua local function ice()
+lua   scene(function()
+lua     camera(OUT)
+lua     if not keep.one then
+lua       keep.one = true
+lua       say "There are boards; and then there are no more boards. The water smokes. Farther out it is white, and it goes on being white until there are stars."
+lua       say "It begins under thy feet. It is not loud. It is so low that it is thy teeth that hear it; it goes on, and leans over, and goes on; and it has a tune. It is quite a short one. It goes round; and every time that it comes to the same place it stops, as if it had forgotten."
+lua       shake(1)
+lua       say "And thy mouth is open, and there is a word in it. It is not thine. It is 'ONE'."
+lua       say "One feels a perfect fool."
+lua       stage(3)
+lua       journal "HUSH, LITTLE, ONE, DOWN and AGAIN: they are a line of something, and thou hast the last of them. It is the ice that is asking for it; or what is under the ice. Put them into their order, at the end of the long pier, by night."
+lua     end
+lua     picture "under the ice"
+lua     say "Something is lying there. It is under the ice; the ice goes over it, as a blanket goes over a knee. It begins at the pier. Thou lookest along it, to see where it stops, and it is some time before thou findest that thou hast been looking at the far side of the fjord."
+lua     if choose("Say the words to it", "Go back up the pier, quietly") == 2 then
+lua       picture() camera()
+lua       return
+lua     end
+lua     while true do
+lua       local right, got = line()
+lua       if right then break end
+lua       sound "boom"
+lua       shake(2)
+lua       if got[1] ~= "HUSH" then
+lua         say "Nobody was ever sent to sleep by THAT. The ice goes, from one side to the other, with a noise like a plank; and the whole pier is lifted up by the width of a hand, and put down."
+lua       elseif got[5] ~= "AGAIN" then
+lua         say "It waits for the end; and that was not the end. One can feel it waiting. It lets the breath go, and all along the shore the boats knock together."
+lua       else
+lua         say "It begins well, and it ends well. In the middle it turned over. There is a wave, and it goes right up to thy belt."
+lua       end
+lua       if choose("Try it again", "Think it over ashore") == 2 then
+lua         picture() camera()
+lua         return
+lua       end
+lua       picture "under the ice"
+lua     end
+lua     say "\"Hush, little one,\" thou sayest. \"Down again.\""
+lua     picture "the eye"
+lua     sound "bell"
+lua     say "And it looks."
+lua     say "It is as wide as the harbour. It is not at all like the things that they carve on the ships. There is no wickedness in it, nor very much of anything; it is only wet; it is an eye that has been awake for three nights, and has been told that it is all right. And it does not believe it, quite; it would like it to be said by somebody else."
+lua     say "All those years they have been afraid that there was something OLD down there."
+lua     local all = keep.told_hal and keep.told_orm and keep.told_ber and keep.told_tos
+lua     local opts = { "Say it once more, and stay until it sleeps", "Ask it what the matter is" }
+lua     if all then opts[3] = "Fetch the others. It is their line too" end
+lua     local n = choose(opts)
+lua     if n == 1 then
+lua       say "Thou sayest it again; and then again. It is very cold. By the third time thou hast the tune, more or less. The eye goes, a little; and then it comes open, all at once, to see whether thou hast gone away; and thou hast not."
+lua       fade(1, 2) wait(1)
+lua       picture "under the ice"
+lua       fade(0, 2)
+lua       say "One could not say when it is. But there comes a time when there is only the ice, with the stars in it, and it is not singing. It is breathing. It breathes in as the tide comes; and out."
+lua       say "Thou goest back along the pier on the sides of thy feet."
+lua       finale("asleep", "What lies under the ice at Hrafnvik has been told to hush, and has. Nobody wakes there now before the morning. They have begun to go rather quietly along the quay, all of them, with their boots in their hands; and nobody has mentioned it.")
+lua     elseif n == 2 then
+lua       say "It is not a word, this time; it is only a place where there ought to be somebody. It has been put to bed; and she sang to it; and she went out. It does not know how long that is. It has counted as far as it can count. It is four hundred winters."
+lua       if choose("She went south, with the ice. Go and look for her", "She will come. It is only that she is slow") == 1 then
+lua         say "It thinks about this. It has never been past the headland. And then there is a wave, which is only its getting up; and it is most careful with the boats."
+lua       else
+lua         say "It thinks about this; and it looks at thee, out of the side of the eye. It is young, but it is not stupid. There is a wave, which is only its getting up; and it is most careful with the boats."
+lua       end
+lua       fade(1, 2) wait(1)
+lua       picture "under the ice"
+lua       fade(0, 2)
+lua       sound "moan"
+lua       say "The ice goes out in the night, all of it at once, with a noise like a street full of crockery. And far away beyond the headland something calls; it is that tune; it goes up, at the end, as if it were asking."
+lua       say "And a long time afterward, so low that it is hardly there, and from very, very far to the south, there is the rest of it."
+lua       finale("follow", "What lay under the ice at Hrafnvik has got up, and gone to look for its mother. The fjord is open; there is herring in it. On a still night one can hear the two of them, a long way off, doing the tune by turns.")
+lua     else
+lua       fade(1, 1) wait(1)
+lua       say "It does not take long. Not one of them was asleep."
+lua       picture "the town sings"
+lua       fade(0, 2)
+lua       say "They stand along the pier in what they have on. Bergljot has the finger up. \"HUSH,\" says Bergljot; and thirty years go off her like a coat."
+lua       say "\"LITTLE,\" says Tosti, loudly, since it is dark. \"One,\" thou sayest. Hallgerd takes a breath, just there, where there is one. \"Down,\" says Hallgerd."
+lua       say "There is a wait. They all look at Orm."
+lua       orm:say "Again."
+lua       say "He has a voice that comes up out of his boots. It is quite horribly flat. And all along the shore there are doors open, and people in them with their mouths open too. It turns out that there were a good many more than four."
+lua       say "It is asleep before the second verse. They had to make that up. They stayed for the fifth."
+lua       finale("sung", "On Thursdays, all Hrafnvik goes down to the end of the long pier after supper, and sings what is under the ice to sleep. There are eleven verses now. They have left off pretending that they have only come out to look at the weather.")
+lua     end
+lua   end)
+lua end
+lua
+lua every(0.6, function()
+lua   if done() or stage() < 2 then return end
+lua   local by = near(PIER, 2.5)
+lua   if not by then keep.been = nil return end
+lua   if keep.been then return end
+lua   if not night() then
+lua     if not keep.day then
+lua       keep.day = true
+lua       tell "There is only water here, by day; and a gull, who has not heard anything. It is at night that the ice sings."
+lua     end
+lua     return
+lua   end
+lua   keep.been = true
+lua   ice()
+lua end)
+# Who Is It?, at Hrafnvik: written in Lua. A dead man knocks at the north gate,
+# and will not say his name; since it is on his stone, and he has been to look,
+# and it is wrong. The stone is drawn from letters (`picture "runes:..."`; q is
+# the rune for th).
+folk npc:6 143 1182 0 | the one at the gate | 6 143 1182 | *knocks, three times, not very loudly* | I had it written down. | $as skeleton
+folk npc:6 147 1203 0 | Ragnfrid Ketilsdottir | 6 147 1203 | He would have hated this weather. He would have gone out in it, to say so. | *has set two cups, and puts one away* | $face 7 | $dress 7c1c28 d8d4cc
+folk npc:6 157 1201 0 | Ivar One-Verse | 6 157 1201 | I have the one verse. It is a very good one. | *moves his lips* | $face 6 | $dress 3a5878 c89048
+folk npc:6 162 1206 0 | Toki the rune-cutter | 6 162 1206 | By the stave. Extra for serpents. | Think first. It is a long time to be wrong, in stone. | $face 4 | $dress 6c5440 7c5030
+quest 26 Who Is It?
+lua -- Who Is It?: a name with all of its letters, and not in a row.
+lua about("Orm of the night gate", "at the north gate of Hrafnvik, in Hrimland",
+lua   "Somebody knocks at the north gate, every night. They ask who it is, as one does; and he does not say. So they do not open. He has been dead since the autumn, and he is always very polite.",
+lua   "recut=Eight staves=runes:qorgrim", "kind=In the snow=in the snow", "supper=Come in, then=two cups")
+lua
+lua local orm = person "Orm of the night gate"
+lua local he  = person "the one at the gate"
+lua local rag = person "Ragnfrid Ketilsdottir"
+lua local iva = person "Ivar One-Verse"
+lua local tok = person "Toki the rune-cutter"
+lua
+lua local GATE  = spot(142, 1185)
+lua local STONE = spot(148, 1202)
+lua
+lua -- he is only there by night
+lua local function there()
+lua   if done() and keep.ending ~= "supper" then return false end
+lua   if done() then return false end
+lua   return begun() and night()
+lua end
+lua every(1, function()
+lua   local t = there()
+lua   if t ~= keep.up then
+lua     keep.up = t
+lua     if t then he:show() else he:hide() end
+lua   end
+lua end)
+lua if not there() then he:hide() end
+lua
+lua -- --------------------------------------------------------------- the gate
+lua orm:topic(function()
+lua   if done() then return "Does anybody knock?" end
+lua   if stage() == 0 then return "Who is it that knocks?" end
+lua   return stage() == 1 and "Has he been tonight?" or stage() == 2 and "Who was he?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "supper" and "\"Midwinter's Eve,\" says Orm. \"One night in the year. I say 'Who is it?'; and he says it; he says it so that they can hear him in the HALL. And I say 'Pass'.\"" or "\"Only the wind,\" says Orm. \"I say 'Who is it?' to that, too. It keeps one's hand in.\"")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "Orm looks over his shoulder, though it is not from there that it comes. \"After dark,\" he says. \"Three knocks. Not loud. So I say, 'Who is it?' That is the rule. If one comes to the gate by night, and will not say his name, we do not open.\""
+lua     say "\"And he does not SAY,\" says Orm. \"One hears him thinking about it. And then he says, 'I beg thy pardon'; and he goes away. And in the morning there is earth upon the step.\""
+lua     say "\"I looked, the second night,\" says Orm. \"Through the crack. I helped to carry him, in the autumn. He was heavier then.\""
+lua     if choose("Then thou knowest his name", "I will go and ask him") == 1 then
+lua       say "\"I am not going to SAY it,\" says Orm. He has gone quite white. \"One does not name the dead. Not till the year is out. It CALLS them. Anybody will tell thee so.\" He thinks. \"Well. They will not tell thee. That is how thou shalt know.\""
+lua     end
+lua     stage(1)
+lua     journal "A dead man knocks at the north gate of Hrafnvik every night. He does not say his name when he is asked, and so nobody lets him in; and nobody in the town will say it either, since to name the dead is to call them. Go out by the north gate after dark, and speak with him."
+lua     mark("the north gate, after dark", GATE)
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say(night() and "\"He is there NOW,\" says Orm, with his lips." or "\"It is broad day,\" says Orm. \"He is a very REGULAR man. Come when it is dark, and go out by there. I shall be behind thee. I shall be some way behind thee.\"")
+lua     return
+lua   end
+lua   say "\"The old jarl,\" says Orm. \"This one's father. That is no secret; it is only the name of him that is. He held the fjord with three ships. He had a laugh that brought down icicles.\" He listens for a moment. \"He never used to knock,\" says Orm."
+lua end)
+lua
+lua -- ----------------------------------------------------------- the dead man
+lua local function meeting()
+lua   scene(function()
+lua     camera(he:spot())
+lua     say "He takes off his helmet, when he sees thee. It does not leave him with very much."
+lua     he:say "I beg thy pardon. Is it late?"
+lua     local n = choose("Who is it?", "Why dost thou knock?")
+lua     if n == 2 then
+lua       he:say "One cannot just walk IN. I made that rule."
+lua       say "He looks at the gate. One would say that he was looking at the light under it."
+lua     end
+lua     he:say "They ask me who it is. It is quite right; I should ask. And I have been standing there, and it is on the tip of my..."
+lua     say "He looks. He has not got one."
+lua     he:say "I do not know. I am very sorry. It goes; thou wouldst be surprised how soon. First it is where one has put things. But I thought: there is a stone! I have a stone. It is written DOWN. So I went and read it."
+lua     picture "runes:rogqirm"
+lua     say "\"I am not a great reader,\" he says. \"But I went along it with my finger. ROG. THIRM. I said it to the gate, the first night, very low, to hear how it sounded. ROGTHIRM.\""
+lua     he:say "And that is nobody. Is it? I have been all through it. I do not know anybody called that."
+lua     say "\"I think that there must have been a mistake,\" says the dead man; \"and I am somebody else's.\""
+lua     picture()
+lua     stage(2)
+lua     journal "The dead man at the gate has forgotten his name; and what is cut on the stone before the mead hall is ROGTHIRM, which is nobody. He was the old jarl of Hrafnvik. Find out what the stone ought to say. Nobody will tell thee outright: ask Ragnfrid, his widow, by the hall; Ivar One-Verse, who made his praise-song; and Toki the rune-cutter."
+lua     mark("the stone before the mead hall", STONE)
+lua     camera()
+lua   end)
+lua end
+lua
+lua he:topic(function()
+lua   if done() then return nil end
+lua   if stage() == 1 then return "Good evening" end
+lua   if stage() == 2 then return "We are finding out" end
+lua   return stage() == 3 and "I know who it is" or nil
+lua end, function()
+lua   if stage() == 1 then keep.meet = true say "He clears his throat. It makes a sound like a drawer." return end
+lua   if stage() == 2 then
+lua     say "\"There is no hurry,\" says the dead man. \"I should not like to put anybody out.\" He has scraped his feet, on the step, very carefully. \"I can smell cabbage,\" he says. \"I think that I used to complain of it.\""
+lua     return
+lua   end
+lua   keep.now = true
+lua   say "He puts his helmet under his arm; and stands up straight. It takes some time, and there is a good deal of it to do."
+lua end)
+lua
+lua -- -------------------------------------------------------------- the stone
+lua local RIGHT = "qorgrim"
+lua local function stone()
+lua   scene(function()
+lua     camera(STONE)
+lua     picture "runes:rogqirm"
+lua     say "It is a good stone. There is a serpent round it, that has been given a kind face. And there are seven staves, cut very deep, by somebody who meant them: R, O, G; then the one that is for TH; I, R, M."
+lua     if not (keep.iva and keep.tok) then
+lua       say(keep.tok and "Seven staves; and all of them are his. But in what order?" or "One could go on looking at it for some time. The serpent does.")
+lua       picture() camera()
+lua       return
+lua     end
+lua     while true do
+lua       local A = { "ROG...", "THOR...", "GOR...", "MOTH..." }
+lua       local a = choose(A)
+lua       local B = { "...THIRM", "...GRIM", "...RIM", "...GIR" }
+lua       local z = choose(B)
+lua       if a == 2 and z == 2 then break end
+lua       sound "thud"
+lua       if a == 2 then
+lua         say(z == 3 and "THORRIM. There is a G left over. One would not like to be the one to tell him so." or z == 4 and "THORGIR. That is a name! There is one two doors along, who keeps goats. But there is an M over; and he has never held a fjord." or "THORTHIRM. That has a stave in it twice; and it was cut once.")
+lua       elseif z == 2 then
+lua         say "It is a mask at the one end. But that is no god at the other."
+lua       else
+lua         say "Thou sayest it under thy breath. A dog looks round; but it is only at the noise."
+lua       end
+lua       if choose("Go along it again", "Leave it for now") == 2 then
+lua         picture() camera()
+lua         return
+lua       end
+lua     end
+lua     picture "runes:qorgrim"
+lua     sound "bell"
+lua     say "TH, O, R. G, R, I, M. Thou dost not say it aloud. But in the hall somebody has put down a cup."
+lua     stage(3)
+lua     journal "The old jarl was THORGRIM. He cut his own stone, and every stave is there, and not in a row; and nobody ever told him. Go to him at the north gate, after dark. (Toki could set the stone right; but ought one to?)"
+lua     mark("the north gate, after dark", GATE)
+lua     picture() camera()
+lua   end)
+lua end
+lua
+lua on.use(spot(148, 1201), function() if stage() == 2 then keep.look = true end end)
+lua every(0.6, function()
+lua   if done() then return end
+lua   if stage() == 2 then
+lua     local by = near(STONE, 1.6)
+lua     if by and not keep.was then keep.was = true stone()
+lua     elseif not by then keep.was = nil
+lua     elseif keep.look then stone() end
+lua     keep.look = nil
+lua   end
+lua end)
+lua
+lua -- ------------------------------------------------------------- the widow
+lua rag:topic(function()
+lua   if done() then return "How is it with thee?" end
+lua   if stage() == 2 then return "About the stone" end
+lua   return stage() == 3 and "He is at the gate" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "supper" and "\"He COMPLAINED,\" says Ragnfrid. \"Of the cabbage. I could have thrown it at him.\" She is mending something; it is very large, and it is a man's. \"I have got it down for Midwinter,\" she says. \"I shall do turnips.\""
+lua       or keep.ending == "kind" and "\"I went up,\" says Ragnfrid, \"and I told him that it was a very fine stone. And I dusted it. The serpent has a look of my mother.\""
+lua       or "\"It looks very well,\" says Ragnfrid. \"Very correct. I had grown used to the other.\"")
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "\"He cut it himself,\" says Ragnfrid. \"The winter before. He could not read, thou knowest; he had never had the time. And when he was sixty-one he said that he was not going to lie under something that he had to take on TRUST. He had Toki in every night for a month. He used to do them on the table, in ale.\""
+lua     say "\"And then we had all to come out and see it. The whole town. It was snowing. He took the cloth off; and he stood there next to it. He was so pleased.\" She looks at her cups. \"And I read it. And I looked along the row, and I saw everybody else read it.\""
+lua     say "\"And not one of them said a thing,\" says Ragnfrid. \"Three hundred people. There was somebody's baby. And then Orm began to clap.\""
+lua     if choose("What was his name?", "What didst thou call him?") == 1 then
+lua       say "\"No,\" says Ragnfrid. \"Not for a year. He would come. And I should let him in, and I have been told that one must not.\" She has said it very evenly; one would think that it had been said a good many times."
+lua     else
+lua       say "It takes her by surprise. \"Bear,\" says Ragnfrid; and puts her hand over her mouth. But nothing comes; it is not that sort of name."
+lua       keep.bear = true
+lua     end
+lua     keep.rag = true
+lua     return
+lua   end
+lua   say "She gets up; and sits down again. \"I know,\" says Ragnfrid. \"I have heard him. It is three knocks. He used to do it on the table when he wanted the salt.\""
+lua   say "\"They say that one must not open,\" she says. \"It was HIS rule. He was thinking of robbers.\""
+lua   if not keep.bear then
+lua     if choose("What didst thou call him?", "No doubt it is for the best") == 1 then
+lua       say "\"Bear,\" says Ragnfrid. It is out before she knows."
+lua     else
+lua       say "\"No doubt,\" says Ragnfrid. \"I called him Bear,\" she says, to the cup."
+lua     end
+lua   end
+lua   keep.bear = true
+lua   keep.asked = true
+lua   say "She has put on a shawl. It is only because of the draught."
+lua end)
+lua
+lua -- -------------------------------------------------------------- the skald
+lua iva:topic(function()
+lua   if done() then return "Is there a second verse?" end
+lua   return stage() == 2 and "Thou didst make his song" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"I have the first line of it,\" says Ivar. He has been running about without his hat. \"'Who is it?' That is all, so far. But I think that it is going to be good.\""
+lua     return
+lua   end
+lua   say "\"I did,\" says Ivar One-Verse. \"I may not NAME him, of course; no more did I. A skald does not name. He walks round it, and round it, until one can see where it is by the hole. Hearken.\""
+lua   say "He puts one foot forward. He addresses a fish-rack. \"'First goes the goat-driver, with the hammer, that the giants hear and hide from. After him goes what the One-Eyed puts on, when he does not wish to be known.'\""
+lua   say "\"That is his NAME,\" says Ivar. \"Both ends of it. A god before; and at the back a thing that one wears on one's face. I was three weeks over that. And he said, 'It is very fine, Ivar. When dost thou get to me?'\""
+lua   keep.iva = true
+lua   if keep.tok then mark("the stone before the mead hall", STONE) end
+lua   journal "The praise-song says that the old jarl's name is a god with a hammer, and after him what one wears on one's face so as not to be known: a mask, that is, or a GRIM. The staves on the stone are R O G TH I R M. Put them in order, at the stone before the mead hall."
+lua end)
+lua
+lua -- --------------------------------------------------------- the rune-cutter
+lua tok:topic(function()
+lua   if done() then return "The stone before the hall" end
+lua   if stage() == 2 then return "The stone before the hall" end
+lua   return stage() == 3 and "Couldst thou cut it again?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "recut" and "\"I did it by lantern,\" says Toki. \"I turned it about, and I used the back. If one goes round behind there he still is, all in a heap. I had not the heart.\"" or "\"I have had four people wanting them like that,\" says Toki. \"All anyhow. They say that it has more in it.\"")
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "Toki looks round; and comes rather close. \"I TAUGHT him,\" he says. \"That was not my cutting. He would not have me near it. He said that it was a surprise.\""
+lua     say "\"And I will say this,\" says Toki. \"They are all there. I counted. There is every stave in it that should be, and not one that should not; and all the right way up. He had only not got them in a ROW.\" He blows upon his fingers. \"He asked me what I thought of it,\" says Toki. \"I said, 'It is very deep.'\""
+lua     keep.tok = true
+lua     if keep.iva then mark("the stone before the mead hall", STONE) end
+lua     return
+lua   end
+lua   say "\"I could,\" says Toki. \"It would take me the one night. I have wanted to since the day; I go round by the smithy, so as not to see it.\" He does not reach for his chisel. \"But he did it HIMSELF,\" says Toki. \"Thou shouldst have seen his hands.\""
+lua   keep.cut = true
+lua end)
+lua
+lua -- -------------------------------------------------------------- the end of it
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 420) give("healpotion", 2) fame(350) karma(500)
+lua   he:hide()
+lua   fade(0)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua local function last()
+lua   scene(function()
+lua     if not night() then till(22) end
+lua     camera(he:spot())
+lua     he:say "I am ready. Do not wrap it up."
+lua     local opts = { "Thorgrim. And the stone shall be put right", "Thorgrim. And thou didst cut it thyself" }
+lua     if keep.asked then opts[3] = "(Stand aside. There is somebody else at the gate)" end
+lua     local n = choose(opts)
+lua     if n == 1 then
+lua       say "He does not move. One would say that he was looking at something a good way in."
+lua       he:say "Thorgrim."
+lua       say "He says it again, louder; and up on the hall an icicle comes down."
+lua       he:say "THORGRIM! Well, of course it is. Then what is that that they have put on my..."
+lua       say "Thou tellest him that it was a slip of the cutter's; it is being seen to. He nods. He has known cutters."
+lua       fade(1, 2) wait(1)
+lua       fade(0, 2)
+lua       picture "runes:qorgrim"
+lua       say "They hold the lantern for him. He goes along it with his finger: TH, O, R. It takes a long time. Nobody helps. G, R, I. He gets to the end; and he pats it."
+lua       he:say "There. One can READ that."
+lua       say "And he wishes them all a good night, by name, every one of them; and goes up the hill to bed."
+lua       finale("recut", "The stone before the mead hall at Hrafnvik says THORGRIM, and there is no better cut stone in Hrimland. Nobody knocks. If one goes round behind, there is the old one, on the back; and somebody dusts it.")
+lua     elseif n == 2 then
+lua       he:say "Thorgrim. Ah."
+lua       say "And then he hears the rest of it. He turns, and looks through the crack of the gate, down the street, to where the stone is."
+lua       he:say "I did THAT?"
+lua       picture "in the snow"
+lua       say "And one can see it come back to him: the cloth, and the snow, and the whole town with its hats on. He goes along them. Ragnfrid; and Toki, who said that it was very deep. Ivar. Somebody's baby. All reading."
+lua       he:say "They KNEW. They stood there. All of them; and it was perishing cold. And nobody laughed?"
+lua       if choose("Nobody", "Orm clapped") == 2 then
+lua         say "\"Orm did,\" says the dead man. Behind the gate there is a small noise, as of somebody who wishes to be a gatepost."
+lua       end
+lua       say "He is quiet for so long that thou thinkest he has forgotten it again."
+lua       he:say "I thought that they were afraid of me, thou knowest. All that time. I thought that it was that."
+lua       he:say "Leave it as it is. It is the best thing that I ever had."
+lua       finale("kind", "The stone before the mead hall at Hrafnvik still says ROGTHIRM. Thorgrim asked for it to be left. If a stranger laughs at it he is told, very civilly, that it is an old spelling; and there is always somebody standing behind him.")
+lua     else
+lua       sound "creak"
+lua       say "It is a heavy gate; and it takes two men. Ragnfrid has done it on her own."
+lua       say "\"Bear,\" says Ragnfrid. \"Thou art letting in the cold.\""
+lua       picture "two cups"
+lua       say "He gives thee his helmet to hold. He wipes his feet for quite a long time."
+lua       he:say "It is Thorgrim. I only wanted to say. I have just been told."
+lua       say "\"I know who it is,\" says Ragnfrid."
+lua       say "One is not supposed to look in at a window. There are two cups. He does not drink his; it would go straight through him. He has his feet on the hearth, and he is telling her all about it; and every now and then he knocks three times upon the table, and she passes him the salt."
+lua       say "He goes at cock-crow. He does it properly, by the gate, and says good morning to Orm."
+lua       finale("supper", "Thorgrim came home to supper; and went back up the hill in the morning. He is to come again at Midwinter. They have changed the rule, at Hrafnvik. If one comes to the gate by night, they still ask who it is; but if he does not know, they ask him in, and help him to look for it.")
+lua     end
+lua   end)
+lua end
+lua
+lua every(0.5, function()
+lua   if done() then return end
+lua   if keep.meet then keep.meet = nil meeting() return end
+lua   if keep.now then keep.now = nil last() end
+lua end)

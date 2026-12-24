@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (24, 77));
+        assert_eq!((p.quests.len(), p.folk.len()), (26, 85));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -2665,4 +2665,197 @@ fn the_one_with_no_name_on_it_is_given() {
         assert!(known(p) && plate(p).is_some(), "{p}");
     }
     assert!(!known("tags:abc-") && !known("tags:jhp"));
+}
+
+#[test]
+fn hush_is_said_to_what_is_under_the_ice() {
+    for (seed, how, with) in [
+        (640, vec!["Say it once more"], "boots in their hands"),
+        (
+            1997,
+            vec!["Ask it what", "She went south"],
+            "doing the tune by turns",
+        ),
+        (640, vec!["Fetch the others"], "eleven verses"),
+    ] {
+        let mut g = shipped(seed);
+        dusk(&mut g, false);
+        talk(&mut g, "Hallgerd the net-mender");
+        assert!(say(&mut g, "in the net").contains("a sheet"));
+        assert!(say(&mut g, "What else").contains("DOWN"));
+        bye(&mut g);
+        for (who, ask, then, word) in [
+            (
+                "Orm of the night gate",
+                "Hast thou slept",
+                "And what woke",
+                "AGAIN",
+            ),
+            ("Tosti", "yawn", "I have not slept", "LITTLE"),
+            ("Bergljot the brewster", "up early", "Has anything", "HUSH"),
+        ] {
+            talk(&mut g, who);
+            say(&mut g, ask);
+            assert!(say(&mut g, then).contains(word), "{who}");
+            bye(&mut g);
+        }
+        assert_eq!(g.tales.kept[&25].stage, 2);
+        // by day there is only a gull
+        stand(&mut g, 109, 1206);
+        assert!(!g.in_scene());
+        stand(&mut g, 125, 1206);
+        dusk(&mut g, true);
+        stand(&mut g, 109, 1206);
+        watch(&mut g, &["Go back"]);
+        assert_eq!(g.tales.kept[&25].stage, 3);
+        // they can be told that it was not only they
+        if how[0].contains("others") {
+            for who in [
+                "Hallgerd the net-mender",
+                "Orm of the night gate",
+                "Tosti",
+                "Bergljot the brewster",
+            ] {
+                talk(&mut g, who);
+                let t = say(
+                    &mut g,
+                    if who.starts_with("Hall") {
+                        "All four"
+                    } else {
+                        "not only thee"
+                    },
+                );
+                assert!(t.len() > 80, "{who}");
+                bye(&mut g);
+            }
+            dusk(&mut g, true);
+        }
+        stand(&mut g, 125, 1206);
+        stand(&mut g, 109, 1206);
+        let mut a = vec![
+            "Say the words",
+            "Tosti",
+            "Berg",
+            "Orm",
+            "own",
+            "Hall",
+            "Try it again",
+        ];
+        a.extend(["Berg", "own", "Tosti", "Hall", "Orm", "Try it again"]);
+        a.extend(["Berg", "Tosti", "own", "Hall", "Orm"]);
+        a.extend(how);
+        watch(&mut g, &a);
+        let q = &g.tales.kept[&25];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        for (who, what) in [
+            ("Hallgerd the net-mender", "Is it quiet"),
+            ("Orm of the night gate", "A quiet watch"),
+            ("Tosti", "Dost thou sleep"),
+            ("Bergljot the brewster", "How is the ale"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 40);
+            bye(&mut g);
+        }
+        well(&g);
+    }
+}
+
+#[test]
+fn who_is_it_is_answered() {
+    for (seed, how, with) in [
+        (640, vec!["shall be put right"], "round behind"),
+        (
+            1997,
+            vec!["cut it thyself", "Orm clapped"],
+            "an old spelling",
+        ),
+        (640, vec!["(Stand aside"], "changed the rule"),
+    ] {
+        let mut g = shipped(seed);
+        let out = |g: &Game| {
+            let n = "the one at the gate";
+            g.person(n)
+                .is_some_and(|i| !g.tales.away.contains(&g.ents[i].id))
+        };
+        dusk(&mut g, true);
+        run(&mut g, 1.5);
+        assert!(!out(&g), "he is not looked for yet");
+        talk(&mut g, "Orm of the night gate");
+        say(&mut g, "that knocks");
+        assert!(say(&mut g, "Then thou knowest").contains("CALLS"));
+        bye(&mut g);
+        run(&mut g, 1.5);
+        talk(&mut g, "the one at the gate");
+        say(&mut g, "Good evening");
+        bye(&mut g);
+        run(&mut g, 0.6);
+        watch(&mut g, &["Why dost thou"]);
+        assert_eq!(g.tales.kept[&26].stage, 2);
+        dusk(&mut g, false);
+        // the stone says nothing to one who has not asked
+        stand(&mut g, 148, 1202);
+        watch(&mut g, &[]);
+        talk(&mut g, "Ragnfrid Ketilsdottir");
+        assert!(say(&mut g, "About the stone").contains("began to clap"));
+        assert!(say(&mut g, "What was his name").contains("Not for a year"));
+        bye(&mut g);
+        talk(&mut g, "Ivar One-Verse");
+        assert!(say(&mut g, "his song").contains("One-Eyed"));
+        bye(&mut g);
+        talk(&mut g, "Toki the rune-cutter");
+        assert!(say(&mut g, "The stone").contains("It is very deep"));
+        bye(&mut g);
+        stand(&mut g, 148, 1206);
+        stand(&mut g, 148, 1202);
+        watch(
+            &mut g,
+            &[
+                "THOR", "...RIM", "Go along", "THOR", "GIR", "Go along", "MOTH", "THIRM",
+                "Go along", "THOR", "GRIM",
+            ],
+        );
+        assert_eq!(g.tales.kept[&26].stage, 3);
+        talk(&mut g, "Toki the rune-cutter");
+        assert!(say(&mut g, "cut it again").contains("his hands"));
+        bye(&mut g);
+        if how[0].contains("aside") {
+            talk(&mut g, "Ragnfrid Ketilsdottir");
+            say(&mut g, "at the gate");
+            assert!(say(&mut g, "What didst thou call").contains("shawl"));
+            bye(&mut g);
+        }
+        dusk(&mut g, true);
+        run(&mut g, 1.5);
+        talk(&mut g, "the one at the gate");
+        say(&mut g, "I know who");
+        bye(&mut g);
+        run(&mut g, 0.6);
+        watch(&mut g, &how);
+        let q = &g.tales.kept[&26];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        for (who, what) in [
+            ("Orm of the night gate", "Does anybody knock"),
+            ("Ragnfrid Ketilsdottir", "How is it"),
+            ("Ivar One-Verse", "second verse"),
+            ("Toki the rune-cutter", "The stone"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 40);
+            bye(&mut g);
+        }
+        well(&g);
+    }
+    use crate::bake::plates::{known, plate};
+    for p in [
+        "under the ice",
+        "the eye",
+        "the town sings",
+        "in the snow",
+        "two cups",
+        "runes:qorgrim",
+    ] {
+        assert!(known(p) && plate(p).is_some(), "{p}");
+    }
+    assert!(!known("runes:abcdefg") && !known("runes:qor"));
 }

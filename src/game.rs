@@ -3833,13 +3833,16 @@ impl Game {
             // the gossips pass on what has happened lately in the wider world
             let day = crate::sim::Sim::day(self.time);
             let pick = self.rng.next_u32();
+            let home = self.ents[i].home;
+            let far = self.map.realm(home.0, home.1) >= crate::world::R_NORSE;
             let rumour = match v {
                 // the day before a red moon, everyone has heard
                 _ if self.blood_moon_day() && !self.evening() && self.rng.chance(0.35) => {
                     Some(crate::pack::t(self.rng.pick(&bloodmoon::BLOOD_SAYS)).to_string())
                 }
                 // the vampire's castle, while its master lives
-                _ if !self.count_slain && self.rng.chance(0.08) => {
+                // (they have other things to talk of, over the sea and the sand)
+                _ if !self.count_slain && !far && self.rng.chance(0.08) => {
                     Some(crate::pack::t(self.rng.pick(&vampire::VAMP_SAYS)).to_string())
                 }
                 // the player's bane is talked of everywhere
@@ -3848,7 +3851,7 @@ impl Game {
                     self.nemesis_rumour(at)
                 }
                 V_GUARD | V_FOLK | V_BARKEEP | V_LORD | V_RAJA | V_THANE | V_RAO
-                    if self.rng.chance(0.4) =>
+                    if !far && self.rng.chance(0.4) =>
                 {
                     self.sim.rumour(day, pick).map(|s| s.to_string())
                 }
