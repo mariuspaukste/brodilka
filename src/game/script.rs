@@ -34,7 +34,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 61] = [
+const FUNCS: [&str; 62] = [
     "print",
     "say",
     "choose",
@@ -96,6 +96,7 @@ const FUNCS: [&str; 61] = [
     "_truce",
     "picture",
     "eclipse",
+    "about",
 ];
 
 const PRELUDE: &str = r#"
@@ -188,6 +189,8 @@ struct Tale {
     /// how often it has failed, and how last
     failed: u32,
     wrong: String,
+    /// what the list of quests says of it (`game/ledger.rs`)
+    about: ledger::About,
 }
 
 /// Creatures a quest has set down: by what name it asks after them, what
@@ -279,6 +282,8 @@ pub struct Tales {
     pub away: Vec<u32>,
     /// the tiles quests have changed, as they were
     land: Vec<(usize, Cell)>,
+    /// the quest whose beginning is marked on the map
+    pub seek: Option<u16>,
 }
 
 impl Tales {
@@ -863,7 +868,39 @@ impl Host for Hand<'_> {
                     self.g.msg(&format!("{how}: {t}. {s}"), C_LORE);
                 }
             }
+            "about" => {
+                // about(who begins it, where, what of it, "key=An ending=its plate", …)
+                let mut t = ledger::About {
+                    from: a.text(0)?.to_string(),
+                    place: a.text(1)?.to_string(),
+                    text: a.text(2)?.to_string(),
+                    ends: vec![],
+                };
+                for i in 3..20 {
+                    if a.has(i) {
+                        t.ends.push(ledger::End::parse(&a.text(i)?)?);
+                    }
+                }
+                self.g.tales.list[self.k].about = t;
+            }
             "finish" => {
+                // finish(words, key): the key says which ending it was
+                if a.has(1) {
+                    let key = Value::str(&a.text(1)?);
+                    if let Value::Table(k) = lua.globals.borrow().gets("keep") {
+                        k.borrow_mut().sets("ending", key);
+                    }
+                }
+                let how = match lua.globals.borrow().gets("keep") {
+                    Value::Table(k) => match k.borrow().gets("ending") {
+                        Value::Str(s) => s.to_string(),
+                        _ => String::new(),
+                    },
+                    _ => String::new(),
+                };
+                if let Some(e) = self.g.tales.list[self.k].found(&how) {
+                    self.g.tales.log(e);
+                }
                 let s = if a.has(0) {
                     a.text(0)?.to_string()
                 } else {
@@ -1429,6 +1466,9 @@ fn script_of(q: &PlanQuest) -> Result<String, String> {
     }
 }
 
+#[path = "ledger.rs"]
+pub mod ledger;
+
 impl Game {
     /// The hour by the clock, 0 to 24: the day of `night.rs` begins at six.
     pub fn clock_hour(&self) -> f32 {
@@ -1859,6 +1899,7 @@ impl Game {
                 tasks: vec![],
                 failed: 0,
                 wrong: String::new(),
+                about: ledger::About::default(),
             });
             if !k.done {
                 for f in k.foes.iter().filter(|f| f.left > 0) {
@@ -1873,6 +1914,14 @@ impl Game {
             match f {
                 Ok(f) => self.tale_call(at, f, vec![]),
                 Err(e) => self.tale_wrong(at, e),
+            }
+            // (told before endings were counted, or on another page)
+            if let (true, Some(t)) = (k.done, self.tales.list.get(at)) {
+                let how = k.vals.iter().find(|v| v.0 == "ending");
+                t.found(match how {
+                    Some((_, Plain::Str(s))) => s,
+                    _ => "",
+                });
             }
         }
         self.tales_away();
@@ -2162,7 +2211,9 @@ impl Game {
             .collect()
     }
     pub(super) fn tale_places(&self) -> Vec<(String, i32, i32)> {
-        self.told().filter_map(|(_, k)| k.mark.clone()).collect()
+        (self.told().filter_map(|(_, k)| k.mark.clone()))
+            .chain(self.sought())
+            .collect()
     }
     fn told(&self) -> impl Iterator<Item = (&Tale, &Kept)> {
         (self.tales.list.iter())
@@ -2185,6 +2236,7 @@ impl Game {
     /// A game loaded, or begun: what its quests had come to.
     pub fn tale_load(&mut self, lines: &[String]) {
         self.quest_land_off();
+        self.tales.seek = None;
         self.tales.away.clear();
         self.tales.kept = (lines.iter())
             .filter_map(|l| {
@@ -2295,6 +2347,7 @@ impl Game {
                     tasks: vec![],
                     failed: 0,
                     wrong: String::new(),
+                    about: ledger::About::default(),
                 });
                 self.tales.list.len() - 1
             }

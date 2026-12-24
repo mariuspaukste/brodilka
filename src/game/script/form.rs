@@ -116,6 +116,11 @@ pub fn lua(title: &str, form: &[String]) -> Result<String, String> {
     let there = get("close") == "yes";
     let mut s = String::new();
     let _ = writeln!(s, "-- {title}: as the form has it");
+    // (the first of what is said, for the list of quests)
+    let hello = get("hello").trim_matches('"');
+    let end = (hello.match_indices(['.', '?', '!']).map(|m| m.0 + 1)).find(|&n| n > 60);
+    let first = &hello[..end.unwrap_or(hello.len())];
+    let _ = writeln!(s, "about({}, {}, {})", q(giver), q(get("place")), q(first));
     let _ = writeln!(s, "local giver = person({})", q(giver));
     let mut folk: Vec<&str> = vec![];
     for (i, st) in steps.iter().enumerate() {

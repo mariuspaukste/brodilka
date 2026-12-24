@@ -1052,7 +1052,7 @@ const Studio = (() => {
     function writeQuest(q) {
       let o = `quest ${q.id} ${q.title || 'A quest'}\n`;
       if (!q.isForm) return o + q.lua.replace(/\s+$/, '').split('\n').map((l) => `lua ${l}`.trimEnd() + '\n').join('');
-      for (const k of ['giver', 'hello', 'accept', 'refuse', 'meanwhile', 'thanks', 'close', 'end', 'gold', 'fame', 'karma']) if (q.form[k]) o += `form ${k} ${q.form[k]}\n`;
+      for (const k of ['giver', 'place', 'hello', 'accept', 'refuse', 'meanwhile', 'thanks', 'close', 'end', 'gold', 'fame', 'karma']) if (q.form[k]) o += `form ${k} ${q.form[k]}\n`;
       for (const [id, n] of q.items) if (id) o += `form item ${id} ${n || 1}\n`;
       const at = (p) => p ? `${p[0]} ${p[1]}` : '';
       for (const t of q.steps) {
@@ -1195,6 +1195,7 @@ end)
           field('Its title', input(q.title, (v) => { q.title = v; }, 'The Miller’s Cat', 60)),
           field('Who gives it', pick(people(F.giver, 'Choose…'), F.giver || '', (v) => { F.giver = v; }, 'Who gives it'),
             names.length ? '' : 'No one has a name yet. Set someone down from Folk, tap them with Look, and name them.'),
+          field('Where they are to be found', input(F.place, (v) => { F.place = v; }, 'by the mill, in Hollowbrook'), 'For the list of quests in the journal. Left empty, it says the nearest place that has a name.'),
           field('What they ask', area(F.hello, (v) => { F.hello = v; }, '"My cat is gone, and the wolves are out…"', 3)),
           yes,
           field('What is to be done, in order', steps),
@@ -1222,6 +1223,7 @@ end)
     const SNIPS = [
       ['A conversation', 'person("NAME"):topic("Ask about it", function()\n  say "Words."\n  if choose("Yes", "No") == 1 then\n    say "Good."\n  end\nend)\n'],
       ['Creatures, and what follows', 'foes("orc", 5, spot(X, Y), "Grak\'s band")\non.slain("Grak\'s band", function()\n  if foes_left("Grak\'s band") == 0 then\n    journal "They are dead. Go back."\n  end\nend)\n'],
+      ['For the list of quests', 'about("NAME", "by the mill, in Hollowbrook",\n  "What it is about, in a line or two.",\n  "good=What this ending is called", "bad=What that one is called")\n-- and, where it is over: finish("The last word.", "good")\n'],
       ['When the player comes near', 'on.reach(spot(X, Y), 4, function()\n  tell "It is cold here."\nend)\n'],
       ['A thing to find', 'lay("a rusty key", spot(X, Y))\non.found("a rusty key", function()\n  journal "I wonder what it opens."\nend)\n'],
       ['A lever, and what it opens', 'on.use(spot(X, Y), function()\n  if stage() == 0 then\n    stage(1)\n    sound "creak"\n    tell "The gate grinds open."\n    clear(spot(X, Y))\n  end\nend)\n'],

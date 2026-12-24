@@ -73,6 +73,7 @@ row 394 201 0.0.0.0.0.36.12 0.0.0.0.0.88.12 0.0.0.0.0.204.12 0.0.0.0.0.104.12 0.
 folk npc:6 84 78 0 | Pip Farrow | | A letter for Velaquara, and my foot in this state. | The moongate? North and east of the town. Mind the blue light. | $face 7
 quest 1 A Letter to Velaquara
 form giver Pip Farrow
+form place in the square at Thornmere
 form hello "Thou hast two good feet? I have a letter for the city of Velaquara, for one Inspector Quitéria of the Watch, and I have only the one. It is through the moongate, north and east of here. She pays on delivery."
 form accept Give me the letter
 form refuse I have business here
@@ -88,6 +89,7 @@ form end Valério's letter came a fortnight too late.
 folk npc:6 30 846 0 | Old Jacinta | | I lit the Ward's lamp for forty years. Now it lights itself, some nights. | Go no further by dark, child. | $face 1
 quest 3 The Lamp in the Ward
 form giver Old Jacinta
+form place at the edge of the Sunken Ward, in Velaquara
 form hello "The sea took the Ward and I let it. But my lamp is down there, and the crabs have made a parlour of my street. Bring it up, and I shall ask nothing more of the sea."
 form accept I will fetch thy lamp
 form refuse The sea may keep it
@@ -115,6 +117,13 @@ lua --
 lua -- Everything found out is a clue, kept by its name in `keep`. Nobody is
 lua -- led by the nose: the player may accuse whomever they like, as soon as
 lua -- they like, and be wrong.
+lua
+lua about("Inspector Quitéria", "by the Mirror Basin, in Velaquara",
+lua   "A glass-blower has been found in the Mirror Basin, in a mask. Everyone in the city saw something, and it was always someone else.",
+lua   "justice=The orchid goes home",
+lua   "diamonds=Less a few diamonds",
+lua   "boat=A good price",
+lua   "wrong=The wrong neck")
 lua
 lua local watch    = person "Inspector Quitéria"
 lua local widow    = person "Dona Beatriz"
@@ -221,13 +230,13 @@ lua     if choose("Lay the Glass Orchid before her", "Say that it was not found"
 lua       take "the Glass Orchid"
 lua       say "\"So that is it. A flower one could cut a finger on.\" She turns it once in the light. \"The widow shall have it, and the Governor may ask her nicely.\""
 lua       give("gold", 600) fame(300) karma(300)
-lua       finish "Doctor Luz drowned Valério for the Glass Orchid. It is with his widow, and the Basin is only water again."
+lua       finish("Doctor Luz drowned Valério for the Glass Orchid. It is with his widow, and the Basin is only water again.", "justice")
 lua     else
 lua       say "\"No? Then the sea has it.\" She looks at thee a moment longer than is comfortable. \"Take thy fee.\""
 lua       take "the Glass Orchid"
 lua       give("diamond", 3) give("gold", 200) fame(150) karma(-400)
 lua       keep.bought = true
-lua       finish "Doctor Luz is dead. Of the Glass Orchid, only its diamonds are left, and only thou knowest where."
+lua       finish("Doctor Luz is dead. Of the Glass Orchid, only its diamonds are left, and only thou knowest where.", "diamonds")
 lua     end
 lua     return
 lua   end
@@ -286,7 +295,7 @@ lua     say "Before the week is out Doctor Luz sells his practice, pays every de
 lua     give("gold", 100) karma(-200)
 lua     local who = n == 1 and widow or pupil
 lua     who:hide() doctor:hide()
-lua     finish((n == 1 and "Dona Beatriz" or "Caio Brandão") .. " was taken for the murder of Valério. The Glass Orchid was never found.")
+lua     finish((n == 1 and "Dona Beatriz" or "Caio Brandão") .. " was taken for the murder of Valério. The Glass Orchid was never found.", "wrong")
 lua     return true
 lua   end
 lua
@@ -477,7 +486,7 @@ lua       keep.bought = true
 lua       say "The gate opens on nothing, and shuts on it again."
 lua       fade(0)
 lua       camera()
-lua       finish "Doctor Luz walked through the old gate with the Glass Orchid. It was a good price."
+lua       finish("Doctor Luz walked through the old gate with the Glass Orchid. It was a good price.", "boat")
 lua     elseif n == 3 then
 lua       doctor:say "The wax. The letters. The mask... All of it?"
 lua       say "He sits down on the wet stones, quite slowly, like a man come home from work."
@@ -519,6 +528,12 @@ lua -- towns, and a riddle in the order of it.
 lua --
 lua -- `keep.star` and `keep.sea` are the two verses that can still be had. What
 lua -- they say, put together, is the order the three stones are to be touched in.
+lua
+lua about("Nimlothiel", "under the golden tree, in the Elf wood",
+lua   "The golden tree is losing its leaves, and it is not the season. It had a song, once.",
+lua   "own=It goes by thy name",
+lua   "tree=Only a tree",
+lua   "slain=A little quieter")
 lua
 lua local keeper   = person "Nimlothiel"
 lua local watcher  = person "Istiriel"
@@ -750,6 +765,12 @@ lua -- `keep.dread` counts how much of it the player has let in. Nothing says
 lua -- so. It opens some words and shuts others; and the pages are not quite the
 lua -- same to one who has read on.
 lua
+lua about("Isaura Venn", "on the shore, a little way from Saltgrave",
+lua   "A surveyor went into Saltgrave to measure the tide, and has not come out. His sister is waiting where one can only just hear it.",
+lua   "kind=A kindness",
+lua   "gone=The tenth fathom",
+lua   "ring=It fits")
+lua
 lua local sister  = person "Isaura Venn"
 lua local brother = person "Edmund Venn"
 lua
@@ -781,20 +802,20 @@ lua       say "She nods for a long time. \"I thank thee,\" she says. \"I had tho
 lua       take "a ring that will not dry"
 lua       give("gold", 400) fame(100) karma(300)
 lua       sister:hide()
-lua       finish "Isaura Venn went home by the inland road. Thou hast told her a kindness, and kept the rest."
+lua       finish("Isaura Venn went home by the inland road. Thou hast told her a kindness, and kept the rest.", "kind")
 lua     elseif n == 2 then
 lua       say "\"Yes,\" says Isaura. \"I have heard him. I only wanted someone else to say it.\""
 lua       say "She is gone in the morning. By the end of the pier stand her shoes, side by side, the way that one leaves them at a door."
 lua       give("gold", 400) karma(-200)
 lua       give "a pair of small shoes"
 lua       sister:hide()
-lua       finish "Isaura Venn has gone to her brother. The tide-tables for Saltgrave want correcting; there is a tenth fathom now."
+lua       finish("Isaura Venn has gone to her brother. The tide-tables for Saltgrave want correcting; there is a tenth fathom now.", "gone")
 lua     else
 lua       say "She puts it on without looking. It fits. The water runs down her wrist and goes on running."
 lua       say "\"He always gave back what he borrowed,\" she says. Her eyes are very wide. It must be the light: she has not blinked."
 lua       take "a ring that will not dry"
 lua       give("sapphire", 3) karma(-100)
-lua       finish "Isaura Venn wears her brother's ring. She has taken a cottage in Saltgrave, near the water. She writes that the people are kind."
+lua       finish("Isaura Venn wears her brother's ring. She has taken a cottage in Saltgrave, near the water. She writes that the people are kind.", "ring")
 lua     end
 lua     return
 lua   end
@@ -981,6 +1002,11 @@ quest 6 The Loaf on the Sill
 lua -- The Loaf on the Sill: who takes a loaf every night, and pays for it with a
 lua -- coin three hundred years old?
 lua
+lua about("Marta Oatley", "at her bakery, east of the square in Thornmere",
+lua   "Somebody takes a loaf from the sill at night, and leaves a dead king's money for it.",
+lua   "rest=Relieved of his post",
+lua   "watch=The south picket")
+lua
 lua local baker   = person "Marta Oatley"
 lua local soldier = person "Corporal Wat Harrow"
 lua
@@ -1129,6 +1155,12 @@ lua --
 lua -- `keep.ending` is what became of her: "dawn" (she saw the sun come up, and
 lua -- went home), "home" (she went home that night), or "free" (she stayed).
 lua -- The well's moon is only there once the tale has put it there.
+lua
+lua about("Ailinel", "at the Moonwell, above the elven valley",
+lua   "There is a moon in the sky, and none in the well.",
+lua   "dawn=She saw the sun",
+lua   "home=Back in good time",
+lua   "free=Learning about beetles")
 lua
 lua local keeper = person "Ailinel"
 lua local moon   = person "Silme"
@@ -1352,6 +1384,12 @@ lua --
 lua -- What they are to be set to is in three leaves of a notebook. Nothing stops
 lua -- anyone from guessing. The machine has opinions about guessing.
 lua
+lua about("Zaynab al-Rasad", "at the Glass Oasis, in the deep desert",
+lua   "A star is to fall, and somebody's grandmother worked out when. There is a machine for it, with three rings.",
+lua   "hers=By her bed",
+lua   "tree=One tree more",
+lua   "kept=In five pieces")
+lua
 lua local watcher = person "Zaynab al-Rasad"
 lua local boy     = person "Idris"
 lua
@@ -1536,6 +1574,12 @@ lua -- one at the Moonwell and the one at the Glass Oasis.
 lua --
 lua -- `kept(title, "ending")` says how each of those came out, and Silme and
 lua -- Zaynab speak accordingly. Neither is told here how it ought to have.
+lua
+lua about("Maryam bint Salim", "at the Whale's Shore, south of the Glass Oasis",
+lua   "The tide went out a month ago, and has not been back. Best told after The Moon Does Not Look Up and A Star by Appointment.",
+lua   "sea=A present for the sea",
+lua   "hers=Thirty years of diving",
+lua   "kept=Quite warm")
 lua
 lua local MOON = "The Moon Does Not Look Up"
 lua local STAR = "A Star by Appointment"
@@ -1798,6 +1842,12 @@ lua -- Three clues, in any order (`keep.stroke`, `keep.tea`, `keep.key`), and an
 lua -- accusation. Two of the three who can be accused have done nothing. The
 lua -- third has, and will tell you why.
 lua
+lua about("Master Wei Zheng", "before the Examination Hall, in Chang'an",
+lua   "Six hundred men sit down tomorrow to be examined; and the question is for sale in the street, at four coppers.",
+lua   "law=Forty pupils",
+lua   "all=Let them all have read it",
+lua   "new=A new question")
+lua
 lua local wei   = person "Master Wei Zheng"
 lua local fang  = person "Fang the copyist"
 lua local luo   = person "Sergeant Luo"
@@ -1943,6 +1993,12 @@ lua -- The Weaver's Reflection: something long and white lives in Suzhou, and is
 lua -- the best weaver there.
 lua --
 lua -- Freely after an old tale, that has had many ends.
+lua
+lua about("Brother Fa Zhen", "on the canal at Suzhou, by the Humble Clerk's Garden",
+lua   "A monk is standing on a bridge, looking at the water. He says that he is waiting for a serpent.",
+lua   "monk=Under a bowl",
+lua   "told=Nine years",
+lua   "seen=A trick of the light")
 lua
 lua local xu   = person "Xu Wen"
 lua local bai  = person "Bai Lian"
@@ -2119,6 +2175,12 @@ quest 12 The Cold Kiln
 lua -- The Cold Kiln: the biggest of Jingdezhen's dragon kilns will not take
 lua -- fire, and there is a noise in it.
 lua
+lua about("Potter Tong Mei", "at the kilns of Jingdezhen",
+lua   "One kiln is not lit. Nobody at Jingdezhen will say why, and all of them walk round it.",
+lua   "sand=Back to the sand",
+lua   "stay=A new kind of bellows",
+lua   "burnt=A red that nobody had seen")
+lua
 lua local mei  = person "Potter Tong Mei"
 lua local KILN = spot(85, 1059)
 lua local LOOK = spot(89, 1061)
@@ -2233,6 +2295,7 @@ lua if stage() == 4 then stage(3) end
 folk npc:6 113 1136 0 | Captain Zheng Da | | Wind's in the north-east till spring. | She floats. I ask no more of anybody. | $dress 9c2c30 1c181c
 quest 13 A Hold Half Empty
 form giver Captain Zheng Da
+form place on the quay at Quanzhou
 form hello "She goes out on the monsoon, to Malabar and beyond, and she is riding high. A half-empty hold is a loose tooth. I want silk from Suzhou, porcelain from Jingdezhen, and tea from the hills between; and I want them from somebody who will go and get them, not from the gentlemen on the quay, who will get them from each other."
 form accept I will fill thy hold
 form refuse I have no head for trade
@@ -2252,6 +2315,12 @@ form end The junk went out on the north-east monsoon with her hold full. Captain
 folk npc:6 94 101 0 | Ysolde Penhallow | | Eight, nine... no. Eight. | Mind the ink. | One gets so that one hears the letters. | $face 3 | $dress 3c5a4c e8c468
 quest 14 The Ninth King
 lua -- The Ninth King: a list of kings that goes from the eighth to the tenth.
+lua
+lua about("Ysolde Penhallow", "by the library, in Thornmere",
+lua   "There is a list of the kings of Ardun, and she has counted it three times. It goes from eight to ten.",
+lua   "said=Ten of them, by heart",
+lua   "night=One night off",
+lua   "kept=The beginning of a path")
 lua
 lua local ysolde = person "Ysolde Penhallow"
 lua local STONE  = spot(124, 30)
@@ -2526,6 +2595,12 @@ folk npc:6 36 83 0 | the black dog | | *thumps its tail; there is no sound* | *y
 quest 15 The Stone in Her Shoe
 lua -- The Stone in Her Shoe: Maerwyn is coming round by the back.
 lua
+lua about("Ysolde Penhallow", "by the library, in Thornmere",
+lua   "The ninth king had a sister. This one waits until The Ninth King has been told.",
+lua   "dog=By the Midsummer Oak=the oak",
+lua   "front=Round by the front",
+lua   "door=Two to mind the door=the last wall")
+lua
 lua local ysolde  = person "Ysolde Penhallow"
 lua local grashka = person "Grashka the ganger"
 lua local maerwyn = person "Maerwyn"
@@ -2790,6 +2865,12 @@ folk npc:6 128 296 0 | Govind the drummer | | Weddings. It is all weddings, now.
 folk npc:6 134 291 0 | Old Mohan the player | | I have been a king for thirty years, and my feet hurt. | A pause, that is the whole of it. A PAUSE. | $face 4 | $dress 3a5a9c e0dcd0
 quest 16 The Short Noon
 lua -- The Short Noon: there are four minutes gone out of the middle of the day.
+lua
+lua about("Revati Joshi", "at the great sundial of Kanakpur",
+lua   "Noon is not as long as it was. She has it to the breath, and there are breaths missing.",
+lua   "shut=Only the stone",
+lua   "drums=Without the least warning=the drums",
+lua   "play=Not a seat to be had=the play")
 lua
 lua local revati = person "Revati Joshi"
 lua local govind = person "Govind the drummer"
@@ -3108,6 +3189,12 @@ quest 17 The Twelfth Game
 lua -- The Twelfth Game: Queen Edlin lost eleven, on purpose. Nobody has
 lua -- finished the twelfth.
 lua
+lua about("Aelindra", "at the great chessboard, in Starfall Vale",
+lua   "It is somebody's move. It has been somebody's move for three hundred years, and there is a peace that depends on it.",
+lua   "won=Edlin's move=the twelfth game",
+lua   "even=Three ways to end",
+lua   "lost=Lost, beautifully=the apples")
+lua
 lua local aelindra = person "Aelindra"
 lua local liriel   = person "Liriel"
 lua local faelar   = person "Faelar of the watch"
@@ -3371,6 +3458,12 @@ folk npc:6 221 127 0 | Klara | | *flicks an ear* | $as horse | $dress c8a878 f0e
 folk npc:6 223 127 0 | the grey | | *has seen horses made a fuss of before* | $as horse | $dress 98948c 5a5650
 quest 18 Eight Horses
 lua -- Eight Horses: what is in the bowls is nothing, and nobody can get it out.
+lua
+lua about("Burgomaster Gereke", "in the old market of Maidenburg",
+lua   "Two copper bowls, with nothing at all in them; and two teams of horses, to pull them apart.",
+lua   "child=Ask a child=the tap",
+lua   "shut=Shut for some time now=the bowls",
+lua   "dog=A good home=eight horses")
 lua
 lua local mayor  = person "Burgomaster Gereke"
 lua local canon  = person "Canon Albrecht"
@@ -3640,6 +3733,12 @@ folk npc:6 160 815 0 | Inês the lamplighter | | I have such a lot to do. | One 
 quest 19 Fifty Years, Nearly New
 lua -- Fifty Years, Nearly New: he only buys what nobody wants.
 lua
+lua about("Inês the lamplighter", "by the market, north of the library in Velaquara",
+lua   "She was nineteen on Monday. She sold a man an hour that she was not using, and told him to take it all.",
+lua   "hers=Less one evening",
+lua   "all=Nobody is late=the cellar of hours",
+lua   "gift=An hour of his own=the spare hour")
+lua
 lua local quando = person "Senhor Quando"
 lua local ines   = person "Inês the lamplighter"
 lua
@@ -3898,6 +3997,12 @@ folk npc:6 131 1002 0 | Auntie Pang the cook | | If it is not hot it is not soup
 folk npc:5 116 1023 0 | Night-watchman Dou | | Fifth watch, and all is well. More or less. | One sees some things. One says good evening. | $face 1
 quest 20 A Lamp and a Cloth
 lua -- A Lamp and a Cloth: everybody has a different piece of her.
+lua
+lua about("Old Shen the shadow-player", "by the lit theatre, inside the south gate of Chang'an",
+lua   "A general pays to see his wife upon a cloth. It is very like, he says; and he comes back every night.",
+lua   "stay=What else is on=the hand on the cloth",
+lua   "socks=Eleven=eleven socks",
+lua   "rods=The Eleventh Sock=the general plays")
 lua
 lua local shen  = person "Old Shen the shadow-player"
 lua local meng  = person "General Meng"

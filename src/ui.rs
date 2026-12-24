@@ -97,7 +97,7 @@ struct WinJ {
     /// a teller's portrait: its place on the sheet of faces (`bake/faces.rs`)
     face: Option<usize>,
     /// a book's plate, to be had of `book_plate`
-    plate: Option<&'static str>,
+    plate: Option<String>,
 }
 impl WinJ {
     fn new(id: &'static str, title: &str) -> WinJ {
@@ -161,7 +161,7 @@ impl WinJ {
         if let Some((id, f, fw, fh, ax, ay)) = self.doll {
             let _ = write!(s, ",\"doll\":[{id},{f},{fw},{fh},{ax},{ay}]");
         }
-        if let Some(p) = self.plate {
+        if let Some(p) = &self.plate {
             let _ = write!(s, ",\"plate\":{}", esc(p));
         }
         if let Some(k) = self.face {
@@ -614,6 +614,8 @@ impl Game {
             }
             Win::Journal => {
                 let mut w = WinJ::new("journal", "Journal");
+                w.tabs.push(("Journal".into(), "open:journal".into(), true));
+                w.tabs.push(("Quests".into(), "open:quests".into(), false));
                 // the tales under way, then those done (`game/quests.rs`)
                 for (title, sub, done) in self.tale_rows() {
                     let mut r = Row::new(if done { "✔" } else { "📜" }, &title, &sub);
@@ -635,6 +637,50 @@ impl Game {
                     },
                     "dice",
                 );
+                w
+            }
+            Win::Quests => {
+                use crate::game::script::ledger::Stands;
+                let mut w = WinJ::new("quests", "Quests");
+                w.tabs
+                    .push(("Journal".into(), "open:journal".into(), false));
+                w.tabs.push(("Quests".into(), "open:quests".into(), true));
+                let (v, n) = self.ledger();
+                w.head.push(format!(
+                    "{} of {} told \u{b7} {} of {} endings found",
+                    n[0], n[1], n[2], n[3]
+                ));
+                for e in v {
+                    let icon = match e.stands {
+                        Stands::UnderWay => "\u{1f4dc}",
+                        Stands::New => "\u{2726}",
+                        Stands::Told => "\u{2714}",
+                    };
+                    let r = Row::new(icon, &e.title, &e.sub);
+                    w.rows.push(r.btn("Open", &format!("leaf:{}", e.id)));
+                }
+                w
+            }
+            Win::Quest(id) => {
+                use crate::game::script::ledger::Stands;
+                let l = self.leaf(id)?;
+                let mut w = WinJ::new("quest", &l.title);
+                w.plate = l.plate;
+                w.head = l.head;
+                for (name, mine) in l.ends {
+                    let sub = if mine { "As thou hast told it" } else { "" };
+                    let mut r = match &name {
+                        Some(n) => Row::new("\u{2605}", n, sub),
+                        None => Row::new("\u{2606}", "An ending not yet found", ""),
+                    };
+                    r.dim = name.is_none();
+                    w.rows.push(r);
+                }
+                w.foot("All quests", "open:quests");
+                if l.stands == Stands::New {
+                    let what = if l.sought { "Unmark" } else { "Show on map" };
+                    w.foot(what, &format!("seek:{id}"));
+                }
                 w
             }
             Win::Help => {
@@ -1454,7 +1500,7 @@ impl Game {
                 let b = &crate::game::books::books()[k];
                 let mut w = WinJ::new("book", b.title);
                 let (text, plate) = self.page(k, p);
-                w.plate = plate;
+                w.plate = plate.map(String::from);
                 w.head = text
                     .split('\n')
                     .filter(|l| !l.is_empty())
@@ -1568,6 +1614,7 @@ impl Game {
                     "spells" => Win::Spells,
                     "paperdoll" => Win::Paperdoll,
                     "journal" => Win::Journal,
+                    "quests" => Win::Quests,
                     "help" => Win::Help,
                     "map" => Win::Map,
                     "chronicle" => Win::Chronicle,
@@ -1582,6 +1629,8 @@ impl Game {
                     _ => Win::None,
                 };
             }
+            "leaf" => self.win = Win::Quest(num(1) as u16),
+            "seek" => self.seek(num(1) as u16),
             // travel: walk to a tile picked on the big map
             "goto" => {
                 let (x, y) = (num(1) as i32, num(2) as i32);
@@ -1601,6 +1650,7 @@ impl Game {
                     "spells" => Win::Spells,
                     "paperdoll" => Win::Paperdoll,
                     "journal" => Win::Journal,
+                    "quests" => Win::Quests,
                     "map" => Win::Map,
                     "chronicle" => Win::Chronicle,
                     _ => Win::Help,

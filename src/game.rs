@@ -560,6 +560,9 @@ pub enum Win {
     Skills,
     Spells,
     Journal,
+    /// the list of quests, and one of them (`game/ledger.rs`)
+    Quests,
+    Quest(u16),
     Help,
     Map,
     /// the date, the powers beyond the map, its hostile places and the news
@@ -7645,6 +7648,7 @@ region = "dark"
             Win::Skills,
             Win::Spells,
             Win::Journal,
+            Win::Quests,
             Win::Help,
             Win::Bank,
             Win::Craft,

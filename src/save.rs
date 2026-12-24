@@ -71,6 +71,9 @@ impl Game {
         kv("kills", pl.kills.to_string());
         kv("lines", pl.lines_best.to_string());
         kv("read", self.read_line());
+        if let Some(id) = self.tales.seek {
+            kv("seek", id.to_string());
+        }
         kv("dice", (pl.dice_log as u8).to_string());
         kv("spells", pl.spells.to_string());
         kv("ghost", (pl.ghost as u8).to_string());
@@ -222,6 +225,7 @@ impl Game {
         let mut lamp = false;
         let mut quests = None;
         let mut tales = vec![];
+        let mut seek = None;
         let mut grown: Vec<String> = vec![];
         let mut pets = String::new();
         let mut uchest: Vec<usize> = vec![];
@@ -268,6 +272,7 @@ impl Game {
                 "kills" => pl.kills = v.parse().unwrap_or(0),
                 "lines" => pl.lines_best = v.parse().unwrap_or(0).max(0),
                 "read" => pl.read = Game::read_of(v),
+                "seek" => seek = v.parse().ok(),
                 "dice" => pl.dice_log = v != "0",
                 "spells" => pl.spells = v.parse().unwrap_or(0),
                 "ghost" => pl.ghost = v == "1",
@@ -476,6 +481,7 @@ impl Game {
         self.count_slain = count_slain;
         self.quests = quests.unwrap_or_default();
         self.tale_load(&tales);
+        self.tales.seek = seek;
         self.empty_under_chests(&uchest);
         self.idol_fallen();
         let p = &mut self.ents[0];

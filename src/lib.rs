@@ -595,6 +595,16 @@ pub extern "C" fn pack_info() -> usize {
 pub extern "C" fn studio_load(len: usize, mine: u32) -> usize {
     out(game::studio::hand_plan(&pack_text(len), mine != 0))
 }
+/// The endings found, of all the characters played here: as the page kept
+/// them (in the pack buffer), and, when there are new ones, to keep (in OUT).
+#[no_mangle]
+pub extern "C" fn found_hand(len: usize) {
+    game::script::ledger::hand_found(&pack_text(len));
+}
+#[no_mangle]
+pub extern "C" fn found_take() -> usize {
+    game::script::ledger::take_found().map_or(0, out)
+}
 /// The plan made here: this player's own part (`all` 0), to be kept, or
 /// with the world's own under it (1), to be handed on. In OUT.
 #[no_mangle]

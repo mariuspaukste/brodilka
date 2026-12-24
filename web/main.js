@@ -1022,6 +1022,20 @@ function cmd(s) {
   if (s === 'console') { ex.ui_cmd(writeIn('close')); refreshUI(true); conOpen(true); return; }
   ex.ui_cmd(writeIn(s));
   refreshUI(true);
+  // a quest looked for: the map, with its star and the player both on it
+  if (s.startsWith('seek:') && win.classList.contains('hidden')) {
+    openBigMap();
+    let star = null;
+    try { star = (JSON.parse(outStr(ex.map_marks())).tales || []).at(-1); } catch (_) { /* no star, then */ }
+    if (star) {
+      const [, x, y] = star, dx = x - bmCx, dy = y - bmCy;
+      const s1 = 0.7 * Math.min(window.innerWidth / (Math.abs(dx - dy) + 24), 2 * window.innerHeight / (Math.abs(dx + dy) + 48));
+      bmCx = (bmCx + x) / 2; bmCy = (bmCy + y) / 2;
+      bmS = Math.min(bmS, s1 * bmc.width / window.innerWidth);
+      bmClamp();
+      drawBigMap();
+    }
+  }
 }
 window.brodilkaCmd = cmd;
 
@@ -2106,8 +2120,24 @@ function gpuName() {
 }
 
 // ------------------------------------------------------------------ saving
+// the endings of quests found by any character played here
+const FOUND_KEY = 'brodilka.endings';
+function handFound() {
+  if (!ex.found_hand) return;
+  const b = enc.encode(lsGet(FOUND_KEY) || '');
+  const at = ex.pack_buf(b.length); // (which may move the memory)
+  new Uint8Array(mem(), at, b.length).set(b);
+  ex.found_hand(b.length);
+}
+function keepFound() {
+  // (another tab may have found some since)
+  handFound();
+  const n = ex.found_take ? ex.found_take() : 0;
+  if (n > 0) lsSet(FOUND_KEY, outStr(n));
+}
 function saveGame() {
   if (!ex || !created) return;
+  keepFound();
   const n = ex.save();
   if (n > 0) try { localStorage.setItem(SAVE_KEY, outStr(n)); } catch (_) { /* storage may be unavailable */ }
 }
@@ -2306,6 +2336,7 @@ async function boot() {
   loadShow('Shaping the land…', 0.35);
   await nextPaint();
   ex.init(WORLD_SEED);
+  handFound();
   loadShow('Painting the textures…', 0.5);
   await nextPaint();
   const texs = [];

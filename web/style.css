@@ -367,6 +367,7 @@ body.scene #hud, body.scene #win { display: none !important; }
 
 /* a library's book, open at a page: paper, ink, and its plate */
 #win.book .plate { display: block; width: calc(100% - 24px); margin: 10px 12px 2px; image-rendering: pixelated; border: 2px solid #5a3a1c; }
+#win > .plate { image-rendering: pixelated; width: calc(100% - 24px); margin: 8px 12px 0; border: 2px solid #5a3a1c; box-sizing: border-box; }
 #win.book .head { overflow-y: auto; -webkit-overflow-scrolling: touch; background: #e4d6b0; color: #2c1c10; margin: 8px 12px; padding: 12px 14px; border: 1px solid #8a6a32;
   font-family: Palatino, "Palatino Linotype", Georgia, serif; font-size: 16px; line-height: 1.5; letter-spacing: 0; text-transform: none; }
 #win.book .head div:first-child { color: inherit; }

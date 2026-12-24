@@ -472,6 +472,11 @@ New*, in Velaquara, of a man who buys the hours that nobody wants; *A Lamp and a
 Cloth*, in Chang'an, where a shadow-player must show a general the wife that he
 never quite met; and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
+The journal's second tab lists them all (`src/game/ledger.rs`): those under
+way, those not begun, the nearest first, and those told. Each has a page of its
+own, with who begins it, a star on the map for them or for the moongate on the
+way, and its endings. An ending has its name once somebody has found it; the
+browser remembers that for all the characters played in it.
 The tests play them through (`src/game/script/tests.rs`).
 
 Three of these are set in places laid out in the same plan, to be gone to for
@@ -939,6 +944,10 @@ mine under the War-camp (its mouth is among the studio's *Great works*), with
 three ends. In a scene, `picture "the workings"` holds a plate up over the
 world (`PLATES` in `src/bake/plates.rs`; `picture()` puts it down), and one of
 the plan's folk may go about in a creature's figure: `$as orc` (`$size 68`: a child).
+`about(who, where, what, "key=An ending", …)` tells the list of quests who
+begins it and where, a line of what it is about, and what each of its endings
+is called (a third part, `key=An ending=the drums`, gives it a picture);
+`finish(words, key)`, or `keep.ending = key` before it, says which one it was.
 `eclipse(30)` puts the sun out for half a minute.
 `picture "board:6k1/5ppp/8/8/8/8/5PPP/4R1K1"` shows a chessboard with the
 pieces so (the first part of a FEN); `picture "mirrors:0:.a.*/..b."` a room
