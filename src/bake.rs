@@ -18,6 +18,7 @@ pub mod faces;
 mod furniture;
 mod home;
 pub mod icons;
+mod mandapa;
 mod monkey;
 mod panda;
 pub mod plates;
@@ -4239,7 +4240,18 @@ pub const P_CURTAIN: usize = 254;
 pub const P_DAIS: usize = 255;
 // (past what a tile's one byte can say: `PAGE_TWO`)
 pub const P_REVUE2: usize = 256; // three paintings more
-pub const N_PROPS: usize = 259;
+/// the Hall of Mirrors': a carved screen, three paintings, cushions
+pub const P_JALI: usize = 259;
+pub const P_REVUE3: usize = 260;
+pub const P_BOLSTER: usize = 263;
+/// carved stone (`bake/mandapa.rs`): six bays of a wall, what is over a
+/// door, and what stands about
+pub const P_CARVED: usize = 264;
+pub const P_LINTEL: usize = 270;
+pub const P_STONE_ELEPHANT: usize = 271;
+pub const P_APSARA: usize = 272; // two
+pub const P_TURNED: usize = 274;
+pub const N_PROPS: usize = 275;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4307,6 +4319,7 @@ fn prop(kind: usize) -> Figure {
         || wonders::build(kind, &mut p, &mut b)
         || shore::build(kind, &mut p)
         || revue::build(kind, &mut p, &mut b)
+        || mandapa::build(kind, &mut p, &mut b)
     {
         return Figure {
             prims: p,

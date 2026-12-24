@@ -8,6 +8,8 @@ use std::f32::consts::PI;
 
 const MARBLE: u32 = 0xe0d8c8ff;
 const SANDSTONE: u32 = 0x9a5038ff;
+/// the soapstone of a carved hall
+const SOAPSTONE: u32 = 0xa48a68ff;
 const GILT: u32 = 0xd8a840ff;
 const SAFFRON: u32 = 0xe8801aff;
 
@@ -15,7 +17,7 @@ const SAFFRON: u32 = 0xe8801aff;
 pub fn southern(style: u8) -> bool {
     matches!(
         style & !FACE_S,
-        WALL_FORT | WALL_BASTION | WALL_HAVELI | WALL_PALACE | WALL_TEMPLE
+        WALL_FORT | WALL_BASTION | WALL_HAVELI | WALL_PALACE | WALL_TEMPLE | WALL_MANDAPA
     )
 }
 
@@ -69,7 +71,10 @@ fn onion(c: &mut Canvas, cx: f32, cy: f32, r: f32, h: f32, col: u32, ink: f32) {
 impl Game {
     /// The roof of a southern building, if this is one; true when drawn.
     pub(super) fn south_roof(&self, c: &mut Canvas, b: &Building, z: f32, a: f32) -> bool {
-        if !matches!(b.style, WALL_HAVELI | WALL_PALACE | WALL_TEMPLE) {
+        if !matches!(
+            b.style,
+            WALL_HAVELI | WALL_PALACE | WALL_TEMPLE | WALL_MANDAPA
+        ) {
             return false;
         }
         let ink = self.pix.max(z);
@@ -92,6 +97,7 @@ impl Game {
         }
         let (wall, terrace) = match b.style {
             WALL_HAVELI => (0xc8b48aff, 0xb8a47aff),
+            WALL_MANDAPA => (SOAPSTONE, 0x80684cff),
             _ => (SANDSTONE, 0x8a4a34ff),
         };
         // the roof terrace: plastered on a haveli, flagged on sandstone
@@ -162,7 +168,27 @@ impl Game {
         // what stands on the roof
         let (cx, cy) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
         match b.style {
-            WALL_TEMPLE => self.shikhara(c, cx, y0 + 2.2, 1.45, eave, floor, z),
+            WALL_TEMPLE => {
+                self.shikhara(c, (cx, y0 + 2.2), (1.45, 175.0), SANDSTONE, eave, floor, z)
+            }
+            // a great tower over the stage, a lesser one on either hand, and
+            // a ring of little ones along the back
+            WALL_MANDAPA => {
+                let n = bw + bh;
+                for i in 0..=n {
+                    let (u, v) = if i < bh {
+                        (x0 + 0.5, y1 - 0.5 - i as f32)
+                    } else {
+                        (x0 + 0.5 + (i - bh) as f32, y0 + 0.5)
+                    };
+                    self.towerlet(c, sp(u, v, eave), z);
+                }
+                let far = (bw as f32 * 0.3).min(4.2);
+                let y = cy - 0.2;
+                for (u, s) in [(cx - far, 0.95), (cx, 1.7), (cx + far, 0.95)] {
+                    self.shikhara(c, (u, y), (s, s * 78.0), SOAPSTONE, eave, floor, z);
+                }
+            }
             WALL_PALACE => {
                 // a drum and the great dome, kiosks at the corners
                 for (u, v) in [(x0 + 1.0, y0 + 1.0), (x1 - 1.0, y0 + 1.0)] {
@@ -295,11 +321,47 @@ impl Game {
         }
         wall_run(c, (x1 - th, y0 + th), (x1 - th, y1 - th), 0.6);
         wall_run(c, (x0 + th, y1 - th), (x1 - th, y1 - th), 1.0);
+        if b.style == WALL_MANDAPA {
+            for i in 0..bh {
+                self.towerlet(c, sp(x1 - 0.12, y0 + 0.5 + i as f32, eave + ph), z);
+            }
+            for i in 0..=bw {
+                self.towerlet(c, sp(x0 + 0.5 + i as f32, y1 - 0.12, eave + ph), z);
+            }
+        }
         if a < 1.0 {
             c.alpha(1.0);
         }
         c.outline(INK, ink);
         true
+    }
+
+    /// A temple's tower in little, step upon step, as they stand in rows
+    /// along a carved hall's eaves.
+    fn towerlet(&self, c: &mut Canvas, (sx, sy): (f32, f32), z: f32) {
+        let ink = self.pix.max(z);
+        c.outline(INK, ink);
+        for (i, w) in [9.0f32, 7.2, 5.2, 3.0].into_iter().enumerate() {
+            let y = sy - i as f32 * 4.0 * z;
+            let (w, h) = (w * z, 4.0 * z);
+            c.fill(shade(SOAPSTONE, 1.05));
+            c.poly(&[
+                (sx - w, y - w * 0.3),
+                (sx, y + w * 0.2),
+                (sx, y - h + w * 0.2),
+                (sx - w, y - h - w * 0.3),
+            ]);
+            c.fill(shade(SOAPSTONE, 0.72));
+            c.poly(&[
+                (sx, y + w * 0.2),
+                (sx + w, y - w * 0.3),
+                (sx + w, y - h - w * 0.3),
+                (sx, y - h + w * 0.2),
+            ]);
+        }
+        c.outline(0, 0.0);
+        c.fill(GILT);
+        c.ell(sx, sy - 18.0 * z, 1.8 * z, 2.2 * z);
     }
 
     /// A chhatri: a little domed pavilion on four slim pillars.
@@ -344,12 +406,21 @@ impl Game {
 
     /// A temple's shikhara: a square tower whose sides curve in as it
     /// climbs, ringed course by course, crowned with a ribbed amalaka, a
-    /// gilt pot and a saffron flag. (cx, cy) is its centre in tiles,
-    /// `s` its half-width at the base, `base` the roof's height in pixels.
+    /// gilt pot and a saffron flag. (cx, cy) is its centre in tiles, `s` its
+    /// half-width at the base, `tall` its height, `base` the roof's.
     #[allow(clippy::too_many_arguments)]
-    fn shikhara(&self, c: &mut Canvas, cx: f32, cy: f32, s: f32, base: f32, floor: f32, z: f32) {
+    fn shikhara(
+        &self,
+        c: &mut Canvas,
+        (cx, cy): (f32, f32),
+        (s, tall): (f32, f32),
+        stone: u32,
+        base: f32,
+        floor: f32,
+        z: f32,
+    ) {
         let ink = self.pix.max(z);
-        let tall = 175.0 * z;
+        let tall = tall * z;
         let n = 16;
         let sp = |u: f32, v: f32, h: f32| {
             let (p, q) = self.to_screen(cx + u, cy + v);
@@ -380,9 +451,9 @@ impl Game {
                 sp(w1, w1, h1),
             ];
             c.outline(INK, ink);
-            c.fill(shade(SANDSTONE, 0.95 * k));
+            c.fill(shade(stone, 0.95 * k));
             c.poly(&left);
-            c.fill(shade(SANDSTONE, 0.68 * k));
+            c.fill(shade(stone, 0.68 * k));
             c.poly(&right);
             c.outline(0, 0.0);
             // the central rib (ratha) standing out up each face, lit and
@@ -404,13 +475,28 @@ impl Game {
                     ]
                 }
             };
-            c.fill(shade(SANDSTONE, 1.12 * k));
+            c.fill(shade(stone, 1.12 * k));
             c.poly(&rib(-0.3, 0.3, w0, w1, true));
-            c.fill(shade(SANDSTONE, 0.78 * k));
+            c.fill(shade(stone, 0.78 * k));
             c.poly(&rib(-0.3, 0.3, w0, w1, false));
             c.fill(0x1a0c0840);
             c.poly(&rib(0.3, 0.42, w0, w1, true));
             c.poly(&rib(0.3, 0.42, w0, w1, false));
+            // a carved hall's have a string of little figures to a course
+            if stone == SOAPSTONE && i % 2 == 0 && i < n - 2 {
+                let m = (w0 * 6.0) as i32 + 1;
+                for j in 0..m {
+                    let u = ((j as f32 + 0.5) / m as f32 * 2.0 - 1.0) * w0;
+                    let up = h0 + tall * 0.03;
+                    for ((px, py), k) in [(sp(u, w0 + 0.03, up), 1.3), (sp(w0 + 0.03, u, up), 0.95)]
+                    {
+                        c.fill(0x20140c90);
+                        c.ell(px + 0.8 * z, py + 0.6 * z, 1.9 * z, 2.7 * z);
+                        c.fill(shade(stone, k));
+                        c.ell(px, py, 1.4 * z, 2.3 * z);
+                    }
+                }
+            }
             // small arched niches on the lower courses
             if i % 3 == 1 && i < n - 5 {
                 c.fill(0x2a140cc0);
@@ -425,10 +511,10 @@ impl Game {
         let (ax, ay) = sp(0.0, 0.0, top);
         let ar = half(1.0) * 32.0 * z * 1.4;
         c.outline(INK, ink);
-        c.fill(shade(SANDSTONE, 0.9));
+        c.fill(shade(stone, 0.9));
         c.ell(ax, ay - 3.0 * z, ar, 5.0 * z);
         c.outline(0, 0.0);
-        c.stroke(shade(SANDSTONE, 0.55), ink);
+        c.stroke(shade(stone, 0.55), ink);
         for k in -3..=3 {
             let u = k as f32 / 3.5 * ar;
             c.line(ax + u, ay - 7.0 * z, ax + u * 1.05, ay + 1.0 * z);

@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (22, 71));
+        assert_eq!((p.quests.len(), p.folk.len()), (22, 73));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -743,8 +743,8 @@ fn the_shipped_quests_stand_in_both_worlds() {
         };
         for f in &p.folk {
             assert!(g.person(&f.info.name).is_some());
-            // (within the Scarlet Parrot)
-            if ["Tio Baltasar", "the Manager"].contains(&&*f.info.name) {
+            // (within the Scarlet Parrot, and the Hall of Mirrors)
+            if ["Tio Baltasar", "the Manager", "Chhotu"].contains(&&*f.info.name) {
                 assert!(g.map.passable(f.x, f.y));
                 continue;
             }

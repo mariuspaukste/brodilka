@@ -2,7 +2,8 @@
 //! `game/shows.rs`): its dancers, three to an act, each in the eight figures
 //! of the dance: in sequins and plumes, in silk veils, and barefoot in the
 //! low tide's flowers. With them the classical dancers of Suryagarh and
-//! Kanakpur, in pleated silk and ankle bells. And what is in the house: the stage,
+//! Kanakpur, in pleated silk and ankle bells, and those of Kanakpur's Hall of
+//! Mirrors, in short bodices and skirts that open when they turn. And what is in the house: the stage,
 //! its curtain and its footlights, and the paintings of the dancers on the
 //! walls. In tiles, facing +x.
 use super::china::{arc, ball, bx, chain, pr, Sheet, B, P};
@@ -134,13 +135,71 @@ struct Dress {
     hair: u32,
 }
 
-/// The dancers of the revue (0), or of the Indian cities (1).
+/// The Hall of Mirrors: the mirror-work skirts, then the monsoon.
+const HALL: [Dress; 6] = [
+    Dress {
+        main: 0xd01868ff,
+        lit: 0xff70a0ff,
+        plume: 0xf0a020ff,
+        tip: 0xffe070ff,
+        skin: 0x9c6440ff,
+        hair: 0x140c0cff,
+    },
+    Dress {
+        main: 0x1470b0ff,
+        lit: 0x50b8e8ff,
+        plume: 0xe8407cff,
+        tip: 0xffb0c8ff,
+        skin: 0x84502fff,
+        hair: 0x140c0cff,
+    },
+    Dress {
+        main: 0xe07010ff,
+        lit: 0xffb040ff,
+        plume: 0x189070ff,
+        tip: 0x88e0b0ff,
+        skin: 0xb47c54ff,
+        hair: 0x1c100cff,
+    },
+    Dress {
+        main: 0x089088ff,
+        lit: 0x40d8c8ff,
+        plume: 0xe0b040ff,
+        tip: 0xfff0a0ff,
+        skin: 0x885434ff,
+        hair: 0x140c0cff,
+    },
+    Dress {
+        main: 0xc82030ff,
+        lit: 0xff6858ff,
+        plume: 0xe0b040ff,
+        tip: 0xfff0a0ff,
+        skin: 0xb07850ff,
+        hair: 0x1c100cff,
+    },
+    Dress {
+        main: 0x7030b0ff,
+        lit: 0xb878f0ff,
+        plume: 0xe0b040ff,
+        tip: 0xfff0a0ff,
+        skin: 0x74462aff,
+        hair: 0x140c0cff,
+    },
+];
+
+/// The dancers of the revue (0), or of the Indian cities (1): those of the
+/// temple floors, then those of the hall.
 pub fn sheet(of: usize) -> Sheet {
     let at = (PROP_FW, PROP_FH);
     if of == 1 {
-        Sheet::new(DANCERS * FIGURES, COLS, at, PROP_ANCHOR, |k| {
+        let n = DANCERS + HALL.len();
+        Sheet::new(n * FIGURES, COLS, at, PROP_ANCHOR, |k| {
             let mut p = vec![];
-            classical(&mut p, SILKS[k / FIGURES], k % FIGURES);
+            let who = k / FIGURES;
+            match who.checked_sub(DANCERS) {
+                None => classical(&mut p, SILKS[who], k % FIGURES),
+                Some(h) => mirrored(&mut p, HALL[h], k % FIGURES, h / DANCERS == 1),
+            }
             grown(p)
         })
     } else {
@@ -151,6 +210,16 @@ pub fn sheet(of: usize) -> Sheet {
             grown(p)
         })
     }
+}
+/// One of them as she stands in figure `k`: the temple's, then the hall's.
+pub(super) fn posed(k: usize) -> P {
+    let mut p = vec![];
+    if k < FIGURES {
+        classical(&mut p, SILKS[0], k);
+    } else {
+        mirrored(&mut p, HALL[3], k - FIGURES, true);
+    }
+    p
 }
 /// As tall as the rest of the town.
 fn grown(mut p: P) -> (P, B) {
@@ -908,6 +977,344 @@ fn classical(p: &mut P, d: Dress, k: usize) {
     ball(p, plait[2], 0.04, d.plume, Mat::Cloth);
 }
 
+/// A dancer of the Hall of Mirrors, `k` figures into it: a short bodice, a
+/// bare waist, and a wide skirt sewn with mirrors, low on the hips; or, in
+/// the `rain`, a belt of coins with a panel of silk before and behind. In
+/// the last four figures she turns, a quarter at a time.
+fn mirrored(p: &mut P, d: Dress, k: usize, rain: bool) {
+    const DYE: u32 = 0xc83028ff;
+    let z = BOARDS;
+    // (`render/studio.rs` plays the last four as 5, 4, 7, 6)
+    let turn = [0.0, 0.0, 0.0, 0.0, 0.25, 0.0, 0.75, 0.5][k] * TAU;
+    let spin = k >= 4;
+    let (hip, sho, bob) = [
+        (0.08, -0.03, 0.0),
+        (-0.08, 0.03, 0.03),
+        (-0.08, 0.03, 0.0),
+        (0.08, -0.03, 0.03),
+        (0.02, 0.0, 0.04),
+        (0.02, 0.0, 0.02),
+        (0.02, 0.0, 0.04),
+        (0.02, 0.0, 0.02),
+    ][k];
+    let pel = [0.0, hip, z + 0.84 + bob];
+    let chest = [0.02, sho, z + 1.17 + bob];
+    let neck = [0.02, sho, z + 1.35 + bob];
+    let head = [0.03, sho * 1.3, z + 1.5 + bob];
+    // ---- her legs, barefoot, three rows of bells
+    for s in [-1.0f32, 1.0] {
+        let top = [pel[0], pel[1] + s * 0.075, pel[2] - 0.05];
+        let fwd = if hip * s < 0.0 { 0.11 } else { 0.0 };
+        let (knee, foot) = if rain && spin && s > 0.0 {
+            // (one foot drawn up to the other knee)
+            (
+                [0.2, side(hip, s, 0.12), z + 0.56],
+                [0.06, side(hip, s, 0.0), z + 0.4],
+            )
+        } else {
+            (
+                [0.03 + fwd, s * 0.085 + hip * 0.5, z + 0.45],
+                [fwd * 0.6, s * 0.09, z + 0.06],
+            )
+        };
+        pr(p, top, knee, 0.082, 0.056, d.skin, Mat::Matte);
+        pr(p, knee, foot, 0.056, 0.038, d.skin, Mat::Matte);
+        for j in 0..3 {
+            let t = 0.04 + j as f32 * 0.1;
+            let c = [0, 1, 2].map(|i| foot[i] + (knee[i] - foot[i]) * t);
+            pr(
+                p,
+                [c[0], c[1] - 0.02, c[2]],
+                [c[0], c[1] + 0.02, c[2]],
+                0.05,
+                0.05,
+                GOLD,
+                Mat::Metal,
+            );
+        }
+        pr(
+            p,
+            foot,
+            [foot[0] + 0.11, foot[1], foot[2] - 0.03],
+            0.036,
+            0.026,
+            DYE,
+            Mat::Matte,
+        );
+    }
+    pr(
+        p,
+        [0.0, hip - 0.06, pel[2]],
+        [0.0, hip + 0.06, pel[2]],
+        0.115,
+        0.115,
+        d.main,
+        Mat::Cloth,
+    );
+    if rain {
+        // ---- the panels, the belt, and what hangs from it
+        for (a, c) in [
+            (0.0f32, d.main),
+            (0.2, d.lit),
+            (-0.2, d.lit),
+            (PI, d.main),
+            (PI + 0.3, d.lit),
+            (PI - 0.3, d.lit),
+        ] {
+            let front = a.abs() < 1.0;
+            let out = if spin { 0.42 } else { 0.1 };
+            let long = if front { 0.6 } else { 0.72 };
+            let v = arc(5, |t| {
+                let r = 0.12 + out * t;
+                [
+                    a.cos() * r,
+                    hip + a.sin() * r * 1.1 - hip * 1.6 * t * t,
+                    pel[2] + 0.04 - long * t * if spin { 0.8 } else { 1.0 },
+                ]
+            });
+            chain(p, &v, 0.036, 0.05, c, Mat::Cloth);
+            ball(p, v[v.len() - 1], 0.05, d.plume, Mat::Metal);
+        }
+        for j in 0..14 {
+            let a = j as f32 / 14.0 * TAU;
+            let c = [a.cos() * 0.125, hip + a.sin() * 0.17, pel[2] + 0.06];
+            ball(p, c, 0.028, GOLD, Mat::Metal);
+            let low = 0.1 + 0.05 * (j % 2) as f32;
+            pr(
+                p,
+                c,
+                [c[0] * 1.15, hip + (c[1] - hip) * 1.12, c[2] - low],
+                0.012,
+                0.016,
+                GOLD,
+                Mat::Metal,
+            );
+        }
+    } else {
+        // ---- the skirt: gores of two colours, a band of mirrors, a gold hem
+        let n = 22;
+        let (wide, drop) = if spin { (0.6, 0.5) } else { (0.32, 0.68) };
+        for j in 0..n {
+            let a = j as f32 / n as f32 * TAU;
+            let r = |t: f32| 0.12 + (wide - 0.12) * t.powf(if spin { 0.8 } else { 1.2 });
+            let at = |t: f32| {
+                let ruffle = 1.0 + 0.05 * (a * 5.0).sin() * t;
+                [
+                    a.cos() * r(t) * ruffle,
+                    hip * (1.0 - 1.4 * t) + a.sin() * r(t) * 1.1 * ruffle,
+                    pel[2] + 0.05 - drop * t,
+                ]
+            };
+            let c = [d.main, d.lit, d.main, d.plume][j % 4];
+            let w = |t: f32| 0.03 + r(t) * 0.12;
+            for q in 0..4 {
+                let (t0, t1) = (q as f32 / 4.0, (q + 1) as f32 / 4.0);
+                pr(p, at(t0), at(t1), w(t0), w(t1), c, Mat::Cloth);
+            }
+            let m = at(0.68);
+            let o = [m[0] + a.cos() * 0.055, m[1] + a.sin() * 0.055, m[2]];
+            if j % 2 == 0 {
+                ball(p, o, 0.03, 0xe8f8ffff, Mat::Glow);
+            }
+            ball(p, at(1.0), 0.056, d.plume, Mat::Metal);
+        }
+        for j in 0..12 {
+            let a = j as f32 / 12.0 * TAU;
+            ball(
+                p,
+                [a.cos() * 0.125, hip + a.sin() * 0.17, pel[2] + 0.07],
+                0.028,
+                GOLD,
+                Mat::Metal,
+            );
+        }
+    }
+    // ---- a bare waist, a short bodice with a gold edge
+    pr(
+        p,
+        [0.0, hip, pel[2] + 0.08],
+        [0.01, sho, chest[2] - 0.08],
+        0.092,
+        0.1,
+        d.skin,
+        Mat::Matte,
+    );
+    pr(
+        p,
+        [0.01, sho - 0.05, chest[2]],
+        [0.01, sho + 0.05, chest[2]],
+        0.118,
+        0.118,
+        d.main,
+        Mat::Cloth,
+    );
+    pr(
+        p,
+        [0.05, sho - 0.05, chest[2] + 0.02],
+        [0.05, sho + 0.05, chest[2] + 0.02],
+        0.086,
+        0.086,
+        d.lit,
+        Mat::Cloth,
+    );
+    pr(
+        p,
+        [0.03, sho - 0.09, chest[2] - 0.1],
+        [0.03, sho + 0.09, chest[2] - 0.1],
+        0.03,
+        0.03,
+        GOLD,
+        Mat::Metal,
+    );
+    let m = if rain { d.skin } else { d.main };
+    pr(
+        p,
+        [0.0, sho - 0.1, chest[2] + 0.12],
+        [0.0, sho + 0.1, chest[2] + 0.12],
+        0.052,
+        0.052,
+        m,
+        Mat::Matte,
+    );
+    pr(p, neck, head, 0.042, 0.042, d.skin, Mat::Matte);
+    for j in 0..9 {
+        let a = (j as f32 / 8.0 - 0.5) * PI * 0.9;
+        let c = [
+            0.06 + a.cos() * 0.07,
+            sho + a.sin() * 0.085,
+            neck[2] - 0.05 - 0.05 * a.cos(),
+        ];
+        ball(p, c, 0.02, GOLD, Mat::Metal);
+    }
+    // ---- her arms, bangles to the elbow, the ends of her fingers red
+    for s in [-1.0f32, 1.0] {
+        let o = [0.0, sho + s * 0.14, chest[2] + 0.11];
+        let at = |x: f32, y: f32, u: f32| [x, sho + s * y, o[2] + u];
+        let (el, ha) = match k {
+            0 | 2 if (k == 0) == (s > 0.0) => (at(0.05, 0.28, 0.2), at(0.08, 0.1, 0.45)),
+            0 | 2 => (at(0.05, 0.34, -0.12), at(0.12, 0.24, -0.34)),
+            1 | 3 => {
+                let up = if (k == 1) == (s > 0.0) { 0.1 } else { -0.06 };
+                (at(0.06, 0.36, up * 0.4), at(0.14, 0.6, up))
+            }
+            _ if rain => (at(0.03, 0.26, 0.22), at(0.05, 0.04, 0.47)),
+            _ if s > 0.0 => (at(0.03, 0.28, 0.2), at(0.05, 0.12, 0.46)),
+            _ => (at(0.04, 0.38, 0.02), at(0.08, 0.64, 0.08)),
+        };
+        if !rain {
+            let m = [0, 1, 2].map(|i| o[i] + (el[i] - o[i]) * 0.4);
+            pr(p, o, m, 0.054, 0.05, d.main, Mat::Cloth);
+            ball(p, m, 0.05, GOLD, Mat::Metal);
+        }
+        pr(p, o, el, 0.046, 0.036, d.skin, Mat::Matte);
+        pr(p, el, ha, 0.036, 0.028, d.skin, Mat::Matte);
+        for j in 0..4 {
+            let w = [0, 1, 2].map(|i| ha[i] + (el[i] - ha[i]) * (0.14 + j as f32 * 0.13));
+            ball(p, w, 0.038, [GOLD, d.lit][j % 2], Mat::Metal);
+        }
+        ball(p, ha, 0.036, d.skin, Mat::Matte);
+        ball(
+            p,
+            [ha[0] + 0.02, ha[1], ha[2] + 0.05],
+            0.022,
+            DYE,
+            Mat::Matte,
+        );
+    }
+    // ---- her head: a jewel at the parting, painted eyes, jasmine, the plait
+    ball(p, head, 0.1, d.skin, Mat::Matte);
+    ball(
+        p,
+        [head[0] - 0.035, head[1], head[2] + 0.025],
+        0.108,
+        d.hair,
+        Mat::Hair,
+    );
+    for s in [-1.0f32, 1.0] {
+        let e = [head[0] + 0.09, head[1] + s * 0.037, head[2] + 0.012];
+        pr(
+            p,
+            e,
+            [e[0] - 0.008, e[1] + s * 0.018, e[2] + 0.005],
+            0.014,
+            0.008,
+            0x140c10ff,
+            Mat::Detail,
+        );
+        ball(
+            p,
+            [head[0], head[1] + s * 0.105, head[2] - 0.05],
+            0.03,
+            GOLD,
+            Mat::Metal,
+        );
+    }
+    ball(
+        p,
+        [head[0] + 0.1, head[1], head[2] + 0.045],
+        0.011,
+        DYE,
+        Mat::Detail,
+    );
+    pr(
+        p,
+        [head[0] + 0.096, head[1] - 0.017, head[2] - 0.042],
+        [head[0] + 0.096, head[1] + 0.017, head[2] - 0.042],
+        0.011,
+        0.011,
+        0xc02838ff,
+        Mat::Detail,
+    );
+    pr(
+        p,
+        [head[0] + 0.03, head[1], head[2] + 0.13],
+        [head[0] + 0.095, head[1], head[2] + 0.075],
+        0.014,
+        0.02,
+        GOLD,
+        Mat::Metal,
+    );
+    for j in 0..7 {
+        let a = (j as f32 / 6.0 - 0.5) * PI;
+        ball(
+            p,
+            [
+                head[0] - 0.1,
+                head[1] + a.sin() * 0.09,
+                head[2] + 0.03 + a.cos() * 0.07,
+            ],
+            0.03,
+            0xf8f4e4ff,
+            Mat::Cloth,
+        );
+    }
+    // (it flies out behind when she turns)
+    let end = if spin {
+        [-0.5, 0.2, -0.16]
+    } else {
+        [-0.12, -hip * 2.4, -0.6]
+    };
+    let v = arc(6, |t| {
+        [
+            head[0] - 0.1 + end[0] * t,
+            head[1] + end[1] * t * t,
+            head[2] - 0.02 + end[2] * t - if spin { 0.12 * (t * PI).sin() } else { 0.0 },
+        ]
+    });
+    chain(p, &v, 0.05, 0.03, d.hair, Mat::Hair);
+    ball(p, v[v.len() - 1], 0.045, d.plume, Mat::Cloth);
+    // ---- and all of her turned as far as she has got
+    let (sn, cs) = turn.sin_cos();
+    for q in p {
+        for v in [&mut q.a, &mut q.b] {
+            (v[0], v[1]) = (v[0] * cs - v[1] * sn, v[0] * sn + v[1] * cs);
+        }
+    }
+}
+fn side(hip: f32, s: f32, by: f32) -> f32 {
+    hip + s * by
+}
+
 // ------------------------------------------------------------- in the house
 
 pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
@@ -991,31 +1398,7 @@ pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
         }
         // a dancing-floor of pale stone, marigolds hung along its front
         P_DAIS => {
-            let c = 0xe0d4bcff;
-            bx(
-                b,
-                [0.0, 0.0, 0.12],
-                [HALF, HALF, 0.12],
-                0.0,
-                0xc4b494ff,
-                Mat::Stone,
-            );
-            bx(b, [0.0, 0.0, 0.26], [HALF, HALF, 0.022], 0.0, c, Mat::Stone);
-            for j in 0..8 {
-                let a = j as f32 / 8.0 * TAU;
-                let q = [a.cos() * 0.34, a.sin() * 0.34, 0.285];
-                let r = [a.cos() * 0.16, a.sin() * 0.16, 0.285];
-                pr(
-                    p,
-                    r,
-                    q,
-                    0.03,
-                    0.05,
-                    [0xc84030ff, 0xe89828ff][j % 2],
-                    Mat::Matte,
-                );
-            }
-            ball(p, [0.0, 0.0, 0.27], 0.07, 0xf4ecd8ff, Mat::Matte);
+            paving(p, b);
             for j in 0..11 {
                 let t = j as f32 / 10.0;
                 let y = (t * 2.0 - 1.0) * HALF;
@@ -1029,6 +1412,123 @@ pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
                 );
             }
         }
+        // the same, with a carved screen at the back of it, lamps behind
+        P_JALI => {
+            paving(p, b);
+            const PALE: u32 = 0xf0e4ccff;
+            bx(
+                b,
+                [-0.64, 0.0, 1.2],
+                [0.02, HALF, 0.92],
+                0.0,
+                0xffb858ff,
+                Mat::Glow,
+            );
+            for y in [-0.64f32, 0.64] {
+                bx(
+                    b,
+                    [-0.57, y, 1.2],
+                    [0.05, 0.068, 0.92],
+                    0.0,
+                    PALE,
+                    Mat::Stone,
+                );
+            }
+            bx(
+                b,
+                [-0.57, 0.0, 2.14],
+                [0.06, HALF, 0.09],
+                0.0,
+                PALE,
+                Mat::Stone,
+            );
+            bx(
+                b,
+                [-0.57, 0.0, 0.36],
+                [0.06, HALF, 0.08],
+                0.0,
+                PALE,
+                Mat::Stone,
+            );
+            // the arch, in five scallops
+            let bow = arc(26, |t| {
+                let a = t * PI;
+                let r = 1.0 - 0.09 * (t * 5.0 * PI).sin().abs();
+                [-0.55, -a.cos() * 0.58 * r, 1.5 + a.sin() * 0.5 * r]
+            });
+            chain(p, &bow, 0.045, 0.045, PALE, Mat::Stone);
+            for v in &bow {
+                pr(
+                    p,
+                    *v,
+                    [-0.56, v[1] * 1.04, 2.1],
+                    0.05,
+                    0.05,
+                    PALE,
+                    Mat::Stone,
+                );
+            }
+            // the lattice in it
+            for j in -5i32..=5 {
+                for s in [-1.0f32, 1.0] {
+                    let (mut a, mut c) = ([-0.6, 0.0, 0.42], [-0.6, 0.0, 1.9]);
+                    a[1] = j as f32 * 0.22 - s * 0.74;
+                    c[1] = j as f32 * 0.22 + s * 0.74;
+                    // (what of it is within the arch)
+                    let q = arc(24, |t| {
+                        [a[0], a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t]
+                    });
+                    for w in q.windows(2).filter(|w| w.iter().all(|v| v[1].abs() < 0.6)) {
+                        pr(p, w[0], w[1], 0.018, 0.018, 0xc89860ff, Mat::Stone);
+                    }
+                }
+            }
+            for y in [-0.46f32, -0.23, 0.0, 0.23, 0.46] {
+                let n = 5 + (y.abs() * 14.0) as i32;
+                for q in 0..n {
+                    let c = [0xf09018ff, 0xf8c030ff][q as usize % 2];
+                    ball(p, [-0.47, y, 2.04 - q as f32 * 0.075], 0.042, c, Mat::Cloth);
+                }
+            }
+        }
+        // cushions to sit against
+        P_BOLSTER => {
+            for (y, x, c, e) in [
+                (0.0f32, -0.12f32, 0xb82850ff, 0xf0b840ff),
+                (0.1, 0.2, 0x18807cff, 0xf0b840ff),
+            ] {
+                pr(
+                    p,
+                    [x, y - 0.3, 0.16],
+                    [x, y + 0.3, 0.16],
+                    0.15,
+                    0.15,
+                    c,
+                    Mat::Cloth,
+                );
+                for s in [-1.0f32, 1.0] {
+                    pr(
+                        p,
+                        [x, y + s * 0.3, 0.16],
+                        [x, y + s * 0.34, 0.16],
+                        0.13,
+                        0.08,
+                        e,
+                        Mat::Cloth,
+                    );
+                    ball(p, [x, y + s * 0.4, 0.14], 0.035, e, Mat::Cloth);
+                    pr(
+                        p,
+                        [x, y + s * 0.16, 0.16],
+                        [x, y + s * 0.18, 0.16],
+                        0.156,
+                        0.156,
+                        e,
+                        Mat::Cloth,
+                    );
+                }
+            }
+        }
         k if painting_of(k).is_some() => {
             let k = painting_of(k).unwrap();
             let frame = [(0xc89838ff, 0x6a4818ff), (0x5a2020ff, 0xc89838ff)][k % 2];
@@ -1039,6 +1539,34 @@ pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
         _ => return false,
     }
     true
+}
+/// Pale stone, with a flower of coloured powder on each flag.
+fn paving(p: &mut P, b: &mut B) {
+    let c = 0xe0d4bcff;
+    bx(
+        b,
+        [0.0, 0.0, 0.12],
+        [HALF, HALF, 0.12],
+        0.0,
+        0xc4b494ff,
+        Mat::Stone,
+    );
+    bx(b, [0.0, 0.0, 0.26], [HALF, HALF, 0.022], 0.0, c, Mat::Stone);
+    for j in 0..8 {
+        let a = j as f32 / 8.0 * TAU;
+        let q = [a.cos() * 0.34, a.sin() * 0.34, 0.285];
+        let r = [a.cos() * 0.16, a.sin() * 0.16, 0.285];
+        pr(
+            p,
+            r,
+            q,
+            0.03,
+            0.05,
+            [0xc84030ff, 0xe89828ff][j % 2],
+            Mat::Matte,
+        );
+    }
+    ball(p, [0.0, 0.0, 0.27], 0.07, 0xf4ecd8ff, Mat::Matte);
 }
 /// half a tile, as the props have it
 const HALF: f32 = 0.7072;
@@ -1055,7 +1583,8 @@ fn boards(b: &mut B) {
 pub fn painting_of(k: usize) -> Option<usize> {
     match k {
         P_REVUE..P_STAGE => Some(k - P_REVUE),
-        P_REVUE2..N_PROPS => Some(k - P_REVUE2 + 4),
+        256..=258 => Some(k - P_REVUE2 + 4),
+        P_REVUE3..P_BOLSTER => Some(k - P_REVUE3 + 7),
         _ => None,
     }
 }
@@ -1094,8 +1623,8 @@ fn fan(q: V2, o: V2, long: f32, from: f32, to: f32, n: i32, c: [u32; 3]) -> Opti
 /// the size of a painting, as `painting` has it
 const WIDE: f32 = 0.78;
 const TALL: f32 = 1.14;
-/// What the four of them are called, and who did them.
-pub const PAINTINGS: usize = 7;
+/// What each of them is called, and who did them.
+pub const PAINTINGS: usize = 10;
 pub const TITLES: [(&str, &str); PAINTINGS] = [
     (
         "Rosalva, at the Second Bell",
@@ -1124,6 +1653,18 @@ pub const TITLES: [(&str, &str); PAINTINGS] = [
     (
         "The Fourth Bell",
         "Sent from Kanakpur, by a dancer there, to say good luck. There are a hundred bells on each foot; he has put them all in.",
+    ),
+    (
+        "Chandni, in the Ninth Turn",
+        "Gum and gold on paper. There are four hundred mirrors in the skirt; and in one of them, if one looks, there is a very small painter.",
+    ),
+    (
+        "The First Rain",
+        "Gum on paper. Megha went out in it, and he had to follow her with an umbrella and the paints.",
+    ),
+    (
+        "Two Friends upon a Terrace",
+        "Gum and silver. Bijli and Saloni, at three in the morning, when they ought to have been asleep.",
     ),
 ];
 /// Painting `k` seen from close to: a page's worth, `w` by `h`, RGB, on the
@@ -1581,6 +2122,339 @@ fn painting(k: usize, x: f32, y: f32) -> u32 {
             } else {
                 0x1c5a64ff
             }
+        }
+        // a skirt of mirrors, wide open
+        7 => {
+            const PINK_DK: u32 = 0xd01868ff;
+            const PINK_LT: u32 = 0xff70a0ff;
+            const SUN: u32 = 0xf0a020ff;
+            // the bodice first of all
+            if by(q, (0.35, 0.765), (0.43, 0.765), 0.047) {
+                return if y < 0.735 {
+                    GOLD
+                } else if y > 0.785 {
+                    PINK_LT
+                } else {
+                    PINK_DK
+                };
+            }
+            if along(q, &[(0.45, 0.79), (0.56, 0.87), (0.45, 1.03)], 0.023)
+                || along(q, &[(0.33, 0.79), (0.2, 0.78), (0.07, 0.83)], 0.023)
+            {
+                let far = (x - 0.39).hypot(y - 0.79);
+                return if y > 1.01 || x < 0.09 {
+                    0xc83028ff
+                } else if far > 0.2 && far < 0.27 && (far * 60.0) as i32 % 2 == 0 {
+                    GOLD
+                } else {
+                    SKIN_LT
+                };
+            }
+            if (y - 0.927).abs() < 0.008 && ((x - 0.365).abs() < 0.014 || (x - 0.41).abs() < 0.014)
+            {
+                return 0x140c10ff;
+            }
+            if by(q, (0.378, 0.893), (0.398, 0.893), 0.008) || (x - 0.388).hypot(y - 0.945) < 0.008
+            {
+                return 0xc83028ff;
+            }
+            if (x - 0.388).hypot(y - 0.92) < 0.048 {
+                return SKIN_LT;
+            }
+            if (x - 0.388).hypot(y - 0.935) < 0.064 {
+                return if (x - 0.388).abs() < 0.01 { GOLD } else { HAIR };
+            }
+            // (the plait, flying)
+            let plait = [(0.33, 0.93), (0.22, 0.94), (0.12, 0.99), (0.07, 1.07)];
+            if along(q, &plait, 0.022) {
+                return if (x * 30.0) as i32 % 3 == 0 {
+                    0xf8f4e4ff
+                } else {
+                    HAIR
+                };
+            }
+            if by(q, (0.39, 0.87), (0.39, 0.82), 0.024) {
+                return if y < 0.835 { GOLD } else { SKIN };
+            }
+            if by(q, (0.39, 0.71), (0.39, 0.61), 0.046) {
+                return if x > 0.39 { SKIN_LT } else { SKIN };
+            }
+            // the skirt, a wheel seen a little from below
+            let (dx, dy) = ((x - 0.39) / 0.36, (y - 0.4) / 0.2);
+            let r = dx.hypot(dy);
+            let gore = (dx.atan2(dy - 0.55) / TAU * 26.0).floor() as i32;
+            let cone = y > 0.4 && y < 0.6 && (x - 0.39).abs() < 0.05 + (0.6 - y) * 1.5;
+            if y > 0.575 && y < 0.6 && (x - 0.39).abs() < 0.065 {
+                return GOLD;
+            }
+            if r < 1.0 || cone {
+                if r > 0.93 && y < 0.42 {
+                    return GOLD;
+                }
+                let e = (r * 9.0) as i32;
+                if e == 6 && (gore + e) % 2 == 0 {
+                    return 0xe8f8ffff;
+                }
+                return [PINK_DK, PINK_LT, PINK_DK, SUN][gore.rem_euclid(4) as usize];
+            }
+            for (a, c) in [(0.36f32, SKIN), (0.43, SKIN_LT)] {
+                if along(q, &[(a, 0.22), (a + 0.01, 0.08)], 0.027) {
+                    return if (y * 40.0) as i32 % 2 == 0 && y < 0.16 {
+                        GOLD
+                    } else {
+                        c
+                    };
+                }
+            }
+            if y < 0.065 {
+                return if (x * 13.0).fract() < 0.5 {
+                    0xe8dcc0ff
+                } else {
+                    0xb0483cff
+                };
+            }
+            // a wall of little mirrors in plaster
+            let (a, b) = ((x * 9.0).fract() - 0.5, (y * 9.0).fract() - 0.5);
+            if a.abs() + b.abs() < 0.24 {
+                0xc8e8f0ff
+            } else if a.abs() + b.abs() < 0.36 {
+                GOLD
+            } else {
+                0x14506cff
+            }
+        }
+        // out in the first rain
+        8 => {
+            const TEAL: u32 = 0x089088ff;
+            const TEAL_LT: u32 = 0x40d8c8ff;
+            if by(q, (0.36, 0.735), (0.45, 0.735), 0.05) {
+                return if y < 0.71 {
+                    GOLD
+                } else if y > 0.755 {
+                    TEAL_LT
+                } else {
+                    TEAL
+                };
+            }
+            if along(q, &[(0.34, 0.77), (0.24, 0.87), (0.3, 1.02)], 0.026)
+                || along(q, &[(0.47, 0.77), (0.58, 0.87), (0.53, 1.02)], 0.026)
+            {
+                return if y > 1.0 {
+                    0xc83028ff
+                } else if (0.92..0.97).contains(&y) && (y * 60.0) as i32 % 2 == 0 {
+                    GOLD
+                } else {
+                    SKIN_LT
+                };
+            }
+            // (her face up, her eyes shut)
+            if by(q, (0.375, 0.9), (0.395, 0.905), 0.006)
+                || by(q, (0.425, 0.905), (0.445, 0.9), 0.006)
+            {
+                return 0x140c10ff;
+            }
+            if by(q, (0.4, 0.865), (0.42, 0.865), 0.009) {
+                return RED;
+            }
+            if (x - 0.41).hypot(y - 0.89) < 0.052 {
+                return SKIN_LT;
+            }
+            if (x - 0.41).hypot(y - 0.9) < 0.07
+                || along(q, &[(0.47, 0.88), (0.51, 0.7), (0.5, 0.48)], 0.034)
+            {
+                return HAIR;
+            }
+            if by(q, (0.41, 0.84), (0.41, 0.79), 0.025) {
+                return SKIN;
+            }
+            if by(q, (0.405, 0.68), (0.39, 0.57), 0.05) {
+                return if x < 0.4 { SKIN_LT } else { SKIN };
+            }
+            if by(q, (0.34, 0.545), (0.45, 0.525), 0.046) {
+                let c = (x * 40.0) as i32 % 2 == 0;
+                return if y > 0.55 || (y > 0.52 && c) {
+                    GOLD
+                } else {
+                    TEAL
+                };
+            }
+            if along(q, &[(0.4, 0.52), (0.42, 0.34), (0.36, 0.17)], 0.05) {
+                return if y < 0.15 {
+                    GOLD
+                } else if x > 0.41 - (0.34 - y).max(0.0) * 0.3 {
+                    TEAL
+                } else {
+                    TEAL_LT
+                };
+            }
+            if along(q, &[(0.45, 0.5), (0.53, 0.32), (0.49, 0.09)], 0.036) {
+                return if (0.1..0.17).contains(&y) && (y * 50.0) as i32 % 2 == 0 {
+                    GOLD
+                } else {
+                    SKIN
+                };
+            }
+            if along(q, &[(0.35, 0.5), (0.29, 0.31), (0.31, 0.09)], 0.036) {
+                return if (0.1..0.17).contains(&y) && (y * 50.0) as i32 % 2 == 0 {
+                    GOLD
+                } else {
+                    SKIN_LT
+                };
+            }
+            // the rain, and rings in the water she stands in
+            if (x * 19.0 + y * 4.0).fract() < 0.13
+                && ((x * 19.0 + y * 4.0).floor() * 0.37 + y * 3.1).fract() < 0.5
+            {
+                return 0xa8c8e8ff;
+            }
+            if y < 0.15 {
+                let r = ((x - 0.4) / 0.13).hypot((y - 0.075) / 0.028);
+                return if (r - 1.0).abs() < 0.16 || (r - 2.0).abs() < 0.12 {
+                    0xb0d0e8ff
+                } else {
+                    0x2c5068ff
+                };
+            }
+            for (cx, w) in [(0.05f32, 0.1f32), (0.2, 0.07), (0.62, 0.08), (0.76, 0.1)] {
+                if y < 0.34 - w && (x - cx).abs() < w || (x - cx).hypot(y - 0.34 + w) < w {
+                    return 0x1c4838ff;
+                }
+            }
+            for (cx, cy, r) in [
+                (0.1f32, 1.08f32, 0.13f32),
+                (0.32, 1.13, 0.11),
+                (0.56, 1.1, 0.12),
+                (0.74, 1.05, 0.12),
+            ] {
+                if (x - cx).hypot(y - cy) < r {
+                    return 0x343c5cff;
+                }
+            }
+            mix_to(0x6c8c9cff, 0x3c4c78ff, ((y - 0.15) * 1.1).min(1.0))
+        }
+        // two of them by night, one dancing and one with a lute
+        9 => {
+            // she who dances: her bodice, before her arms
+            if by(q, (0.23, 0.74), (0.3, 0.74), 0.038) {
+                return if y < 0.72 { GOLD } else { 0xe07010ff };
+            }
+            if along(q, &[(0.32, 0.77), (0.41, 0.84), (0.35, 0.97)], 0.019)
+                || along(q, &[(0.21, 0.76), (0.13, 0.69), (0.05, 0.75)], 0.019)
+            {
+                return if y > 0.955 || x < 0.06 {
+                    0xc83028ff
+                } else {
+                    SKIN_LT
+                };
+            }
+            if (y - 0.882).abs() < 0.008 && ((x - 0.262).abs() < 0.009 || (x - 0.297).abs() < 0.007)
+            {
+                return 0x140c10ff;
+            }
+            if (x - 0.275).hypot(y - 0.875) < 0.041 {
+                return SKIN_LT;
+            }
+            if (x - 0.268).hypot(y - 0.888) < 0.056
+                || along(q, &[(0.23, 0.87), (0.18, 0.76), (0.17, 0.6)], 0.017)
+            {
+                return HAIR;
+            }
+            if by(q, (0.268, 0.84), (0.266, 0.79), 0.021) {
+                return SKIN;
+            }
+            if by(q, (0.265, 0.7), (0.27, 0.62), 0.036) {
+                return if x > 0.265 { SKIN_LT } else { SKIN };
+            }
+            if y < 0.605 && y > 0.17 && (x - 0.27).abs() < 0.045 + (0.605 - y) * 0.42 {
+                if y > 0.585 || y < 0.195 {
+                    return GOLD;
+                }
+                let g = ((x - 0.27) / (0.045 + (0.605 - y) * 0.42) * 3.5 + 8.0) as i32;
+                if (y - 0.28).abs() < 0.012 && g % 2 == 0 {
+                    return 0xe8f8ffff;
+                }
+                return [0xe07010ff, 0xffb040ff][g as usize % 2];
+            }
+            if by(q, (0.23, 0.17), (0.23, 0.13), 0.02) || by(q, (0.31, 0.17), (0.31, 0.13), 0.02) {
+                return SKIN;
+            }
+            // she who plays, sitting
+            if by(q, (0.44, 0.24), (0.72, 0.5), 0.013) {
+                return 0xd8a860ff;
+            }
+            if (x - 0.47).hypot(y - 0.27) < 0.066 {
+                return if (x - 0.47).hypot(y - 0.27) < 0.02 {
+                    0x4c2818ff
+                } else {
+                    0xb87838ff
+                };
+            }
+            if along(q, &[(0.54, 0.46), (0.5, 0.36), (0.48, 0.28)], 0.019)
+                || along(q, &[(0.62, 0.47), (0.69, 0.42), (0.67, 0.46)], 0.019)
+            {
+                return SKIN;
+            }
+            if by(q, (0.55, 0.45), (0.61, 0.45), 0.037) {
+                return if y < 0.43 { GOLD } else { 0x7030b0ff };
+            }
+            if by(q, (0.58, 0.4), (0.58, 0.33), 0.034) {
+                return SKIN_LT;
+            }
+            if (x - 0.57).hypot(y - 0.57) < 0.04 {
+                return if (y - 0.575).abs() < 0.007
+                    && ((x - 0.55).abs() < 0.01 || (x - 0.58).abs() < 0.01)
+                {
+                    0x140c10ff
+                } else {
+                    SKIN_LT
+                };
+            }
+            if (x - 0.58).hypot(y - 0.582) < 0.055 || by(q, (0.63, 0.57), (0.66, 0.36), 0.018) {
+                return HAIR;
+            }
+            if by(q, (0.58, 0.53), (0.58, 0.48), 0.02) {
+                return SKIN;
+            }
+            if by(q, (0.5, 0.2), (0.69, 0.2), 0.055) || by(q, (0.58, 0.3), (0.58, 0.22), 0.055) {
+                return if (x * 22.0 + y * 9.0) as i32 % 2 == 0 {
+                    0x7030b0ff
+                } else {
+                    0xb878f0ff
+                };
+            }
+            // the terrace, its rail, the river and the moon
+            if y < 0.15 {
+                return if ((x * 8.0) as i32 + (y * 14.0) as i32) % 2 == 0 {
+                    0xe0dce8ff
+                } else {
+                    0xa8a4c0ff
+                };
+            }
+            if (0.31..0.335).contains(&y)
+                || (0.15..0.17).contains(&y)
+                || (y < 0.31 && (x * 16.0).fract() < 0.3)
+            {
+                return 0xc8c4d8ff;
+            }
+            let m = (x - 0.56).hypot(y - 0.93);
+            if m < 0.1 {
+                return 0xf8f4dcff;
+            }
+            if y < 0.42 {
+                return if (x - 0.56).abs() < 0.08 && (y * 45.0) as i32 % 2 == 0 {
+                    0xe8ecf8ff
+                } else {
+                    0x28407cff
+                };
+            }
+            if (x * 37.0 + (y * 41.0).floor() * 0.61).fract() < 0.035 && (y * 41.0).fract() < 0.45 {
+                return 0xd8e0ffff;
+            }
+            mix_to(
+                0x3c5090ff,
+                0x141c48ff,
+                ((y - 0.42) * 1.8 - (0.2 - m).max(0.0)).clamp(0.0, 1.0),
+            )
         }
         // the parrot of the house, on a dancer's wrist
         _ => {

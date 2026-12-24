@@ -94,6 +94,7 @@ fn timber(style: u8) -> bool {
             | WALL_BASTION
             | WALL_PALACE
             | WALL_TEMPLE
+            | WALL_MANDAPA
             | WALL_DWARF
             | WALL_DROWNED
             | WALL_DROWNED_LOW

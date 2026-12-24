@@ -351,6 +351,8 @@ pub const WALL_VPALACE: u8 = 37;
 pub const WALL_JIANGNAN: u8 = 38;
 pub const WALL_MINNAN: u8 = 39;
 pub const WALL_TULOU: u8 = 40;
+/// a temple's hall for dancing: soapstone, carved all over (`bake/mandapa.rs`)
+pub const WALL_MANDAPA: u8 = 41;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)

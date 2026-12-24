@@ -14,7 +14,8 @@
 //!   keep the stage of the Scarlet Parrot, to a drum and a lute;
 //! - and before the great temple of **Kanakpur** and in the south
 //!   square of **Suryagarh** three more, in pleated silk, with a hundred bells on each
-//!   foot, from the morning until late.
+//!   foot, from the morning until late; and by the ghats of Kanakpur, in the
+//!   Hall of Mirrors, two acts more.
 //!
 //! They are there while the player is near and are not saved. Like the
 //! caravans' people they keep their own places (`Game::in_show`).
@@ -38,8 +39,9 @@ pub enum What {
     Revue,
     Kanakpur,
     Suryagarh,
+    Mirrors,
 }
-const ALL: [What; 7] = [
+const ALL: [What; 8] = [
     What::Legion,
     What::Games,
     What::Temple,
@@ -47,6 +49,7 @@ const ALL: [What; 7] = [
     What::Revue,
     What::Kanakpur,
     What::Suryagarh,
+    What::Mirrors,
 ];
 
 /// Dancers and their stage.
@@ -56,8 +59,9 @@ struct Troupe {
     floor: usize,
     /// from when to when (the day begins at six)
     hours: (f32, f32),
-    /// which sheet they are on (`bake/revue.rs`)
+    /// which sheet they are on (`bake/revue.rs`), and the first of them there
     sheet: usize,
+    first: usize,
     /// who dances in each act, and what it is called out as
     acts: &'static [(&'static str, [&'static str; 3])],
     band: [(&'static str, usize); 2],
@@ -75,6 +79,7 @@ const HOUSE: Troupe = Troupe {
     floor: crate::bake::P_STAGE,
     hours: (0.25, 0.875),
     sheet: 0,
+    first: 0,
     acts: &[
         ("The Plumes!", ["Rosalva", "Iracema", "Celeste"]),
         ("The Silks!", ["Yasmina", "Dalva", "Samira"]),
@@ -113,6 +118,7 @@ const TEMPLE: Troupe = Troupe {
     floor: crate::bake::P_DAIS,
     hours: (0.12, 0.8),
     sheet: 1,
+    first: 0,
     acts: &[("", ["Kalyani", "Meenakshi", "Tara"])],
     band: [
         ("Raghunath, on the long drum", V_FOLK),
@@ -167,12 +173,48 @@ const SQUARE: Troupe = Troupe {
     ],
     ..TEMPLE
 };
+const MIRRORS: Troupe = Troupe {
+    stage: (124, 292),
+    hours: (0.12, 0.92),
+    first: 3,
+    acts: &[
+        ("The Mirrors!", ["Chandni", "Roshni", "Bijli"]),
+        ("The First Rain!", ["Megha", "Saloni", "Varsha"]),
+    ],
+    band: [
+        ("Ghulam, on the two drums", V_FOLK),
+        ("Old Pandit Ravi, on the long lute", V_MINSTREL),
+    ],
+    crowd: "a guest",
+    lines: &[
+        "Wah! Wah!",
+        "I counted nine turns. My wife counted eleven.",
+        "Sit, sit. Thou art standing in front of a poet.",
+        "One sees oneself in the skirt. I look tired.",
+        "It rained, the last time that Megha did that one. It truly did.",
+        "The bells and the drum are having an argument. I hope that nobody wins.",
+    ],
+    places: [
+        (122.0, 291.8, 1.0),
+        (124.0, 291.8, 1.0),
+        (126.0, 291.8, 1.0),
+        (119.0, 293.0, 1.0),
+        (129.0, 293.0, 1.0),
+        (119.0, 295.0, -1.0),
+        (121.0, 294.0, -1.0),
+        (126.0, 294.0, -1.0),
+        (127.0, 295.0, -1.0),
+        (129.0, 295.0, -1.0),
+    ],
+    ..TEMPLE
+};
 impl What {
     fn troupe(self) -> Option<&'static Troupe> {
         match self {
             What::Revue => Some(&HOUSE),
             What::Kanakpur => Some(&TEMPLE),
             What::Suryagarh => Some(&SQUARE),
+            What::Mirrors => Some(&MIRRORS),
             _ => None,
         }
     }
@@ -188,7 +230,7 @@ impl Troupe {
     }
     /// The picture of dancer `j` in it (`render/studio.rs`).
     fn picture(&self, act: Option<usize>, j: usize) -> usize {
-        4 << 8 | act.map_or(255, |a| self.sheet * 128 + a * 3 + j)
+        4 << 8 | act.map_or(255, |a| self.sheet * 128 + self.first + a * 3 + j)
     }
 }
 
@@ -240,7 +282,7 @@ impl Game {
             What::Temple => path((138, 278), (138, 297)),
             What::Water => path((71, 367), (100, 361)),
             What::Games => vec![RING, (RING.0 + 1, RING.1)],
-            What::Revue | What::Kanakpur | What::Suryagarh => {
+            What::Revue | What::Kanakpur | What::Suryagarh | What::Mirrors => {
                 let (x, y) = w.troupe().unwrap().stage;
                 vec![(x, y), (x, y + 1)]
             }
@@ -286,7 +328,7 @@ impl Game {
             What::Legion | What::Water => h < 0.55,
             What::Games => (0.04..0.52).contains(&h),
             What::Temple => (0.4..0.66).contains(&h),
-            What::Revue | What::Kanakpur | What::Suryagarh => {
+            What::Revue | What::Kanakpur | What::Suryagarh | What::Mirrors => {
                 let (a, b) = w.troupe().unwrap().hours;
                 (a..b).contains(&h)
             }
@@ -443,7 +485,7 @@ impl Game {
                     add(self, "a water-carrier", V_FOLK, j as f32 * 1.3, 0.0, None);
                 }
             }
-            What::Revue | What::Kanakpur | What::Suryagarh => {
+            What::Revue | What::Kanakpur | What::Suryagarh | What::Mirrors => {
                 let t = what.troupe().unwrap();
                 self.shows[k].blows = 0;
                 for (j, name) in t.acts[0].1.into_iter().enumerate() {
@@ -813,7 +855,7 @@ mod tests {
             g.win = Win::Painting(1);
             assert!(g.ui_json().contains("painting:1"));
             assert!(crate::bake::plates::plate("painting:3").is_some());
-            assert!(!crate::bake::plates::known("painting:7"));
+            assert!(!crate::bake::plates::known("painting:10"));
             // one act after another, each with its own people
             let mut acts = std::collections::BTreeSet::new();
             for _ in 0..1500 {
@@ -824,8 +866,18 @@ mod tests {
             let pics: std::collections::BTreeSet<usize> = acts.iter().map(|a| a.0).collect();
             assert_eq!(pics.into_iter().collect::<Vec<_>>(), [0, 3, 6, 255]);
             assert!(acts.iter().any(|a| *a == (3, "Yasmina".into())));
+            // (the Hall of Mirrors can be walked into)
+            let way = g.map.find_path_as(124, 299, 124, 294, 0, PERSON);
+            assert!(
+                way.is_some_and(|w| !w.is_empty()),
+                "{seed}: the hall is shut"
+            );
             // and in the Indian cities, on their own stone
-            for (what, at) in [(What::Kanakpur, (145, 269)), (What::Suryagarh, (38, 275))] {
+            for (what, at) in [
+                (What::Kanakpur, (145, 269)),
+                (What::Suryagarh, (38, 275)),
+                (What::Mirrors, (124, 294)),
+            ] {
                 go(&mut g, 0.5, at);
                 let s = show(&g, what);
                 assert_eq!((s.dances(), s.cast.len()), (Some(1), 10), "{seed} {what:?}");

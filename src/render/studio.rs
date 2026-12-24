@@ -269,6 +269,7 @@ impl Game {
                 k += ((t * 9.0) as usize + (x * 3 + y) as usize) % 4;
                 glow(c, 31.0, 0xffa050ff);
             }
+            bake::P_JALI if x % 2 == 0 => glow(c, 34.0, 0xffb060ff),
             bake::P_STAGE if x % 2 == 0 => glow(c, 14.0, 0xffb868ff),
             // what shines of itself, by day faintly
             bake::P_ELFLAMP => glow(c, 40.0, if lit { 0x9ce8dcff } else { 0x3a5a56ff }),
@@ -284,7 +285,10 @@ impl Game {
             _ => {}
         }
         // (one stage, however many tiles of it)
-        if matches!(k, bake::P_STAGE | bake::P_CURTAIN | bake::P_DAIS) {
+        if matches!(
+            k,
+            bake::P_STAGE | bake::P_CURTAIN | bake::P_DAIS | bake::P_JALI
+        ) {
             c.outline(0, 0.0);
         }
         // smaller lights, breathing slowly, each in its own time
@@ -810,6 +814,7 @@ impl Game {
             WALL_PAGODA => (0xa8401850, 0x3a5a4aff),
             WALL_HAVELI => (0xffffff10, 0xd8ccb0ff),
             WALL_PALACE | WALL_TEMPLE => (0xc0603030, 0xe8dcc8ff),
+            WALL_MANDAPA => (0xa0846260, 0xa08462ff),
             WALL_TOWERHOUSE => (0x9a643850, 0xb08a60ff),
             WALL_VILLA => (0xf0a87880, 0xb0502cff),
             WALL_SHOP => (0x58b0a880, 0xb0502cff),
@@ -843,7 +848,10 @@ impl Game {
             c.fill(roof);
             return c.poly(&[bl, bm, br, bb]);
         }
-        if matches!(style, WALL_PALACE | WALL_TEMPLE | WALL_VPALACE) {
+        if matches!(
+            style,
+            WALL_PALACE | WALL_TEMPLE | WALL_VPALACE | WALL_MANDAPA
+        ) {
             c.fill(shade(roof, 0.8));
             c.poly(&[bl, bm, br, bb]);
             c.fill(roof);

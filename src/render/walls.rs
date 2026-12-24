@@ -209,6 +209,9 @@ impl Game {
             _ if pale && along_x => 0xa89a80a0,
             _ if pale => 0xc4b59ca8,
             (WALL_ELVEN, _, _) => 0,
+            // soapstone, by daylight and within
+            (WALL_MANDAPA, true, false) => 0x5c4a38a0,
+            (WALL_MANDAPA, false, false) => 0xa88c68c0,
             (WALL_DWARF, true, _) => 0x10141aa8,
             (WALL_DWARF, false, _) => 0x10141a70,
             // the chapel's soot-black stone, greened with damp
@@ -398,6 +401,7 @@ impl Game {
                 && (x + y) % 3 == 0
                 && !vela::vela_style(style)
                 && style != WALL_TEMPLE
+                && style != WALL_MANDAPA
                 && style != 4
                 && style != WALL_TOWERHOUSE
                 && style != WALL_GOTHIC
@@ -439,6 +443,30 @@ impl Game {
                 }
                 let q = face(up, up);
                 c.line(q[0].0, q[0].1, q[1].0, q[1].1);
+            }
+        }
+        if style == WALL_MANDAPA && !inner && !faded {
+            // its carved face, a bay to a tile, all along the outside
+            let (ox, oy) = if along_x { (x, y + 1) } else { (x + 1, y) };
+            if let (true, Some(id)) = (self.map.tile(ox, oy) != T_FLOOR, self.sprites.props) {
+                const ALONG: [usize; 7] = [0, 3, 1, 5, 3, 4, 2];
+                let k = if along_x { x - b.x } else { y - b.y + 3 };
+                let k = match door {
+                    true => bake::P_LINTEL,
+                    _ => bake::P_CARVED + ALONG[k as usize % 7],
+                };
+                let (ax, ay) = bake::PROP_ANCHOR;
+                let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);
+                c.outline(0, 0.0);
+                let (u, v) = if along_x { (0.0, 0.5) } else { (0.5, 0.0) };
+                let (fx, fy) = at(u, v, 0.0);
+                c.sprite(id, k, fw, fh, ax, ay, fx, fy, z, along_x as u32);
+                // by night the lamps within show through what is pierced, and
+                // fall on the stone about it
+                if self.lamps_lit() && (door || k == bake::P_CARVED + 3) {
+                    let r = if door { 80.0 } else { 105.0 };
+                    lights.push((fx, fy - 30.0 * z, r, 0xffa858ff));
+                }
             }
         }
         c.outline(INK, ink);

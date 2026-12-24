@@ -1940,7 +1940,15 @@ Before the great temple of **Kanakpur** and in the south square of
 **Suryagarh** (`tp 38 276`), from morning until late, three classical dancers in pleated silk and ankle bells have
 a stone floor of their own, with a drummer and a singer.
 
-The house and the floors are laid out in the plan; the stage, the curtain, the
+By the ghats of Kanakpur stands the **Hall of Mirrors** (`tp the hall of
+mirrors`): two acts, the mirror-work skirts and the first rain, before a carved
+screen with lamps behind it, and four portraits of Indian dancers on the walls.
+The house itself is carved all over (`src/bake/mandapa.rs`), after the temples
+of Belur and Halebidu: elephants, creepers and lions round its foot, dancers
+and musicians in niches between turned pillars, and towers upon the roof. The
+studio has the same walls, as *Carved dance hall*, and the statues.
+
+The houses and the floors are laid out in the plan; the stage, the curtain, the
 dancing-floor and the paintings are in the build studio, among the furniture.
 Where a floor is taken up, nobody dances.
 

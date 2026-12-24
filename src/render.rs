@@ -41,7 +41,7 @@ fn wall_tex(style: u8) -> u32 {
         3 => TEX_PLASTER,
         WALL_CASTLE | WALL_TOWER | WALL_ELVEN | WALL_DWARF | WALL_DROWNED | WALL_DROWNED_LOW
         | WALL_GOTHIC | WALL_ABBEY => TEX_ASHLAR,
-        WALL_FORT | WALL_BASTION | WALL_PALACE | WALL_TEMPLE => TEX_SANDSTONE,
+        WALL_FORT | WALL_BASTION | WALL_PALACE | WALL_TEMPLE | WALL_MANDAPA => TEX_SANDSTONE,
         WALL_HAVELI => TEX_LIMEWASH,
         WALL_TOWERHOUSE | WALL_MUDWALL | WALL_MUDTOWER | WALL_PAGODA => TEX_YSTONE,
         WALL_ROMAN | WALL_CHPALACE => TEX_PLASTER,
@@ -1462,7 +1462,7 @@ impl Game {
             WALL_GOTHIC => (0x4a161cff, 0x141016ff, 0x7a6a48ff),
             WALL_BURROW => (0x8a5a2aff, 0x3a5a2aff, 0xe8c060ff),
             // the south's cotton dhurries: indigo, madder and saffron
-            WALL_HAVELI | WALL_PALACE | WALL_TEMPLE => [
+            WALL_HAVELI | WALL_PALACE | WALL_TEMPLE | WALL_MANDAPA => [
                 (0x2a3a7aff, 0xa83a1aff, 0xe8b040ff),
                 (0xa83a1aff, 0x2a3a6aff, 0xe8d8b0ff),
                 (0xd87a1aff, 0x6a1a1aff, 0x2a3a7aff),
@@ -4458,6 +4458,7 @@ impl Game {
                 (V_SMITH, _) => "SMITH",
                 (V_MAGE, _) => "MAGE",
                 (V_PROV, 2) => "INN",
+                (V_PROV, WALL_MANDAPA) => "DANCING",
                 (V_PROV, _) => "GOODS",
                 (V_HEALER, _) => "HEALER",
                 (V_BANKER, _) => "BANK",
@@ -7899,6 +7900,7 @@ fn wall_h(style: u8) -> f32 {
         WALL_BASTION => 2.05,
         WALL_PALACE => 1.35,
         WALL_TEMPLE => 1.1,
+        WALL_MANDAPA => 1.5,
         WALL_DWARF => 1.25,
         WALL_GOTHIC => 2.0,
         WALL_ABBEY => 1.3,

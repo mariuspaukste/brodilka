@@ -77,7 +77,7 @@ pub struct Thing {
 }
 
 /// the walls a house may have
-pub const HOUSE_STYLES: [(u8, &str); 23] = [
+pub const HOUSE_STYLES: [(u8, &str); 24] = [
     (1, "Brick"),
     (2, "Log and board"),
     (3, "Plaster"),
@@ -95,6 +95,7 @@ pub const HOUSE_STYLES: [(u8, &str); 23] = [
     (WALL_HAVELI, "Haveli"),
     (WALL_PALACE, "Raja's palace"),
     (WALL_TEMPLE, "Temple"),
+    (WALL_MANDAPA, "Carved dance hall"),
     (WALL_TOWERHOUSE, "Desert tower house"),
     (WALL_VILLA, "Velaquara villa"),
     (WALL_SHOP, "Velaquara shophouse"),
@@ -230,6 +231,17 @@ fn prop(k: usize) -> Act {
         water: false,
     }
 }
+/// something of the second page (`PAGE_TWO`) that is in the way
+fn stood(k: usize) -> Act {
+    Act::Thing {
+        o: O_PROP,
+        style: PAGE_TWO,
+        res: (k - 256) as u8,
+        turn: true,
+        strew: false,
+        water: false,
+    }
+}
 /// something baked that hangs on a wall: one can stand before it
 fn hung(k: usize) -> Act {
     Act::Thing {
@@ -358,7 +370,16 @@ pub fn catalog() -> &'static [Thing] {
                 ("Painting: the veil", hung(P_REVUE2)),
                 ("Painting: the low tide", hung(P_REVUE2 + 1)),
                 ("Painting: the fourth bell", hung(P_REVUE2 + 2)),
+                ("Painting: the ninth turn", hung(P_REVUE3)),
+                ("Painting: the first rain", hung(P_REVUE3 + 1)),
+                ("Painting: two friends", hung(P_REVUE3 + 2)),
                 ("Dancing-floor", prop(P_DAIS)),
+                ("Dancing-floor with a screen", stood(P_JALI)),
+                ("Cushions", hung(P_BOLSTER)),
+                ("Stone elephant", stood(P_STONE_ELEPHANT)),
+                ("Stone dancer", stood(P_APSARA)),
+                ("Stone dancer, turning", stood(P_APSARA + 1)),
+                ("Turned pillar", stood(P_TURNED)),
                 ("Starfish", plant(P_STARFISH)),
                 (
                     "Whale's ribs",
