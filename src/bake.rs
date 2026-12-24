@@ -22,6 +22,7 @@ mod home;
 pub mod icons;
 mod mandapa;
 mod monkey;
+mod norse;
 mod panda;
 pub mod plates;
 pub mod revue;
@@ -4268,7 +4269,16 @@ pub const P_FETE: usize = 285; // nineteen, the last a lamplighter's cart
 /// what the towns put on for them (`game/decked.rs`): three to a
 /// celebration, for by a door, on a lamp-post, and along a wall
 pub const P_DECK: usize = 304; // twenty-one
-pub const N_PROPS: usize = 325;
+/// Hrimland, north of the North (`world/norse.rs`): a longship in lengths
+/// (bow, middle, mast, stern), stockfish on a rack, rune stones (two), a
+/// carved post, a tile of a longhouse wall (two), a whale's jaws, an iron
+/// fire-basket, a sledge of furs, a hull on the stocks, nets, floes (two), a
+/// seal upon one, pines in snow (two), a birch, reindeer (two), a walrus,
+/// steam over a spring (four frames), a raven banner, a high seat, a long
+/// fire (four frames), a drinking-table
+pub const P_NORSE: usize = 325; // thirty-two
+pub const N_NORSE: usize = 32;
+pub const N_PROPS: usize = 357;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4339,6 +4349,7 @@ fn prop(kind: usize) -> Figure {
         || mandapa::build(kind, &mut p, &mut b)
         || fetes::build(kind, &mut p, &mut b)
         || decked::build(kind, &mut p, &mut b)
+        || norse::build(kind, &mut p, &mut b)
     {
         return Figure {
             prims: p,

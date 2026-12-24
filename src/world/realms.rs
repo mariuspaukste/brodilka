@@ -44,9 +44,11 @@ pub const R_CHINA: u8 = 7;
 /// Velaquara, the city of a thousand canals, over the southern sea
 /// (`world/vela.rs`)
 pub const R_VELA: u8 = 8;
+/// Hrimland, north of the North (`world/norse.rs`)
+pub const R_NORSE: u8 = 9;
 
 /// what each realm is called in the journal and on the map
-pub const REALM_NAMES: [&str; 9] = [
+pub const REALM_NAMES: [&str; 10] = [
     "the North",
     "the Tropics",
     "the Desert",
@@ -56,6 +58,7 @@ pub const REALM_NAMES: [&str; 9] = [
     "the Roman Empire",
     "the Chinese Empire",
     "Velaquara",
+    "Hrimland",
 ];
 
 /// A moongate's name, after the realm it leads to.
@@ -67,6 +70,7 @@ pub fn gate_name(to: u8) -> &'static str {
         R_ROME => "Moongate to Rome",
         R_CHINA => "Moongate to China",
         R_VELA => "Moongate to Velaquara",
+        R_NORSE => "Moongate to Hrimland",
         _ => "Moongate to the Void",
     }
 }
@@ -93,7 +97,9 @@ const HUB_GATES: [(u8, (i32, i32), (i32, i32)); 2] = [
 impl Map {
     /// The realm (x, y) lies in.
     pub fn realm(&self, x: i32, y: i32) -> u8 {
-        if y >= china::CH_Y0 - 2 {
+        if y >= china::CH_END {
+            R_NORSE
+        } else if y >= china::CH_Y0 - 2 {
             R_CHINA
         } else if y >= vela::VELA_Y0 - 2 {
             R_VELA
@@ -128,6 +134,7 @@ impl Map {
             R_ROME => (empires::EMP_Y0 - 2, empires::EMP_END),
             R_VELA => (vela::VELA_Y0 - 2, vela::VELA_END),
             R_CHINA => (china::CH_Y0 - 2, china::CH_END),
+            R_NORSE => (norse::NOR_Y0 - 2, norse::NOR_END),
             _ => (VOID_Y0, VOID_Y1),
         }
     }
@@ -305,7 +312,7 @@ mod tests {
         for seed in [1, 42, 1997, 7, 640] {
             let mut m = generate(seed);
             // (and after them the empires', `world/empires.rs`)
-            assert_eq!(m.gates.len(), 26, "seed {seed}");
+            assert_eq!(m.gates.len(), 28, "seed {seed}");
             // each gate stands in open ground in its own realm, and each
             // pair joins two realms
             let want = [

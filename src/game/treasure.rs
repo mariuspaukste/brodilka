@@ -182,10 +182,12 @@ impl Game {
             (2, R_TROPICS) => &["dacoit", "dacoit", "dacoitchief"],
             (2, R_ROME) => &["brigand", "brigand", "barbarian"],
             (2, R_CHINA) => &["bandit", "bandit", "nomad"],
+            (2, R_NORSE) => &["skeleton", "skeleton", "wolf"],
             (2, _) => &["skeleton", "zombie", "orc"],
             (_, R_TROPICS) => &["tiger", "dacoitchief", "dacoit", "dacoit"],
             (_, R_ROME) => &["barbarian", "barbarian", "brigand", "wolf"],
             (_, R_CHINA) => &["tiger", "bandit", "bandit", "nomad"],
+            (_, R_NORSE) => &["troll", "skeleton", "skeleton", "skeleton"],
             _ => &["lich", "skeleton", "skeleton", "orclord"],
         };
         let me = self.ents[0].id;

@@ -71,7 +71,7 @@ use crate::bake::china as art;
 impl Map {
     /// In the Chinese Empire's land.
     pub fn chinese(&self, x: i32, y: i32) -> bool {
-        inb(x, y) && y >= CH_Y0 - 2
+        inb(x, y) && (CH_Y0 - 2..CH_END).contains(&y)
     }
     /// In one of its cities (with a margin).
     pub fn in_changan(&self, x: i32, y: i32) -> bool {

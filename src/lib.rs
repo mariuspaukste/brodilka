@@ -421,7 +421,8 @@ pub fn shop_icon(vendor: usize, style: u8) -> Option<&'static str> {
 #[no_mangle]
 pub extern "C" fn map_marks() -> usize {
     let g = g();
-    const MAJOR: [&str; 19] = [
+    const MAJOR: [&str; 20] = [
+        "Hrafnvik",
         "Roma",
         "Chang'an",
         "The Great Wall",

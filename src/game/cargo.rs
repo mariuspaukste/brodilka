@@ -900,6 +900,9 @@ impl Game {
         if let Some(t) = self.post_talk(id) {
             return Some(t);
         }
+        if let Some(t) = self.ferry_talk(id) {
+            return Some(t);
+        }
         let c = self.convoy_of(id)?;
         let to = economy::name(c.way.1);
         if c.over.is_some() {

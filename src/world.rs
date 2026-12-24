@@ -27,7 +27,7 @@ pub const VOID_N: usize = (W * VOID_Y1) as usize;
 pub const DEEP_END: i32 = 600;
 /// the whole map: the land, the Void, Dolgrim under the mountains, and the
 /// empires
-pub const H: i32 = 1152;
+pub const H: i32 = 1300;
 /// where the Void began before the desert pushed it south (old saves)
 pub const OLD_VOID_Y0: i32 = 360;
 pub const N: usize = (W * H) as usize;
@@ -353,6 +353,8 @@ pub const WALL_MINNAN: u8 = 39;
 pub const WALL_TULOU: u8 = 40;
 /// a temple's hall for dancing: soapstone, carved all over (`bake/mandapa.rs`)
 pub const WALL_MANDAPA: u8 = 41;
+/// a hall of Hrimland: upright timbers under a roof of turf (`world/norse.rs`)
+pub const WALL_LONGHOUSE: u8 = 42;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)
@@ -659,6 +661,9 @@ pub struct Map {
     /// tiles a path being planned must keep off (creatures in the way);
     /// set only for the moment of planning
     pub avoid: Vec<(i32, i32)>,
+    /// where the masters of the longships stand: on the North's jetty, and
+    /// on Hrafnvik's (`world/norse.rs`)
+    pub ferry: [(i32, i32); 2],
     /// the old graveyard's crypt stair, and its end in the Undercroft's
     /// last hall
     pub crypt: ((i32, i32), (i32, i32)),
@@ -2408,6 +2413,7 @@ pub mod house;
 mod magd;
 pub mod monastery;
 mod morvaine;
+pub mod norse;
 mod ostia;
 pub mod plan;
 mod realms;
@@ -2491,6 +2497,7 @@ pub fn generate(seed: u32) -> Map {
         abbey: (0, 0, 0, 0),
         empire_towns: vec![],
         avoid: vec![],
+        ferry: [(0, 0); 2],
         crypt: ((0, 0), (0, 0)),
         groves: vec![],
         herds: vec![],
@@ -3125,6 +3132,8 @@ pub fn generate(seed: u32) -> Map {
     m.empires(seed);
     // and further still, over the sea, Velaquara (`world/vela.rs`)
     m.velaquara(seed);
+    // and north of the North, over the other sea, Hrimland (`world/norse.rs`)
+    m.norse(seed);
     m.rock_depths();
     m
 }

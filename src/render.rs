@@ -21,6 +21,7 @@ mod feast;
 mod fetes;
 mod gothic;
 mod light;
+mod norse;
 mod rooms;
 mod see;
 use light::{SMOKE_FIRE, SMOKE_FORGE, SMOKE_TORCH};
@@ -40,7 +41,7 @@ use south::southern;
 /// The texture of a wall in this style.
 fn wall_tex(style: u8) -> u32 {
     match style {
-        2 => TEX_WOODWALL,
+        2 | WALL_LONGHOUSE => TEX_WOODWALL,
         3 => TEX_PLASTER,
         WALL_CASTLE | WALL_TOWER | WALL_ELVEN | WALL_DWARF | WALL_DROWNED | WALL_DROWNED_LOW
         | WALL_GOTHIC | WALL_ABBEY => TEX_ASHLAR,
@@ -815,8 +816,16 @@ impl Game {
     /// through the year so; the tropics have their rains, the desert none,
     /// and the Void and the deeps under the ground no seasons at all (None).
     pub(crate) fn season_at(&self, x: i32, y: i32) -> Option<u8> {
-        (self.map.realm(x, y) == crate::world::R_NORTH)
-            .then(|| self.sim.season_ix(crate::sim::Sim::day(self.time)))
+        let now = || self.sim.season_ix(crate::sim::Sim::day(self.time));
+        match self.map.realm(x, y) {
+            crate::world::R_NORTH => Some(now()),
+            // Hrimland has a summer, in its valleys, and then has none
+            crate::world::R_NORSE => Some(match now() {
+                1 if !self.map.ever_snow(x, y) => 0,
+                _ => 3,
+            }),
+            _ => None,
+        }
     }
     /// The season's grass on a tile (turf roofs as well as the ground).
     fn grass_tex(&self, x: i32, y: i32) -> u32 {
@@ -2234,7 +2243,7 @@ impl Game {
                 // saris with the end over the shoulder
                 let empire = matches!(
                     self.map.realm(e.home.0, e.home.1),
-                    R_ROME | R_CHINA | R_VELA
+                    R_ROME | R_CHINA | R_VELA | R_NORSE
                 );
                 if !desert && !empire && (self.map.in_raj(e.home.0, e.home.1) || v == V_RAJA) {
                     const SKIN: [u32; 5] =
@@ -2446,6 +2455,7 @@ impl Game {
                     // Velaquara's crowds: dressed from a dozen outfits, so a
                     // street of them asks few figures to be baked
                     R_VELA if v != V_MINSTREL => vela_look(&mut l, v, e.look % 12),
+                    R_NORSE => norse::norse_look(&mut l, v, e.look % 14),
                     _ => {}
                 }
                 Some(l)
@@ -4133,6 +4143,9 @@ impl Game {
         if self.map.tropic(x, y) || self.map.in_desert(x, y) {
             return u8::MAX;
         }
+        if self.map.in_norse(x, y) {
+            return 1;
+        }
         match self.sim.season(crate::sim::Sim::day(self.time)) {
             "winter" => 3,
             "summer" => 5,
@@ -5016,6 +5029,14 @@ impl Game {
                 // a grove's bamboo, the same clumps as the jungle's; eaten
                 // down, its stumps are drawn below
                 O_BAMBOO if self.map.res[idx(x, y)] > 0 => Some((bake::P_BAMBOO, flip_v)),
+                O_TREE if self.map.in_norse(x, y) => Some((
+                    match (self.map.res[idx(x, y)], sh % 7) {
+                        (0, _) => bake::P_STUMP,
+                        (_, 0) => bake::P_NORSE + 20,
+                        _ => bake::P_NORSE + 18 + (sh as usize / 7 % 2),
+                    },
+                    flip_v,
+                )),
                 O_TREE => {
                     let k = if style & 0x7f == 1 {
                         bake::P_DEAD + (sh as usize % 2)
@@ -6217,7 +6238,8 @@ impl Game {
             || self.gothic_roof(c, b, z, 1.0)
             || self.gloam_keep_roof(c, b, z, 1.0)
             || self.china_roof(c, b, z, 1.0)
-            || self.vela_roof(c, b, z, 1.0);
+            || self.vela_roof(c, b, z, 1.0)
+            || self.longhouse_roof(c, b, z);
         // one put down from the cache tells where it lies
         let mut seen = None;
         if !drawn {
@@ -7966,6 +7988,7 @@ fn wall_h(style: u8) -> f32 {
         WALL_PALACE => 1.35,
         WALL_TEMPLE => 1.1,
         WALL_MANDAPA => 1.5,
+        WALL_LONGHOUSE => 0.8,
         WALL_DWARF => 1.25,
         WALL_GOTHIC => 2.0,
         WALL_ABBEY => 1.3,
@@ -9503,6 +9526,10 @@ impl Game {
             R_CHINA => [
                 0x2ad0a0ff, 0x0a6a5ad0, 0x2ac0a0c0, 0xb0fff0ff, 0xf0fff8d0, 0x5ae8c0ff, 0x80f0d0a0,
             ],
+            // the ice's own blue-green to Hrimland
+            R_NORSE => [
+                0x4ae8f0ff, 0x0a4a6ad0, 0x4ad0e0c0, 0xd0fff8ff, 0xf4ffffd0, 0x80f0f0ff, 0xa0f0e8a0,
+            ],
             // the coral and rose-gold of a tropic sunset to Velaquara
             R_VELA => [
                 0xff6a5aff, 0x8a1a3ad0, 0xf05a6ac0, 0xffd0b0ff, 0xfff0e0d0, 0xff8a6aff, 0xffb090a0,
@@ -10320,6 +10347,7 @@ impl Game {
             self.fireflies(c, z, t, night, w, k);
             self.moon_on_water(c, z, t, night);
             self.feast_rockets(c, z);
+            self.aurora(c, t);
         }
         if k <= 0.0 {
             return;

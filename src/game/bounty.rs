@@ -102,6 +102,20 @@ const CHINA: &[(&str, u32, i64, &str)] = &[
         "A tiger has been taking oxen in the southern woods.",
     ),
 ];
+const HRIMLAND: &[(&str, u32, i64, &str)] = &[
+    (
+        "wolf",
+        6,
+        200,
+        "The wolves have come down out of the pines, and are at the reindeer.",
+    ),
+    (
+        "troll",
+        2,
+        420,
+        "Trolls sit in the passes, and nobody has come over from the east since the first snow.",
+    ),
+];
 
 /// What a creature asks of whoever goes after it, as `Game::mettle` has it.
 /// (`examples/duel.rs` shows how newcomers fare against each.)
@@ -124,6 +138,7 @@ impl Game {
             R_DESERT => DESERT,
             R_ROME => ROME,
             R_CHINA => CHINA,
+            R_NORSE => HRIMLAND,
             _ => NORTH,
         }
     }

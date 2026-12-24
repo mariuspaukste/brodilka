@@ -163,6 +163,7 @@ impl Game {
             R_ROME => "the Roman Empire",
             R_CHINA => "the Chinese Empire",
             R_VELA => "Velaquara",
+            R_NORSE => "Hrimland",
             _ => "the Void",
         }
     }

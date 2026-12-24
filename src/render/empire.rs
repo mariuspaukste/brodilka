@@ -16,6 +16,7 @@ pub fn style_tint(style: u8) -> u32 {
         WALL_ARENA | WALL_AQUEDUCT => 0xd8b07830,
         WALL_TULOU => 0xb0783c80,
         WALL_JIANGNAN => 0xf4f4f090,
+        WALL_LONGHOUSE => 0x3a261860,
         WALL_GREATWALL | WALL_GREATTOWER => 0x30303020,
         _ => 0,
     }

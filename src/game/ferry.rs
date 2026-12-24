@@ -1,0 +1,111 @@
+//! The longship to Hrimland and home (`world/norse.rs`): it lies at a jetty
+//! on the North's northern shore, and at Hrafnvik's long pier, and its
+//! master takes whoever pays across in a night and a day.
+use super::*;
+use crate::sim::DAY;
+
+/// what a crossing costs
+const FARE: i64 = 40;
+/// the masters of the two ships, by `Map::ferry`
+pub(super) const MASTERS: [&str; 2] = [
+    "Yngvar, master of the Grey Goose",
+    "Dagny, master of the Wave-Wolf",
+];
+
+impl Game {
+    /// Which of the ships' masters this is, if one.
+    fn ferry_of(&self, id: u32) -> Option<usize> {
+        let e = &self.ents[self.find(id)?];
+        if !matches!(e.k, EK::Npc(V_FOLK)) {
+            return None;
+        }
+        self.map
+            .ferry
+            .iter()
+            .position(|&f| f == e.home && f != (0, 0))
+    }
+    /// What the master says, and what may be asked.
+    pub(super) fn ferry_talk(&self, id: u32) -> Option<(Vec<String>, Vec<(String, String)>)> {
+        let k = self.ferry_of(id)?;
+        let (line, to) = [
+            (
+                "\"Hrafnvik, in Hrimland. North of here. Yes, there is a north of here. A night and a day, if the ice lets us.\"",
+                "Hrimland",
+            ),
+            (
+                "\"Back to the South? Where the grass is? A night and a day, and thou bailest when I say so.\"",
+                "the North",
+            ),
+        ][k];
+        Some((
+            vec![line.into()],
+            vec![(
+                format!("Sail to {to} · {FARE} gp"),
+                format!("longship:{id}"),
+            )],
+        ))
+    }
+    /// Over the sea: a night and a day, and in at the other jetty.
+    pub(crate) fn take_longship(&mut self, id: u32) {
+        let Some(k) = self.ferry_of(id) else {
+            return;
+        };
+        let i = self.find(id).unwrap_or(0);
+        if self.pl.ghost || self.ents[0].dist(self.ents[i].x, self.ents[i].y) > 8.0 {
+            self.msg("Thou art too far away.", C_WARN);
+            return;
+        }
+        if self.pl.gold < FARE {
+            self.msg("Thou hast not so much gold.", C_WARN);
+            return;
+        }
+        if self.foes_near() {
+            self.msg("Not with foes at thy heels.", C_WARN);
+            return;
+        }
+        self.pl.gold -= FARE;
+        self.sfx_me(sfx::S_COIN);
+        self.win = Win::None;
+        let (x, y) = self.map.ferry[1 - k];
+        self.dev_tp(x, y + 1);
+        self.time += DAY;
+        self.msg(
+            [
+                "Thirty oars, and a grey sea standing up on end. By night the sky burns green from side to side, and nobody aboard looks up. Then cliffs, and smoke, and dogs: Hrafnvik.",
+                "South, with the wind behind and the ice falling astern. On the second morning somebody says that he can smell cows.",
+            ][k],
+            C_LORE,
+        );
+        self.touch_ui();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_longship_goes_over_and_comes_home() {
+        let mut g = Game::new(640);
+        g.create("Sim", false, 0, "warrior", [0, 0, 0]);
+        for (k, land) in [(0, crate::world::R_NORSE), (1, crate::world::R_NORTH)] {
+            let (x, y) = g.map.ferry[k];
+            g.dev_tp(x, y + 1);
+            let id = (g.ents.iter())
+                .find(|e| e.home == (x, y) && matches!(e.k, EK::Npc(_)))
+                .expect("a master")
+                .id;
+            let (_, asks) = g.cargo_talk(id).unwrap();
+            assert_eq!(asks[0].1, format!("longship:{id}"));
+            g.pl.gold = FARE - 1;
+            g.take_longship(id);
+            assert_eq!(g.pl.gold, FARE - 1, "none sails for less");
+            g.pl.gold = FARE;
+            let then = g.time;
+            g.take_longship(id);
+            let (px, py) = g.ents[0].tile();
+            assert_eq!((g.map.realm(px, py), g.pl.gold), (land, 0));
+            assert!(g.time > then);
+        }
+    }
+}

@@ -1673,6 +1673,7 @@ impl Game {
             "shelf" => self.open_shelf(),
             "book" => self.turn_to(num(1).max(0) as usize, num(2).max(0) as usize),
             "passage" => self.take_passage(num(1) as u32),
+            "longship" => self.take_longship(num(1) as u32),
             "trouble" => {
                 let what = arg(1).to_string();
                 self.trouble_cmd(&what, num(2) as u32);

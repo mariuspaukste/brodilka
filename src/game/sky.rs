@@ -260,6 +260,20 @@ impl Game {
         }
         // (Velaquara has the tropics' weather: the rains, never snow)
         let vela = self.map.realm(x, y) == R_VELA;
+        // Hrimland's is snow, or it is clear and bitter; in summer, less snow
+        if self.map.in_norse(x, y) {
+            let day = (slot as f32 * SPELL / DAY).floor() as i64;
+            let snow = if self.sim.season(day) == "summer" {
+                0.1
+            } else {
+                0.32
+            };
+            return match mix(slot) {
+                h if h < snow => Weather::Snow,
+                h if h < snow + 0.08 => Weather::Fog,
+                _ => Weather::Clear,
+            };
+        }
         let w = self.weather_at(slot, self.map.tropic(x, y) || vela);
         // the empires have no seasons on the ground: their winters are wet
         if w == Weather::Snow && matches!(self.map.realm(x, y), R_ROME | R_CHINA | R_VELA) {

@@ -391,6 +391,10 @@ const Sound = (() => {
     // surdo's sway in the city; in the Sunken Ward, a bell over a drone
     vela:    { sc: 'mixolydian', root: 52, bpm: 92, lead: 'pluck', pad: true,  drone: false, dens: 0.6, chords: [0, 3, 1, 4, 0, 5, 1, 4], perc: 'samba' },
     sunken:  { sc: 'phrygian', root: 40, bpm: 48, lead: 'bell',  pad: true,  drone: true,  dens: 0.2,  chords: [0, 1, 0, 6] },
+    // Hrimland: a lyre over a frame drum by the water; out in the snow a
+    // horn, a long way off
+    norse:   { sc: 'dorian',   root: 45, bpm: 76, lead: 'harp',  pad: false, drone: true,  dens: 0.46, chords: [0, 6, 0, 3], perc: 'frame' },
+    norsewild: { sc: 'aeolian', root: 38, bpm: 46, lead: 'horn', pad: true,  drone: true,  dens: 0.18, chords: [0, 5, 0, 6] },
     under:   { sc: 'phrygian', root: 33, bpm: 40, lead: 'bell',  pad: true,  drone: true,  dens: 0.16, chords: [0, 1, 0, 5] },
     // Dolgrim: a low horn over the drone, and far off, drums in the deep
     deep:    { sc: 'minor',    root: 31, bpm: 44, lead: 'horn',  pad: true,  drone: true,  dens: 0.14, chords: [0, 5, 0, 6], perc: 'deep' },

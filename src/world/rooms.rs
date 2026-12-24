@@ -343,7 +343,13 @@ impl Map {
         if !b.thin()
             || matches!(
                 b.style & 0x7f,
-                WALL_DWARF | WALL_BURROW | WALL_GOTHIC | WALL_TEMPLE | WALL_MANDAPA | 4
+                WALL_DWARF
+                    | WALL_BURROW
+                    | WALL_GOTHIC
+                    | WALL_TEMPLE
+                    | WALL_MANDAPA
+                    | WALL_LONGHOUSE
+                    | 4
             )
         {
             return false;

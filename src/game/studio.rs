@@ -77,7 +77,7 @@ pub struct Thing {
 }
 
 /// the walls a house may have
-pub const HOUSE_STYLES: [(u8, &str); 24] = [
+pub const HOUSE_STYLES: [(u8, &str); 25] = [
     (1, "Brick"),
     (2, "Log and board"),
     (3, "Plaster"),
@@ -96,6 +96,7 @@ pub const HOUSE_STYLES: [(u8, &str); 24] = [
     (WALL_PALACE, "Raja's palace"),
     (WALL_TEMPLE, "Temple"),
     (WALL_MANDAPA, "Carved dance hall"),
+    (WALL_LONGHOUSE, "Turf longhouse"),
     (WALL_TOWERHOUSE, "Desert tower house"),
     (WALL_VILLA, "Velaquara villa"),
     (WALL_SHOP, "Velaquara shophouse"),
@@ -122,7 +123,7 @@ const FURNISH: [(u8, &str); 14] = [
 
 /// A land's way of building, for a quarter: its name, its houses' walls,
 /// its shops', the tree of its gardens.
-pub const QUARTERS: [(&str, &[u8], u8, usize); 8] = [
+pub const QUARTERS: [(&str, &[u8], u8, usize); 9] = [
     ("Northern quarter", &[1, 2, 3], 1, bake::P_OAK),
     ("Elven quarter", &[WALL_ELVEN], WALL_ELVEN, bake::P_BIRCH),
     (
@@ -160,6 +161,12 @@ pub const QUARTERS: [(&str, &[u8], u8, usize); 8] = [
         &[WALL_VILLA, WALL_SHOP, WALL_VTOWER],
         WALL_SHOP,
         bake::P_ROYALPALM,
+    ),
+    (
+        "Hrimland quarter",
+        &[WALL_LONGHOUSE],
+        WALL_LONGHOUSE,
+        bake::P_PINE_SNOW,
     ),
 ];
 /// the least and the most tiles a side of a quarter
@@ -398,6 +405,32 @@ pub fn catalog() -> &'static [Thing] {
                 ("Pole of masks", stood(P_FETE + 14)),
                 ("Basket of flowers", stood(P_FETE + 16)),
                 ("Lamplighter's cart", stood(P_FETE + 18)),
+                ("Longship: bow", stood(P_NORSE + 0)),
+                ("Longship: middle", stood(P_NORSE + 1)),
+                ("Longship: mast", stood(P_NORSE + 2)),
+                ("Longship: stern", stood(P_NORSE + 3)),
+                ("Drying fish", stood(P_NORSE + 4)),
+                ("Rune stone", stood(P_NORSE + 5)),
+                ("Rune stone, a ship", stood(P_NORSE + 6)),
+                ("Dragon post", stood(P_NORSE + 7)),
+                ("Log fence, shields", stood(P_NORSE + 8)),
+                ("Log fence", stood(P_NORSE + 9)),
+                ("Whale's jaws", stood(P_NORSE + 10)),
+                ("Fire-basket", stood(P_NORSE + 11)),
+                ("Sledge of furs", stood(P_NORSE + 12)),
+                ("Ship's ribs", stood(P_NORSE + 13)),
+                ("Fishing nets", stood(P_NORSE + 14)),
+                ("Snowy pine", stood(P_NORSE + 18)),
+                ("Small snowy pine", stood(P_NORSE + 19)),
+                ("Bare birch", stood(P_NORSE + 20)),
+                ("Reindeer", stood(P_NORSE + 21)),
+                ("Reindeer, lying", stood(P_NORSE + 22)),
+                ("Walrus", stood(P_NORSE + 23)),
+                ("Raven banner", stood(P_NORSE + 28)),
+                ("High seat", stood(P_NORSE + 29)),
+                ("Long fire", stood(P_NORSE + 30)),
+                ("Feast table", stood(P_NORSE + 31)),
+                ("Steam", hung(P_NORSE + 24)),
                 ("Starfish", plant(P_STARFISH)),
                 (
                     "Whale's ribs",

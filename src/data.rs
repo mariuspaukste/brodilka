@@ -3937,6 +3937,120 @@ pub fn vela_folk(
     }
 }
 
+/// The folk of Hrimland (`world/norse.rs`), north of the North.
+pub fn norse_folk(
+    v: usize,
+) -> (
+    &'static [&'static str],
+    &'static str,
+    &'static [&'static str],
+) {
+    match v {
+        V_SMITH => (
+            &["Ketil", "Brand", "Asvor"],
+            "the smith",
+            &[
+                "Bog iron, birch coal, and patience. The sword is the easy part.",
+                "An axe is the better friend. It will build thee a house, and then defend it.",
+                "Rivets. A ship is planks that rivets have talked into agreeing.",
+            ],
+        ),
+        V_MAGE => (
+            &["Heid", "Groa", "Thorbjorg"],
+            "the seeress",
+            &[
+                "I ask the dead, and the dead answer. They have so little else to do.",
+                "Buy a scroll, or have the bones cast. The scroll is kinder.",
+                "It turned over in its sleep last winter. The whole ice sang. Nobody speaks of it.",
+            ],
+        ),
+        V_PROV => (
+            &["Ulf Fish-Nose", "Ragna", "Halla"],
+            "the trader",
+            &[
+                "Stockfish, tallow, rope, wool. If thou canst not eat it, thou canst wear it.",
+                "Everything here came over the water, but the weather. The weather is our own.",
+                "The fish will keep for seven years. By then thou'lt be hungry enough.",
+            ],
+        ),
+        V_HEALER => (
+            &["Eir", "Gudrun", "Solveig"],
+            "the healer",
+            &[
+                "Leeks for a belly wound. If thou smellest leeks after, do not buy a new coat.",
+                "Go and sit in the hot spring. Then come back, and tell me it still hurts.",
+                "Frost takes the toes first. It is polite, for a while.",
+            ],
+        ),
+        V_BANKER => (
+            &["Snorri", "Aud the Deep-Minded", "Grim Silver-Scale"],
+            "the hoard-keeper",
+            &[
+                "Silver by weight. I do not care whose face was on it.",
+                "We used to bury it. Then nobody could remember where. So: a bank.",
+                "Thy hoard is safe. A cousin of mine sits on it.",
+            ],
+        ),
+        V_GUARD => (
+            &["Hrolf", "Sigurd", "Tora", "Orm", "Bersi", "Ylva"],
+            "of the jarl's household",
+            &[
+                "Hang no blade within the hall. The jarl's rule, and his father's.",
+                "Wolves in the pines, trolls in the passes. The fence is not for show.",
+                "Quiet watch. I like a quiet watch. My father died of an interesting one.",
+                "If one comes to the gate by night, and will not say his name, we do not open.",
+            ],
+        ),
+        V_FOLK => (
+            &[
+                "Astrid", "Leif", "Ingrid", "Bjorn", "Freydis", "Harald", "Signy", "Knut", "Thora",
+                "Gunnar", "Yrsa", "Eyvind", "Hild", "Svein", "Ragnhild", "Torvald",
+            ],
+            "",
+            &[
+                "Winter is long. The other one, I mean. This is the short winter.",
+                "When the lights are green, it is only the sky. When they are red, stay in.",
+                "My brother rowed to Miklagard and back. He will tell thee. He tells everyone.",
+                "The mead's in the jarl's hall. So is the jarl, so wipe thy boots.",
+                "Go and sit in the springs above the town. Mind the reindeer: they think it theirs.",
+                "The ship on the stocks has no name yet. It is bad luck to ask. Thou hast asked.",
+                "We bury our captains in their ships. Most stay in them.",
+                "That stone by the hall is for the old jarl. He spelled his own name wrong on it.",
+                "Two ravens sat on the hall this morning. One flew, one stayed. Make of it what thou wilt.",
+                "South? That is where the weather goes when we have finished with it.",
+            ],
+        ),
+        V_BARKEEP => (
+            &["Gyda", "Olaf Half-Barrel", "Bergthora"],
+            "the alewife",
+            &[
+                "Ale, or stronger ale. The first is for breakfast.",
+                "Leave thy axe at the door. Thou'lt find it again; it has thy tooth-marks on it.",
+                "The bench by the fire is taken. It has been taken since my grandfather's day.",
+            ],
+        ),
+        V_MINSTREL => (
+            &["Egil", "Bragi", "Kormak"],
+            "the skald",
+            &[
+                "I have one hundred and forty verses on the old jarl. The jarl asks for forty.",
+                "A king gave me a ring for a poem once, and my head for another. I had to give back the ring.",
+                "Say 'whale-road' for the sea, and they fill thy cup. It is not hard work.",
+            ],
+        ),
+        V_RAJA => (
+            &["Jarl Hakon", "Jarl Eirik", "the Lady Jarl Sigrid"],
+            "of Hrafnvik",
+            &[
+                "Sit. Drink. Then tell me what the South wants of us this time.",
+                "My father held this fjord with three ships. I hold it with four, and worse weather.",
+                "The dead in the mounds were quiet in his day. That is all I'll say before the young ones.",
+            ],
+        ),
+        _ => (&[], "", &[]),
+    }
+}
+
 pub fn south_folk(
     v: usize,
 ) -> (

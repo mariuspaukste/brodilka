@@ -296,6 +296,12 @@ impl Game {
             bake::P_LANTERN => k = bake::P_LANTERN_OUT,
             bake::P_VLAMP => k = bake::P_VLAMP_OUT,
             bake::P_LAMP => k = bake::P_LAMP_OUT,
+            // Hrimland's: a fire-basket, a long fire, steam (`render/norse.rs`)
+            _ if (bake::P_NORSE..bake::P_NORSE + bake::N_NORSE).contains(&k) => {
+                if self.norse_prop(c, k - bake::P_NORSE, x, y, sx, sy, z, t, lights) {
+                    return;
+                }
+            }
             _ => {}
         }
         // (one stage, however many tiles of it)
@@ -829,6 +835,7 @@ impl Game {
             WALL_HAVELI => (0xffffff10, 0xd8ccb0ff),
             WALL_PALACE | WALL_TEMPLE => (0xc0603030, 0xe8dcc8ff),
             WALL_MANDAPA => (0xa0846260, 0xa08462ff),
+            WALL_LONGHOUSE => (0x5a3c2480, 0x5c7a40ff),
             WALL_TOWERHOUSE => (0x9a643850, 0xb08a60ff),
             WALL_VILLA => (0xf0a87880, 0xb0502cff),
             WALL_SHOP => (0x58b0a880, 0xb0502cff),

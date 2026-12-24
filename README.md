@@ -121,6 +121,12 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   park full of parrots, monkeys and capybaras, a beach, a harbour, and the
   drowned Sunken Ward, where a bell tolls under the water at night (see
   Velaquara).
+- **Hrimland**, north of the North: a fjord between snowy ranges, hot
+  springs, drift ice, and the northern lights on a clear night. Its harbour
+  town is **Hrafnvik**: turf longhouses with crossed dragon gables, the
+  jarl's mead hall, piers and a shipyard. Sail there from the jetty on the
+  North's northern shore (a night and a day, 40 gp), or go by moongate
+  (`world/norse.rs`, `game/ferry.rs`; console: `tp hrafnvik`).
 - **The Library of Velaquara**, on Lantern Quay beside the mage's: an
   easel before the librarian, and behind it the library's pictures,
   paintings made in code in the game's own colours (see The Library of

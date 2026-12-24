@@ -70,6 +70,7 @@ pub mod under;
 pub const BOW_REACH: f32 = 8.0;
 pub mod decked;
 pub mod feast;
+pub mod ferry;
 pub mod fetes;
 pub mod saltgrave;
 pub mod shadow;
@@ -1216,6 +1217,9 @@ impl Game {
     /// the land there.
     pub(crate) fn name_folk(&mut self, v: usize, x: i32, y: i32) -> String {
         let vd = &VENDORS[v];
+        if let Some(k) = self.map.ferry.iter().position(|&f| f == (x, y)) {
+            return ferry::MASTERS[k].to_string();
+        }
         if v == V_STALL {
             // named for what their stall sells
             let k = self.map.stall_kind(x + 1, y).unwrap_or(0);
@@ -1535,6 +1539,15 @@ impl Game {
         let (x, y) = (i as i32 % W, i as i32 / W);
         if self.map.realm(x, y) != self.mini_realm || self.map.t[i] == T_VOID {
             [0, 0, 0, 0]
+        } else if self.map.in_norse(x, y) && self.map.t[i] == T_GRASS {
+            // snow, the higher the whiter, and the pines dark on it
+            match self.map.o[i] {
+                O_TREE => [70, 98, 92, 255],
+                _ => {
+                    let k = 178 + 18 * self.map.level(x, y).min(3) as u8;
+                    [k, k + 8, k + 20, 255]
+                }
+            }
         } else {
             mini_color(&self.map, i)
         }
@@ -6181,6 +6194,7 @@ pub fn empire_folk(
         R_ROME => roman_folk(v),
         R_CHINA => chinese_folk(v),
         R_VELA => vela_folk(v),
+        R_NORSE => norse_folk(v),
         _ => return None,
     };
     (!f.0.is_empty()).then_some(f)
@@ -7344,7 +7358,7 @@ region = "dark"
     fn velaquara_lives_about_the_player_and_rests_beyond() {
         let mut g = Game::new(1997);
         g.create("Wanderer", false, 0, "warrior", [0, 0, 0]);
-        let n = g.map.gates.len();
+        let n = g.map.gates.len() - 2;
         let sq = g.map.gates[n - 3];
         assert_eq!(g.map.realm(sq.0, sq.1), R_VELA);
         g.ents[0].x = sq.0 as f32;

@@ -402,6 +402,7 @@ impl Game {
                 && !vela::vela_style(style)
                 && style != WALL_TEMPLE
                 && style != WALL_MANDAPA
+                && style != WALL_LONGHOUSE
                 && style != 4
                 && style != WALL_TOWERHOUSE
                 && style != WALL_GOTHIC
@@ -467,6 +468,13 @@ impl Game {
                     let r = if door { 80.0 } else { 105.0 };
                     lights.push((fx, fy - 30.0 * z, r, 0xffa858ff));
                 }
+            }
+        }
+        if style == WALL_LONGHOUSE && !inner && !faded {
+            let (ox, oy) = if along_x { (x, y + 1) } else { (x + 1, y) };
+            if self.map.tile(ox, oy) != T_FLOOR {
+                let (u, v) = if along_x { (0.0, 0.5) } else { (0.5, 0.0) };
+                self.longhouse_wall(c, b, x, y, along_x, door, at(u, v, 0.0), z, lights);
             }
         }
         c.outline(INK, ink);
