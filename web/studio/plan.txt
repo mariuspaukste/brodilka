@@ -37,7 +37,7 @@ row 294 117 5.110.4.1.0.93.2 5.0.41.1.0.130.0 5.0.41.1.0.167.0 5.110.132.1.0.204
 row 295 117 5.0.41.1.0.184.0 5.0.41.1.0.21.0 5.0.41.1.0.58.0 5.0.41.1.0.95.0 5.0.41.1.0.132.0 5.110.132.1.0.169.7 5.0.41.1.0.206.0 5.0.41.1.0.43.0 5.110.132.1.0.80.7 5.0.41.1.0.117.0 5.0.41.1.0.154.0 5.0.41.1.0.191.0 5.0.41.1.0.28.0 5.110.132.1.0.65.7 5.0.41.1.0.102.0
 row 296 117 5.47.41.1.0.75.0 5.0.41.1.0.112.0 5.0.41.1.0.149.0 5.0.41.1.0.186.0 5.0.41.1.0.23.0 5.0.41.1.0.60.0 5.3.41.1.0.97.0 5.3.41.1.0.134.0 5.0.41.1.0.171.0 5.0.41.1.0.208.0 5.0.41.1.0.45.0 5.0.41.1.0.82.0 5.0.41.1.0.119.0 5.0.41.1.0.156.0 5.47.41.1.0.193.0
 row 297 120 4.17.0.1.0.120.0 4.0.0.1.0.120.0 4.109.132.1.0.120.15 4.0.0.1.0.120.0 4.0.0.1.0.120.0 4.109.132.1.0.120.15
-row 297 117 4.109.132.1.0.120.16
+row 297 117 4.109.4.1.0.120.19
 row 297 131 4.109.132.1.0.120.17
 folk npc:6 127 297 0 | Begum Noor | 6 127 297 | Come in, come in. Shoes by the door; one of them always comes back. | I danced here for twenty years. Now I count the lamp-oil, and my knees thank me. | The pictures are not for sale. I have been asked by two princes and a dentist. | $face 4 | $dress 7030a0 e8c468
 folk npc:3 130 294 0 | Chhotu | 6 130 294 | Rose sherbet! Mango! Rose AND mango! | They drink more than an elephant, after the turning. I have measured. | $face 2 | $dress e08828 1c1014 | $sells rosetea,bread
@@ -4716,4 +4716,317 @@ lua   say "\"I cannot,\" she says. \"I should cry. Thou dost it. Tell her that I
 lua   keep.how = true
 lua   journal "Answer Savitri Amma, with thy hands, as Kamala did when she was six: first the door; then who was behind it; and then she came out."
 lua   mark("Savitri Amma", amma:spot())
+lua end)
+# The One Who Stepped Down, at the Hall of Mirrors: written in Lua. The stone
+# face is drawn from letters (`picture "face:cbb"`): the eyes, a lowered, b
+# straight, c aside; the mouth, a solemn, b holding back a laugh, c laughing;
+# in the hand, a a mirror, b a lamp, c a lotus.
+place 156 293 Mallappa's yard
+row 291 155 4.109.4.1.0.120.23 4.0.0.1.0.120.0 4.109.4.1.0.120.18 4.0.0.1.0.120.0 4.109.4.1.0.120.23
+row 293 159 4.109.4.1.0.120.15
+row 292 157 4.109.4.1.0.120.24
+folk npc:6 156 293 0 | Mallappa the stone-cutter | 6 156 293 | *runs his thumb along an edge, and frowns* | Granite argues. Soapstone listens. | Stand out of my light. Not that it matters. | $face 5 | $dress 8c7450 d8d0c0
+quest 23 The One Who Stepped Down
+lua -- The One Who Stepped Down: a dancer of stone has left her place.
+lua about("Begum Noor", "at the door of the Hall of Mirrors, in Kanakpur",
+lua   "A stone dancer has gone from her place in the night, and there are wet footmarks from there to the river. All of Kanakpur says that she walked.",
+lua   "her=The girl who looked back=face:cbb", "noor=Sixty-one, and sitting down=as she is now", "mirror=The tenth dancer=the tenth dancer")
+lua
+lua local noor   = person "Begum Noor"
+lua local chhotu = person "Chhotu"
+lua local nandu  = person "Nandu the boatman"
+lua local mall   = person "Mallappa the stone-cutter"
+lua local govind = person "Govind the drummer"
+lua local phul   = person "Phulmati the garland-seller"
+lua local amma   = person "Savitri Amma"
+lua
+lua local STONE = spot(117, 297)
+lua local YARD  = spot(157, 292)
+lua
+lua local function traced()
+lua   if keep.cart and keep.boat and stage() == 1 then
+lua     stage(2)
+lua     journal "She did not walk. An old man with a pass to the back door drew her pin, took her down to the river in Chhotu's cart, and went along to the stone-cutter's yard with her in Nandu's boat, under a shawl. Go to Mallappa the stone-cutter, at the east end of the ghats."
+lua     mark("Mallappa's yard", mall:spot())
+lua   end
+lua end
+lua local function known() return (keep.eyes and 1 or 0) + (keep.mouth and 1 or 0) + (keep.hand and 1 or 0) end
+lua local function learnt(k)
+lua   keep[k] = true
+lua   if known() == 3 and not keep.told then
+lua     keep.told = true
+lua     journal "Govind, Phulmati and Savitri Amma were all there on the night of the Ninth Turn, and each saw a different piece of her. Go back to Mallappa in his yard, and be his eyes."
+lua     mark("Mallappa's yard", mall:spot())
+lua   end
+lua end
+lua
+lua -- ------------------------------------------------------------- the stone
+lua on.use(STONE, function()
+lua   if done() then
+lua     tell(keep.ending == "her" and "She is looking past thee, at the door; and she has nearly got her face straight."
+lua       or keep.ending == "noor" and "Somebody has put a garland on her, and a cushion."
+lua       or "It is thyself, holding very still. The hair could be better.")
+lua     return
+lua   end
+lua   if stage() == 0 then tell "A stone, with nobody on it. It is wet." return end
+lua   scene(function()
+lua     camera(STONE)
+lua     picture "the left foot"
+lua     say "A square stone; and a hole in the middle, for a pin. There is oil in the hole. Whoever drew that pin knew that there was one, and did not mean to scratch her."
+lua     say "And from the foot of it, down the steps and to the water, go the footmarks: bare, and wet, and rather small. The heel; the toes. It is very well done."
+lua     say "They are all of them the left foot."
+lua     if not keep.foot then
+lua       keep.foot = true
+lua       if stage() == 1 then
+lua         journal "The pin was drawn with oil, and with care; and every one of the wet footmarks is a left foot, and small. Who in the Hall has a small left foot, and is up at that hour? And who is on the river?"
+lua         mark("Chhotu", chhotu:spot())
+lua       end
+lua     end
+lua     picture() camera()
+lua   end)
+lua end)
+lua
+lua -- --------------------------------------------------------------- Chhotu
+lua chhotu:topic(function()
+lua   if done() then return "How is trade?" end
+lua   if stage() == 1 and keep.foot and not keep.cart then return "Show me thy left foot" end
+lua   return stage() >= 1 and "The stone dancer" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "mirror" and "\"They stop to look at themselves,\" says Chhotu, \"and they see that they are thirsty. It is the best stone in the whole Hall.\""
+lua       or "\"The old man has a sherbet every Thursday now,\" says Chhotu. \"Rose. He pays with little elephants. I have got nine.\"")
+lua     return
+lua   end
+lua   if stage() == 1 and keep.foot and not keep.cart then
+lua     say "Chhotu looks at his foot, as if it had said something. It is small. It is also, some days later, still a little cleaner than the other one."
+lua     say "\"I had a THORN,\" he says. \"In the right. So I hopped.\" And then: \"She was going to be GONE. In the morning everyone would say, a thief; and Begum-ji would have the watch in, and cry. But if she WALKED, then that is a wonder. Nobody cries at a wonder. They buy sherbet.\""
+lua     say "He did not take her. He held the lamp. It was an old man, who came in at the back as if he had always done it, and drew the pin, and said something to her; and lifted her into the sherbet-cart like somebody's grandmother. He gave Chhotu a little stone elephant, not to tell. Chhotu shows it to thee. It has eyelashes."
+lua     say "\"And I have not told,\" says Chhotu. \"Thou hast looked at my FOOT.\""
+lua     keep.cart = true
+lua     if not keep.boat then
+lua       journal "Chhotu made the footmarks, hopping, so that nobody should cry. An old man took her, very gently, down to the river in the sherbet-cart. Ask Nandu the boatman whom he had aboard that night."
+lua       mark("Nandu the boatman", nandu:spot())
+lua     end
+lua     traced()
+lua     return
+lua   end
+lua   say(keep.cart and "\"With EYELASHES,\" says Chhotu."
+lua     or "\"She walked,\" says Chhotu, very fast. \"There are the feet. Go and look at the feet. Mango?\"")
+lua end)
+lua
+lua -- ---------------------------------------------------------------- Nandu
+lua nandu:topic(function()
+lua   return stage() == 1 and not keep.boat and "Who went upon the river, that night?" or nil
+lua end, function()
+lua   scene(function()
+lua     camera(nandu:spot())
+lua     picture "the aunt"
+lua     say "\"There was an old fellow, with his aunt,\" says Nandu. \"Along to the end of the ghats; it might be an hour before light. She had a shawl on, over everything. He held her hand.\""
+lua     say "\"She sat as straight as an oar. I said, good evening, mother: not a word. I said, mind thy head, at the mooring-rope; and she did NOT mind it, and it was the rope that came off.\" He thinks about that. \"She was no size, to look at. But I was a hand's breadth lower in the water than I am with a cow.\""
+lua     say "\"I felt for him,\" says Nandu. \"One could see that they had been friends a long while, and that she had stopped speaking to him.\""
+lua     keep.boat = true
+lua     picture() camera()
+lua     if not keep.cart and stage() == 1 then
+lua       journal "Nandu took an old man, and an aunt who was as heavy as a cow, along to the east end of the ghats. But how did she come down to the water? Look at the stone she stood on, by the Hall of Mirrors, and at the footmarks; and ask Chhotu."
+lua     end
+lua     traced()
+lua   end)
+lua end)
+lua
+lua -- ------------------------------------------------------- the three who saw
+lua local function saw(k) return stage() == 2 and keep.asked and not keep[k] end
+lua govind:topic(function()
+lua   return saw "eyes" and "Where did she look, in the Ninth Turn?" or nil
+lua end, function()
+lua   say "\"Noor? THE Ninth Turn?\" says Govind. \"I was nine years old. I was there to hold the drum still.\""
+lua   say "\"In the ninth turn they all look at the drummer. They have to; they are lost; they are looking for the floor. She did not look at us.\" He turns his own head, over his shoulder, to show it. \"She looked at the DOOR. Like that. My uncle came in half a beat late. He talked of it till he died.\""
+lua   learnt "eyes"
+lua end)
+lua phul:topic(function()
+lua   return saw "hand" and "What had she in her hand, in the Ninth Turn?" or nil
+lua end, function()
+lua   say "\"A mirror,\" says Phulmati at once. \"It is the Hall of Mirrors; they all have a mirror.\" And then her hands stop, in the flowers. \"No,\" she says."
+lua   say "\"I was under my mother's tray. There was a crash; and one of them said a word that I had not heard before. Someone had sat on it. And the drum was going; and she picked up the nearest thing there was, off the step, and went on with THAT.\" She holds up a marigold on the flat of her palm, very steadily, as though it might spill. \"It was the lamp. It was lit. She did nine turns with it, and it never went out.\""
+lua   learnt "hand"
+lua end)
+lua amma:topic(function()
+lua   return saw "mouth" and "(Ask her about Noor, and the Ninth Turn)" or nil
+lua end, function()
+lua   say "Savitri Amma draws herself up. She makes a face like a temple door: there, that is how it should be done. That is how she taught it."
+lua   say "Then she points across the town, to where the Hall is. She makes the same face again. It begins very well. And then one corner of it goes; and is brought back; and goes. She has to put her whole hand over her mouth. Her shoulders are shaking. It is quite some time until thou canst see that it is Noor who is doing it, at one-and-twenty, and not Savitri Amma, now."
+lua   learnt "mouth"
+lua end)
+lua
+lua -- ------------------------------------------------------------- Mallappa
+lua local LOOK  = { "Down, at her feet", "Straight before her", "Aside, at the door" }
+lua local SMILE = { "Solemn", "Trying not to laugh", "Laughing out loud" }
+lua local HOLD  = { "A mirror", "A lamp", "A lotus" }
+lua local function letter(n) return string.sub("abc", n, n) end
+lua
+lua local function carving()
+lua   scene(function()
+lua     camera(YARD)
+lua     say "He takes the shawl off her, as one would for a lady. She is all there, down to the bells: the turn, the skirt, the hair flying out. And above that, there is only the stone."
+lua     picture "face:---"
+lua     say "\"Everybody has always spoken of the look on her,\" says Mallappa. \"So far away! It is no look. I stopped.\" He puts his thumbs where her eyes would be. \"Now. Tell me; and I shall know it when I have it.\""
+lua     while true do
+lua       local e = choose(LOOK)
+lua       picture("face:" .. letter(e) .. "--")
+lua       sound "thud"
+lua       local m = choose(SMILE)
+lua       picture("face:" .. letter(e) .. letter(m) .. "-")
+lua       sound "thud"
+lua       local h = choose(HOLD)
+lua       picture("face:" .. letter(e) .. letter(m) .. letter(h))
+lua       if e == 3 and m == 2 and h == 2 then break end
+lua       if m == 1 then
+lua         say "He goes over it with his thumb. \"This is a person of good family who has been told the price of something,\" says Mallappa. \"I never met her.\""
+lua       elseif e ~= 3 then
+lua         say(e == 1 and "\"No,\" says Mallappa. \"That one is looking for an earring.\"" or "\"No,\" says Mallappa. \"She is looking at ME. I should remember.\" He stops; and seems to lose the thread of it; and shakes his head.")
+lua       elseif m == 3 then
+lua         say "\"No,\" says Mallappa. \"It is nearly. But it is out: it is all over. It was still IN, whatever it was. That was what was the matter with it.\""
+lua       else
+lua         say(h == 1 and "\"A mirror,\" he says. \"I had the mirror cut, forty years ago. It was the first thing that I did; and it was wrong, and I knocked it off, and I could not think why.\"" or "\"A flower,\" says Mallappa. He weighs it. \"No. She was afraid of dropping it.\"")
+lua       end
+lua       say "It is a drawing in wet clay, as yet. He wipes it flat, and is ready to begin again."
+lua       if choose("Begin again", "Go and think about it") == 2 then
+lua         picture() camera()
+lua         return
+lua       end
+lua     end
+lua     say "His thumbs go over it, once. And they stop; and they go back."
+lua     say "\"Oh,\" says Mallappa. \"It is THAT one.\""
+lua     fade(1) wait(1)
+lua     sound "bell"
+lua     build("Stone dancer, with a lamp", YARD)
+lua     fade(0, 2)
+lua     say "It takes him until the evening. He does not ask for anything; and he does not once hold it up to the light."
+lua     mall:say "I went to every rehearsal for a year. I stood in the door, with my hat in my hand. And on the last night, in the ninth turn, she looked at the door, and I saw that she was holding back a laugh; and I thought: she sees how it is, then. And it is funny."
+lua     mall:say "So I went home. I never did the face. I told them it was finished."
+lua     mall:say "They are nearly gone now, my eyes. I thought, before the winter, I should like to have it right. Even that. I would not ask her. I thought that I would just borrow her, and nobody would notice."
+lua     say "He puts up a hand, and scratches his nose; and it leaves a great white smear of stone-dust from one side of it to the other. By the look of him it has never in sixty years been otherwise."
+lua     stage(3)
+lua     journal "Mallappa has finished her face: she is looking at the door, with a lamp in her hand, and trying not to laugh. He stood in that door, forty years ago, and went home. Go and tell Begum Noor where her dancer is."
+lua     mark("Begum Noor", noor:spot())
+lua     picture() camera()
+lua   end)
+lua end
+lua
+lua mall:topic(function()
+lua   if done() then return "What art thou making?" end
+lua   if stage() < 2 then return "What is under the shawl?" end
+lua   if stage() == 3 then return "Was there dust upon thy nose, that night?" end
+lua   if keep.told then return "I know how she looked" end
+lua   return keep.asked and "What is it that thou hast forgotten?" or "That is not thine aunt"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "her" and "\"A pair of hands,\" says Mallappa. \"Hers. She holds them still for me, on Thursdays. For nearly a minute.\""
+lua       or keep.ending == "noor" and "\"Her other knee,\" he says. \"She says that I have been kind to it. I said that I did it by touch; and she hit me with a cushion.\""
+lua       or "\"Nothing,\" says Mallappa, very comfortably. \"I have finished. I sit here with her in the evenings, and Noor comes, and they both laugh at me.\"")
+lua     return
+lua   end
+lua   if stage() < 2 then
+lua     say "\"My aunt,\" says the stone-cutter. He moves so that he is in front of it. \"She does not care for company.\""
+lua     return
+lua   end
+lua   if stage() == 3 then
+lua     say "\"I dare say,\" says Mallappa. \"There always is.\" He stops. He puts up a hand to his face, slowly; and takes it down again, and looks at it as well as he can."
+lua     return
+lua   end
+lua   if keep.told then carving() return end
+lua   if keep.asked then
+lua     say "\"Where she looked,\" says Mallappa, upon his fingers. \"What her mouth was doing. And there was something in her hand. I had the drum behind me; and the old teacher was there, on her stool; and a woman with garlands. Somebody will know.\""
+lua     return
+lua   end
+lua   say "\"No,\" he says, in a little while. \"She is not my aunt.\" He sits down upon an elephant. \"I made her. One may steal a thing that one made. No. One may NOT; I know it. I was going to bring her back.\""
+lua   say "\"I never finished her, dost thou see. It was the Ninth Turn, on the night that the Hall was opened, forty years since. I had it all but the face. And I did not go in on the last day.\" He turns up his own, to where he supposes thine to be. His eyes are the colour of milk. \"I can still do it. It is in the thumbs. But I have looked at her so long that I cannot SEE her. I had it; and it has rubbed off.\""
+lua   if choose("Then let us ask who else was there", "Thou shouldst ask Begum Noor") == 2 then
+lua     say "\"No,\" says Mallappa, so fast that a pigeon goes up. \"No. Anyone but her.\" And that, thou thinkest, is most of the story."
+lua   end
+lua   keep.asked = true
+lua   journal "Mallappa made the stone dancer, forty years ago, and never finished her face. He is almost blind, and wants to do it before it is too late. Three people saw the Ninth Turn that night: Govind, who held the drum; Phulmati, under her mother's tray; and old Savitri Amma, by the great temple, who taught it. Where did she look; what did her mouth do; and what was in her hand?"
+lua   mark("Govind the drummer", govind:spot())
+lua end)
+lua
+lua -- ------------------------------------------------------------------ Noor
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 600) give("rosetea", 4) fame(350) karma(500)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua local function told()
+lua   scene(function()
+lua     noor:say "Mallappa? MALLAPPA has her?"
+lua     say "She sits down on the step. And then thou tellest her about the door; and the lamp; and what he thought that she was laughing at."
+lua     noor:say "He had stone-dust on his nose. From here to HERE. He had come in his good coat; and he had combed his hair, with water; and there was the nose."
+lua     noor:say "I was so happy that he had come. And I had a lamp in my hand, and three turns to go, and I thought: if I laugh, I shall set fire to the Hall."
+lua     noor:say "He did not come the next day. I thought that he had seen what I look like when I laugh."
+lua     say "Neither of you says anything for a time. Inside, somebody is counting the girls through the ninth turn, and they are all looking at the drum."
+lua     noor:say "FORTY YEARS. Give me thine arm."
+lua     fade(1) wait(1)
+lua     camera(YARD)
+lua     fade(0, 2)
+lua     say "It is she who takes her knees up the ghats, and thou who art out of breath. He has heard the walk. He is standing up, among the elephants, with his hat in his hand."
+lua     noor:say "Thou hast something on thy nose."
+lua     mall:say "So I am told."
+lua     say "And she licks the corner of her scarf; and he bends down; and she takes it off him, with great thoroughness, as if it had been there since breakfast."
+lua     wait(1)
+lua     say "It is a good deal later, and quite dark, before either of them remembers that there is a stone standing empty at the Hall of Mirrors. They both look at thee."
+lua     local n = choose("Put her back: the girl who looked round", "Carve Noor, as she is now", "Put a mirror there")
+lua     fade(1) wait(1)
+lua     if n == 1 then
+lua       build("Half-cut stone", YARD)
+lua       build("Stone dancer, with a lamp", STONE)
+lua       camera(STONE)
+lua       fade(0, 2)
+lua       picture "face:cbb"
+lua       say "She goes back by day, in the sherbet-cart, with a garland on; and half of Kanakpur walks behind. Nandu has given her a mat to sit on."
+lua       say "People stop who have gone by her for forty years. They look where she is looking. There is nothing there but the door, and an old man in it, with a very clean nose; and then, one after another, they begin to smile, and cannot say what at."
+lua       finale("her", "The stone dancer is back at the Hall of Mirrors, with a face. She is trying not to laugh. It is said to be catching.")
+lua     elseif n == 2 then
+lua       build("Stone lady, sitting", STONE)
+lua       camera(STONE)
+lua       fade(0, 2)
+lua       picture "as she is now"
+lua       say "\"I am sixty-one,\" says Noor. \"I shall SIT.\" It takes him all the winter. He does it with his eyes shut, since it makes no difference, he says; and she tells him when he is wrong about her chin."
+lua       say "She has one foot tucked up, and a lamp by her, and her head thrown back; and she is not holding it in. The girls touch her knee for luck, before they go on. It has begun to shine."
+lua       finale("noor", "There is a stone lady outside the Hall of Mirrors who has sat down, and is laughing at something. The girls touch her knee for luck. Begum Noor says that it is a libel, and has a cushion put there every evening.")
+lua     else
+lua       build("Standing mirror", STONE)
+lua       camera(STONE)
+lua       fade(0, 2)
+lua       picture "the tenth dancer"
+lua       say "\"Leave her with him,\" says Noor. \"She has waited long enough to be looked at.\" And on the empty stone they set up a glass, in a gilded frame, as tall as a girl."
+lua       say "Now there are always ten; and the tenth is whoever is standing there. Chhotu was first. He put his tongue out. After him came a lady with a basket, who looked over both of her shoulders; and then, quite slowly, did a turn."
+lua       finale("mirror", "Where the stone dancer stood, at the Hall of Mirrors, there is a glass; and the tenth dancer is whoever stops before it. The other one is in Mallappa's yard, laughing at him, with company.")
+lua     end
+lua   end)
+lua end
+lua
+lua noor:topic(function()
+lua   if done() then return "And Mallappa?" end
+lua   return stage() == 0 and "There is a stone with nobody on it" or stage() == 3 and "I have found her" or "The stone dancer"
+lua end, function()
+lua   if done() then
+lua     say "\"He comes on Thursdays,\" says Begum Noor. \"He stands in the door, in his good coat. I have told him that there are cushions. He says that he had rather, for a bit.\""
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"I had observed it,\" says Begum Noor. \"She was there when we lit the lamps. She has been there for forty years. And in the morning, there is the stone; and footmarks. BARE ones. Wet. As far as the river.\""
+lua     say "\"They say she has grown tired of it, and has gone to dance somewhere with a better floor. I have had two hundred people here to look. I have sold every cushion.\" She does not look like somebody who has sold every cushion. \"I should like her back,\" says Noor. \"I know that it is only a stone. She is the only one of us who has not got OLDER.\""
+lua     if choose("I will find her", "Perhaps she did walk") == 1 then
+lua       stage(1)
+lua       journal "A dancer of stone has gone from her place at the west corner of the Hall of Mirrors. There are wet footmarks from there to the river. Look at the stone where she stood."
+lua       mark("the empty stone", STONE)
+lua       say "\"Begin with the feet,\" says Begum Noor. \"I taught feet for years. There is something the matter with those; and I am too fond of her to go and look.\""
+lua     else
+lua       say "\"Then I hope that she took a shawl,\" says Noor."
+lua     end
+lua     return
+lua   end
+lua   if stage() == 3 then told() return end
+lua   say(stage() == 1 and "\"The night that the Hall was opened,\" says Noor. \"That is what she is: the Ninth Turn. They say that she has such a far-off look.\" She sniffs. \"I never saw it. I thought that she looked like somebody who has not been told.\""
+lua     or "\"Who made her?\" says Noor. She has become very interested in a tassel. \"Oh, some mason. It is a long time ago. He had nice hands.\"")
 lua end)

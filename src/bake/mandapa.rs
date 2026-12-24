@@ -479,8 +479,8 @@ fn elephant(p: &mut P, b: &mut B) {
     );
 }
 
-/// A dancer, near the size of life, under a stone creeper on a pedestal.
-fn apsara(p: &mut P, b: &mut B, k: usize) {
+/// The pedestal of a statue: steps, a waist, and a row of flowers.
+fn plinth(p: &mut P, b: &mut B) {
     for (z, r, c) in [
         (0.06f32, 0.42f32, STONE[3]),
         (0.16, 0.35, STONE[2]),
@@ -506,6 +506,11 @@ fn apsara(p: &mut P, b: &mut B, k: usize) {
             Mat::Stone,
         );
     }
+}
+
+/// A dancer, near the size of life, under a stone creeper on a pedestal.
+fn apsara(p: &mut P, b: &mut B, k: usize) {
+    plinth(p, b);
     // the tree that they always stand under, and its leaves
     let bow = arc(18, |t| {
         let a = -0.25 * PI + t * 1.5 * PI;
@@ -591,6 +596,334 @@ fn pillar(p: &mut P, b: &mut B) {
     figure(p, 2, 0.3, [0.3, 0.0, 1.34]);
 }
 
+/// What becomes of the stone at the corner of the Hall of Mirrors.
+fn told(k: usize, p: &mut P, b: &mut B) {
+    let st = Mat::Stone;
+    match k {
+        // nobody: the hole for a pin, and a wet foot, always the left
+        0 => {
+            plinth(p, b);
+            ball(p, [0.0, 0.0, 0.6], 0.05, STONE[0], st);
+            for (x, y) in [(0.1f32, 0.14f32), (0.46, 0.2), (0.62, -0.12)] {
+                let z = if x < 0.4 { 0.61 } else { 0.02 };
+                pr(
+                    p,
+                    [x, y, z],
+                    [x + 0.12, y, z],
+                    0.035,
+                    0.05,
+                    0x3c4c54ff,
+                    Mat::Metal,
+                );
+            }
+        }
+        // the girl who looked round, a lamp held out on her palm
+        1 => {
+            plinth(p, b);
+            figure(p, 8 + 1, 0.92, [0.0, 0.0, 0.6]);
+            let (x, y, z) = (0.1, -0.57, 1.47);
+            pr(
+                p,
+                [x, y, z + 0.02],
+                [x, y, z + 0.08],
+                0.05,
+                0.1,
+                STONE[5],
+                st,
+            );
+            ball(p, [x + 0.05, y, z + 0.2], 0.065, 0xffb040ff, Mat::Glow);
+            ball(p, [x + 0.05, y, z + 0.31], 0.04, 0xffe890ff, Mat::Glow);
+        }
+        // sixty-one, and sitting down
+        2 => {
+            plinth(p, b);
+            bx(
+                b,
+                [0.0, 0.0, 0.66],
+                [0.32, 0.36, 0.07],
+                0.0,
+                0xa83848ff,
+                Mat::Cloth,
+            );
+            for y in [-0.36f32, 0.36] {
+                ball(p, [0.3, y, 0.66], 0.05, GILT, Mat::Metal);
+            }
+            // her skirts, one knee up, the other tucked under
+            pr(
+                p,
+                [-0.06, 0.0, 0.8],
+                [-0.06, 0.0, 1.04],
+                0.27,
+                0.17,
+                STONE[3],
+                st,
+            );
+            pr(
+                p,
+                [0.0, -0.12, 0.86],
+                [0.26, -0.2, 0.84],
+                0.13,
+                0.12,
+                STONE[4],
+                st,
+            );
+            pr(
+                p,
+                [0.0, 0.12, 0.9],
+                [0.22, 0.16, 1.06],
+                0.12,
+                0.1,
+                STONE[4],
+                st,
+            );
+            pr(
+                p,
+                [0.22, 0.16, 1.06],
+                [0.24, 0.15, 0.78],
+                0.1,
+                0.1,
+                STONE[4],
+                st,
+            );
+            pr(
+                p,
+                [0.24, 0.15, 0.77],
+                [0.34, 0.15, 0.76],
+                0.05,
+                0.04,
+                STONE[5],
+                st,
+            );
+            // body, thrown back; a scarf over it
+            pr(
+                p,
+                [-0.06, 0.0, 1.02],
+                [-0.12, 0.0, 1.32],
+                0.15,
+                0.17,
+                STONE[4],
+                st,
+            );
+            pr(
+                p,
+                [0.04, -0.12, 1.36],
+                [0.06, 0.12, 1.1],
+                0.06,
+                0.06,
+                STONE[2],
+                st,
+            );
+            // one hand upon the knee, one to her side
+            pr(
+                p,
+                [-0.1, 0.18, 1.32],
+                [0.06, 0.26, 1.16],
+                0.055,
+                0.045,
+                STONE[4],
+                st,
+            );
+            pr(
+                p,
+                [0.06, 0.26, 1.16],
+                [0.24, 0.18, 1.15],
+                0.045,
+                0.04,
+                STONE[5],
+                st,
+            );
+            pr(
+                p,
+                [-0.1, -0.18, 1.32],
+                [0.0, -0.32, 1.14],
+                0.055,
+                0.045,
+                STONE[4],
+                st,
+            );
+            pr(
+                p,
+                [0.0, -0.32, 1.14],
+                [0.08, -0.12, 1.1],
+                0.045,
+                0.04,
+                STONE[5],
+                st,
+            );
+            // her head back, laughing
+            pr(
+                p,
+                [-0.12, 0.0, 1.38],
+                [-0.13, 0.0, 1.46],
+                0.055,
+                0.055,
+                STONE[4],
+                st,
+            );
+            ball(p, [-0.12, 0.0, 1.56], 0.13, STONE[5], st);
+            ball(p, [-0.2, 0.0, 1.6], 0.13, STONE[3], st);
+            ball(p, [-0.33, 0.0, 1.55], 0.08, STONE[3], st);
+            ball(p, [0.0, 0.0, 1.54], 0.028, STONE[0], st);
+            for y in [-0.05f32, 0.05] {
+                ball(p, [-0.01, y, 1.6], 0.016, STONE[0], st);
+                ball(p, [-0.11, y * 2.7, 1.49], 0.03, GILT, Mat::Metal);
+            }
+            pr(
+                p,
+                [0.27, -0.3, 0.74],
+                [0.27, -0.3, 0.79],
+                0.05,
+                0.08,
+                GILT,
+                Mat::Metal,
+            );
+            ball(p, [0.29, -0.3, 0.86], 0.042, 0xffb040ff, Mat::Glow);
+        }
+        // a glass as tall as a girl
+        3 => {
+            plinth(p, b);
+            bx(
+                b,
+                [0.0, 0.0, 1.32],
+                [0.05, 0.32, 0.68],
+                0.0,
+                0x8c5c20ff,
+                Mat::Metal,
+            );
+            bx(
+                b,
+                [0.05, 0.0, 1.3],
+                [0.02, 0.25, 0.6],
+                0.0,
+                0x8cb4c8ff,
+                Mat::Metal,
+            );
+            for t in [-0.32f32, -0.1, 0.18] {
+                let up = |y: f32| 1.3 + t + y * 1.1;
+                pr(
+                    p,
+                    [0.07, -0.2, up(-0.2)],
+                    [0.07, 0.2, up(0.2)],
+                    0.02,
+                    0.02,
+                    0xe4f4f8ff,
+                    Mat::Metal,
+                );
+            }
+            for j in 0..9 {
+                let z = 0.68 + j as f32 * 0.16;
+                for y in [-0.31f32, 0.31] {
+                    ball(p, [0.05, y, z], 0.045, GILT, Mat::Metal);
+                }
+            }
+            let top = arc(9, |t| {
+                let a = t * PI;
+                [0.05, -a.cos() * 0.31, 1.98 + a.sin() * 0.2]
+            });
+            chain(p, &top, 0.045, 0.045, GILT, Mat::Metal);
+            ball(p, [0.06, 0.0, 2.05], 0.08, 0xc83848ff, Mat::Metal);
+        }
+        // a stone with somebody as far as the waist out of it
+        4 => {
+            bx(b, [0.0, 0.0, 0.34], [0.36, 0.34, 0.34], 0.0, STONE[3], st);
+            bx(b, [-0.12, 0.02, 0.86], [0.2, 0.3, 0.24], 0.0, STONE[2], st);
+            for j in 0..26 {
+                let h = |n: u32| {
+                    let v = (j as u32 * 7919 + n * 104729).wrapping_mul(2654435761);
+                    let v = (v ^ v >> 15).wrapping_mul(2246822519);
+                    (v >> 16 & 255) as f32 / 255.0
+                };
+                let c = STONE[2 + j % 3];
+                ball(p, [0.34, h(1) * 0.6 - 0.3, h(2) * 0.66], 0.045, c, st);
+                ball(p, [h(3) * 0.6 - 0.3, 0.32, h(4) * 0.66], 0.045, c, st);
+                // (and chips about it)
+                ball(
+                    p,
+                    [0.4 + h(5) * 0.22, h(6) - 0.5, 0.02],
+                    0.035,
+                    STONE[4],
+                    st,
+                );
+            }
+            let mut q: P = vec![];
+            figure(&mut q, 8 + 1, 0.86, [0.04, 0.0, 0.12]);
+            q.retain(|q| q.a[2].min(q.b[2]) > 0.62);
+            p.append(&mut q);
+            // the mallet and the chisel, left upon it
+            pr(
+                p,
+                [0.24, -0.26, 0.72],
+                [0.3, -0.04, 0.72],
+                0.025,
+                0.025,
+                0x7c8890ff,
+                Mat::Metal,
+            );
+            pr(
+                p,
+                [0.2, 0.2, 0.74],
+                [0.32, 0.26, 0.74],
+                0.07,
+                0.07,
+                0x8c5c34ff,
+                Mat::Wood,
+            );
+        }
+        // somebody's aunt
+        _ => {
+            const S: u32 = 0x5c3c6cff;
+            for (z0, z1, r0, r1) in [
+                (0.1f32, 0.5f32, 0.36f32, 0.3f32),
+                (0.5, 0.95, 0.3, 0.2),
+                (0.95, 1.25, 0.2, 0.23),
+                (1.25, 1.42, 0.23, 0.1),
+            ] {
+                pr(p, [0.0, 0.0, z0], [0.0, 0.0, z1], r0, r1, S, Mat::Cloth);
+            }
+            ball(p, [0.0, 0.0, 1.55], 0.16, S, Mat::Cloth);
+            // an elbow, or a lamp
+            pr(
+                p,
+                [0.0, 0.1, 1.3],
+                [0.14, 0.32, 1.3],
+                0.13,
+                0.08,
+                S,
+                Mat::Cloth,
+            );
+            for j in 0..11 {
+                let a = j as f32 / 11.0 * TAU;
+                let (x, y) = (a.cos(), a.sin());
+                pr(
+                    p,
+                    [x * 0.2, y * 0.2, 0.9],
+                    [x * 0.36, y * 0.36, 0.1],
+                    0.03,
+                    0.05,
+                    0x74508cff,
+                    Mat::Cloth,
+                );
+                ball(p, [x * 0.38, y * 0.38, 0.05], 0.04, GILT, Mat::Cloth);
+            }
+            for (y, z) in [
+                (-0.1f32, 1.2f32),
+                (0.06, 0.95),
+                (-0.14, 0.7),
+                (0.12, 0.5),
+                (0.0, 1.52),
+            ] {
+                ball(
+                    p,
+                    [0.17 + (1.3 - z).max(0.0) * 0.14, y, z],
+                    0.035,
+                    0xe8a848ff,
+                    Mat::Cloth,
+                );
+            }
+        }
+    }
+}
+
 pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
     match kind {
         _ if (P_CARVED..P_LINTEL).contains(&kind) => bay(kind - P_CARVED, p, b),
@@ -599,6 +932,7 @@ pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
         P_APSARA => apsara(p, b, 1),
         _ if kind == P_APSARA + 1 => apsara(p, b, 8 + 5),
         P_TURNED => pillar(p, b),
+        _ if (P_EMPTY..P_EMPTY + 6).contains(&kind) => told(kind - P_EMPTY, p, b),
         _ => return false,
     }
     true

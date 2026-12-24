@@ -308,7 +308,11 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 38] = [
+const PLATES: [(&str, fn() -> Art); 42] = [
+    ("the left foot", left_foot),
+    ("the aunt", aunt),
+    ("as she is now", sitting),
+    ("the tenth dancer", tenth),
     ("kings", || kings(false)),
     // (once somebody has put him back)
     ("kings+", || kings(true)),
@@ -362,6 +366,9 @@ pub fn known(id: &str) -> bool {
     if let Some(h) = id.strip_prefix("hands:") {
         return h.len() == 3 && h.bytes().all(|c| c == b'-' || (b'a'..=b'f').contains(&c));
     }
+    if let Some(f) = id.strip_prefix("face:") {
+        return f.len() == 3 && f.bytes().all(|c| c == b'-' || (b'a'..=b'c').contains(&c));
+    }
     // (the paintings of the Scarlet Parrot)
     if let Some(k) = id.strip_prefix("painting:") {
         return k
@@ -381,6 +388,9 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     }
     if let Some(h) = id.strip_prefix("hands:").filter(|_| known(id)) {
         return Some(hands(h.as_bytes()).done());
+    }
+    if let Some(f) = id.strip_prefix("face:").filter(|_| known(id)) {
+        return Some(face(f.as_bytes()).done());
     }
     if let Some(k) = id.strip_prefix("painting:") {
         let k = k
@@ -4539,5 +4549,801 @@ fn doe() -> Art {
             0xf8e8b0,
         );
     }
+    a
+}
+
+// ------------------------------------------ the stone dancer who stepped down
+
+/// The stone, from its shadow to its light.
+const SOAP: [u32; 5] = [0x3c2c20, 0x6c543c, 0x9c7c58, 0xc4a478, 0xe8d0a0];
+
+/// A niche in a carved wall, by lamplight.
+fn niche() -> Art {
+    let mut a = Art::new(0x4c3826, 0x34241a);
+    for j in 0..7 {
+        for i in 0..23 {
+            let x = i as f32 * 8.0 + (j % 2) as f32 * 4.0;
+            let y = j as f32 * 16.0 + 2.0;
+            a.oval(x, y + 1.0, 3.2, 5.4, 0x2c1e14);
+            a.oval(x, y, 2.4, 4.4, [0x6c543c, 0x5c4630][(i + j) % 2]);
+            a.dot(x - 1.0, y - 2.0, 0x9c7c58);
+        }
+    }
+    a.oval(88.0, 50.0, 68.0, 56.0, 0x9c7c58);
+    a.oval(88.0, 51.0, 65.0, 54.0, 0x3c2c20);
+    a.oval(88.0, 53.0, 62.0, 53.0, 0x1c1210);
+    a.rect(20.0, 52.0, 136.0, 52.0, 0x9c7c58);
+    a.rect(23.0, 52.0, 130.0, 52.0, 0x3c2c20);
+    a.rect(26.0, 52.0, 124.0, 52.0, 0x1c1210);
+    for k in 0..21 {
+        let t = PI + k as f32 / 20.0 * PI;
+        let (x, y) = (88.0 + t.cos() * 66.0, 50.0 + t.sin() * 52.0);
+        a.oval(x, y, 2.6, 2.6, 0xc4a478);
+        a.dot(x - 1.0, y - 1.0, 0xe8d0a0);
+    }
+    a.glow(88.0, 60.0, 62.0, 0x8c5428, 0.5);
+    a
+}
+
+/// Her face as it is cut: `f` the eyes, the mouth and what she holds, by
+/// letter, or `-` where it is still rough.
+fn face(f: &[u8]) -> Art {
+    let mut a = niche();
+    let [dark, low, mid, lit, high] = SOAP;
+    // (looking round, she turns a little that way)
+    let turn = if f[0] == b'c' { -4.0 } else { 0.0 };
+    let (x, y) = (80.0f32, 44.0f32);
+    // hair flying out behind her, a rope of flowers in it
+    a.poly(
+        &[
+            (x + 6.0, y - 24.0),
+            (x + 26.0, y - 8.0),
+            (x + 34.0, y + 20.0),
+            (x + 47.0, y + 38.0),
+            (x + 30.0, y + 42.0),
+            (x + 14.0, y + 16.0),
+        ],
+        low,
+    );
+    for k in 0..4 {
+        let k = k as f32 * 4.0;
+        a.line(
+            (x + 14.0 + k, y - 12.0),
+            (x + 27.0 + k, y + 38.0),
+            1.0,
+            dark,
+        );
+    }
+    a.oval(x + 3.0, y - 4.0, 23.0, 25.0, dark);
+    a.oval(x + 3.0, y - 5.0, 22.0, 24.0, low);
+    // neck, shoulders, a short bodice
+    a.poly(
+        &[
+            (x - 7.0, y + 14.0),
+            (x + 9.0, y + 14.0),
+            (x + 11.0, y + 34.0),
+            (x - 9.0, y + 34.0),
+        ],
+        mid,
+    );
+    a.poly(
+        &[
+            (x + 3.0, y + 14.0),
+            (x + 9.0, y + 14.0),
+            (x + 11.0, y + 34.0),
+            (x + 4.0, y + 34.0),
+        ],
+        low,
+    );
+    a.poly(
+        &[
+            (x - 9.0, y + 29.0),
+            (x + 11.0, y + 29.0),
+            (x + 34.0, y + 37.0),
+            (x + 36.0, 104.0),
+            (x - 32.0, 104.0),
+            (x - 32.0, y + 38.0),
+        ],
+        lit,
+    );
+    a.poly(
+        &[
+            (x + 14.0, y + 31.0),
+            (x + 34.0, y + 37.0),
+            (x + 36.0, 104.0),
+            (x + 22.0, 104.0),
+        ],
+        mid,
+    );
+    a.poly(
+        &[
+            (x - 31.0, y + 45.0),
+            (x - 20.0, y + 37.0),
+            (x - 8.0, y + 47.0),
+            (x + 1.0, y + 50.0),
+            (x + 11.0, y + 47.0),
+            (x + 22.0, y + 37.0),
+            (x + 35.0, y + 45.0),
+            (x + 36.0, 104.0),
+            (x - 32.0, 104.0),
+        ],
+        low,
+    );
+    for k in 0..15 {
+        let u = k as f32 - 7.0;
+        a.oval(
+            x + 1.0 + u * 4.2,
+            y + 53.0 - u.abs() * 0.7,
+            1.8,
+            1.8,
+            [high, mid][k % 2],
+        );
+    }
+    // necklaces
+    for (r, d) in [(12.0f32, 6.0f32), (17.0, 13.0)] {
+        for k in 0..13 {
+            let u = k as f32 / 6.0 - 1.0;
+            a.oval(x + 1.0 + u * r, y + 26.0 + d - u * u * d, 1.5, 1.6, high);
+        }
+    }
+    a.oval(x + 1.0, y + 42.0, 3.0, 3.4, high);
+    a.oval(x + 1.0, y + 42.0, 1.6, 2.0, low);
+    // the face
+    let fx = x + turn * 0.6;
+    a.oval(fx + 1.0, y + 1.0, 17.0, 21.0, low);
+    a.oval(fx, y, 16.4, 20.6, mid);
+    a.oval(fx - 1.6, y - 0.6, 14.4, 19.4, lit);
+    // hair parted over it, a jewel on the brow
+    a.poly(
+        &[
+            (fx, y - 23.0),
+            (fx - 14.0, y - 17.0),
+            (fx - 18.0, y - 2.0),
+            (fx - 13.0, y - 9.0),
+            (fx, y - 16.0),
+            (fx + 13.0, y - 9.0),
+            (fx + 18.0, y - 2.0),
+            (fx + 15.0, y - 17.0),
+        ],
+        low,
+    );
+    for k in 0..9 {
+        let u = k as f32 / 4.0 - 1.0;
+        a.oval(fx + u * 15.0, y - 18.0 + u * u * 11.0, 1.3, 1.3, high);
+    }
+    a.line((fx, y - 24.0), (fx, y - 14.0), 1.0, high);
+    a.oval(fx, y - 12.0, 2.2, 2.6, high);
+    for s in [-1.0f32, 1.0] {
+        a.oval(fx + s * 17.4, y + 8.0, 3.8, 4.2, high);
+        a.oval(fx + s * 17.4, y + 8.0, 2.0, 2.4, low);
+        a.line(
+            (fx + s * 17.4, y + 12.0),
+            (fx + s * 17.4, y + 17.0),
+            1.6,
+            lit,
+        );
+    }
+    let ex = fx + turn * 0.5;
+    if f[0] == b'-' {
+        // the stone as the chisel left it
+        for j in 0..7 {
+            for i in 0..8 {
+                let u = fx - 12.0 + i as f32 * 3.4 + (j % 2) as f32;
+                let v = y - 7.0 + j as f32 * 3.4;
+                a.line((u, v), (u + 1.6, v + 2.0), 1.0, [mid, low][(i + j) % 2]);
+            }
+        }
+    } else {
+        for s in [-1.0f32, 1.0] {
+            let u = ex + s * 7.0;
+            // brows up, for one who is holding it in
+            let up = if f[1] == b'b' || f[1] == b'c' {
+                1.6
+            } else {
+                0.0
+            };
+            a.line((u - 4.6, y - 6.4 - up), (u, y - 8.4 - up), 1.4, dark);
+            a.line((u, y - 8.4 - up), (u + 4.6, y - 6.4 - up), 1.4, dark);
+            if f[0] == b'a' {
+                a.oval(u, y - 1.6, 4.8, 2.8, mid);
+                a.line((u - 4.8, y - 0.6), (u, y + 1.2), 1.4, dark);
+                a.line((u, y + 1.2), (u + 4.8, y - 0.6), 1.4, dark);
+            } else {
+                a.oval(u, y - 1.4, 5.0, 3.0, dark);
+                a.oval(u, y - 1.0, 4.4, 2.2, 0xf4e4c0);
+                let p = if f[0] == b'c' { -2.4 } else { 0.0 };
+                a.oval(u + p, y - 1.2, 1.9, 2.2, dark);
+                a.dot(u + p - 0.6, y - 2.0, 0xf4e4c0);
+                a.line((u + 4.0, y - 2.0), (u + 6.4, y - 3.6), 1.2, dark);
+            }
+        }
+        a.line((ex + 1.0, y - 3.0), (ex + 1.6, y + 5.0), 1.0, mid);
+        a.oval(ex, y + 6.0, 2.6, 1.4, mid);
+        a.dot(ex - 1.6, y + 6.4, low);
+        a.dot(ex + 1.6, y + 6.4, low);
+        a.oval(ex - 3.0, y + 5.0, 1.3, 1.3, high);
+    }
+    match f[1] {
+        b'-' => {
+            if f[0] != b'-' {
+                for i in 0..5 {
+                    let u = fx - 7.0 + i as f32 * 3.4;
+                    a.line((u, y + 10.0), (u + 1.6, y + 13.0), 1.0, [mid, low][i % 2]);
+                }
+            }
+        }
+        b'a' => {
+            a.oval(ex, y + 11.4, 4.4, 1.6, mid);
+            a.line((ex - 4.6, y + 11.2), (ex + 4.6, y + 11.2), 1.2, dark);
+        }
+        b'b' => {
+            // the lips shut tight, and one corner that has got away
+            a.oval(ex, y + 11.6, 4.0, 1.8, mid);
+            a.line((ex - 7.4, y + 8.4), (ex - 4.0, y + 11.4), 1.4, dark);
+            a.line((ex - 4.0, y + 11.4), (ex + 3.4, y + 11.6), 1.4, dark);
+            a.line((ex + 3.4, y + 11.6), (ex + 5.6, y + 10.4), 1.4, dark);
+            a.line((ex - 9.0, y + 6.4), (ex - 9.0, y + 9.4), 1.0, low);
+            a.oval(ex - 9.6, y + 4.0, 2.6, 1.8, high);
+            a.oval(ex + 8.0, y + 4.6, 2.2, 1.6, high);
+        }
+        _ => {
+            a.poly(
+                &[
+                    (ex - 7.0, y + 8.6),
+                    (ex + 7.0, y + 8.6),
+                    (ex + 4.6, y + 14.4),
+                    (ex - 4.6, y + 14.4),
+                ],
+                dark,
+            );
+            a.rect(ex - 5.4, y + 9.0, 11.0, 2.0, 0xf4e4c0);
+            for s in [-1.0f32, 1.0] {
+                a.oval(ex + s * 9.4, y + 5.0, 2.6, 2.0, high);
+            }
+        }
+    }
+    // the arm put out, and what is on the palm
+    let (hx, hy) = (134.0f32, 66.0f32);
+    a.line((x + 30.0, y + 42.0), (122.0, 96.0), 12.0, low);
+    a.line((x + 29.0, y + 41.0), (121.0, 95.0), 9.0, mid);
+    a.line((121.0, 95.0), (hx, hy + 8.0), 9.0, low);
+    a.line((120.0, 94.0), (hx - 1.0, hy + 8.0), 7.0, lit);
+    for k in 0..3 {
+        let v = 88.0 - k as f32 * 3.6;
+        let u = 123.6 + k as f32 * 2.0;
+        a.line((u - 4.0, v - 2.0), (u + 4.0, v + 2.0), 1.6, high);
+    }
+    a.oval(hx, hy + 5.0, 7.0, 3.6, lit);
+    for k in 0..4 {
+        let u = k as f32 * 3.0;
+        a.line(
+            (hx - 1.0 + u, hy + 5.0),
+            (hx + 5.0 + u, hy + 1.0 + u * 0.4),
+            2.2,
+            lit,
+        );
+    }
+    match f[2] {
+        b'a' => {
+            a.line((hx, hy + 4.0), (hx + 1.0, hy - 8.0), 3.0, mid);
+            a.oval(hx + 1.0, hy - 21.0, 13.0, 14.0, high);
+            a.oval(hx + 1.0, hy - 21.0, 10.6, 11.6, 0x4c6470);
+            a.line((hx - 5.0, hy - 16.0), (hx + 5.0, hy - 27.0), 2.0, 0xa8c8d0);
+            a.line((hx - 1.0, hy - 13.0), (hx + 8.0, hy - 23.0), 1.0, 0xa8c8d0);
+        }
+        b'b' => {
+            a.glow(hx, hy - 14.0, 46.0, 0xf0a040, 0.75);
+            a.glow(hx, hy - 14.0, 16.0, 0xffe8a0, 0.6);
+            a.oval(hx, hy + 0.6, 10.0, 4.0, mid);
+            a.oval(hx, hy - 1.4, 10.0, 2.4, high);
+            a.oval(hx, hy - 1.2, 8.0, 1.4, 0x5c3414);
+            a.poly(
+                &[
+                    (hx - 4.0, hy - 5.0),
+                    (hx + 0.6, hy - 21.0),
+                    (hx + 4.0, hy - 5.0),
+                ],
+                0xf09030,
+            );
+            a.oval(hx, hy - 5.0, 4.0, 4.2, 0xf09030);
+            a.oval(hx, hy - 5.0, 2.2, 5.0, 0xfff0b0);
+        }
+        b'c' => {
+            for (u, v) in [
+                (-11.0f32, -6.0f32),
+                (11.0, -6.0),
+                (-7.0, -12.0),
+                (7.0, -12.0),
+                (0.0, -15.0),
+            ] {
+                a.poly(
+                    &[(hx - 4.0, hy), (hx + u, hy + v), (hx + 4.0, hy)],
+                    if u == 0.0 { high } else { lit },
+                );
+                a.line((hx, hy), (hx + u, hy + v), 1.0, low);
+            }
+        }
+        _ => {
+            a.poly(
+                &[
+                    (hx - 9.0, hy + 2.0),
+                    (hx - 10.0, hy - 11.0),
+                    (hx - 2.0, hy - 15.0),
+                    (hx + 9.0, hy - 11.0),
+                    (hx + 10.0, hy + 1.0),
+                ],
+                mid,
+            );
+            for k in 0..12 {
+                let (u, v) = (hash(k, 1, 903) * 15.0 - 8.0, hash(k, 2, 903) * 12.0 - 12.0);
+                a.line(
+                    (hx + u, hy + v),
+                    (hx + u + 2.0, hy + v + 2.0),
+                    1.0,
+                    [low, lit][k as usize % 2],
+                );
+            }
+        }
+    }
+    a
+}
+
+/// Down the steps to the river at dawn: one bare wet foot after another, and
+/// every one of them a left.
+fn left_foot() -> Art {
+    let mut a = Art::new(0xd88c5c, 0x7c4c50);
+    a.glow(120.0, 12.0, 60.0, 0xffd890, 0.7);
+    a.rect(0.0, 14.0, 176.0, 18.0, 0x4c6470);
+    for k in 0..34 {
+        let (x, y) = (hash(k, 1, 911) * 176.0, 15.0 + hash(k, 2, 911) * 16.0);
+        a.rect(x, y, 7.0, 1.0, [0xe8a868, 0x34505c][k as usize % 2]);
+    }
+    for j in 0..4 {
+        let y = 32.0 + j as f32 * 18.0;
+        a.rect(0.0, y, 176.0, 18.0, [0xa8785c, 0x9c6c54][j % 2]);
+        a.rect(0.0, y, 176.0, 1.6, 0xd8a47c);
+        a.rect(0.0, y + 14.0, 176.0, 4.0, 0x5c3c34);
+        for k in 0..6 {
+            let x = k as f32 * 34.0 + (j % 2) as f32 * 15.0;
+            a.rect(x, y + 1.0, 1.0, 13.0, 0x7c5444);
+        }
+    }
+    // a left foot, small where it is far off, heel towards us
+    for (x, y, s) in [
+        (112.0f32, 94.0f32, 1.1f32),
+        (84.0, 77.0, 0.92),
+        (62.0, 60.0, 0.76),
+        (48.0, 43.0, 0.62),
+        (38.0, 34.0, 0.48),
+    ] {
+        for (c, o) in [(0x4c3430u32, 0.0f32), (0x6c5c5c, -0.7)] {
+            a.oval(x + 1.0 * s, y + 4.0 * s + o, 3.8 * s, 3.2 * s, c);
+            a.oval(x - 1.4 * s, y + o, 2.6 * s, 4.4 * s, c);
+            a.oval(x, y - 4.6 * s + o, 5.2 * s, 3.4 * s, c);
+            // the great toe is on the right of it
+            a.oval(x + 4.4 * s, y - 9.6 * s + o, 2.0 * s, 2.0 * s, c);
+            for i in 0..4 {
+                let i = i as f32;
+                a.oval(
+                    x + (1.6 - i * 2.4) * s,
+                    y - (9.4 - i * 0.9) * s + o,
+                    1.3 * s,
+                    1.4 * s,
+                    c,
+                );
+            }
+        }
+        a.dot(x - 1.0, y - 5.0 * s, 0xf0c8a0);
+    }
+    // the corner of the stone that she stood on
+    a.poly(
+        &[(132.0, 104.0), (138.0, 78.0), (176.0, 72.0), (176.0, 104.0)],
+        0x9c7c58,
+    );
+    a.poly(
+        &[(138.0, 78.0), (176.0, 72.0), (176.0, 77.0), (137.0, 83.0)],
+        0xe8d0a0,
+    );
+    a.oval(160.0, 78.0, 4.0, 1.4, 0x2c1e14);
+    for k in 0..4 {
+        a.oval(
+            146.0 + k as f32 * 9.0,
+            94.0 - k as f32 * 1.4,
+            3.0,
+            3.4,
+            0xc4a478,
+        );
+        a.oval(
+            146.0 + k as f32 * 9.0,
+            94.0 - k as f32 * 1.4,
+            1.2,
+            1.4,
+            0x6c543c,
+        );
+    }
+    a
+}
+
+/// A boat before dawn, low in the water: a boatman, an old man, and his aunt.
+fn aunt() -> Art {
+    let mut a = Art::new(0x141c3c, 0x3c3c5c);
+    a.stars(40, 40.0, 921);
+    a.moon(140.0, 18.0, 8.0, true, 0x141c3c);
+    // the ghats, and the towers over them
+    for (x, w, h) in [
+        (6.0f32, 22.0f32, 26.0f32),
+        (34.0, 14.0, 16.0),
+        (54.0, 26.0, 34.0),
+        (92.0, 16.0, 18.0),
+    ] {
+        a.poly(
+            &[
+                (x, 52.0),
+                (x + w * 0.12, 52.0 - h * 0.6),
+                (x + w * 0.5, 52.0 - h),
+                (x + w * 0.88, 52.0 - h * 0.6),
+                (x + w, 52.0),
+            ],
+            0x20203c,
+        );
+        a.rect(x + w * 0.5 - 1.0, 44.0, 2.0, 4.0, 0xe8a048);
+    }
+    a.rect(0.0, 50.0, 176.0, 6.0, 0x18182c);
+    a.rect(0.0, 56.0, 176.0, 48.0, 0x1c2c4c);
+    for k in 0..60 {
+        let (x, y) = (hash(k, 1, 922) * 176.0, 57.0 + hash(k, 2, 922) * 46.0);
+        a.rect(
+            x,
+            y,
+            4.0 + (y - 56.0) * 0.16,
+            1.0,
+            [0x34486c, 0x142038][k as usize % 2],
+        );
+    }
+    for k in 0..9 {
+        let y = 58.0 + k as f32 * 4.6;
+        a.rect(133.0 + hash(k, 3, 922) * 6.0, y, 10.0, 1.0, 0xe0e0c8);
+    }
+    a.glow(66.0, 60.0, 34.0, 0xc87830, 0.45);
+    // the boatman, leaning on his oar
+    a.line((126.0, 38.0), (150.0, 92.0), 1.8, 0x5c4028);
+    a.poly(
+        &[(116.0, 50.0), (126.0, 50.0), (129.0, 74.0), (114.0, 74.0)],
+        0x8c8474,
+    );
+    a.oval(120.0, 45.0, 4.0, 4.6, 0x7c5038);
+    a.oval(120.0, 42.0, 5.0, 3.0, 0xc8bca0);
+    a.line((118.0, 53.0), (130.0, 48.0), 3.0, 0x7c5038);
+    // his aunt, very upright, under everything
+    a.poly(
+        &[
+            (84.0, 36.0),
+            (91.0, 36.0),
+            (96.0, 47.0),
+            (106.0, 44.0),
+            (107.0, 49.0),
+            (99.0, 56.0),
+            (102.0, 76.0),
+            (74.0, 76.0),
+            (78.0, 48.0),
+        ],
+        0x5c3c6c,
+    );
+    a.oval(87.6, 34.0, 6.6, 7.6, 0x5c3c6c);
+    a.poly(
+        &[(78.0, 48.0), (84.0, 40.0), (82.0, 76.0), (74.0, 76.0)],
+        0x7c5890,
+    );
+    for (x, y) in [
+        (88.0f32, 52.0f32),
+        (84.0, 61.0),
+        (93.0, 64.0),
+        (88.0, 71.0),
+        (98.0, 71.0),
+        (87.0, 31.0),
+    ] {
+        a.oval(x, y, 1.4, 1.4, 0xe8a848);
+    }
+    // and the old man, who has her by the hand
+    a.poly(
+        &[(56.0, 50.0), (65.0, 51.0), (70.0, 76.0), (50.0, 76.0)],
+        0xc8b890,
+    );
+    a.poly(
+        &[(56.0, 50.0), (59.0, 50.0), (56.0, 76.0), (50.0, 76.0)],
+        0x8c7450,
+    );
+    a.oval(62.0, 45.0, 4.4, 5.0, 0x9c6844);
+    a.poly(
+        &[(60.0, 47.0), (66.0, 47.0), (65.0, 55.0), (62.0, 56.0)],
+        0xe8e0d0,
+    );
+    a.oval(60.0, 41.0, 5.0, 3.0, 0xe8e0d0);
+    a.dot(65.0, 45.0, 0xf4f0e8);
+    a.line((62.0, 55.0), (77.0, 62.0), 3.4, 0xc8b890);
+    a.oval(78.0, 62.0, 2.0, 2.0, 0x9c6844);
+    // a lamp at the bow; the boat; the river at the very edge of it
+    a.poly(
+        &[
+            (26.0, 66.0),
+            (34.0, 76.0),
+            (138.0, 76.0),
+            (152.0, 64.0),
+            (140.0, 86.0),
+            (42.0, 86.0),
+        ],
+        0x6c4024,
+    );
+    a.line((28.0, 68.0), (36.0, 77.0), 1.6, 0xc87c3c);
+    a.line((36.0, 77.0), (138.0, 77.0), 1.6, 0xc87c3c);
+    a.line((138.0, 77.0), (151.0, 66.0), 1.6, 0xc87c3c);
+    a.line((32.0, 70.0), (32.0, 56.0), 1.4, 0x5c4028);
+    a.glow(32.0, 58.0, 14.0, 0xffb048, 0.8);
+    a.oval(32.0, 58.0, 2.4, 3.2, 0xffe8a0);
+    a.rect(36.0, 80.0, 108.0, 8.0, 0x1c2c4c);
+    a.rect(30.0, 79.6, 120.0, 1.0, 0x9cb4c8);
+    a.rect(44.0, 84.0, 70.0, 1.0, 0x34486c);
+    a
+}
+
+/// Sixty-one, and sitting down.
+fn sitting() -> Art {
+    let mut a = niche();
+    let [dark, low, mid, lit, high] = SOAP;
+    a.rect(26.0, 90.0, 124.0, 14.0, mid);
+    a.rect(26.0, 90.0, 124.0, 1.6, high);
+    for k in 0..12 {
+        a.oval(32.0 + k as f32 * 10.4, 98.0, 3.6, 3.4, lit);
+        a.oval(32.0 + k as f32 * 10.4, 98.0, 1.4, 1.4, low);
+    }
+    // the cushion, which is a real one
+    a.poly(
+        &[
+            (42.0, 84.0),
+            (52.0, 79.0),
+            (126.0, 79.0),
+            (136.0, 84.0),
+            (130.0, 91.0),
+            (48.0, 91.0),
+        ],
+        0xa83848,
+    );
+    a.line((46.0, 84.0), (132.0, 84.0), 1.2, 0xe07060);
+    for x in [42.0f32, 136.0] {
+        a.oval(x, 85.0, 3.0, 3.0, 0xe8b048);
+    }
+    // skirts; one foot tucked under, the other knee up
+    a.poly(
+        &[
+            (70.0, 58.0),
+            (96.0, 58.0),
+            (116.0, 74.0),
+            (120.0, 85.0),
+            (54.0, 85.0),
+            (58.0, 72.0),
+        ],
+        mid,
+    );
+    a.poly(
+        &[
+            (88.0, 66.0),
+            (106.0, 50.0),
+            (114.0, 54.0),
+            (118.0, 84.0),
+            (102.0, 84.0),
+            (100.0, 70.0),
+        ],
+        lit,
+    );
+    a.poly(
+        &[(110.0, 54.0), (114.0, 54.0), (118.0, 84.0), (112.0, 84.0)],
+        mid,
+    );
+    for k in 0..6 {
+        let x = 62.0 + k as f32 * 6.4;
+        a.line((x + 10.0, 64.0), (x, 84.0), 1.0, low);
+    }
+    a.oval(116.0, 85.0, 7.0, 2.6, high);
+    a.oval(64.0, 84.0, 8.0, 3.0, high);
+    for k in 0..5 {
+        a.oval(56.0 + k as f32 * 15.0, 86.4, 1.2, 1.2, high);
+    }
+    // body, leaning back; the scarf across
+    a.poly(
+        &[(68.0, 34.0), (92.0, 34.0), (97.0, 60.0), (70.0, 60.0)],
+        lit,
+    );
+    a.poly(
+        &[(86.0, 34.0), (92.0, 34.0), (97.0, 60.0), (88.0, 60.0)],
+        mid,
+    );
+    a.line((70.0, 36.0), (96.0, 58.0), 7.0, low);
+    a.line((70.0, 34.6), (97.0, 56.0), 1.2, high);
+    // one hand to her side, one flat upon the knee
+    a.line((69.0, 38.0), (54.0, 52.0), 7.0, mid);
+    a.line((54.0, 52.0), (72.0, 58.0), 6.0, lit);
+    a.line((92.0, 38.0), (104.0, 44.0), 6.6, lit);
+    a.line((104.0, 44.0), (110.0, 50.0), 5.4, lit);
+    a.oval(111.0, 51.0, 4.6, 2.6, high);
+    a.line((57.0, 50.0), (57.0, 56.0), 1.8, high);
+    // her head thrown back, and all of her teeth
+    a.line((79.0, 36.0), (77.0, 26.0), 8.0, mid);
+    a.oval(68.0, 17.0, 8.0, 7.0, low);
+    a.oval(76.0, 17.0, 11.0, 12.0, low);
+    a.oval(79.0, 18.0, 9.6, 11.4, lit);
+    a.oval(77.6, 17.0, 8.0, 9.6, high);
+    a.poly(
+        &[
+            (68.0, 14.0),
+            (74.0, 6.0),
+            (86.0, 8.0),
+            (80.0, 10.0),
+            (72.0, 16.0),
+        ],
+        low,
+    );
+    for x in [75.0f32, 84.0] {
+        a.line((x - 2.8, 16.0), (x, 14.2), 1.3, dark);
+        a.line((x, 14.2), (x + 2.8, 16.0), 1.3, dark);
+        a.line((x - 3.4, 18.4), (x - 1.0, 19.4), 0.8, mid);
+        a.line((x - 2.6, 10.8), (x + 2.6, 10.6), 1.0, low);
+    }
+    a.oval(80.4, 18.6, 1.6, 1.6, mid);
+    a.poly(
+        &[(74.0, 21.6), (86.6, 21.0), (83.6, 27.4), (77.4, 27.6)],
+        dark,
+    );
+    a.rect(75.6, 21.8, 9.6, 1.6, 0xfff4d8);
+    a.oval(68.6, 22.0, 2.6, 3.0, 0xe8b048);
+    for k in 0..7 {
+        let u = k as f32 - 3.0;
+        a.oval(80.0 + u * 3.0, 39.0 - u * u * 0.4, 1.3, 1.3, high);
+    }
+    // a lamp by her, lit
+    a.glow(136.0, 68.0, 40.0, 0xf0a040, 0.7);
+    a.oval(136.0, 77.0, 7.0, 3.0, 0xc88c30);
+    a.oval(136.0, 75.6, 7.0, 1.6, 0xf0c868);
+    a.poly(&[(133.0, 74.0), (136.4, 60.0), (139.0, 74.0)], 0xf09030);
+    a.oval(136.0, 72.0, 1.7, 4.0, 0xfff0b0);
+    a
+}
+
+/// Two dancers of stone, and between them a glass, with Chhotu in it.
+fn tenth() -> Art {
+    let mut a = Art::new(0x4c3826, 0x34241a);
+    let [dark, low, mid, lit, high] = SOAP;
+    for j in 0..5 {
+        for i in 0..18 {
+            let (x, y) = (i as f32 * 10.4 + (j % 2) as f32 * 5.0, 4.0 + j as f32 * 5.0);
+            a.oval(x, y, 3.8, 2.0, [low, 0x5c4630][(i + j) % 2]);
+        }
+    }
+    a.rect(0.0, 88.0, 176.0, 16.0, mid);
+    a.rect(0.0, 88.0, 176.0, 1.6, high);
+    for k in 0..15 {
+        a.oval(6.0 + k as f32 * 12.0, 97.0, 4.0, 3.6, lit);
+        a.oval(6.0 + k as f32 * 12.0, 97.0, 1.6, 1.6, low);
+    }
+    for (x, s) in [(30.0f32, 1.0f32), (146.0, -1.0)] {
+        a.oval(x, 40.0, 24.0, 22.0, mid);
+        a.rect(x - 24.0, 40.0, 48.0, 48.0, mid);
+        a.oval(x, 42.0, 21.0, 20.0, 0x1c1210);
+        a.rect(x - 21.0, 42.0, 42.0, 46.0, 0x1c1210);
+        // the skirt out in the turn, a bare waist, her arms up
+        a.poly(
+            &[
+                (x - 5.0, 60.0),
+                (x + 5.0, 60.0),
+                (x + 18.0, 80.0),
+                (x - 18.0, 80.0),
+            ],
+            lit,
+        );
+        for k in 0..6 {
+            let u = k as f32 - 2.5;
+            a.line((x + u * 1.6, 61.0), (x + u * 6.4, 79.0), 1.0, low);
+        }
+        a.line((x - 3.0, 80.0), (x - 4.0, 87.0), 3.0, mid);
+        a.line((x + 3.0, 80.0), (x + 7.0 * s, 86.0), 3.0, mid);
+        a.poly(
+            &[
+                (x - 4.0, 61.0),
+                (x + 4.0, 61.0),
+                (x + 3.0, 54.0),
+                (x - 3.0, 54.0),
+            ],
+            lit,
+        );
+        a.poly(
+            &[
+                (x - 6.0, 46.0),
+                (x + 6.0, 46.0),
+                (x + 4.0, 55.0),
+                (x - 4.0, 55.0),
+            ],
+            high,
+        );
+        a.line((x + s * 5.0, 47.0), (x + s * 14.0, 40.0), 2.8, lit);
+        a.line((x + s * 14.0, 40.0), (x + s * 8.0, 30.0), 2.6, lit);
+        a.line((x - s * 5.0, 47.0), (x - s * 14.0, 52.0), 2.8, lit);
+        a.line((x - s * 14.0, 52.0), (x - s * 18.0, 46.0), 2.6, lit);
+        a.line((x, 46.0), (x + s, 42.0), 3.0, lit);
+        a.oval(x + s, 38.0, 4.6, 5.2, high);
+        a.oval(x + s, 34.6, 5.4, 3.6, low);
+        a.oval(x + s, 30.6, 2.8, 2.6, low);
+        a.dot(x + s - 1.8, 38.0, dark);
+        a.dot(x + s + 1.8, 38.0, dark);
+        a.line((x + s - 1.6, 40.6), (x + s + 1.6, 40.6), 1.0, dark);
+    }
+    // the glass, its frame of flowers
+    a.oval(88.0, 34.0, 29.0, 26.0, 0x8c5c20);
+    a.rect(59.0, 34.0, 58.0, 54.0, 0x8c5c20);
+    a.oval(88.0, 35.0, 23.0, 21.0, 0x7ca4b4);
+    a.rect(65.0, 35.0, 46.0, 51.0, 0x7ca4b4);
+    a.glow(88.0, 46.0, 30.0, 0xd0e4e4, 0.6);
+    for k in 0..17 {
+        let t = PI + k as f32 / 16.0 * PI;
+        a.oval(
+            88.0 + t.cos() * 26.0,
+            34.0 + t.sin() * 23.4,
+            2.6,
+            2.6,
+            0xf0c050,
+        );
+    }
+    for k in 0..8 {
+        for x in [62.0f32, 114.0] {
+            a.oval(x, 40.0 + k as f32 * 6.4, 2.4, 2.6, 0xf0c050);
+        }
+    }
+    a.oval(88.0, 9.0, 5.0, 4.0, 0xc83848);
+    a.dot(86.6, 7.6, 0xffb0a0);
+    // him: his thumbs in his ears
+    a.poly(
+        &[(77.0, 64.0), (99.0, 64.0), (103.0, 86.0), (73.0, 86.0)],
+        0xe08828,
+    );
+    a.rect(86.0, 64.0, 3.0, 22.0, 0xb06018);
+    a.rect(84.0, 58.0, 8.0, 8.0, 0x8c5838);
+    a.oval(88.0, 49.0, 10.6, 11.6, 0xa86c44);
+    a.oval(88.0, 41.0, 11.4, 6.4, 0x1c1210);
+    a.poly(
+        &[(77.0, 42.0), (99.0, 42.0), (96.0, 45.0), (81.0, 45.0)],
+        0x1c1210,
+    );
+    for s in [-1.0f32, 1.0] {
+        a.oval(88.0 + s * 11.0, 50.0, 2.4, 3.2, 0xa86c44);
+        a.oval(88.0 + s * 4.4, 48.6, 2.4, 2.2, 0xf4f0e8);
+        a.oval(88.0 + s * 3.6, 48.8, 1.2, 1.4, 0x1c1210);
+        a.line(
+            (88.0 + s * 11.0, 68.0),
+            (88.0 + s * 19.0, 60.0),
+            4.4,
+            0xe08828,
+        );
+        a.line(
+            (88.0 + s * 19.0, 60.0),
+            (88.0 + s * 14.0, 50.0),
+            3.4,
+            0xa86c44,
+        );
+        for k in 0..4 {
+            let k = k as f32;
+            a.line(
+                (88.0 + s * 14.0, 50.0),
+                (88.0 + s * (17.0 + k * 1.3), 41.0 + k * 3.2),
+                1.8,
+                0xa86c44,
+            );
+        }
+    }
+    a.oval(88.0, 55.0, 4.6, 1.8, 0x5c1c1c);
+    a.poly(
+        &[(85.6, 55.4), (90.4, 55.4), (90.0, 60.4), (86.0, 60.4)],
+        0xe06070,
+    );
+    a.line((88.0, 55.6), (88.0, 59.0), 0.8, 0xb03c50);
+    a.line((70.0, 80.0), (82.0, 66.0), 1.2, 0xe4f4f8);
+    a.line((68.0, 44.0), (77.0, 32.0), 1.6, 0xe4f4f8);
     a
 }

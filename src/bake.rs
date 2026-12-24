@@ -4251,7 +4251,10 @@ pub const P_LINTEL: usize = 270;
 pub const P_STONE_ELEPHANT: usize = 271;
 pub const P_APSARA: usize = 272; // two
 pub const P_TURNED: usize = 274;
-pub const N_PROPS: usize = 275;
+/// of the quest at the Hall of Mirrors: a stone with nobody on it, the dancer
+/// who looks round, an old lady laughing, a glass, a stone half cut, an aunt
+pub const P_EMPTY: usize = 275; // six
+pub const N_PROPS: usize = 281;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {

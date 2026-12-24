@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (22, 73));
+        assert_eq!((p.quests.len(), p.folk.len()), (23, 74));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -2450,4 +2450,119 @@ fn the_hands_are_read_and_answered() {
     use crate::bake::plates::{known, plate};
     assert!(known("hands:a-f") && plate("hands:bde").is_some());
     assert!(!known("hands:abg") && !known("hands:ab"));
+}
+
+/// The One Who Stepped Down, to its three ends; and what then stands upon
+/// the stone.
+#[test]
+fn the_one_who_stepped_down_is_found() {
+    use crate::bake::P_EMPTY;
+    let stands = |g: &Game, x: i32, y: i32| g.map.cell(idx(x, y)).res as usize + 256 - P_EMPTY;
+    for (seed, how, with, left, yard) in [
+        (640, "Put her back", "catching", 1, 4),
+        (1997, "Carve Noor", "libel", 2, 1),
+        (640, "Put a mirror", "whoever stops before it", 3, 1),
+    ] {
+        let mut g = shipped(seed);
+        dusk(&mut g, false);
+        stand(&mut g, 126, 299);
+        assert_eq!((stands(&g, 117, 297), stands(&g, 157, 292)), (0, 5));
+        talk(&mut g, "Mallappa the stone-cutter");
+        assert!(say(&mut g, "under the shawl").contains("My aunt"));
+        bye(&mut g);
+        talk(&mut g, "Begum Noor");
+        say(&mut g, "nobody on it");
+        say(&mut g, "I will find her");
+        bye(&mut g);
+        // the river first, or the foot
+        let river = |g: &mut Game| {
+            talk(g, "Nandu the boatman");
+            say(g, "Who went upon the river");
+            bye(g);
+            watch(g, &[]);
+        };
+        if seed == 1997 {
+            river(&mut g);
+        }
+        stand(&mut g, 117, 298);
+        g.arrive(Pending::Use(117, 297));
+        watch(&mut g, &[]);
+        talk(&mut g, "Chhotu");
+        assert!(say(&mut g, "left foot").contains("eyelashes"));
+        bye(&mut g);
+        if seed != 1997 {
+            river(&mut g);
+        }
+        assert_eq!(g.tales.kept[&23].stage, 2);
+        talk(&mut g, "Mallappa the stone-cutter");
+        say(&mut g, "not thine aunt");
+        say(&mut g, "ask Begum Noor");
+        bye(&mut g);
+        for (who, what) in [
+            ("Govind the drummer", "Where did she look"),
+            ("Phulmati the garland-seller", "What had she in her hand"),
+            ("Savitri Amma", "Ask her about Noor"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 60);
+            bye(&mut g);
+        }
+        talk(&mut g, "Mallappa the stone-cutter");
+        say(&mut g, "I know how she looked");
+        bye(&mut g);
+        watch(
+            &mut g,
+            &[
+                "Straight",
+                "Solemn",
+                "A lotus",
+                "Begin again",
+                "Aside",
+                "Laughing",
+                "A lamp",
+                "Begin again",
+                "Aside",
+                "Trying",
+                "A mirror",
+                "Begin again",
+                "Down",
+                "Trying",
+                "A lamp",
+                "Begin again",
+                "Aside",
+                "Trying",
+                "A lamp",
+            ],
+        );
+        assert_eq!(g.tales.kept[&23].stage, 3);
+        assert_eq!(stands(&g, 157, 292), 1);
+        talk(&mut g, "Begum Noor");
+        say(&mut g, "I have found her");
+        bye(&mut g);
+        watch(&mut g, &[how]);
+        let q = &g.tales.kept[&23];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        assert_eq!((stands(&g, 117, 297), stands(&g, 157, 292)), (left, yard));
+        for (who, what) in [
+            ("Begum Noor", "And Mallappa"),
+            ("Mallappa the stone-cutter", "What art thou making"),
+            ("Chhotu", "How is trade"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 60);
+            bye(&mut g);
+        }
+        well(&g);
+    }
+    use crate::bake::plates::{known, plate};
+    for p in [
+        "the left foot",
+        "the aunt",
+        "as she is now",
+        "the tenth dancer",
+        "face:a-c",
+    ] {
+        assert!(known(p) && plate(p).is_some(), "{p}");
+    }
+    assert!(!known("face:abd") && !known("face:ab"));
 }

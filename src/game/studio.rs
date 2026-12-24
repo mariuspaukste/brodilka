@@ -380,6 +380,12 @@ pub fn catalog() -> &'static [Thing] {
                 ("Stone dancer", stood(P_APSARA)),
                 ("Stone dancer, turning", stood(P_APSARA + 1)),
                 ("Turned pillar", stood(P_TURNED)),
+                ("Empty pedestal", stood(P_EMPTY)),
+                ("Stone dancer, with a lamp", stood(P_EMPTY + 1)),
+                ("Stone lady, sitting", stood(P_EMPTY + 2)),
+                ("Standing mirror", stood(P_EMPTY + 3)),
+                ("Half-cut stone", stood(P_EMPTY + 4)),
+                ("Somebody under a shawl", stood(P_EMPTY + 5)),
                 ("Starfish", plant(P_STARFISH)),
                 (
                     "Whale's ribs",
