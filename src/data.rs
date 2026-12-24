@@ -1024,6 +1024,27 @@ static ITEMS_DEF: &[ItemDef] = &[
         plural: "cups of desert rose tea",
         ..B
     },
+    // of the year's celebrations (`game/fetes.rs`)
+    ItemDef {
+        id: "gingerbread",
+        name: "gingerbread man",
+        k: K::Consumable,
+        price: 6,
+        stack: true,
+        icon: "🍪",
+        plural: "gingerbread men",
+        ..B
+    },
+    ItemDef {
+        id: "mask",
+        name: "carnival mask",
+        k: K::Resource,
+        price: 12,
+        stack: true,
+        icon: "🎭",
+        plural: "carnival masks",
+        ..B
+    },
     // thrown back by a dancer (`game/shows/patron.rs`)
     ItemDef {
         id: "hairflower",

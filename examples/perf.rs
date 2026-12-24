@@ -63,6 +63,13 @@ fn main() {
         g.ents[0].y = n[1] as f32;
         g.snap_camera();
     }
+    // PERF_SAY=line;line: said in the console first (festival lamps)
+    if let Ok(v) = std::env::var("PERF_SAY") {
+        for line in v.split(';') {
+            eprintln!("{}", g.console(line));
+        }
+        g.snap_camera();
+    }
     let mut s = 0x2545F4914F6CDD1Du64;
     let mut rnd = |k: i32| {
         s ^= s << 13;

@@ -17,6 +17,7 @@ mod dolgrim;
 mod empire;
 mod farms;
 mod feast;
+mod fetes;
 mod gothic;
 mod light;
 mod rooms;
@@ -2960,6 +2961,7 @@ impl Game {
             && (self.convoys.iter())
                 .any(|c| c.way.0 >= crate::economy::TOWN && !c.members.is_empty());
         let revue = (self.shows.iter().find_map(|s| s.dances()))
+            .or_else(|| self.fair.as_ref()?.dances())
             .filter(|&n| wants(self.sprites.revue[n].is_some(), Things::Revue(n)));
         if self.sprites.towns_asked.get() && wants(self.sprites.towns.is_some(), Things::Towns) {
             let one = vec![bake::towns::sheet()];
@@ -3677,6 +3679,7 @@ impl Game {
         self.blast_fx(c, z, t, &mut lights);
         self.flames(c, z, t, &mut lights);
         self.bolts(c, z, &mut lights);
+        self.fair_air(c, z);
 
         // ---- smoke rising from the fires, over everything it rises past
         self.draw_smoke(c, z, t);

@@ -595,6 +595,11 @@ pub extern "C" fn pack_info() -> usize {
 pub extern "C" fn studio_load(len: usize, mine: u32) -> usize {
     out(game::studio::hand_plan(&pack_text(len), mine != 0))
 }
+/// The month and the day it is where the player sits (`game/fetes.rs`).
+#[no_mangle]
+pub extern "C" fn today(month: u32, day: u32) {
+    game::fetes::hand_today(month as i32, day as i32);
+}
 /// The endings found, of all the characters played here: as the page kept
 /// them (in the pack buffer), and, when there are new ones, to keep (in OUT).
 #[no_mangle]

@@ -2,7 +2,7 @@
 //! rockets over it. A lamp is one small picture and a light; a rocket is some
 //! dozens of points of light, laid on after the dark is, as stars are.
 use super::*;
-use crate::game::feast::{Shell, FALL, RAFT, RISE};
+use crate::game::feast::{Shell, FALL, RISE};
 
 /// what a rocket breaks into: as it breaks, and as it falls
 const HUES: [(u32, u32); 6] = [
@@ -64,24 +64,24 @@ impl Game {
     }
 
     /// Where a shell breaks upon the screen.
-    fn shell_at(&self, s: &Shell, z: f32) -> (f32, f32, f32, f32) {
-        let at = self.map.surface(RAFT.0 as i32, RAFT.1 as i32);
-        let (x, y) = self.scr_h(RAFT.0, RAFT.1, at);
+    fn shell_at(&self, s: &Shell, (x, y): (f32, f32), z: f32) -> (f32, f32, f32, f32) {
+        let at = self.map.surface(x as i32, y as i32);
+        let (x, y) = self.scr_h(x, y, at);
         (x, y - 20.0 * z, x + s.aside * z, y - s.up * z)
     }
 
     /// The light of them, on the river and on all who are looking up.
     pub(super) fn feast_flash(&self, z: f32, lights: &mut Vec<(f32, f32, f32, u32)>) {
-        if !self.at_feast() {
+        let Some(from) = self.rockets_from() else {
             return;
-        }
+        };
         for s in self.shells() {
             let u = s.t - RISE;
             if u < 0.0 {
                 continue;
             }
             let k = (u * 12.0).min(1.0) * (1.0 - u / FALL).max(0.0).powi(2);
-            let (_, y0, x, _) = self.shell_at(&s, z);
+            let (_, y0, x, _) = self.shell_at(&s, from, z);
             let col = HUES[s.hue % HUES.len()].0;
             lights.push((x, y0 - 30.0 * z, 270.0 * k, col));
         }
@@ -90,14 +90,18 @@ impl Game {
     /// The rockets, on the dark.
     pub(super) fn feast_rockets(&self, c: &mut Canvas, z: f32) {
         let (px, py) = self.ents[0].tile();
-        if !self.at_feast() || self.map.building_at(px, py).is_some() {
+        self.sky_lanterns(c, z);
+        let Some(from) = self.rockets_from() else {
+            return;
+        };
+        if self.map.building_at(px, py).is_some() {
             return;
         }
         let dot = (3.3 * z).max(self.pix);
         c.outline(0, 0.0);
         c.additive(true);
         for s in self.shells() {
-            let (x0, y0, x1, y1) = self.shell_at(&s, z);
+            let (x0, y0, x1, y1) = self.shell_at(&s, from, z);
             if x1 < -190.0 * z || x1 > self.w + 190.0 * z {
                 continue;
             }

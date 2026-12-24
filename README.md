@@ -1954,6 +1954,21 @@ handful, for which a flower comes back; and asked for another of their acts,
 or, at the two temples' floors, for one of three tales, danced while it is
 sung. A house that has had a hundred gold dances what it is asked for nothing.
 
+**The year.** The journal's third tab is a calendar (`src/game/fetes.rs`): each
+month's days, the moon of each and the nights that it rises red, and seven
+celebrations, each with a page and a way to it on the map. *The Night of Lamps*
+(`src/game/feast.rs`) is kept at Kanakpur at every full moon: lamps drift out
+upon the river, one of them the player's if they like, nine dancers share the
+steps, and rockets go up from a raft. The others go by the date, the game's or
+that of the player's own world: the *Lantern Festival* in Chang'an, with a
+dragon and riddles (January), *Carnival* in Velaquara (February), the *Maypole*
+(May), the *Midsummer Fire* at Maidenburg (June), *Harvest Home* (September)
+and *Midwinter*, with a gift under the tree (December). Each is set out while
+the player is near, and has somebody to speak to. In the console: `calendar`,
+and `festival lamps`, `lanterns`, `carnival`, `maypole`, `midsummer`, `harvest`
+or `midwinter` to be there at once. What they are made of
+(`src/bake/fetes.rs`) is in the studio.
+
 The houses and the floors are laid out in the plan; the stage, the curtain, the
 dancing-floor and the paintings are in the build studio, among the furniture.
 Where a floor is taken up, nobody dances.

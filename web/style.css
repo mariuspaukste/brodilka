@@ -388,3 +388,19 @@ body.scene #hud, body.scene #win { display: none !important; }
 #scpic .plate { image-rendering: pixelated; aspect-ratio: 176 / 104; box-sizing: border-box; width: min(100cqw, 100cqh * 1.692, 760px); border: 3px solid #5a3a1c; outline: 1px solid #c89a48; animation: plate .5s ease-out; }
 @keyframes plate { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #scpic .plate { animation: none; } }
+
+/* the calendar */
+.month { padding: 8px 12px 4px; }
+.month .mtop { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.month .mtop b { color: #e8c468; font-size: 1.1em; }
+.month .mtop button { background: #2a2016; color: #e8c468; border: 1px solid var(--edge); border-radius: 4px; min-width: 44px; min-height: 36px; font-size: 1.3em; line-height: 1; }
+.month .mtop button:disabled { opacity: .3; }
+.month .mdays { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+.month .mday { position: relative; min-height: 40px; background: #1c150e; border: 1px solid #4a3620; border-radius: 3px; padding: 2px 4px; }
+.month .mday .mn { font-size: .85em; color: #d8c8a0; }
+.month .mday .mm { position: absolute; right: 3px; top: 3px; font-size: .62em; opacity: .75; }
+.month .mday .mk { display: block; text-align: center; font-size: 1.1em; line-height: 1.1; }
+.month .mday.past { opacity: .5; }
+.month .mday.fete { background: #3a2a12; border-color: #a07830; }
+.month .mday.red { background: #3a1210; }
+.month .mday.today { outline: 2px solid #ffd860; opacity: 1; }

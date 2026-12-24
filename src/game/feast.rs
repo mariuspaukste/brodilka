@@ -181,6 +181,13 @@ impl Game {
         Some((x, y, k, sort))
     }
 
+    /// Where rockets go up from tonight, if anybody here is letting them off.
+    pub fn rockets_from(&self) -> Option<(f32, f32)> {
+        if self.at_feast() {
+            return Some(RAFT);
+        }
+        self.fair_rockets()
+    }
     /// The rockets in the sky at this moment.
     pub fn shells(&self) -> impl Iterator<Item = Shell> {
         let clock = self.clock;
@@ -210,18 +217,18 @@ impl Game {
             let clock = self.clock;
             self.lamps.retain(|l| clock - l.2 < AFLOAT);
         }
-        if !self.at_feast() {
+        let Some((x, y)) = self.rockets_from() else {
             return;
-        }
+        };
         let shells: Vec<Shell> = self.shells().collect();
         for s in shells {
             let past = |at: f32| s.t >= at && s.t - dt < at;
             if past(0.0) || s.t < dt {
-                self.sfx(sfx::S_ROCKET, RAFT.0, RAFT.1);
+                self.sfx(sfx::S_ROCKET, x, y);
             } else if past(RISE) {
-                self.sfx(sfx::S_BURST, RAFT.0, RAFT.1);
+                self.sfx(sfx::S_BURST, x, y);
                 if s.kind >= 3 {
-                    self.sfx(sfx::S_CRACKLE, RAFT.0, RAFT.1);
+                    self.sfx(sfx::S_CRACKLE, x, y);
                 }
                 if s.n % 7 == 0 {
                     self.gasp();

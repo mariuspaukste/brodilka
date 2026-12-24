@@ -1428,6 +1428,20 @@ function btn(label, c) {
   b.addEventListener('click', (ev) => { ev.stopPropagation(); cmd(c); });
   return b;
 }
+// a month of the calendar: thirty days, the moon of each, and what is kept
+function monthOf(g) {
+  const box = el('div', 'month'), top = el('div', 'mtop');
+  const turn = (l, c, say) => { const b = btn(l, c || ''); b.disabled = !c; b.setAttribute('aria-label', say); return b; };
+  top.append(turn('\u2039', g.prev, 'The month before'), el('b', '', g.title), turn('\u203a', g.next, 'The month after'));
+  const days = el('div', 'mdays');
+  for (const [n, moon, marks, f] of g.days) {
+    const d = el('div', 'mday' + (f & 1 ? ' today' : '') + (f & 2 ? ' red' : '') + (f & 4 ? ' past' : '') + (marks ? ' fete' : ''));
+    d.append(el('span', 'mn', String(n)), el('span', 'mm', moon), el('span', 'mk', marks));
+    days.appendChild(d);
+  }
+  box.append(top, days);
+  return box;
+}
 // a book's plate, painted by the game when the book is first opened
 const plates = new Map();
 function plateOf(id) {
@@ -1495,6 +1509,7 @@ function renderUI(u) {
     for (const [l, c, on] of w.tabs) { const b = btn(l, c); if (on) b.classList.add('on'); tabs.appendChild(b); }
     win.appendChild(tabs);
   }
+  if (w.grid) win.appendChild(monthOf(w.grid));
   if (w.plate) { const cv = plateOf(w.plate); if (cv) win.appendChild(cv); }
   if (w.head.length || w.doll) {
     const hd = el('div', 'head');
@@ -2125,9 +2140,12 @@ function gpuName() {
 }
 
 // ------------------------------------------------------------------ saving
+// what day it is out here: the celebrations of the game are kept on it too
+function handToday() { const d = new Date(); if (ex.today) ex.today(d.getMonth() + 1, d.getDate()); }
 // the endings of quests found by any character played here
 const FOUND_KEY = 'brodilka.endings';
 function handFound() {
+  handToday();
   if (!ex.found_hand) return;
   const b = enc.encode(lsGet(FOUND_KEY) || '');
   const at = ex.pack_buf(b.length); // (which may move the memory)

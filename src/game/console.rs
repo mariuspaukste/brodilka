@@ -20,6 +20,8 @@ pub struct Dev {
     pub blood: bool,
     /// it is the Night of Lamps, whatever the moon (`feast.rs`)
     pub feast: bool,
+    /// and which of the others it is (`fetes.rs`)
+    pub fete: Option<usize>,
     /// a storm hails, whenever it storms (`storm.rs`)
     pub hail: bool,
 }
@@ -32,6 +34,7 @@ impl Default for Dev {
             timescale: 1.0,
             blood: false,
             feast: false,
+            fete: None,
             hail: false,
         }
     }
@@ -101,11 +104,12 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "[n|ambush]",
         "the caravans, wagons and boats under way in this part of the world; n: go to that one; ambush: bandits fall on the nearest",
     ),
+    ("calendar", "", "the celebrations of the year, and how far off each is"),
     ("bloodmoon", "", "toggle: tonight the moon rises red"),
     (
         "festival",
-        "[off]",
-        "the Night of Lamps, now: go to the steps of Kanakpur at dusk, lamps on the river and rockets over it",
+        "[lamps|lanterns|carnival|maypole|midsummer|harvest|midwinter|off]",
+        "one of the year's celebrations, now: go to it at its hour (calendar: what is kept and when)",
     ),
     (
         "carriage",
@@ -609,9 +613,14 @@ impl Game {
             }
             "festival" | "feast" => {
                 if a.first() == Some(&"off") {
-                    self.dev.feast = false;
-                    return "the Night of Lamps is left to the full moon".into();
+                    (self.dev.feast, self.dev.fete) = (false, None);
+                    return "the celebrations are left to their own days".into();
                 }
+                let what = a.first().copied().unwrap_or("lamps");
+                if what != "lamps" {
+                    return self.fete_begin(what);
+                }
+                self.dev.fete = None;
                 self.dev.feast = true;
                 self.dev.blood = false;
                 let mut day = crate::sim::Sim::day(self.time);
@@ -626,6 +635,12 @@ impl Game {
                     return went;
                 }
                 "the Night of Lamps, at Kanakpur (festival off: leave it to the full moon)".into()
+            }
+            "calendar" => {
+                let v = self.fetes_ahead();
+                let say =
+                    |(k, sub, _): (usize, String, bool)| format!("{}: {sub}", fetes::FETES[k].name);
+                v.into_iter().map(say).collect::<Vec<_>>().join("\n")
             }
             "bloodmoon" => {
                 self.dev.blood = !self.dev.blood;
@@ -927,6 +942,10 @@ impl Game {
             ("time", 1) => ["day", "noon", "dusk", "night", "dawn", "+1"]
                 .map(String::from)
                 .to_vec(),
+            ("festival", 1) => {
+                let keys = fetes::FETES.iter().map(|f| f.key.to_string());
+                keys.chain(["off".to_string()]).collect()
+            }
             ("season", 1) => ["spring", "summer", "autumn", "winter", "blossom"]
                 .map(String::from)
                 .to_vec(),

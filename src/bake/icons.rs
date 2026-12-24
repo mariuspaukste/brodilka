@@ -100,6 +100,8 @@ pub const ICONS: &[&str] = &[
     "moonblade",
     "starcloak",
     "hairflower",
+    "gingerbread",
+    "mask",
     "goblet",
     "salt",
     "pepper",
@@ -1633,6 +1635,126 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                     Mat::Metal,
                 );
             }
+        }
+        "gingerbread" => {
+            const C: u32 = 0xb06c30ff;
+            m.seg((0.0, 0.26), (0.0, 0.27), 0.15, 0.15, C, Mat::Matte);
+            m.seg((0.0, 0.1), (0.0, -0.1), 0.13, 0.15, C, Mat::Matte);
+            for s in [-1.0f32, 1.0] {
+                m.seg(
+                    (s * 0.08, 0.08),
+                    (s * 0.32, 0.14),
+                    0.08,
+                    0.08,
+                    C,
+                    Mat::Matte,
+                );
+                m.seg(
+                    (s * 0.07, -0.14),
+                    (s * 0.17, -0.38),
+                    0.09,
+                    0.09,
+                    C,
+                    Mat::Matte,
+                );
+                m.seg3(
+                    [s * 0.06, 0.3, 0.15],
+                    [s * 0.06, 0.3, 0.15],
+                    0.026,
+                    0.026,
+                    0xfff8ecff,
+                    Mat::Matte,
+                );
+                m.seg3(
+                    [s * 0.3, 0.06, 0.1],
+                    [s * 0.3, 0.2, 0.1],
+                    0.02,
+                    0.02,
+                    0xfff8ecff,
+                    Mat::Matte,
+                );
+                m.seg3(
+                    [s * 0.1, -0.35, 0.1],
+                    [s * 0.25, -0.35, 0.1],
+                    0.02,
+                    0.02,
+                    0xfff8ecff,
+                    Mat::Matte,
+                );
+            }
+            m.seg3(
+                [-0.05, 0.2, 0.15],
+                [0.05, 0.2, 0.15],
+                0.018,
+                0.018,
+                0xfff8ecff,
+                Mat::Matte,
+            );
+            for v in [0.06f32, -0.06] {
+                m.seg3(
+                    [0.0, v, 0.15],
+                    [0.0, v, 0.15],
+                    0.032,
+                    0.032,
+                    0xd83038ff,
+                    Mat::Metal,
+                );
+            }
+        }
+        "mask" => {
+            for s in [-1.0f32, 1.0] {
+                m.seg(
+                    (s * 0.1, 0.0),
+                    (s * 0.24, 0.03),
+                    0.14,
+                    0.12,
+                    0xf4ecdcff,
+                    Mat::Matte,
+                );
+                m.seg3(
+                    [s * 0.15, 0.02, 0.13],
+                    [s * 0.22, 0.04, 0.13],
+                    0.05,
+                    0.035,
+                    0x1c1424ff,
+                    Mat::Matte,
+                );
+                m.seg3(
+                    [s * 0.06, -0.1, 0.12],
+                    [s * 0.36, 0.06, 0.08],
+                    0.02,
+                    0.02,
+                    GOLD,
+                    Mat::Metal,
+                );
+                for (k, c) in [0xd83048ff, 0x3878c8ff, 0x3ca070ff].into_iter().enumerate() {
+                    let k = k as f32;
+                    m.seg(
+                        (s * (0.06 + k * 0.1), 0.12),
+                        (s * (0.1 + k * 0.15), 0.42 - k * 0.07),
+                        0.05,
+                        0.03,
+                        c,
+                        Mat::Matte,
+                    );
+                }
+            }
+            m.seg3(
+                [0.0, 0.0, 0.12],
+                [0.0, -0.18, 0.22],
+                0.05,
+                0.025,
+                0xf4ecdcff,
+                Mat::Matte,
+            );
+            m.seg3(
+                [0.0, 0.16, 0.12],
+                [0.0, 0.16, 0.12],
+                0.05,
+                0.05,
+                0xd83048ff,
+                Mat::Metal,
+            );
         }
         "waybread" => {
             // a pale cake in a folded leaf, tied across

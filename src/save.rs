@@ -108,6 +108,9 @@ impl Game {
         if pl.kiss > 0.0 {
             kv("kiss", format!("{:.1}", pl.kiss));
         }
+        if let Some((k, d)) = pl.fairing {
+            kv("fairing", format!("{k},{d}"));
+        }
         if let Some(d) = pl.lamp_day {
             kv("lampday", d.to_string());
         }
@@ -309,6 +312,10 @@ impl Game {
                         .parse::<f32>()
                         .unwrap_or(0.0)
                         .clamp(0.0, crate::game::vampire::TURN_T)
+                }
+                "fairing" => {
+                    pl.fairing = (v.split_once(','))
+                        .and_then(|(k, d)| Some((k.parse().ok()?, d.parse().ok()?)));
                 }
                 "lampday" => pl.lamp_day = v.parse().ok(),
                 "tips" => {

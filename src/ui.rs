@@ -98,6 +98,8 @@ struct WinJ {
     face: Option<usize>,
     /// a book's plate, to be had of `book_plate`
     plate: Option<String>,
+    /// a month of the calendar, as it is written
+    grid: Option<String>,
 }
 impl WinJ {
     fn new(id: &'static str, title: &str) -> WinJ {
@@ -111,6 +113,7 @@ impl WinJ {
             doll: None,
             face: None,
             plate: None,
+            grid: None,
         }
     }
     fn foot(&mut self, l: &str, c: &str) {
@@ -163,6 +166,9 @@ impl WinJ {
         }
         if let Some(p) = &self.plate {
             let _ = write!(s, ",\"plate\":{}", esc(p));
+        }
+        if let Some(g) = &self.grid {
+            let _ = write!(s, ",\"grid\":{g}");
         }
         if let Some(k) = self.face {
             use crate::bake::faces::{FACE_H, FACE_W};
@@ -616,6 +622,8 @@ impl Game {
                 let mut w = WinJ::new("journal", "Journal");
                 w.tabs.push(("Journal".into(), "open:journal".into(), true));
                 w.tabs.push(("Quests".into(), "open:quests".into(), false));
+                w.tabs
+                    .push(("Calendar".into(), "open:calendar".into(), false));
                 // the tales under way, then those done (`game/quests.rs`)
                 for (title, sub, done) in self.tale_rows() {
                     let mut r = Row::new(if done { "✔" } else { "📜" }, &title, &sub);
@@ -645,6 +653,8 @@ impl Game {
                 w.tabs
                     .push(("Journal".into(), "open:journal".into(), false));
                 w.tabs.push(("Quests".into(), "open:quests".into(), true));
+                w.tabs
+                    .push(("Calendar".into(), "open:calendar".into(), false));
                 let (v, n) = self.ledger();
                 w.head.push(format!(
                     "{} of {} told \u{b7} {} of {} endings found",
@@ -659,6 +669,51 @@ impl Game {
                     let r = Row::new(icon, &e.title, &e.sub);
                     w.rows.push(r.btn("Open", &format!("leaf:{}", e.id)));
                 }
+                w
+            }
+            Win::Calendar(on) => {
+                let mut w = WinJ::new("calendar", "Calendar");
+                w.tabs
+                    .push(("Journal".into(), "open:journal".into(), false));
+                w.tabs.push(("Quests".into(), "open:quests".into(), false));
+                w.tabs
+                    .push(("Calendar".into(), "open:calendar".into(), true));
+                let m = self.month(on);
+                let days: Vec<String> = (m.days.iter())
+                    .map(|d| format!("[{},{},{},{}]", d.n, esc(d.moon), esc(&d.marks), d.flags))
+                    .collect();
+                w.grid = Some(format!(
+                    "{{\"title\":{},\"prev\":{},\"next\":\"cal:{}\",\"days\":[{}]}}",
+                    tx(&m.title),
+                    if on > 0 {
+                        format!("\"cal:{}\"", on - 1)
+                    } else {
+                        "null".into()
+                    },
+                    on + 1,
+                    days.join(",")
+                ));
+                for (k, sub, now) in self.fetes_ahead() {
+                    let f = &crate::game::fetes::FETES[k];
+                    let r = Row::new(f.icon, f.name, &sub);
+                    let what = if now { "Now!" } else { "Open" };
+                    w.rows.push(r.btn(what, &format!("fete:{k}")));
+                }
+                w
+            }
+            Win::Fete(k) => {
+                let f = crate::game::fetes::FETES.get(k)?;
+                let mut w = WinJ::new("fete", f.name);
+                w.plate = Some(format!("fete:{k}"));
+                w.head = self.fete_page(k);
+                w.foot("The calendar", "open:calendar");
+                let id = crate::game::script::ledger::FETE + k as u16;
+                let what = if self.tales.seek == Some(id) {
+                    "Unmark"
+                } else {
+                    "Show on map"
+                };
+                w.foot(what, &format!("seek:{id}"));
                 w
             }
             Win::Quest(id) => {
@@ -889,7 +944,10 @@ impl Game {
                     return Some(w);
                 }
                 // a dancer, or who drums for her (`game/shows/patron.rs`)
-                if let Some((lines, asks)) = self.dance_talk(id).or_else(|| self.lamp_talk(id)) {
+                if let Some((lines, asks)) = (self.dance_talk(id))
+                    .or_else(|| self.lamp_talk(id))
+                    .or_else(|| self.fair_talk(id))
+                {
                     w.head = lines;
                     for (l, cmd) in asks {
                         w.foot(&l, &cmd);
@@ -1633,6 +1691,7 @@ impl Game {
                     "paperdoll" => Win::Paperdoll,
                     "journal" => Win::Journal,
                     "quests" => Win::Quests,
+                    "calendar" => Win::Calendar(0),
                     "help" => Win::Help,
                     "map" => Win::Map,
                     "chronicle" => Win::Chronicle,
@@ -1647,6 +1706,8 @@ impl Game {
                     _ => Win::None,
                 };
             }
+            "cal" => self.win = Win::Calendar((num(1) as i32).clamp(0, 11)),
+            "fete" => self.win = Win::Fete(num(1) as usize),
             "leaf" => self.win = Win::Quest(num(1) as u16),
             "seek" => self.seek(num(1) as u16),
             // travel: walk to a tile picked on the big map
@@ -1669,6 +1730,7 @@ impl Game {
                     "paperdoll" => Win::Paperdoll,
                     "journal" => Win::Journal,
                     "quests" => Win::Quests,
+                    "calendar" => Win::Calendar(0),
                     "map" => Win::Map,
                     "chronicle" => Win::Chronicle,
                     _ => Win::Help,
@@ -1756,6 +1818,10 @@ impl Game {
             "lamp" => self.lamp_button(),
             "sleep" => self.sleep_cmd(),
             "room" => self.take_room(num(1) as u32),
+            "fair" => {
+                let what = arg(2).to_string();
+                self.fair_cmd(num(1) as u32, &what)
+            }
             "feast" => {
                 let what = arg(2).to_string();
                 self.lamp_cmd(num(1) as u32, &what)

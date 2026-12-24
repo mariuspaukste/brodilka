@@ -69,6 +69,7 @@ pub mod under;
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
 pub mod feast;
+pub mod fetes;
 pub mod saltgrave;
 pub mod shadow;
 pub mod shows;
@@ -595,6 +596,9 @@ pub enum Win {
     Shelf(&'static str),
     /// one of the paintings in the Scarlet Parrot, seen from close to
     Painting(usize),
+    /// the calendar, so many months on; and a page of it (`fetes.rs`)
+    Calendar(i32),
+    Fete(usize),
     Book(&'static str, usize, usize),
 }
 
@@ -717,6 +721,8 @@ pub struct Pl {
     /// seconds till the Vampire's Kiss turns them (0: none), and turned
     /// (`vampire.rs`)
     pub kiss: f32,
+    /// which celebration last had something for them, and on which day
+    pub fairing: Option<(usize, i64)>,
     /// the last Night of Lamps they set one on the river (`feast.rs`)
     pub lamp_day: Option<i64>,
     /// gold given to the dancers, house by house (`shows/patron.rs`)
@@ -831,6 +837,7 @@ impl Pl {
             rot_t: 0.0,
             blessed_day: None,
             kiss: 0.0,
+            fairing: None,
             lamp_day: None,
             tips: [0; shows::HOUSES],
             vampire: false,
@@ -1025,6 +1032,11 @@ pub struct Game {
     pub posts: Vec<troubles::Post>,
     /// what goes on in the streets of Rome, the tropics and the desert
     pub shows: Vec<shows::Show>,
+    /// the celebration that is going on near by, if any (`fetes.rs`)
+    pub fair: Option<fetes::Fair>,
+    /// the one that the player has been told of; and their lanterns in the sky
+    pub fair_told: Option<usize>,
+    pub wishes: Vec<(f32, f32, f32)>,
     /// the lamps the player has set on the river: where, when, which
     pub lamps: Vec<(f32, f32, f32, usize)>,
     pub goods_roads: std::collections::HashMap<(usize, usize), std::rc::Rc<Vec<(i32, i32)>>>,
@@ -1298,6 +1310,9 @@ impl Game {
             convoys: vec![],
             posts: vec![],
             shows: vec![],
+            fair: None,
+            fair_told: None,
+            wishes: vec![],
             lamps: vec![],
             goods_roads: Default::default(),
             salt: saltgrave::Salt::default(),
@@ -1983,6 +1998,9 @@ impl Game {
         self.night_signs(before);
         self.map.tick(dt);
         self.world_tick(wdt);
+        // (these go by the clock on the wall, not by the hour)
+        self.feast_sky(dt);
+        self.fair_tick(dt);
         self.sleep_tick(dt);
         if self.sleep.is_none()
             && !self.in_scene()
@@ -2050,7 +2068,7 @@ impl Game {
             if !self.posts.is_empty() && self.post_of(self.ents[i].id).is_some() {
                 continue;
             }
-            if !self.shows.is_empty() && self.in_show(self.ents[i].id) {
+            if (!self.shows.is_empty() || self.fair.is_some()) && self.in_show(self.ents[i].id) {
                 continue;
             }
             // (one on a journey may have far to go)
@@ -3717,7 +3735,6 @@ impl Game {
         self.vans_tick();
         self.troubles_tick();
         self.shows_tick(dt);
-        self.feast_sky(dt);
         self.deep_tick(dt);
         self.dolgrim_tick(dt);
         self.salt_tick(dt);
@@ -4801,8 +4818,9 @@ impl Game {
                             // the window's own words are not shown to the living
                             let (tale, _) = self.quest_talk(i, v);
                             let mut own = self.info(i).map_or(vec![], |f| f.says.clone());
-                            if let Some((lines, _)) =
-                                self.dance_talk(id).or_else(|| self.lamp_talk(id))
+                            if let Some((lines, _)) = (self.dance_talk(id))
+                                .or_else(|| self.lamp_talk(id))
+                                .or_else(|| self.fair_talk(id))
                             {
                                 own = lines;
                             } else if let Some((lines, _)) = self.cargo_talk(id) {
@@ -5380,7 +5398,7 @@ impl Game {
                     self.touch_ui();
                 }
                 "ale" | "bread" | "wine" | "waybread" | "moonpetal" | "rosetea" | "coconut"
-                | "tea" | "mooncake" => {
+                | "tea" | "mooncake" | "gingerbread" => {
                     let id = self.pl.pack[k].id;
                     self.pl.take(id, 1);
                     let (hp, line) = match d.id {
@@ -5397,6 +5415,7 @@ impl Game {
                         ),
                         "waybread" => (25, "You unfold the leaf and eat. One bite would do; you have two. The road seems shorter."),
                         "tea" => (6, "You shave a little from the brick into hot water. The day comes into focus."),
+                        "gingerbread" => (14, "You begin with the feet, so that he cannot run. Ginger, honey, and a little pepper."),
                         "mooncake" => (18, "Lotus paste, and the yolk of an egg in the middle of it like a moon. You will not need supper."),
                         "coconut" => (15, "Cold and sweet, though it has lain in the sun all day. How do they do it?"),
                         "moonpetal" => (0, "The petal melts on your tongue like snow, and something behind your eyes grows clear."),
@@ -7676,6 +7695,8 @@ region = "dark"
             Win::Spells,
             Win::Journal,
             Win::Quests,
+            Win::Calendar(0),
+            Win::Fete(1),
             Win::Help,
             Win::Bank,
             Win::Craft,

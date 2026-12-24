@@ -35,6 +35,8 @@ impl End {
         Ok(End { key, name, plate })
     }
 }
+/// what is sought from here on is no quest but a celebration (`fetes.rs`)
+pub(crate) const FETE: u16 = 60000;
 /// what a quest with one ending has found when it is over
 const TOLD: &str = "told";
 
@@ -259,12 +261,15 @@ impl Game {
     /// The next place on the way to a quest's beginning: whoever begins it,
     /// or, from another realm, the moongate to take.
     fn way_to(&self, t: &Tale) -> Option<(String, (i32, i32))> {
-        let at = self.giver_at(t)?;
+        self.way(&t.title, self.giver_at(t)?)
+    }
+    /// The next place on the way to `at`, and what to call it.
+    pub(crate) fn way(&self, name: &str, at: (i32, i32)) -> Option<(String, (i32, i32))> {
         let to = self.map.realm(at.0, at.1);
         let (px, py) = self.ents[0].tile();
         let here = self.map.realm(px, py);
         if here == to {
-            return Some((t.title.clone(), at));
+            return Some((name.to_string(), at));
         }
         // how many gates each realm is from there; the Void is not gone
         // through, for its gates are shut by night
@@ -288,8 +293,12 @@ impl Game {
         Some((crate::pack::t(name), gates[k]))
     }
     /// What is marked for the quest that is looked for.
-    pub(super) fn sought(&self) -> Option<(String, i32, i32)> {
+    pub(crate) fn sought(&self) -> Option<(String, i32, i32)> {
         let id = self.tales.seek?;
+        if let Some(k) = id.checked_sub(FETE) {
+            let (what, (x, y)) = self.fete_way(k as usize)?;
+            return Some((what, x, y));
+        }
         let (t, _, s) = self.plan_tales().find(|t| t.0.id == id)?;
         let (_, (x, y)) = self.way_to(t).filter(|_| s == Stands::New)?;
         Some((t.title.clone(), x, y))
@@ -300,10 +309,12 @@ impl Game {
             self.tales.seek = None;
         } else {
             self.tales.seek = Some(id);
-            let way = (self
-                .plan_tales()
-                .find(|t| t.0.id == id && t.2 == Stands::New))
-            .and_then(|t| self.way_to(t.0));
+            let way = match id.checked_sub(FETE) {
+                Some(k) => self.fete_way(k as usize),
+                None => (self.plan_tales())
+                    .find(|t| t.0.id == id && t.2 == Stands::New)
+                    .and_then(|t| self.way_to(t.0)),
+            };
             if let Some((what, at)) = way {
                 let to = self.compass_to(at);
                 self.msg(&format!("Marked on thy map: {what}, {to} of here."), C_GOOD);

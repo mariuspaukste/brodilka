@@ -3,6 +3,8 @@
 //! the game's own colours with its own dither. One for each book, by its id.
 use std::f32::consts::{PI, TAU};
 
+mod fetes;
+
 pub const W: usize = 176;
 pub const H: usize = 104;
 type C = [f32; 3];
@@ -369,6 +371,12 @@ pub fn known(id: &str) -> bool {
     if let Some(f) = id.strip_prefix("face:") {
         return f.len() == 3 && f.bytes().all(|c| c == b'-' || (b'a'..=b'c').contains(&c));
     }
+    // (the pages of the calendar: `plates/fetes.rs`)
+    if let Some(k) = id.strip_prefix("fete:") {
+        return k
+            .parse::<usize>()
+            .is_ok_and(|k| k < crate::game::fetes::FETES.len());
+    }
     // (the paintings of the Scarlet Parrot)
     if let Some(k) = id.strip_prefix("painting:") {
         return k
@@ -388,6 +396,9 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     }
     if let Some(h) = id.strip_prefix("hands:").filter(|_| known(id)) {
         return Some(hands(h.as_bytes()).done());
+    }
+    if let Some(k) = id.strip_prefix("fete:").filter(|_| known(id)) {
+        return Some(fetes::page(k.parse().ok()?).done());
     }
     if let Some(f) = id.strip_prefix("face:").filter(|_| known(id)) {
         return Some(face(f.as_bytes()).done());

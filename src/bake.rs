@@ -15,6 +15,7 @@ pub use elephant::{FRECKLE as ELEPHANT_FRECKLE, MUD as ELEPHANT_MUD};
 pub mod china;
 mod empire;
 pub mod faces;
+mod fetes;
 mod furniture;
 mod home;
 pub mod icons;
@@ -4257,7 +4258,13 @@ pub const P_EMPTY: usize = 275; // six
 /// the Night of Lamps (`game/feast.rs`): a lamp in a leaf, a paper lotus, the
 /// raft that the rockets go up from, a garland on two poles
 pub const P_FEAST: usize = 281; // four
-pub const N_PROPS: usize = 285;
+/// the year's celebrations (`game/fetes.rs`): a maypole, a bonfire (four
+/// frames), a corn-maiden, a long table, pumpkins, a fir with candles, a
+/// snowman, gifts, a rack of lanterns, a dragon's head and its hoops, a pole
+/// of masks, a paper lantern that flies, a basket of flowers, the dragon from
+/// behind
+pub const P_FETE: usize = 285; // eighteen
+pub const N_PROPS: usize = 303;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4326,6 +4333,7 @@ fn prop(kind: usize) -> Figure {
         || shore::build(kind, &mut p)
         || revue::build(kind, &mut p, &mut b)
         || mandapa::build(kind, &mut p, &mut b)
+        || fetes::build(kind, &mut p, &mut b)
     {
         return Figure {
             prims: p,
