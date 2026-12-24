@@ -1858,6 +1858,11 @@ function setupCreate(u) {
 
 // ------------------------------------------------------------------ input
 const pointers = new Map();
+// a touch that began on the world and opened a window ends in a click on
+// whatever of the window has come up under the finger: that one is not meant
+let onWorld = false;
+window.addEventListener('pointerdown', (e) => { onWorld = e.target === canvas; }, true);
+win.addEventListener('click', (e) => { if (onWorld && e.detail) { e.stopPropagation(); e.preventDefault(); } }, true);
 let pinchD = 0;
 function rel(e) { return [e.clientX, e.clientY / ASPECT]; }
 // in the build studio the view is moved by two fingers, or by the mouse
