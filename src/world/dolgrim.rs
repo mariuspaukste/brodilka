@@ -41,7 +41,7 @@ impl Map {
     /// Under the ground: in the Undercroft or in Dolgrim, where no sun or
     /// moon shines and the walls are the faces of the rock.
     pub fn below(&self, x: i32, y: i32) -> bool {
-        self.in_under(x, y) || self.in_deep(x, y)
+        self.in_under(x, y) || self.in_deep(x, y) || self.in_tomb(x, y)
     }
 
     /// Every strongbox under the ground: the Undercroft's, then Dolgrim's

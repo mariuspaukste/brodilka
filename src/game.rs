@@ -2168,6 +2168,7 @@ impl Game {
         self.twister_tick(dt);
         self.quake_tick(dt);
         self.worm_tick(dt);
+        self.tomb_tick();
         self.carry_tick();
         self.blast_tick(dt);
         self.blaze_tick(dt);
@@ -6320,6 +6321,8 @@ mod tests {
             } else if g.map.in_deep(x, y) {
                 let (_, (hx, hy)) = g.map.deep_door;
                 (hx + 1, hy + 1)
+            } else if g.map.in_tomb(x, y) {
+                g.map.tomb_door.1
             } else {
                 g.map.way_in(g.map.realm(x, y))
             };

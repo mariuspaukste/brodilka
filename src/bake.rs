@@ -4286,10 +4286,10 @@ pub const N_NORSE: usize = 32;
 /// hair, one of indigo; glass fused by lightning (two); a great drum; salt
 /// in blocks, and a pillar of it; the front of a hall cut in the red rock;
 /// a carved worm; a worm's tooth set on end; rugs on a line; dyed cloth on
-/// poles; jars under an awning; a still for spice; a sphinx, an obelisk
-pub const P_ERG: usize = 357; // twenty-five
-pub const N_ERG: usize = 25;
-pub const N_PROPS: usize = 382;
+/// poles; jars under an awning; a still for spice; a sphinx, an obelisk, a pair of scales
+pub const P_ERG: usize = 357; // twenty-six
+pub const N_ERG: usize = 26;
+pub const N_PROPS: usize = 383;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {

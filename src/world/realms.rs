@@ -50,9 +50,11 @@ pub const R_NORSE: u8 = 9;
 pub const R_ERG: u8 = 10;
 /// Nyanza, the land of the great lake (`world/nyanza.rs`)
 pub const R_NYANZA: u8 = 11;
+/// the inside of the greatest pyramid (`world/tomb.rs`)
+pub const R_TOMB: u8 = 12;
 
 /// what each realm is called in the journal and on the map
-pub const REALM_NAMES: [&str; 12] = [
+pub const REALM_NAMES: [&str; 13] = [
     "the North",
     "the Tropics",
     "the Desert",
@@ -65,6 +67,7 @@ pub const REALM_NAMES: [&str; 12] = [
     "Hrimland",
     "the Burning Sea",
     "Nyanza",
+    "the King's House",
 ];
 
 /// A moongate's name, after the realm it leads to.
@@ -105,7 +108,9 @@ const HUB_GATES: [(u8, (i32, i32), (i32, i32)); 2] = [
 impl Map {
     /// The realm (x, y) lies in.
     pub fn realm(&self, x: i32, y: i32) -> u8 {
-        if y >= erg::ERG_END {
+        if y >= nyanza::NYA_END {
+            R_TOMB
+        } else if y >= erg::ERG_END {
             R_NYANZA
         } else if y >= norse::NOR_END {
             R_ERG
@@ -149,6 +154,7 @@ impl Map {
             R_NORSE => (norse::NOR_Y0 - 2, norse::NOR_END),
             R_ERG => (erg::ERG_Y0 - 2, erg::ERG_END),
             R_NYANZA => (nyanza::NYA_Y0 - 2, nyanza::NYA_END),
+            R_TOMB => (nyanza::NYA_END, tomb::TOMB_END),
             _ => (VOID_Y0, VOID_Y1),
         }
     }

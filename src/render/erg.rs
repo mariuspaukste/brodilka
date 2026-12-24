@@ -8,6 +8,83 @@ use crate::world::erg::PYRAMIDS;
 const HIGH: f32 = 175.0;
 
 impl Game {
+    /// One face of a wall in the King's House: dressed stone, and round it at
+    /// the height of the eye a band of little people, all of them going the
+    /// one way, with what they have brought.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn painted_wall(
+        &self,
+        c: &mut Canvas,
+        x: i32,
+        y: i32,
+        face: &[(f32, f32); 4],
+        right: bool,
+        hgt: f32,
+    ) {
+        // u along the face, 0 to 1; v up it, 0 to 1
+        let (a, b) = (face[0], face[1]);
+        let at = |u: f32, v: f32| (a.0 + (b.0 - a.0) * u, a.1 + (b.1 - a.1) * u - hgt * v);
+        let quad = |c: &mut Canvas, u0: f32, u1: f32, v0: f32, v1: f32| {
+            c.poly(&[at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]);
+        };
+        self.face_pat(c, TEX_YSTONE, right);
+        c.poly(face);
+        c.fill(if right { 0x3c1c0838 } else { 0x2010086c });
+        c.poly(face);
+        // the band, and its two borders
+        let shade = if right { 1.0 } else { 0.72 };
+        let ink = |v: u32| {
+            let k = |s: u32| (((v >> s) & 255) as f32 * shade) as u32;
+            k(24) << 24 | k(16) << 16 | k(8) << 8 | 255
+        };
+        c.fill(ink(0xd8b078ff));
+        quad(c, 0.0, 1.0, 0.36, 0.78);
+        c.fill(ink(0x2c6480ff));
+        quad(c, 0.0, 1.0, 0.78, 0.82);
+        c.fill(ink(0xa8382cff));
+        quad(c, 0.0, 1.0, 0.32, 0.36);
+        for j in 0..2 {
+            let k = (hash(x * 2 + j, y * 2 + right as i32, 0x70c) * 64.0) as usize;
+            let u = 0.25 + j as f32 * 0.5;
+            let coat = [0x8c3020ff, 0x33251eff, 0x24506cff, 0x6c4420ff][k % 4];
+            c.fill(ink(coat));
+            // a skirt, a chest, a head, an arm held out
+            c.poly(&[
+                at(u - 0.09, 0.38),
+                at(u + 0.10, 0.38),
+                at(u + 0.03, 0.53),
+                at(u - 0.03, 0.53),
+            ]);
+            c.poly(&[
+                at(u - 0.03, 0.52),
+                at(u + 0.03, 0.52),
+                at(u + 0.08, 0.645),
+                at(u - 0.08, 0.645),
+            ]);
+            quad(c, u - 0.035, u + 0.05, 0.65, 0.745);
+            quad(c, u + 0.04, u + 0.19, 0.585, 0.625);
+            c.fill(ink([0xe8c860ff, 0x2c7c80ff, 0xb84430ff][k / 4 % 3]));
+            match k / 12 % 4 {
+                // a jar; a duck; a feather; the sun
+                0 => quad(c, u + 0.13, u + 0.22, 0.625, 0.72),
+                1 => {
+                    quad(c, u + 0.11, u + 0.23, 0.625, 0.67);
+                    quad(c, u + 0.20, u + 0.24, 0.66, 0.71);
+                }
+                2 => c.poly(&[
+                    at(u + 0.15, 0.62),
+                    at(u + 0.19, 0.62),
+                    at(u + 0.22, 0.75),
+                    at(u + 0.15, 0.73),
+                ]),
+                _ => quad(c, u - 0.05, u + 0.065, 0.735, 0.765),
+            }
+        }
+        // darker toward the floor
+        c.fill(0x0a060438);
+        quad(c, 0.0, 1.0, 0.0, 0.24);
+    }
+
     /// A mud house's roof: a terrace, and domes that come to a point.
     pub(super) fn beehive_roof(&self, c: &mut Canvas, b: &Building, z: f32) -> bool {
         if b.style & 0x7f != WALL_BEEHIVE {

@@ -3,6 +3,7 @@
 //! the game's own colours with its own dither. One for each book, by its id.
 use std::f32::consts::{PI, TAU};
 
+mod erg;
 mod fetes;
 mod norse;
 
@@ -311,7 +312,11 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 51] = [
+const PLATES: [(&str, fn() -> Art); 55] = [
+    ("the last in the queue", erg::queue),
+    ("the broom", erg::broom),
+    ("the tongue", erg::tongue),
+    ("the trial", erg::trial),
     ("under the ice", norse::under),
     ("the eye", norse::eye),
     ("the town sings", norse::sings),
@@ -385,6 +390,10 @@ pub fn known(id: &str) -> bool {
     if let Some(t) = id.strip_prefix("tags:") {
         return t.len() == 4 && t.bytes().all(|c| b"-jhpm".contains(&c));
     }
+    // (the scales in the King's House)
+    if let Some(w) = id.strip_prefix("scales:") {
+        return erg::pans(w);
+    }
     // (a dead man's stone)
     if let Some(w) = id.strip_prefix("runes:") {
         return norse::stone_of(w);
@@ -417,6 +426,9 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     }
     if let Some(t) = id.strip_prefix("tags:").filter(|_| known(id)) {
         return Some(fetes::parcels(t.as_bytes()).done());
+    }
+    if let Some(w) = id.strip_prefix("scales:").filter(|_| known(id)) {
+        return Some(erg::scales(w).done());
     }
     if let Some(w) = id.strip_prefix("runes:").filter(|_| known(id)) {
         return Some(norse::runes(w.as_bytes()).done());

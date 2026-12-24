@@ -287,6 +287,7 @@ impl Game {
         } else if self.map.in_hollow(px, py)
             || self.map.in_gloam(px, py)
             || self.map.in_abbey(px, py)
+            || self.map.in_tomb(px, py)
         {
             "eerie"
         } else if self.map.in_hold(px, py) {

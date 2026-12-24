@@ -5911,3 +5911,510 @@ lua   if done() then return end
 lua   if keep.meet then keep.meet = nil meeting() return end
 lua   if keep.now then keep.now = nil last() end
 lua end)
+# Out by a Grain, at the greatest of the Three Kings: written in Lua. Nine
+# weights, of which one is light, and a beam that will bear two weighings; and
+# then whoever had it made so. (`picture "scales:l"`, `r` or `e`: which goes down.)
+folk npc:6 146 1361 0 | Nadim the guide | 6 146 1361 | Three thousand years old! Mind thy head. | This way, this way. Well; round this way. | $face 1 | $dress e8dcc0 8a2a20
+folk npc:6 145 1640 0 | Teti | 6 145 1640 | Next, please. | *rules a line* | One at a time. | $as skeleton
+folk npc:6 168 1639 0 | the king | 6 168 1639 | After thee. No, no. I am quite comfortable. | *looks at his feet* | $as skeleton
+quest 27 Out by a Grain
+lua -- Out by a Grain: nine weights, two weighings, and a king who has not asked to go first.
+lua about("Nadim the guide", "by the dark doorway of the greatest pyramid, in the Burning Sea",
+lua   "Every morning the doorway of the pyramid has been swept; from the inside. And there is a small card upon the step. It says: NEXT, PLEASE.",
+lua   "owned=As light as that=scales:e", "round=Round again=the broom", "scribe=Who weighs the weigher?=the last in the queue")
+lua
+lua local nad = person "Nadim the guide"
+lua local tet = person "Teti"
+lua local kin = person "the king"
+lua
+lua local DOOR   = spot(144, 1358)
+lua local SCALES = spot(148, 1638)
+lua
+lua -- ----------------------------------------------------------------- Nadim
+lua nad:topic(function()
+lua   if done() then return "How is the trade?" end
+lua   if stage() == 0 then return "Is there a way in?" end
+lua   return stage() >= 2 and "I have been inside" or "What is in there?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "round" and "\"He gives the TOUR,\" says Nadim. \"I hold the lamp. He says, 'And here I lie'; and they all scream; and he goes quite pink, as far as he can. Two coins a head.\""
+lua       or "\"I tell them that it is empty,\" says Nadim. \"I say, 'They have all gone on.' And do you know, they like it better. They come out blowing their noses.\"")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"For a small sum,\" says Nadim, \"I take thee ALL the way round the outside.\""
+lua     say "He sees where thou art looking. It is only a doorway; it is low, and very dark, and there is a cold air coming out of it, that smells of nothing at all. \"That is not in the tour,\" says Nadim."
+lua     if choose("What is that on the step?", "Hast thou never been in?") == 2 then
+lua       say "\"I have been the guide here for twenty years,\" says Nadim, with dignity. \"I have described it to four thousand people.\" He comes down a tone. \"No,\" says Nadim."
+lua     end
+lua     say "\"It is swept,\" he says. \"That is what I do not like. The wind puts the sand in at that door, every night, as high as my knee; and every morning it is out here, in a HEAP. And there is always one of these.\""
+lua     say "It is a bit of potsherd, with ink on it. He has got a bagful. He has had them read, by a man in Hajar who knows the old letters. They all say the same. They say: NEXT, PLEASE."
+lua     stage(1)
+lua     journal "Somebody sweeps the doorway of the greatest pyramid from the inside, and puts out a card that says NEXT, PLEASE. Go in, by the dark doorway in its eastern face, and see who is next."
+lua     mark("the dark doorway", DOOR)
+lua     say "\"I shall wait for thee,\" says Nadim. \"I shall wait over THERE.\""
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say "\"Sand,\" says Nadim. \"A curse. The treasure of a king. A long passage, that bends to the left; I have always said to the left.\" He looks at the doorway. \"I would not say it now if I were thee,\" says Nadim. \"In case they are listening.\""
+lua     return
+lua   end
+lua   say "He takes hold of thy arm, to see whether it is warm. \"And does it bend to the LEFT?\" says Nadim."
+lua end)
+lua
+lua -- ------------------------------------------------------------------ Teti
+lua local function light()
+lua   return 1 + (day() * 5 + 7) % 9
+lua end
+lua
+lua local ORD = { "The first", "The second", "The third", "The fourth", "The fifth", "The sixth", "The seventh" }
+lua local NUM = { "one", "two", "three", "four", "five", "six", "seven", "eight", "nine" }
+lua
+lua -- which of the nine; true if it was found
+lua local function weighing()
+lua   local f = light() + (keep.go or 0) * 4
+lua   f = (f - 1) % 9 + 1
+lua   local pool = { 1, 2, 3, 4, 5, 6, 7, 8, 9 }
+lua   for go = 1, 2 do
+lua     if #pool == 1 then break end
+lua     say(go == 1 and "Nine weights, in a row upon the desk. They are bronze; each is a little sitting hippopotamus. One would say that they were all alike." or "It has not got away: it is among " .. NUM[#pool] .. " of them, now. The beam gives a creak. It has one more in it.")
+lua     local opts = {}
+lua     for k = 1, math.min(4, math.floor(#pool / 2)) do
+lua       opts[k] = string.upper(string.sub(NUM[k], 1, 1)) .. string.sub(NUM[k], 2) .. " in each pan"
+lua     end
+lua     local k = choose(opts)
+lua     local left, right = false, false
+lua     for i = 1, k do
+lua       if pool[i] == f then left = true end
+lua       if pool[k + i] == f then right = true end
+lua     end
+lua     local rest = {}
+lua     for i, w in ipairs(pool) do
+lua       if left and i <= k or right and i > k and i <= 2 * k or not left and not right and i > 2 * k then rest[#rest + 1] = w end
+lua     end
+lua     sound "coin"
+lua     picture(left and "scales:r" or right and "scales:l" or "scales:e")
+lua     say(left and "The left one goes up. It is a little way; it is as much as a grain would do." or right and "The right one goes up. It is a little way; it is as much as a grain would do." or "It swings; and it stops; and it is as level as water.")
+lua     pool = rest
+lua   end
+lua   if #pool > 1 then
+lua     say("There are " .. NUM[#pool] .. " that it might be; and the beam will not bear another. Teti has shut his eyes. He has always gone by feel, at this point.")
+lua     local names = {}
+lua     for i = 1, #pool do names[i] = ORD[i] .. " of them" end
+lua     local n = choose(names)
+lua     if pool[n] ~= f then
+lua       say "Teti holds it. He holds it for some time. \"No,\" says Teti. \"That is a good one. It is what I should have said myself.\" And he puts all the nine of them back in their box, and shakes it, because those are the instructions."
+lua       return false
+lua     end
+lua   end
+lua   return true
+lua end
+lua
+lua local function scales()
+lua   scene(function()
+lua     camera(SCALES)
+lua     picture "scales:e"
+lua     if not keep.rules then
+lua       keep.rules = true
+lua       say "\"It is quite simple,\" says Teti. \"One's heart goes in there; and in THERE goes a feather. If they are level, one may go through. If they are not, one goes round again.\" He has said it a good many times, to a good many people; there has not been anybody to say it to for some while."
+lua       say "\"But one must first PROVE the scales. That is the first line. With the nine weights. And they do not prove! One of them is light. It has been light since the day we opened. I have two weighings a day; she is an old beam; and then they go back in the box, and I am to shake it.\""
+lua       say "\"I have got so near,\" says Teti. \"In the reign of somebody called Ptolemy I very nearly had it.\""
+lua     end
+lua     while true do
+lua       if weighing() then break end
+lua       keep.go = (keep.go or 0) + 1
+lua       if choose("Let me try again", "I shall think about it") == 2 then
+lua         picture() camera()
+lua         return
+lua       end
+lua       say "\"It is AFTER midnight,\" says Teti, who has no means of telling. \"I dare say that it counts as tomorrow.\""
+lua       picture "scales:e"
+lua     end
+lua     sound "bell"
+lua     say "It is a hippopotamus, like the others. It has the same smile. But if one shakes it, it says: tick."
+lua     say "Teti turns it over. There is a plug in the bottom, very neatly done; somebody had it bored, and took out as much as would make a grain; and stopped it up again. And there is a mark by the plug. It is the mark of the man who did it, and under that, as is only correct, of the man who paid."
+lua     say "\"Oh,\" says Teti."
+lua     say "It is the king's."
+lua     stage(3)
+lua     journal "The light weight was made light on purpose, and has the king's own mark upon it: he had it bored, so that the scales should lean a little his way. He is sitting in the next room, and has let everyone go before him for three thousand years. Speak to him."
+lua     mark("the king", kin:spot())
+lua     picture() camera()
+lua   end)
+lua end
+lua
+lua tet:topic(function()
+lua   if done() then return keep.ending ~= "scribe" and "Is it going faster?" or nil end
+lua   if stage() == 0 then return "Good day" end
+lua   if stage() == 1 then return "I am next" end
+lua   if stage() == 2 then return "Let me try the weights" end
+lua   return stage() == 3 and "And who weighs thee?" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"I did four hundred this morning,\" says Teti. He has ink all the way up to the elbow. \"They had got to be quite good friends, in the queue. There were some weddings.\""
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"Hast thou a card?\" says the skeleton at the desk, without looking up. \"One needs a card. They are upon the step. Somebody keeps TAKING them.\""
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say "He looks up. He has a reed behind where his ear was. He looks for so long that it becomes a little awkward."
+lua     say "\"Art thou?\" says Teti. \"Thou art not even... Never mind. Never MIND. Sit down. No: stand.\" He has upset the ink; there has not been any in it since before there were camels. \"Name? No. Nobody can go through at PRESENT. There is a small matter with the scales.\""
+lua     say "\"How long is a present?\" thou askest. He looks it up. \"Three thousand, one hundred and six years,\" says Teti."
+lua     stage(2)
+lua     journal "Teti is the scribe who weighs hearts, in the King's House. For three thousand years nobody has gone through; one of his nine weights is light, and he may make only two weighings before they are to be shaken up in their box again. Help him to find it."
+lua     if choose("Let us see these weights", "Who else is waiting?") == 2 then
+lua       say "He points with the reed. Thou hast walked past them. They go all down the passage, and round the pillars, and down again; they are very thin, by now, one can see the wall through them; and each has a bit of pot in his hand. \"And the king, of course,\" says Teti. \"He is just through there. He is most considerate. He says, 'After thee.' He has said it to all of them.\""
+lua     end
+lua     keep.weigh = true
+lua     return
+lua   end
+lua   if stage() == 2 then keep.weigh = true say "Teti blows the dust off the box. There is not any; he dusts it on the hour." return end
+lua   keep.asked = true
+lua   say "He puts the reed down. He picks it up again."
+lua   say "\"Me?\" says Teti. \"I am staff.\""
+lua   say "It is clear that nobody has ever said it to him before. He has a look at the pan; and at his own front, as far in as he can see. \"I should not like to push in,\" says Teti. \"I have only been here since the beginning.\""
+lua end)
+lua
+lua -- -------------------------------------------------------------- the king
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 500) give("emberspice", 8) give("healpotion", 2) fame(450) karma(500)
+lua   if how == "scribe" then tet:hide() else kin:hide() end
+lua   fade(0)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua local function judged()
+lua   scene(function()
+lua     camera(SCALES)
+lua     fade(0)
+lua     picture "the last in the queue"
+lua     say "He is a small king. They have given him a very tall hat. He stands in the door of the room, and will not come in any farther, and the whole of the queue has turned round."
+lua     local opts = { "Tell it to Teti. All of it; aloud", "Weigh him, with a good weight, and say nothing" }
+lua     if keep.asked then opts[3] = "There is one here who has never been weighed" end
+lua     local n = choose(opts)
+lua     if n == 1 then
+lua       kin:say "It was I. I had it bored."
+lua       kin:say "I had it done by the man who did my teeth. I thought, it is only a grain. And I got here; and I saw them all, standing there behind me, with their little cards. And I could not go up. And I could not say why not. So I said, 'After thee.'"
+lua       say "\"I have thought about it every day,\" says the king. \"It is a very SMALL hippopotamus.\""
+lua       say "Teti does not say a word. He proves the scales; it takes him no time at all. He holds out his hand; and the king looks inside his wrappings, and finds it, and gives it to him. It is like an old date."
+lua       picture "scales:e"
+lua       sound "bell"
+lua       say "And it goes down; and it goes up. And one can hear three thousand years of people not breathing, who do not in any case. And it stops."
+lua       say "\"Level,\" says Teti. He bends down, and has his eye against the pin. \"That is LEVEL. What was in it?\""
+lua       kin:say "Only that."
+lua       say "They all go through. It takes the whole night. They each say 'Good morning' to Teti; and some of them say 'At last'; and the king holds the door."
+lua       finale("owned", "The nine weights are true, and the queue has gone through, in the King's House; and the king last of all, since he was holding the door. Teti has put out a new card. It says: OPEN.")
+lua     elseif n == 2 then
+lua       say "Teti proves the scales. He takes the heart that he is given; he does not look at anyone. And he puts it in the pan."
+lua       picture "scales:l"
+lua       sound "thud"
+lua       say "It goes down like a brick."
+lua       say "\"Round again,\" says Teti. It is what he is to say. He says it very low."
+lua       say "The king nods. One would think that he had put down something heavy. He takes off the hat, and looks for somewhere to put it. There is a broom in the corner; it has been used every night for a very long time, by whoever could be spared."
+lua       kin:say "Might I begin with that?"
+lua       picture "the broom"
+lua       say "So he sweeps the step. He does the corners. And toward morning there is a face, at the edge of the door; it is Nadim, with his lamp; he has come to see whether it bends to the left."
+lua       say "\"It does not,\" says the king; \"but I could show thee.\""
+lua       finale("round", "The queue has gone through, in the King's House. The king himself is going round again: he sweeps the step, and shows visitors over his own tomb, and has never been so happy in his life, or since. He does the voice. Nadim holds the lamp.")
+lua     else
+lua       say "Everybody looks at Teti. He looks behind him."
+lua       say "\"He has written us all down,\" says a woman in the queue. She has been there since the second week. \"He asked after my knee.\""
+lua       tet:say "I could not possibly. Who would do the book?"
+lua       say "And the king takes off the tall hat, and puts it on a hippopotamus. \"I have had some practice,\" says the king, \"in sitting there.\" He has gone round to the wrong side of the desk; and he holds out his hand for the reed."
+lua       picture "scales:r"
+lua       sound "bell"
+lua       say "It is not level at all. The feather goes down, and lands with a small tap. There is nothing in the other pan that one could call a weight; it is up as far as it will go, and is looking over the edge."
+lua       kin:say "It says nothing here about LIGHTER."
+lua       say "\"I think,\" says the woman with the knee, \"that he just goes.\""
+lua       say "He does. He goes a little way, and comes back to straighten the pens. And then thou canst see the wall; and a reed on the floor, that is still rolling."
+lua       finale("scribe", "Teti the scribe has gone through, the first in three thousand years; and the king has got his desk, and is working through the others, and has not yet let himself off. He is getting on nicely. He says NEXT, PLEASE as though he meant it.")
+lua     end
+lua   end)
+lua end
+lua
+lua kin:topic(function()
+lua   if done() then return keep.ending == "scribe" and "How does the work suit thee?" or nil end
+lua   if stage() == 3 then return "There is a mark on this hippopotamus" end
+lua   return stage() >= 1 and "Art thou not next?" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"I had no IDEA,\" says the king. \"I had thousands of people; and I never asked one of them what it was that he DID. That man there was a duck-catcher. It is most interesting. One has to begin very early.\""
+lua     return
+lua   end
+lua   if stage() < 3 then
+lua     say "\"There is no hurry,\" says the king. He has moved up a little, to make room. \"I said to that gentleman, 'After thee.' And there was a lady with a knee. One cannot push in, simply because it is one's own pyramid.\" He does not look toward the scales. He has the air of somebody who would sooner not be asked."
+lua     return
+lua   end
+lua   say "He does not need to look at it. \"Yes,\" says the king."
+lua   say "\"I have wondered what I should say,\" he says, \"when somebody came. I had a very good speech; it lasted for about four hundred years. But I have forgotten how it went.\" He gets up. \"Is there anyone still out there?\" says the king. \"There IS, is there not. I used to be able to hear them cough.\""
+lua   if choose("They are all still there. Come", "Art thou ready?") == 2 then say "\"No,\" says the king; and comes." end
+lua   keep.now = true
+lua end)
+lua
+lua every(0.5, function()
+lua   if done() then return end
+lua   if stage() == 1 and not keep.inside and near(spot(100, 1641), 5) then
+lua     keep.inside = true
+lua     unmark()
+lua     mark("the desk, by the scales", tet:spot())
+lua   end
+lua   if keep.weigh then keep.weigh = nil scales() return end
+lua   if keep.now then
+lua     keep.now = nil
+lua     judged()
+lua   end
+lua end)
+# Short Weight, in the spice market of Zafaran: written in Lua. The Sultana's
+# store is short, and the weigher is blamed; there are three whom one might
+# suspect; and it was none of them.
+folk npc:6 52 1356 0 | Ibn Sahl the weigher | 6 52 1356 | A pound is a pound. It is the only thing that is. | *breathes on a pan, and polishes it* | $face 6 | $dress f0e0c0 d8d4cc
+folk npc:6 62 1366 0 | Jalil of the Three Shops | 6 62 1366 | Quality. Feel it. No; do not feel it. | Business is terrible. I have opened another one. | $face 3 | $dress a83c24 7c2418
+folk npc:6 57 1369 0 | Umm Rashida the gatherer | 6 57 1369 | I was out by the third dune when it came up. I got my shoe back on Tuesday. | It is not damp. That is the smell of it. | $face 7 | $dress c85828 f0e0c0
+folk npc:6 50 1363 0 | Hamdan of the weighing-house | 6 50 1363 | I never close my eyes. | *closes his eyes* | $face 2 | $dress 5c4430 3c3430
+folk npc:6 46 1370 0 | Duchess | 6 46 1370 | *chews* | *looks at thee, along her nose* | *licks her lips, slowly, all the way round* | $as camel | $dress c89a64 a87848
+quest 28 Short Weight
+lua -- Short Weight: who has been at the weights?
+lua about("Ibn Sahl the weigher", "at the crossing of the streets in Zafaran, in the Burning Sea",
+lua   "All the spice in the world is weighed in Zafaran; and there is less of it in the store each night than was bought by day. The weigher has been honest for forty years, and he has until Friday.",
+lua   "assay=The Sultana's Assayer=the trial", "quiet=A window, shut=the tongue", "jalil=The wrong man")
+lua
+lua local ibn = person "Ibn Sahl the weigher"
+lua local jal = person "Jalil of the Three Shops"
+lua local umm = person "Umm Rashida the gatherer"
+lua local ham = person "Hamdan of the weighing-house"
+lua local duc = person "Duchess"
+lua
+lua local HOUSE = spot(50, 1364)
+lua
+lua local function learnt(k)
+lua   keep[k] = true
+lua   if stage() == 1 and keep.salt and keep.window and keep.off then
+lua     stage(2)
+lua     journal "The weights are not lead. They were cast last year in salt from Milh, and lacquered to look like it. The window of the weighing-house stands open at night, for the heat; and Hamdan sleeps under it. And there is somebody in Zafaran who has not asked for her salt since the spring. Tell Ibn Sahl who it is; or watch at the weighing-house by night, and be sure."
+lua     mark("the weighing-house, by night", HOUSE)
+lua   end
+lua end
+lua
+lua -- ------------------------------------------------------------- Ibn Sahl
+lua local function accuse()
+lua   local n = choose("It is Jalil. He wants thy place", "It is Umm Rashida. She wets it", "It is Hamdan. He lets them in", "It is Duchess", "I am not sure yet")
+lua   if n == 5 then return end
+lua   if n == 2 then
+lua     say "\"If she wetted it,\" says Ibn Sahl, \"it would be HEAVY, when I bought it, and dry out in the store. I did think of that. So I dried some. It was a grain in the pound.\" He shakes his head. \"We are losing one in ten.\""
+lua   elseif n == 3 then
+lua     say "\"Hamdan?\" says Ibn Sahl. \"There is nothing GONE. I count the sacks. They are all there. There is only less in them than there was. Nobody could steal like that; one would have to be let in to every sack by itself, and bow.\""
+lua   elseif n == 4 then
+lua     if not keep.salt then
+lua       say "\"The camel,\" says Ibn Sahl. He gives it his attention; he is a just man. \"I should need a little more than that,\" he says."
+lua       return
+lua     end
+lua     if not keep.seen then
+lua       say "\"The CAMEL?\" says Ibn Sahl. And then he takes up a pound weight from the tray, and looks at it. It is a very fine black. One side of it is as smooth as a sucked sweet."
+lua       say "He sits down. \"I should have to see it,\" says Ibn Sahl. \"One cannot take a thing like that to the SULTANA.\""
+lua       keep.window = true
+lua       if stage() < 2 then learnt "off" end
+lua       return
+lua     end
+lua     keep.end_now = true
+lua     say "\"Then it is Friday,\" says Ibn Sahl; and he puts on his other coat."
+lua   else
+lua     say "\"He has asked for it,\" says Ibn Sahl. \"The post. He has asked for it twice. He sent me a very nice melon.\" One can see that it would be a comfort to him. \"But he sells by the same weights,\" says Ibn Sahl. \"He would be robbing himself.\""
+lua     if choose("All the same: it is Jalil", "That is true") == 1 then
+lua       keep.wrong = true
+lua       say "He looks at thee for some time. Then he puts on his other coat."
+lua     end
+lua   end
+lua end
+lua
+lua ibn:topic(function()
+lua   if done() then return keep.ending ~= "jalil" and "Is a pound a pound?" or "What became of it?" end
+lua   if stage() == 0 then return "Thou hast weighed that one three times" end
+lua   return "I think I know who it is"
+lua end, function()
+lua   if done() then
+lua     if keep.ending == "jalil" then
+lua       say "\"They were short again on Sunday,\" says Ibn Sahl. \"So it was not he. I went to see his wife. She was very civil.\" He is not weigher now; he only comes to look. \"I have gone over it and over it,\" says Ibn Sahl. \"And that camel will keep LOOKING at me.\""
+lua     else
+lua       say "\"To a hair,\" says Ibn Sahl. \"They are bronze. They are from my grandfather's day. I tried them with my own tongue.\" He is a truthful man. \"They taste horrible,\" says Ibn Sahl."
+lua     end
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"Four times,\" says Ibn Sahl. He puts it back in the pan. \"It comes to the same.\""
+lua     say "\"I buy, by day, for the Sultana's store,\" he says. \"So many pounds; I write it down. And at night they weigh the store, up at the palace, on the old scales there. And it is SHORT. It was a little short in the spring. It is one in ten, now. And there is only the one man who weighs it in.\""
+lua     say "\"I am not a thief,\" says Ibn Sahl. \"I tell thee that because nobody has asked. They are all being so careful not to. I have been forty years at this; I have been wrong once; and I went after the woman and gave it to her.\" He looks at his pans. \"She has given me until Friday,\" says Ibn Sahl."
+lua     if choose("Whom dost thou suspect?", "Friday is soon") == 1 then
+lua       say "\"It would not be right to say,\" says Ibn Sahl. He then says, looking at the sky, that Jalil of the Three Shops has always wanted the post; and that there is a widow who gathers, whose spice is sometimes a very little damp; and that Hamdan, who guards the weighing-house, is a good boy, but that he is a boy."
+lua     else
+lua       say "\"It is Wednesday,\" says Ibn Sahl; \"so it is less soon than it might be.\" He says, looking at the sky, that it would not be right to name anyone; and names three."
+lua     end
+lua     stage(1)
+lua     journal "The spice bought by day in Zafaran weighs one part in ten less when it gets to the palace, and Ibn Sahl the weigher will lose his place for it on Friday. Speak with Jalil of the Three Shops, who wants the post; with Umm Rashida, who gathers; and with Hamdan, who guards the weighing-house by night. And look about there."
+lua     mark("Hamdan of the weighing-house", ham:spot())
+lua     return
+lua   end
+lua   accuse()
+lua end)
+lua
+lua -- ----------------------------------------------------------------- Jalil
+lua jal:topic(function()
+lua   if done() then return keep.ending ~= "jalil" and "Dost thou still want the post?" or nil end
+lua   return stage() >= 1 and "They say that thou wouldst like to be weigher" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"I have withdrawn,\" says Jalil. \"It is a post for a person with a certain kind of TONGUE.\" He laughs until he has to hold on to a shop."
+lua     return
+lua   end
+lua   if keep.off_j then
+lua     say "\"In LACQUER,\" says Jalil. \"One would never know. I had them from a man in Milh.\""
+lua     return
+lua   end
+lua   say "\"Everybody would!\" says Jalil. \"There is a house with it, and a donkey. But not like THIS. I am a rogue, my friend; ask anyone; but I do my robbing over the counter, where a person can see it.\""
+lua   say "\"I have LOST by it,\" he says. \"I buy by those weights and I sell by those weights; and I am down eleven pounds upon the month. I should like to shake whoever it is by the throat.\""
+lua   if choose("Those weights: are they thine?", "Then who?") == 2 then
+lua     say "\"If I knew that,\" says Jalil, \"I should have a fourth shop.\" He leans on one of the three."
+lua   end
+lua   say "\"I supplied them,\" says Jalil. He says it rather to the side. \"Last year. The old ones went to the palace, for show; and lead is a wicked price. So I had a set cast. In Milh.\" He coughs. \"There is a thing that they do there very cheap. One pours it; and it sets like a stone. And three coats of black LACQUER. Thou couldst not tell it from lead, if thou wast lead's own mother.\""
+lua   say "\"I meant to mention it,\" says Jalil."
+lua   keep.off_j = true
+lua   learnt "salt"
+lua end)
+lua
+lua -- --------------------------------------------------------------- Rashida
+lua umm:topic(function()
+lua   if done() then return "How is the gathering?" end
+lua   return stage() >= 1 and "Is thy spice a little damp?" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"I get what it weighs,\" says Umm Rashida. \"I had been getting MORE. I do not hold with that. It makes one nervous.\""
+lua     return
+lua   end
+lua   say "\"DAMP!\" says Umm Rashida. She turns her bag upside down. It is as dry as a sermon. \"I run for that,\" she says. \"I am sixty-four. I run, with that thing behind me, going like a cellar door. And he says damp.\""
+lua   say "She is quieter. \"I will tell thee what it is,\" she says. \"I bring the same bag. I fill it to the same stitch. And in the spring he said, 'Nine pounds'; and now he says, 'Ten.' I have not got any stronger. It is not my bag that has changed.\""
+lua   if choose("Then it is the pound that has", "Didst thou tell him so?") == 2 then
+lua     say "\"I did not,\" says Umm Rashida. She has gone red. \"There are seven of us; it is a pound of money. I have been going to. I go past him by the other street.\""
+lua   end
+lua   say "\"There is only one who has done well this year,\" says Umm Rashida; \"and that is Hamdan's camel. Hast thou SEEN her? She has a coat on her like a bride's. And she will not look at her salt. My sister's boy sells it. He says that every camel in Zafaran has her cake of it, once a week, and they knock him over to get it; and she turns up her nose. Since the SPRING.\""
+lua   keep.umm = true
+lua   learnt "off"
+lua end)
+lua
+lua -- ---------------------------------------------------------------- Hamdan
+lua ham:topic(function()
+lua   if done() then return "A quiet night?" end
+lua   if stage() == 0 then return nil end
+lua   return keep.seen and "I saw who it was" or "Who comes here at night?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "assay" and "\"She has a CUSHION,\" says Hamdan. \"She has got a man to carry it. I am the man.\"" or "\"I have put up a shutter,\" says Hamdan. \"She stands outside, and she breathes on it. I give her a cake of salt, at ten, and one at two. I have to stay awake to do it.\"")
+lua     return
+lua   end
+lua   if keep.seen then
+lua     say "Hamdan hears it with his mouth open. He looks over at the corner. \"But she LOOKED at me,\" says Hamdan. \"Every morning. As if it was I who had done something.\""
+lua     return
+lua   end
+lua   say "\"Nobody,\" says Hamdan. \"I sit HERE. With my back against the wall. There is one door, and I have got the key of it on a string round my neck, and I never close my eyes.\""
+lua   if choose("Not even for a moment?", "Is there no other way in?") == 1 then
+lua     say "\"I REST them,\" says Hamdan."
+lua   end
+lua   say "\"There is the window,\" he says. \"But that is as high as my head; and it has got a bar. A cat could not get in. I have it open for the air; one would cook. And it is just over the table with the weights; and so if anybody put in his hand I should hear them rattle.\" He thinks. He is honest, if one gives him time. \"They do rattle,\" says Hamdan. \"I thought that it was mice. It is more of a... it is a sort of a WET rattle.\""
+lua   say "\"There is only Duchess,\" says Hamdan. \"I tie her out here, so as to have company.\""
+lua   learnt "window"
+lua end)
+lua
+lua -- --------------------------------------------------------------- Duchess
+lua duc:topic(function()
+lua   if done() then return keep.ending ~= "jalil" and "Good day, madam" or "What hast thou got on thy lip?" end
+lua   return stage() >= 1 and "Where wast thou on Tuesday night?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "jalil" and "It is black. It is a small flake of something like lacquer. She puts out her tongue, and it is gone; and she goes on looking at thee." or "She inclines her head. It may be that she is only being sick. But it is very well done.")
+lua     return
+lua   end
+lua   say "She chews. She looks at thee as a person looks at a stain. She has the best coat that thou hast ever seen upon a camel."
+lua   if choose("Offer her some salt", "Look at her teeth") == 1 then
+lua     say "She smells it. She shuts her eyes; as anybody would who dines every night at the palace, and has been handed a bun."
+lua     keep.salted = true
+lua   else
+lua     say "It is a mistake. When thou hast got it off thy sleeve thou seest that there is something black in it; a scale; it shines, like the lid of a good box."
+lua     keep.flake = true
+lua   end
+lua   learnt "off"
+lua end)
+lua
+lua -- --------------------------------------------------------- by night, there
+lua local function watching()
+lua   scene(function()
+lua     camera(HOUSE)
+lua     say "Hamdan is resting his eyes. One can hear him do it. It is hot; there is a bar of moon on the wall, and the window over it, and inside, on their tray, the weights: the pound, the half; all the little ones down to the grain."
+lua     say "It gets late."
+lua     say "And something comes round the corner on four very large soft feet. She stops. She looks at Hamdan. She looks up the street, and down it, exactly like a lady who is going into a shop that is not quite nice."
+lua     picture "the tongue"
+lua     sound "groan"
+lua     say "It is a remarkable tongue. There is a foot and a half of it. It goes in between the bars, and round; and it takes up the POUND, and turns it over, and does the other side; and it puts it back in its place."
+lua     say "She has a system. She goes from the left to the right. She does not hurry; and she never touches the brass."
+lua     keep.seen = true
+lua     say "When she has done them all she breathes out. And the moon falls upon thee; and Duchess sees that she is seen. For a moment there is a doubt in it. Then she licks her lips, slowly, all the way round."
+lua     journal "It was the camel. The weights are salt, under their lacquer; and every night Duchess puts her tongue in at the window of the weighing-house and licks them, so that the pound gets smaller and smaller. Tell Ibn Sahl."
+lua     mark("Ibn Sahl the weigher", ibn:spot())
+lua     picture() camera()
+lua   end)
+lua end
+lua
+lua -- ---------------------------------------------------------------- Friday
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   if how == "jalil" then
+lua     give("gold", 150)
+lua     jal:hide()
+lua   else
+lua     give("gold", 420) give("emberspice", 10) fame(350) karma(400)
+lua   end
+lua   fade(0)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua local function friday()
+lua   scene(function()
+lua     camera(ibn:spot())
+lua     if keep.wrong then
+lua       say "It does not take long. The guard come to the first shop, and he is not there; and to the second; he is in the third, behind a melon. \"I am DOWN eleven pounds!\" says Jalil. They have heard that kind of thing before."
+lua       say "\"I ought to be glad,\" says Ibn Sahl. He watches them go up the street. He has put his hand down flat upon the weights, as one does on a dog. And he takes it away, and looks at the palm of it."
+lua       say "It is wet. He supposes that it is the heat."
+lua       finale("jalil", "Jalil of the Three Shops was sent out of Zafaran for false weight; and the weights went on getting falser. Ibn Sahl gave up his post in the end; he said that he had begun to doubt his hands. There is a camel in the street by the weighing-house who has the best coat in the Burning Sea.")
+lua       return
+lua     end
+lua     local n = choose("Tell it to the Sultana, as it is", "Shut the window, and say nothing to anybody")
+lua     if n == 1 then
+lua       fade(1, 1) wait(1)
+lua       fade(0, 1)
+lua       picture "the trial"
+lua       say "The Sultana Zumurrud has heard eleven cases since breakfast. She hears this one to the end; and it is noticed that she has put her fan up, and that it is shaking."
+lua       say "\"Bring me salt,\" says the Sultana. They bring nine dishes: white, and grey, and pink; one is sugar; and one is what a merchant swore to only yesterday. And they lead her in. She walks up the carpet as if she had been wondering when they would ask."
+lua       say "She goes along the dishes. She passes the first; she passes the second. At the merchant's she lifts her lip, so that everybody can see it. And at the seventh she stops, and shuts her eyes."
+lua       say "\"From Milh,\" says the merchant who sells it. \"From the old pan. My OWN father could not have told it.\""
+lua       say "\"I have been cheated over salt,\" says the Sultana, \"since the day that I put on this hat.\" She has put down the fan. \"Madam,\" says the Sultana, \"what are you doing on Fridays?\""
+lua       finale("assay", "Duchess is Assayer of Salt to the Sultana of Zafaran. She has a cushion, and a man to carry it; and there is no bad salt to be had now in the whole of the Burning Sea. The bronze weights have come back from the palace. A pound is a pound.")
+lua     else
+lua       say "Ibn Sahl thinks. He is thinking of forty years; and of what they would call him; there would be a SONG."
+lua       ibn:say "There are the old weights. My grandfather's. They have them on a shelf, up there, with a ribbon."
+lua       say "He goes up to the palace by himself, in his other coat. He says that he has found the fault, and that it was in the weights; and that he asks for the old ones back. And when they say, \"But what was it that wore them?\" he says that it was USE."
+lua       picture "the tongue"
+lua       say "And that night there is a shutter; and somebody stands before it for a long time. And then there is a sigh, like a tent coming down."
+lua       finale("quiet", "The old bronze weights are back in Zafaran, and the pound is a pound. Ibn Sahl told them that it was wear. Once a week he stops by the weighing-house with a cake of salt, and he and Duchess do not look at one another, like two people who have been to the same bad party.")
+lua     end
+lua   end)
+lua end
+lua
+lua every(0.6, function()
+lua   if done() then return end
+lua   if keep.wrong or keep.end_now then
+lua     if not keep.fri then keep.fri = true friday() end
+lua     return
+lua   end
+lua   if stage() == 2 and not keep.seen and night() and near(HOUSE, 5) then watching() end
+lua end)

@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (26, 85));
+        assert_eq!((p.quests.len(), p.folk.len()), (28, 93));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -2858,4 +2858,167 @@ fn who_is_it_is_answered() {
         assert!(known(p) && plate(p).is_some(), "{p}");
     }
     assert!(!known("runes:abcdefg") && !known("runes:qor"));
+}
+
+#[test]
+fn out_by_a_grain_is_weighed() {
+    for (seed, how, with) in [
+        (640, "aloud", "holding the door"),
+        (1997, "say nothing", "going round again"),
+        (640, "never been weighed", "the first in three thousand"),
+    ] {
+        let mut g = shipped(seed);
+        talk(&mut g, "Nadim the guide");
+        say(&mut g, "a way in");
+        assert!(say(&mut g, "never been in").contains("NEXT, PLEASE"));
+        bye(&mut g);
+        // in at the doorway, by walking into it
+        stand(&mut g, 143, 1358);
+        assert!(g.map.in_tomb(g.ents[0].x as i32, g.ents[0].y as i32));
+        talk(&mut g, "the king");
+        assert!(say(&mut g, "not next").contains("no hurry"));
+        bye(&mut g);
+        talk(&mut g, "Teti");
+        assert!(say(&mut g, "I am next").contains("Three thousand"));
+        say(&mut g, "Who else");
+        bye(&mut g);
+        run(&mut g, 0.6);
+        // three and three; one and one; and it cannot get away
+        watch(&mut g, &["Three in", "One in"]);
+        assert_eq!(g.tales.kept[&27].stage, 3);
+        if how.contains("never") {
+            talk(&mut g, "Teti");
+            assert!(say(&mut g, "who weighs thee").contains("I am staff"));
+            bye(&mut g);
+        }
+        talk(&mut g, "the king");
+        say(&mut g, "a mark");
+        say(&mut g, "Art thou ready");
+        bye(&mut g);
+        run(&mut g, 0.6);
+        watch(&mut g, &[how]);
+        let q = &g.tales.kept[&27];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        for (who, what) in [
+            ("Nadim the guide", "How is the trade"),
+            if how.contains("never") {
+                ("the king", "the work suit")
+            } else {
+                ("Teti", "going faster")
+            },
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 40);
+            bye(&mut g);
+        }
+        well(&g);
+    }
+    // whichever it is, on whatever day: two weighings are enough
+    for d in 0..9 {
+        let mut g = shipped(640);
+        g.time = crate::sim::DAY * (d as f32 + 0.2);
+        talk(&mut g, "Nadim the guide");
+        say(&mut g, "a way in");
+        say(&mut g, "on the step");
+        bye(&mut g);
+        talk(&mut g, "Teti");
+        say(&mut g, "I am next");
+        say(&mut g, "Let us see");
+        bye(&mut g);
+        run(&mut g, 0.6);
+        watch(&mut g, &["Three in", "One in"]);
+        assert_eq!(g.tales.kept[&27].stage, 3, "day {d}");
+    }
+}
+
+#[test]
+fn short_weight_is_made_up() {
+    for (seed, how, with) in [
+        (640, "to the Sultana", "Assayer of Salt"),
+        (1997, "Shut the window", "bad party"),
+        (640, "", "sent out of Zafaran"),
+    ] {
+        let mut g = shipped(seed);
+        dusk(&mut g, false);
+        talk(&mut g, "Ibn Sahl the weigher");
+        say(&mut g, "three times");
+        say(&mut g, "Whom dost");
+        bye(&mut g);
+        if how.is_empty() {
+            talk(&mut g, "Ibn Sahl the weigher");
+            say(&mut g, "who it is");
+            say(&mut g, "It is Jalil");
+            say(&mut g, "All the same");
+            bye(&mut g);
+            run(&mut g, 0.7);
+            watch(&mut g, &[]);
+        } else {
+            // the wrong ones are answered
+            for (w, a) in [
+                ("Umm Rashida", "HEAVY"),
+                ("Hamdan", "count the sacks"),
+                ("Duchess", "a little more than that"),
+            ] {
+                talk(&mut g, "Ibn Sahl the weigher");
+                say(&mut g, "who it is");
+                assert!(say(&mut g, w).contains(a), "{w}");
+                bye(&mut g);
+            }
+            talk(&mut g, "Jalil of the Three Shops");
+            say(&mut g, "to be weigher");
+            assert!(say(&mut g, "are they thine").contains("LACQUER"));
+            bye(&mut g);
+            talk(&mut g, "Hamdan of the weighing-house");
+            say(&mut g, "Who comes");
+            assert!(say(&mut g, "no other way").contains("WET"));
+            bye(&mut g);
+            assert_eq!(g.tales.kept[&28].stage, 1);
+            talk(&mut g, "Umm Rashida the gatherer");
+            say(&mut g, "damp");
+            assert!(say(&mut g, "Didst thou").contains("SPRING"));
+            bye(&mut g);
+            assert_eq!(g.tales.kept[&28].stage, 2);
+            talk(&mut g, "Duchess");
+            say(&mut g, "Tuesday");
+            assert!(say(&mut g, "salt").contains("a bun"));
+            bye(&mut g);
+            dusk(&mut g, true);
+            stand(&mut g, 50, 1366);
+            watch(&mut g, &[]);
+            talk(&mut g, "Ibn Sahl the weigher");
+            say(&mut g, "who it is");
+            say(&mut g, "It is Duchess");
+            bye(&mut g);
+            run(&mut g, 0.7);
+            watch(&mut g, &[how]);
+        }
+        let q = &g.tales.kept[&28];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        let ibn = if how.is_empty() {
+            "What became"
+        } else {
+            "a pound?"
+        };
+        let duc = if how.is_empty() {
+            "on thy lip"
+        } else {
+            "Good day"
+        };
+        for (who, what) in [
+            ("Ibn Sahl the weigher", ibn),
+            ("Umm Rashida the gatherer", "the gathering"),
+            ("Hamdan of the weighing-house", "quiet night"),
+            ("Duchess", duc),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 40);
+            bye(&mut g);
+        }
+        well(&g);
+    }
+    use crate::bake::plates::{known, plate};
+    for p in ["scales:l", "scales:r", "scales:e", "the broom", "the trial"] {
+        assert!(known(p) && plate(p).is_some(), "{p}");
+    }
+    assert!(!known("scales:x"));
 }

@@ -915,6 +915,9 @@ impl Game {
                 _ => {}
             }
         }
+        if t == T_COBBLE && self.map.in_tomb(x, y) {
+            return TEX_DFLAG;
+        }
         if self.map.in_desert(x, y) {
             match t {
                 T_SAND => return TEX_DUNE,
@@ -1380,7 +1383,11 @@ impl Game {
         let (hw, hh) = (32.0 * z + 0.6, 16.0 * z + 0.6);
         let hgt = STOREY_PX * z * wall_h(style) * self.wall_storeys(x, y) as f32;
         let ink = self.pix.max(z);
-        let rock = |nx: i32, ny: i32| self.map.obj(nx, ny) == O_WALL;
+        // (nobody painted the outside of the King's House)
+        let painted = self.map.in_tomb(x, y);
+        let rock = |nx: i32, ny: i32| {
+            self.map.obj(nx, ny) == O_WALL || painted && self.map.tile(nx, ny) == T_VOID
+        };
         let (open_l, open_r) = (!rock(x, y + 1), !rock(x + 1, y));
         let left = [
             (sx - hw, sy),
@@ -1403,6 +1410,10 @@ impl Game {
         c.outline(0, 0.0);
         for (face, r, open) in [(&left, false, open_l), (&right, true, open_r)] {
             if !open {
+                continue;
+            }
+            if painted {
+                self.painted_wall(c, x, y, face, r, hgt);
                 continue;
             }
             self.face_pat(c, TEX_CRAG, r);
@@ -4853,6 +4864,9 @@ impl Game {
             if nt == T_FLOOR || no == O_WALL || no == O_DOOR || no == O_SIGN {
                 continue;
             }
+            if nt == T_VOID && self.map.in_tomb(x, y) {
+                continue;
+            }
             if flip && (x + y) % 3 == 0 {
                 continue; // a window already
             }
@@ -5151,7 +5165,7 @@ impl Game {
                 O_PILLAR if style & 0x7f == 2 => Some((bake::P_COLUMN, false)),
                 O_PILLAR if style & 1 == 1 => Some((bake::P_PILLAR_BROKEN, flip_v)),
                 O_PILLAR => Some((bake::P_PILLAR, false)),
-                O_DEEPDOOR if self.map.in_deep(x, y) => Some((bake::P_STAIR_UP, false)),
+                O_DEEPDOOR if self.map.below(x, y) => Some((bake::P_STAIR_UP, false)),
                 O_DEEPDOOR => Some((bake::P_DIMGATE, false)),
                 O_FISSURE => Some((bake::P_FISSURE + (style as usize % 3), flip_v)),
                 O_WELL => Some((bake::P_WELL, false)),
@@ -5364,7 +5378,7 @@ impl Game {
                         }
                     }
                     // the runes of the Dimgate, glimmering
-                    O_DEEPDOOR if !self.map.in_deep(x, y) => {
+                    O_DEEPDOOR if !self.map.below(x, y) => {
                         let gl = 0.18 + (t * 0.9).sin() * 0.08;
                         glow(c, 46.0, 30.0, 0x9cc8ffff, gl);
                     }

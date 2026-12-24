@@ -77,11 +77,32 @@ impl Game {
         self.map.below(x, y)
     }
 
+    /// The doorway in the pyramid's face: whoever walks into it is in.
+    pub(super) fn tomb_tick(&mut self) {
+        let (door, to) = self.map.tomb_door;
+        if self.ents[0].tile() == door && self.ents[0].path.is_empty() && !self.pl.ghost {
+            self.step_through(
+                to,
+                "It is cool, all at once. The passage goes in, and down, between walls that somebody took a great deal of trouble over; and there are lights, at the end, that nobody has any business to have lit.",
+            );
+        }
+    }
+
     /// The Dimgate, or the stair up to it from below, if the player stands
     /// by one: true when taken.
     pub(crate) fn take_deep_door(&mut self) -> bool {
         let (up, down) = self.map.deep_door;
         let near = |g: &Game, p: (i32, i32)| g.ents[0].dist(p.0 as f32, p.1 as f32) <= 2.5;
+        // the stair out of the pyramid
+        let (px, py) = self.ents[0].tile();
+        if self.map.in_tomb(px, py) {
+            let ((x, y), _) = self.map.tomb_door;
+            self.step_through(
+                (x + 2, y),
+                "Up, and round, and there is a line of light; and then all of it at once.",
+            );
+            return true;
+        }
         if near(self, up) && !self.in_deep() {
             self.step_through(
                 down,

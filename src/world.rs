@@ -27,7 +27,7 @@ pub const VOID_N: usize = (W * VOID_Y1) as usize;
 pub const DEEP_END: i32 = 600;
 /// the whole map: the land, the Void, Dolgrim under the mountains, and the
 /// empires
-pub const H: i32 = 1616;
+pub const H: i32 = 1664;
 /// where the Void began before the desert pushed it south (old saves)
 pub const OLD_VOID_Y0: i32 = 360;
 pub const N: usize = (W * H) as usize;
@@ -673,6 +673,8 @@ pub struct Map {
     /// (then the caravans' masters, outside Shabwa and in Zafaran)
     /// (and outside Hajar and Dzimba)
     pub ferry: [(i32, i32); 6],
+    /// the pyramid's doorway, and where one stands having gone in
+    pub tomb_door: ((i32, i32), (i32, i32)),
     /// the old graveyard's crypt stair, and its end in the Undercroft's
     /// last hall
     pub crypt: ((i32, i32), (i32, i32)),
@@ -2431,6 +2433,7 @@ mod realms;
 mod rooms;
 mod south;
 pub mod stairs;
+mod tomb;
 mod trade;
 mod treefolk;
 pub mod under;
@@ -2509,6 +2512,7 @@ pub fn generate(seed: u32) -> Map {
         empire_towns: vec![],
         avoid: vec![],
         ferry: [(0, 0); 6],
+        tomb_door: ((0, 0), (0, 0)),
         crypt: ((0, 0), (0, 0)),
         groves: vec![],
         herds: vec![],
@@ -3150,6 +3154,8 @@ pub fn generate(seed: u32) -> Map {
     // and south of that again, the land of the great lake
     // (`world/nyanza.rs`)
     m.nyanza(seed);
+    // and what is inside the greatest pyramid (`world/tomb.rs`)
+    m.tomb();
     m.rock_depths();
     m
 }

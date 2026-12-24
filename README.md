@@ -135,7 +135,10 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   **worms**: they come to running feet; stand still, reach stone, or play a
   tune, and they lose thee. Where one has turned the sand **emberspice**
   blooms; walk over it to gather it (`world/erg.rs`, `game/worm.rs`;
-  console: `tp zafaran`, `worm`).
+  console: `tp zafaran`, `worm`). The greatest of the Three Kings has a dark
+  doorway in its eastern face, and one can go in: a hall of pillars, painted
+  walls, two storerooms, the scales, and the king (`world/tomb.rs`; console:
+  `tp the king's house`, and walk into the doorway).
 - **Nyanza**, the land of the great lake, by caravan from Hajar's east gate
   (40 gp) or by moongate: jungle to the west of the water, grass to the
   east; **Dzimba**, a city within walls of unmortared granite; the fishing
@@ -473,7 +476,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Twenty-six come with the game (`web/studio/plan.txt`), to be played and to be taken
+Twenty-eight come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -504,6 +507,9 @@ On It*, in the Town, which can only be begun at midwinter, of five parcels and
 four tags; *Hush*, at Hrafnvik in Hrimland, of five people who were each woken
 by one word, and what is under the ice; *Who Is It?*, there too, of a dead man
 who cannot say his name at the gate, since it is on his stone and is wrong;
+*Out by a Grain*, inside the greatest pyramid, where nobody has got through in
+three thousand years, for one light weight in nine; *Short Weight*, in the
+spice market of Zafaran, of what comes to a window at night;
 and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The journal's second tab lists them all (`src/game/ledger.rs`): those under

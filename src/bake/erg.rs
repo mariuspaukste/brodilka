@@ -647,6 +647,75 @@ pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
                 Mat::Metal,
             );
         }
+        // for weighing hearts: a feather in the one pan, and nothing yet in
+        // the other
+        25 => {
+            bx(b, [0.0, 0.0, 0.08], [0.34, 0.34, 0.08], 0.0, 0x8c6c40ff, S);
+            pr(
+                p,
+                [0.0, 0.0, 0.1],
+                [0.0, 0.0, 1.9],
+                0.07,
+                0.05,
+                0xd8a83cff,
+                Mat::Metal,
+            );
+            ball(p, [0.0, 0.0, 1.98], 0.1, 0xf0c850ff, Mat::Metal);
+            pr(
+                p,
+                [0.0, -0.86, 1.86],
+                [0.0, 0.86, 1.74],
+                0.035,
+                0.035,
+                0xd8a83cff,
+                Mat::Metal,
+            );
+            for (y, top) in [(-0.86f32, 1.86f32), (0.86, 1.74)] {
+                let low = top - 0.9;
+                for j in 0..3 {
+                    let a = j as f32 / 3.0 * TAU;
+                    pr(
+                        p,
+                        [0.0, y, top],
+                        [a.cos() * 0.3, y + a.sin() * 0.3, low],
+                        0.012,
+                        0.012,
+                        0xb08c40ff,
+                        M,
+                    );
+                }
+                pr(
+                    p,
+                    [0.0, y, low],
+                    [0.0, y, low - 0.05],
+                    0.33,
+                    0.24,
+                    0xe0b448ff,
+                    Mat::Metal,
+                );
+            }
+            pr(
+                p,
+                [-0.16, 0.86, 0.9],
+                [0.2, 0.86, 1.06],
+                0.05,
+                0.02,
+                0xf4f0e4ff,
+                M,
+            );
+            for j in 0..5 {
+                let t = j as f32 / 4.0;
+                pr(
+                    p,
+                    [-0.1 + t * 0.26, 0.86, 0.94 + t * 0.12],
+                    [-0.06 + t * 0.26, 0.96, 1.0 + t * 0.12],
+                    0.02,
+                    0.01,
+                    0xe0dccfff,
+                    M,
+                );
+            }
+        }
         // copper, coils, a fire, and what drips out at the end of it
         _ => {
             ball(p, [-0.2, 0.0, 0.5], 0.34, 0xc87040ff, Mat::Metal);

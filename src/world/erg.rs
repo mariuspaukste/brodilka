@@ -557,7 +557,7 @@ impl Map {
             self.o[idx(x0 - 3 + dx, y0 + n + 2 + dy)] = O_PART;
         }
         self.pois.push(("The Three Kings", x0 + n / 2, y0 + n + 3));
-        self.spawns.push(("skeleton", x0 + n + 4, y0 + n + 3, 9, 4));
+        self.spawns.push(("skeleton", 118, 1386, 6, 4));
     }
 
     /// Water, where there is any: a pool, grass to its edge, palms.

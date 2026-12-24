@@ -39,7 +39,7 @@ pub const GREAT_WILD: u8 = 240;
 impl Map {
     /// In Nyanza (water and all).
     pub fn in_nyanza(&self, x: i32, y: i32) -> bool {
-        inb(x, y) && y >= erg::ERG_END
+        inb(x, y) && (erg::ERG_END..NYA_END).contains(&y)
     }
     /// In its jungle, in the west.
     pub fn nyanza_jungle(&self, x: i32, y: i32) -> bool {
