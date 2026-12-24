@@ -1056,6 +1056,17 @@ static ITEMS_DEF: &[ItemDef] = &[
         plural: "flowers from dancers' hair",
         ..B
     },
+    // where a worm has been (`game/worm.rs`)
+    ItemDef {
+        id: "emberspice",
+        name: "pinch of emberspice",
+        k: K::Consumable,
+        price: 24,
+        stack: true,
+        icon: "🟠",
+        plural: "pinches of emberspice",
+        ..B
+    },
     ItemDef {
         id: "starglass",
         name: "shard of starglass",
@@ -4780,5 +4791,125 @@ speed = 3
         assert_eq!(mons_for(&p).len(), MONS_DEF.len());
         assert_eq!(vendors_for(&p)[V_LORD].title, "of Duskhold");
         assert!(pack_warnings(&p).is_empty());
+    }
+}
+
+/// The folk of the Burning Sea (`world/erg.rs`), by the city or the people
+/// they are of (`Map::erg_place`).
+#[allow(clippy::type_complexity)]
+pub fn erg_folk(
+    v: usize,
+    place: usize,
+) -> (
+    &'static [&'static str],
+    &'static str,
+    &'static [&'static str],
+) {
+    const NAMES: &[&str] = &[
+        "Zahra", "Idris", "Tariq", "Samira", "Yunus", "Layla", "Harun", "Nadira", "Omar", "Farida",
+        "Jalil", "Amina", "Rashid", "Thurayya", "Karim", "Hayat",
+    ];
+    match (place, v) {
+        (0, V_FOLK) => (
+            NAMES,
+            "",
+            &[
+                "Spice in the bread, spice in the coffee, spice in the bathwater. Thou'lt stop tasting it by Thursday.",
+                "A pinch buys a camel's supper. A sack buys the camel.",
+                "The gatherers go out walking, and come back running, or do not come back.",
+                "It blooms where a worm has turned. So: first find thy worm.",
+                "The domes keep the heat out. The walls keep out everybody else.",
+                "My uncle says that he saw a worm as long as the market. He says it after supper, mostly.",
+            ],
+        ),
+        (1, V_FOLK) => (
+            NAMES,
+            "",
+            &[
+                "Do not lick the houses. Everyone does it once.",
+                "It rained here in my grandmother's time. We rebuilt.",
+                "No worm comes on to the salt. It burns them, the Drum People say. Good.",
+                "A slab for thy camel, two for thy trouble. The whole desert eats our walls.",
+                "White by day, blue by moonlight. By lamplight, the whole street glows. Stay for it.",
+            ],
+        ),
+        (2, V_FOLK) => (
+            NAMES,
+            "",
+            &[
+                "The halls were here when we came. We only swept.",
+                "Knock on the rock. It is hollow, a long way in. We do not knock at night.",
+                "Stone under thy feet: that is what a city is. The rest is decoration.",
+                "The coiled stones are older than the halls. Whoever cut them had looked very carefully.",
+                "From the cliff thou seest them, some evenings. Long ripples, going against the wind.",
+            ],
+        ),
+        (3, V_FOLK) => (
+            &["Tin Hinan", "Amastan", "Dassine", "Ghali", "Kella", "Moussa", "Illi", "Aghali"],
+            "of the Azraq",
+            &[
+                "The blue comes off on the skin. So we know our own, even without the veil.",
+                "Go slowly on the open sand. It is the running that they hear.",
+                "Three wells, and we know a fourth. No, I shall not tell thee about the fourth.",
+                "A camel forgets nothing, and forgives less. Be civil to her.",
+                "Rock, sand, rock: that is how one crosses. He who goes sand, sand, sand is a story.",
+            ],
+        ),
+        (4, V_FOLK) => (
+            &["Baba Dum", "Sabra", "Duma", "Ayo", "Nuru", "Tamba", "Kesi", "Jengo"],
+            "of the Drum",
+            &[
+                "A worm is a lullaby away from sleep, like any other child.",
+                "Beat a drum when the sand hums. Slow. It will think that thou art its mother.",
+                "Four drums, four nights, and once a year one comes and lies down, and listens.",
+                "That tooth fell out on its own. Nobody pulled it. Who would?",
+                "We do not kill them. What would the desert be for?",
+            ],
+        ),
+        (5, V_FOLK) => (
+            &["Noor", "Ilham", "Shams", "Badr", "Suha", "Qamar", "Najm", "Rayyan"],
+            "of the Glass",
+            &[
+                "Where the lightning stands, the sand remembers it. We break off a little, and sell it.",
+                "We walk by night. The stars do not burn thy neck.",
+                "Listen, when the wind is in the spires. It is not a tune. It only nearly is.",
+                "Glass is only sand that has been frightened.",
+                "Tread softly here. Partly the worms. Mostly the glass.",
+            ],
+        ),
+        (0, V_PROV) => (
+            &["Mansur", "Umm Saffar"],
+            "the spice-seller",
+            &[
+                "Red for the tongue, gold for the eye, ember for the dreams.",
+                "I buy it by the pinch. Out there it lies about for nothing, but for what comes with it.",
+            ],
+        ),
+        (1, V_PROV) => (&["Mazin", "Balqis"], "the salter", &["Salt, and things that have been in salt."]),
+        (3, V_PROV) => (&["Akli", "Lalla"], "the caravanner", &["Water, dates, rope. In that order, traveller."]),
+        (4, V_PROV) => (&["Zuri", "Old Tembo"], "the drum-maker", &["Goat for the small voice, camel for the great one. A drum is a good thing to have with thee."]),
+        (5, V_PROV) => (&["Lujayn", "Zahir"], "the glass-trader", &["Hold it up to the moon. There. Now try to leave without it."]),
+        (_, V_PROV) => (&["Salim", "Warda"], "the outfitter", &["Whatever thou hast forgotten, I have, at twice the price of remembering."]),
+        (_, V_SMITH) => (&["Dawud", "Hadid", "Rima"], "the smith", &["Curved, so that it leaves as easily as it goes in.", "Sand is in everything here, the steel too. It does no harm."]),
+        (_, V_MAGE) => (&["Azhar the Dreamer", "Sihr"], "the dreamer", &["A pinch upon the tongue, and tomorrow is a room with the door ajar.", "They dream, down there. We only overhear."]),
+        (_, V_HEALER) => (&["Shifa", "Hakim Yusuf"], "the physician", &["Shade, water, and no heroics. That will be two coins."]),
+        (_, V_BARKEEP) => (&["Zubayda", "Fat Nasir"], "of the coffee-house", &["Sit. Three cups: one for the guest, one for the talk, one for the road."]),
+        (_, V_BANKER) => (&["Ibn Mizan", "Qadira"], "the weigher", &["I weigh it, I write it, I lock it up. I do not taste it. Often."]),
+        (_, V_GUARD) => (
+            &["Sakhr", "Laith", "Najda", "Fahd", "Usama"],
+            "of the watch",
+            &[
+                "Within the walls, run all thou likest.",
+                "If the sand hums, stand still, or get up on a rock. Do not come and ask me.",
+                "Quiet out there. It is always quiet, and then it is not.",
+            ],
+        ),
+        (0, V_RAJA) => (&["the Sultana Zumurrud"], "of Zafaran", &["All the spice in the world is weighed in my square. Some of it twice.", "They are not beasts, traveller. They are weather, with teeth."]),
+        (1, V_RAJA) => (&["the Emir al-Abyad"], "of Milh", &["My palace is worth nine thousand camels, and one good storm."]),
+        (2, V_RAJA) => (&["the Keeper Shahida"], "of Hajar", &["We keep the halls. Do not ask me for whom. I have asked."]),
+        (3, V_RAJA) => (&["the Amenokal Tariq ag Ulli"], "of the Azraq", &["We go between. Take that from the desert, and it is only distance."]),
+        (4, V_RAJA) => (&["Grandmother Ngoma"], "of the Drum", &["When it comes for thee, child, do not run. Play it something. It has had a long day too."]),
+        (5, V_RAJA) => (&["the Lady of the Spires"], "of the Glass", &["We were a city once. Then there was a very great deal of lightning."]),
+        _ => (&[], "", &[]),
     }
 }

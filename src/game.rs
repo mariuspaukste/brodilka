@@ -85,6 +85,7 @@ pub mod troubles;
 pub mod vampire;
 pub mod vans;
 pub mod void;
+pub mod worm;
 
 pub const C_SYS: u32 = 0xe8e0c8ff;
 pub const C_GAIN: u32 = 0x8fd8ffff;
@@ -1176,6 +1177,8 @@ pub struct Game {
     pub twisters: twister::Twisters,
     /// earthquakes (`game/quake.rs`)
     pub quakes: quake::Quakes,
+    /// the worms of the Burning Sea, and the spice (`game/worm.rs`)
+    pub worms: worm::Worms,
     /// what has been wrecked, to be mended (`game/rebuild.rs`)
     pub scars: rebuild::Scars,
     /// the houses founded towns have built (`game/growth.rs`)
@@ -1398,6 +1401,7 @@ impl Game {
             storm: Default::default(),
             twisters: Default::default(),
             quakes: Default::default(),
+            worms: Default::default(),
             scars: Default::default(),
             growth: Default::default(),
             studio: Default::default(),
@@ -2146,6 +2150,7 @@ impl Game {
         self.fx_tick(dt);
         self.twister_tick(dt);
         self.quake_tick(dt);
+        self.worm_tick(dt);
         self.carry_tick();
         self.blast_tick(dt);
         self.blaze_tick(dt);
@@ -5383,6 +5388,7 @@ impl Game {
                 "healpotion" => self.drink_potion(),
                 "manapotion" => self.drink_mana(),
                 "nightsight" => self.drink_nightsight(),
+                "emberspice" => self.taste_spice(),
                 "curepotion" => self.drink_cure(),
                 "gravedust" => self.use_grave_dust(),
                 "banelure" => self.burn_lure(),
@@ -6195,6 +6201,7 @@ pub fn empire_folk(
         R_CHINA => chinese_folk(v),
         R_VELA => vela_folk(v),
         R_NORSE => norse_folk(v),
+        R_ERG => erg_folk(v, m.erg_place(x, y)),
         _ => return None,
     };
     (!f.0.is_empty()).then_some(f)
@@ -7358,7 +7365,7 @@ region = "dark"
     fn velaquara_lives_about_the_player_and_rests_beyond() {
         let mut g = Game::new(1997);
         g.create("Wanderer", false, 0, "warrior", [0, 0, 0]);
-        let n = g.map.gates.len() - 2;
+        let n = g.map.gates.len() - 4;
         let sq = g.map.gates[n - 3];
         assert_eq!(g.map.realm(sq.0, sq.1), R_VELA);
         g.ents[0].x = sq.0 as f32;

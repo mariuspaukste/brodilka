@@ -27,7 +27,7 @@ pub const VOID_N: usize = (W * VOID_Y1) as usize;
 pub const DEEP_END: i32 = 600;
 /// the whole map: the land, the Void, Dolgrim under the mountains, and the
 /// empires
-pub const H: i32 = 1300;
+pub const H: i32 = 1452;
 /// where the Void began before the desert pushed it south (old saves)
 pub const OLD_VOID_Y0: i32 = 360;
 pub const N: usize = (W * H) as usize;
@@ -355,6 +355,11 @@ pub const WALL_TULOU: u8 = 40;
 pub const WALL_MANDAPA: u8 = 41;
 /// a hall of Hrimland: upright timbers under a roof of turf (`world/norse.rs`)
 pub const WALL_LONGHOUSE: u8 = 42;
+/// the Burning Sea's three cities (`world/erg.rs`): domed houses of mud, of
+/// salt sawn in blocks, and of the red rock
+pub const WALL_BEEHIVE: u8 = 43;
+pub const WALL_SALT: u8 = 44;
+pub const WALL_REDROCK: u8 = 45;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)
@@ -663,7 +668,8 @@ pub struct Map {
     pub avoid: Vec<(i32, i32)>,
     /// where the masters of the longships stand: on the North's jetty, and
     /// on Hrafnvik's (`world/norse.rs`)
-    pub ferry: [(i32, i32); 2],
+    /// (then the caravans' masters, outside Shabwa and in Zafaran)
+    pub ferry: [(i32, i32); 4],
     /// the old graveyard's crypt stair, and its end in the Undercroft's
     /// last hall
     pub crypt: ((i32, i32), (i32, i32)),
@@ -2407,6 +2413,7 @@ mod drowned;
 mod dwarves;
 mod elephants;
 pub mod empires;
+pub mod erg;
 mod farms;
 mod forts;
 pub mod house;
@@ -2497,7 +2504,7 @@ pub fn generate(seed: u32) -> Map {
         abbey: (0, 0, 0, 0),
         empire_towns: vec![],
         avoid: vec![],
-        ferry: [(0, 0); 2],
+        ferry: [(0, 0); 4],
         crypt: ((0, 0), (0, 0)),
         groves: vec![],
         herds: vec![],
@@ -3134,6 +3141,8 @@ pub fn generate(seed: u32) -> Map {
     m.velaquara(seed);
     // and north of the North, over the other sea, Hrimland (`world/norse.rs`)
     m.norse(seed);
+    // and south of the desert, the deep of it (`world/erg.rs`)
+    m.erg(seed);
     m.rock_depths();
     m
 }

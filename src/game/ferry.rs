@@ -1,15 +1,19 @@
 //! The longship to Hrimland and home (`world/norse.rs`): it lies at a jetty
 //! on the North's northern shore, and at Hrafnvik's long pier, and its
-//! master takes whoever pays across in a night and a day.
+//! master takes whoever pays across in a night and a day. The caravans go
+//! the same way between Shabwa and Zafaran, over the Burning Sea
+//! (`world/erg.rs`).
 use super::*;
 use crate::sim::DAY;
 
 /// what a crossing costs
 const FARE: i64 = 40;
 /// the masters of the two ships, by `Map::ferry`
-pub(super) const MASTERS: [&str; 2] = [
+pub(super) const MASTERS: [&str; 4] = [
     "Yngvar, master of the Grey Goose",
     "Dagny, master of the Wave-Wolf",
+    "Ilyas, master of caravans",
+    "Tamezret, master of caravans",
 ];
 
 impl Game {
@@ -36,11 +40,20 @@ impl Game {
                 "\"Back to the South? Where the grass is? A night and a day, and thou bailest when I say so.\"",
                 "the North",
             ),
+            (
+                "\"Into the Burning Sea? To Zafaran, then. A night and a day. Walk where I walk, and do not run. I will tell thee why when we are across.\"",
+                "Zafaran",
+            ),
+            (
+                "\"Back to Shabwa, and roads that stay where they are put? A night and a day.\"",
+                "Shabwa",
+            ),
         ][k];
+        let go = if k < 2 { "Sail" } else { "Ride" };
         Some((
             vec![line.into()],
             vec![(
-                format!("Sail to {to} · {FARE} gp"),
+                format!("{go} to {to} · {FARE} gp"),
                 format!("longship:{id}"),
             )],
         ))
@@ -66,13 +79,15 @@ impl Game {
         self.pl.gold -= FARE;
         self.sfx_me(sfx::S_COIN);
         self.win = Win::None;
-        let (x, y) = self.map.ferry[1 - k];
+        let (x, y) = self.map.ferry[k ^ 1];
         self.dev_tp(x, y + 1);
         self.time += DAY;
         self.msg(
             [
                 "Thirty oars, and a grey sea standing up on end. By night the sky burns green from side to side, and nobody aboard looks up. Then cliffs, and smoke, and dogs: Hrafnvik.",
                 "South, with the wind behind and the ice falling astern. On the second morning somebody says that he can smell cows.",
+                "Camels, one behind another, and nobody speaks. In the night the whole line stops, for no reason thou canst see, and far off a dune gets up and moves. Then they go on. In the morning there are domes: Zafaran.",
+                "The sand thins to stone, the stone to a road. Ilyas's men begin to sing. They have not sung till now.",
             ][k],
             C_LORE,
         );
@@ -88,9 +103,15 @@ mod tests {
     fn the_longship_goes_over_and_comes_home() {
         let mut g = Game::new(640);
         g.create("Sim", false, 0, "warrior", [0, 0, 0]);
-        for (k, land) in [(0, crate::world::R_NORSE), (1, crate::world::R_NORTH)] {
+        for (k, land) in [
+            (0, crate::world::R_NORSE),
+            (1, crate::world::R_NORTH),
+            (2, crate::world::R_ERG),
+            (3, crate::world::R_DESERT),
+        ] {
             let (x, y) = g.map.ferry[k];
             g.dev_tp(x, y + 1);
+            g.ents.retain(|e| !matches!(e.k, EK::Mon(_)));
             let id = (g.ents.iter())
                 .find(|e| e.home == (x, y) && matches!(e.k, EK::Npc(_)))
                 .expect("a master")

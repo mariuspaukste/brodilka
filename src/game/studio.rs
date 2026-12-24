@@ -77,7 +77,7 @@ pub struct Thing {
 }
 
 /// the walls a house may have
-pub const HOUSE_STYLES: [(u8, &str); 25] = [
+pub const HOUSE_STYLES: [(u8, &str); 28] = [
     (1, "Brick"),
     (2, "Log and board"),
     (3, "Plaster"),
@@ -98,6 +98,9 @@ pub const HOUSE_STYLES: [(u8, &str); 25] = [
     (WALL_MANDAPA, "Carved dance hall"),
     (WALL_LONGHOUSE, "Turf longhouse"),
     (WALL_TOWERHOUSE, "Desert tower house"),
+    (WALL_BEEHIVE, "Domed mud house"),
+    (WALL_SALT, "Salt house"),
+    (WALL_REDROCK, "Red rock house"),
     (WALL_VILLA, "Velaquara villa"),
     (WALL_SHOP, "Velaquara shophouse"),
     (WALL_VTOWER, "Velaquara tenement"),
@@ -123,7 +126,7 @@ const FURNISH: [(u8, &str); 14] = [
 
 /// A land's way of building, for a quarter: its name, its houses' walls,
 /// its shops', the tree of its gardens.
-pub const QUARTERS: [(&str, &[u8], u8, usize); 9] = [
+pub const QUARTERS: [(&str, &[u8], u8, usize); 10] = [
     ("Northern quarter", &[1, 2, 3], 1, bake::P_OAK),
     ("Elven quarter", &[WALL_ELVEN], WALL_ELVEN, bake::P_BIRCH),
     (
@@ -167,6 +170,12 @@ pub const QUARTERS: [(&str, &[u8], u8, usize); 9] = [
         &[WALL_LONGHOUSE],
         WALL_LONGHOUSE,
         bake::P_PINE_SNOW,
+    ),
+    (
+        "Burning Sea quarter",
+        &[WALL_BEEHIVE, WALL_BEEHIVE, WALL_REDROCK],
+        WALL_BEEHIVE,
+        bake::P_PALM,
     ),
 ];
 /// the least and the most tiles a side of a quarter
@@ -431,6 +440,26 @@ pub fn catalog() -> &'static [Thing] {
                 ("Long fire", stood(P_NORSE + 30)),
                 ("Feast table", stood(P_NORSE + 31)),
                 ("Steam", hung(P_NORSE + 24)),
+                ("Spice, a little", hung(P_ERG + 6)),
+                ("Spice, a bed of it", hung(P_ERG + 7)),
+                ("Spices for sale", stood(P_ERG + 8)),
+                ("Black tent", stood(P_ERG + 9)),
+                ("Blue tent", stood(P_ERG + 10)),
+                ("Lightning glass", stood(P_ERG + 11)),
+                ("Glass spire", stood(P_ERG + 12)),
+                ("Great drum", stood(P_ERG + 13)),
+                ("Blocks of salt", stood(P_ERG + 14)),
+                ("Pillar of salt", stood(P_ERG + 15)),
+                ("Rock-cut hall", stood(P_ERG + 16)),
+                ("Stone worm", stood(P_ERG + 17)),
+                ("Worm's tooth", stood(P_ERG + 18)),
+                ("Rugs on a line", stood(P_ERG + 19)),
+                ("Dyed cloth", stood(P_ERG + 20)),
+                ("Jars under an awning", stood(P_ERG + 21)),
+                ("Spice still", stood(P_ERG + 22)),
+                ("Sphinx", stood(P_ERG + 23)),
+                ("Obelisk", stood(P_ERG + 24)),
+                ("Worm, rearing", stood(P_ERG + 2)),
                 ("Starfish", plant(P_STARFISH)),
                 (
                     "Whale's ribs",

@@ -379,10 +379,16 @@ mod arrow_tests {
             .iter()
             .position(|b| b.k == BK::Powder && (b.p[0] - 59.0).abs() < 0.5)
             .unwrap();
-        g.ents[0].combat.swing = 0.0;
-        g.shoot_body(k);
-        for _ in 0..60 {
-            g.update(1.0 / 60.0);
+        // (the best of archers may still miss a keg: a few arrows at it)
+        for _ in 0..5 {
+            g.ents[0].combat.swing = 0.0;
+            g.shoot_body(k);
+            for _ in 0..60 {
+                g.update(1.0 / 60.0);
+                if !g.blast.flashes.is_empty() {
+                    return;
+                }
+            }
         }
         assert!(!g.blast.flashes.is_empty(), "it went up");
     }

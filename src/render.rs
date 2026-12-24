@@ -16,6 +16,7 @@ mod decked;
 mod desert;
 mod dolgrim;
 mod empire;
+mod erg;
 mod farms;
 mod feast;
 mod fetes;
@@ -42,6 +43,9 @@ use south::southern;
 fn wall_tex(style: u8) -> u32 {
     match style {
         2 | WALL_LONGHOUSE => TEX_WOODWALL,
+        WALL_BEEHIVE => TEX_PLASTER,
+        WALL_SALT => TEX_ASHLAR,
+        WALL_REDROCK => TEX_SANDSTONE,
         3 => TEX_PLASTER,
         WALL_CASTLE | WALL_TOWER | WALL_ELVEN | WALL_DWARF | WALL_DROWNED | WALL_DROWNED_LOW
         | WALL_GOTHIC | WALL_ABBEY => TEX_ASHLAR,
@@ -886,6 +890,14 @@ impl Game {
                 T_GRASS if y < 950 => return TEX_GRASS_DRY,
                 T_GRASS => return TEX_GRASS_LUSH,
                 T_SAND if self.map.in_gobi(x, y) => return TEX_DUNE,
+                _ => {}
+            }
+        }
+        if self.map.in_erg(x, y) && self.map.on_salt(x, y) {
+            match t {
+                T_SAND => return TEX_SNOW,
+                T_DIRT => return TEX_SNOWDIRT,
+                T_COBBLE => return TEX_RFLAG,
                 _ => {}
             }
         }
@@ -2243,7 +2255,7 @@ impl Game {
                 // saris with the end over the shoulder
                 let empire = matches!(
                     self.map.realm(e.home.0, e.home.1),
-                    R_ROME | R_CHINA | R_VELA | R_NORSE
+                    R_ROME | R_CHINA | R_VELA | R_NORSE | R_ERG
                 );
                 if !desert && !empire && (self.map.in_raj(e.home.0, e.home.1) || v == V_RAJA) {
                     const SKIN: [u32; 5] =
@@ -2456,6 +2468,10 @@ impl Game {
                     // street of them asks few figures to be baked
                     R_VELA if v != V_MINSTREL => vela_look(&mut l, v, e.look % 12),
                     R_NORSE => norse::norse_look(&mut l, v, e.look % 14),
+                    R_ERG => {
+                        let place = self.map.erg_place(e.home.0, e.home.1);
+                        erg::erg_look(&mut l, v, e.look % 8, place)
+                    }
                     _ => {}
                 }
                 Some(l)
@@ -3632,6 +3648,7 @@ impl Game {
             if !self.blast.bodies.is_empty() {
                 self.bodies_row(c, s, z, t, &mut lights);
             }
+            self.erg_row(c, s, z, t, &mut lights);
             if !self.twisters.list.is_empty() {
                 self.twisters_row(c, s, z, t);
             }
@@ -4356,6 +4373,12 @@ impl Game {
                 self.crag_pat(c, n, hm * LH * z);
                 c.poly(&pts);
                 // (the range's warm grey-brown is in the crag texture itself)
+                // the Burning Sea's is sandstone, and red about Hajar
+                if self.map.in_erg(x, y) {
+                    let red = self.map.erg_place(x, y) == 2;
+                    c.fill(if red { 0xb84c2890 } else { 0xb88c5480 });
+                    c.poly(&pts);
+                }
                 if snow > 0.05 {
                     c.fill(with_a(0xd4dae4ff, snow * 0.8));
                     c.poly(&pts);
@@ -6239,7 +6262,8 @@ impl Game {
             || self.gloam_keep_roof(c, b, z, 1.0)
             || self.china_roof(c, b, z, 1.0)
             || self.vela_roof(c, b, z, 1.0)
-            || self.longhouse_roof(c, b, z);
+            || self.longhouse_roof(c, b, z)
+            || self.beehive_roof(c, b, z);
         // one put down from the cache tells where it lies
         let mut seen = None;
         if !drawn {
@@ -7989,6 +8013,9 @@ fn wall_h(style: u8) -> f32 {
         WALL_TEMPLE => 1.1,
         WALL_MANDAPA => 1.5,
         WALL_LONGHOUSE => 0.8,
+        WALL_BEEHIVE => 0.85,
+        WALL_SALT => 1.05,
+        WALL_REDROCK => 1.2,
         WALL_DWARF => 1.25,
         WALL_GOTHIC => 2.0,
         WALL_ABBEY => 1.3,
@@ -9529,6 +9556,10 @@ impl Game {
             // the ice's own blue-green to Hrimland
             R_NORSE => [
                 0x4ae8f0ff, 0x0a4a6ad0, 0x4ad0e0c0, 0xd0fff8ff, 0xf4ffffd0, 0x80f0f0ff, 0xa0f0e8a0,
+            ],
+            // embers to the Burning Sea
+            R_ERG => [
+                0xff8020ff, 0x7a2a0ad0, 0xf07020c0, 0xffd890ff, 0xfff4d0d0, 0xffa040ff, 0xffc060a0,
             ],
             // the coral and rose-gold of a tropic sunset to Velaquara
             R_VELA => [

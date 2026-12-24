@@ -80,9 +80,9 @@ for (const t of ['warrior', 'mage', 'blacksmith', 'woodsman', 'tamer', 'ranger',
     if (!u.win || !Array.isArray(u.win.rows)) fail(`window ${w}`);
   }
   cmd('close');
-  // the big map: the North's six moongates, and the realm's rows
+  // the big map: the North's seven moongates, and the realm's rows
   const mk = JSON.parse(out(ex.map_marks()));
-  if (!Array.isArray(mk.gates) || mk.gates.length !== 6) fail('map gates: ' + JSON.stringify(mk.gates));
+  if (!Array.isArray(mk.gates) || mk.gates.length !== 7) fail('map gates: ' + JSON.stringify(mk.gates));
   if (!(ex.realm_y0() === 0 && ex.realm_y1() > 200 && ex.realm_y1() < 260)) fail('realm rows');
   const ops = checkDraw();
   const n = ex.save();

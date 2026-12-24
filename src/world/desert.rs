@@ -60,7 +60,7 @@ impl Map {
 
     /// Is this tile in the desert?
     pub fn in_desert(&self, x: i32, y: i32) -> bool {
-        !self.desert_line.is_empty() && y >= self.desert_y(x) && y < LAND_H
+        (!self.desert_line.is_empty() && y >= self.desert_y(x) && y < LAND_H) || self.in_erg(x, y)
     }
 
     /// In Shabwa (with a margin): guarded ground.
@@ -196,7 +196,7 @@ impl Map {
     }
 
     /// A run of the city's wall from a to b (inclusive), along x or y.
-    fn city_wall(&mut self, a: (i32, i32), b: (i32, i32)) {
+    pub(super) fn city_wall(&mut self, a: (i32, i32), b: (i32, i32)) {
         for y in a.1.min(b.1)..=a.1.max(b.1) {
             for x in a.0.min(b.0)..=a.0.max(b.0) {
                 if inb(x, y) && self.style[idx(x, y)] != WALL_MUDTOWER {
@@ -210,7 +210,7 @@ impl Map {
     }
 
     /// One of the wall's round towers, n×n.
-    fn city_tower(&mut self, x: i32, y: i32, n: i32) {
+    pub(super) fn city_tower(&mut self, x: i32, y: i32, n: i32) {
         for ty in y..y + n {
             for tx in x..x + n {
                 if inb(tx, ty) {

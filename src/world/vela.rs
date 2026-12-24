@@ -1637,8 +1637,8 @@ mod tests {
     fn velaquara_is_a_realm_of_one_city_joined_by_its_gates() {
         for seed in [1, 42, 1997] {
             let mut m = generate(seed);
-            assert_eq!(m.gates.len(), 28, "seed {seed}");
-            let n = m.gates.len() - 2;
+            assert_eq!(m.gates.len(), 30, "seed {seed}");
+            let n = m.gates.len() - 4;
             let (north, square, hub, sunk) = (
                 m.gates[n - 4],
                 m.gates[n - 3],

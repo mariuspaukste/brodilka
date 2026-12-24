@@ -716,7 +716,7 @@ mod tests {
     fn hrimland_is_reached_by_its_gate_and_its_ship_and_walked_from_end_to_end() {
         for seed in [1, 42, 1997, 7, 640] {
             let mut m = generate(seed);
-            let n = m.gates.len();
+            let n = m.gates.len() - 2;
             let (a, b) = (m.gates[n - 2], m.gates[n - 1]);
             assert_eq!((m.realm(a.0, a.1), m.realm(b.0, b.1)), (R_NORTH, R_NORSE));
             for (k, r) in [R_NORTH, R_NORSE].into_iter().enumerate() {

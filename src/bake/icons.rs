@@ -100,6 +100,7 @@ pub const ICONS: &[&str] = &[
     "moonblade",
     "starcloak",
     "hairflower",
+    "emberspice",
     "gingerbread",
     "mask",
     "goblet",
@@ -1583,6 +1584,42 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0xf0d880ff,
                 Mat::Metal,
             );
+        }
+        "emberspice" => {
+            // an open pouch, and a glowing heap spilling out of it
+            for s in [-1.0f32, 1.0] {
+                m.seg(
+                    (s * 0.2, 0.02),
+                    (s * 0.26, -0.3),
+                    0.14,
+                    0.17,
+                    0x8c6038ff,
+                    Mat::Matte,
+                );
+            }
+            m.seg(
+                (-0.24, -0.34),
+                (0.24, -0.34),
+                0.13,
+                0.13,
+                0x744c2cff,
+                Mat::Matte,
+            );
+            for (n, (x, y)) in [
+                (-0.2f32, 0.06f32),
+                (0.2, 0.05),
+                (0.0, 0.1),
+                (-0.1, 0.2),
+                (0.11, 0.2),
+                (0.0, 0.32),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let c = [0xe07018ff, 0xf09830ff, 0xffc050ff][n % 3];
+                m.seg((x, y), (x + 0.01, y + 0.02), 0.13, 0.1, c, Mat::Matte);
+            }
+            m.seg((-0.34, 0.0), (0.34, 0.0), 0.035, 0.035, GOLD, Mat::Metal);
         }
         "hairflower" => {
             // a red hibiscus, its long gold thread, two leaves, a pin

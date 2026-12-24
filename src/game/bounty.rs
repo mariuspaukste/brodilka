@@ -135,7 +135,7 @@ impl Game {
         let (px, py) = self.ents[0].tile();
         match self.map.realm(px, py) {
             R_TROPICS => TROPICS,
-            R_DESERT => DESERT,
+            R_DESERT | R_ERG => DESERT,
             R_ROME => ROME,
             R_CHINA => CHINA,
             R_NORSE => HRIMLAND,

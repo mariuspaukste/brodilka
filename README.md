@@ -127,6 +127,15 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   jarl's mead hall, piers and a shipyard. Sail there from the jetty on the
   North's northern shore (a night and a day, 40 gp), or go by moongate
   (`world/norse.rs`, `game/ferry.rs`; console: `tp hrafnvik`).
+- **The Burning Sea**, the deep of the desert, by caravan from Shabwa's
+  east gate (40 gp) or by moongate: the domed spice city of **Zafaran**,
+  **Milh** built of salt, **Hajar** under its red cliffs, the pyramids of
+  the **Three Kings**, and three peoples in tents (the blue-veiled Azraq,
+  the People of the Drum, the Glass People). Under the open sand go the
+  **worms**: they come to running feet; stand still, reach stone, or play a
+  tune, and they lose thee. Where one has turned the sand **emberspice**
+  blooms; walk over it to gather it (`world/erg.rs`, `game/worm.rs`;
+  console: `tp zafaran`, `worm`).
 - **The Library of Velaquara**, on Lantern Quay beside the mage's: an
   easel before the librarian, and behind it the library's pictures,
   paintings made in code in the game's own colours (see The Library of

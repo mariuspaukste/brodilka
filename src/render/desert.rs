@@ -118,7 +118,7 @@ impl Game {
     /// parapet, stepped along its top, a horn rising at each corner, and
     /// the little whitewashed head of the stair. True when drawn.
     pub(super) fn tower_roof(&self, c: &mut Canvas, b: &Building, z: f32, a: f32) -> bool {
-        if b.style != WALL_TOWERHOUSE {
+        if !matches!(b.style, WALL_TOWERHOUSE | WALL_SALT | WALL_REDROCK) {
             return false;
         }
         let ink = self.pix.max(z);
@@ -148,7 +148,11 @@ impl Game {
         self.pat(c, TEX_HAMADA, eave + floor);
         c.poly(&deck);
         c.outline(0, 0.0);
-        c.fill(0xa0805838);
+        c.fill(match b.style {
+            WALL_SALT => 0xf0f4f8c0,
+            WALL_REDROCK => 0xa04c30b0,
+            _ => 0xa0805838,
+        });
         c.poly(&deck);
         // the head of the stair, whitewashed, its door dark
         let (ux0, uy0, ux1, uy1) = (x0 + 0.5, y0 + 0.5, x0 + 1.7, y0 + 1.6);

@@ -15,6 +15,7 @@ pub use elephant::{FRECKLE as ELEPHANT_FRECKLE, MUD as ELEPHANT_MUD};
 pub mod china;
 mod decked;
 mod empire;
+mod erg;
 pub mod faces;
 mod fetes;
 mod furniture;
@@ -4278,7 +4279,16 @@ pub const P_DECK: usize = 304; // twenty-one
 /// fire (four frames), a drinking-table
 pub const P_NORSE: usize = 325; // thirty-two
 pub const N_NORSE: usize = 32;
-pub const N_PROPS: usize = 357;
+/// the Burning Sea's (`world/erg.rs`): a worm's head (its mouth shut, half
+/// open, wide), a ring of its body and of its tail, sand heaved up over it;
+/// spice, a little and a great deal, and heaped for sale; a tent of black
+/// hair, one of indigo; glass fused by lightning (two); a great drum; salt
+/// in blocks, and a pillar of it; the front of a hall cut in the red rock;
+/// a carved worm; a worm's tooth set on end; rugs on a line; dyed cloth on
+/// poles; jars under an awning; a still for spice; a sphinx, an obelisk
+pub const P_ERG: usize = 357; // twenty-five
+pub const N_ERG: usize = 25;
+pub const N_PROPS: usize = 382;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4350,6 +4360,7 @@ fn prop(kind: usize) -> Figure {
         || fetes::build(kind, &mut p, &mut b)
         || decked::build(kind, &mut p, &mut b)
         || norse::build(kind, &mut p, &mut b)
+        || erg::build(kind, &mut p, &mut b)
     {
         return Figure {
             prims: p,

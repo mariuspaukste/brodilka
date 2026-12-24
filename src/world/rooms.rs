@@ -152,7 +152,9 @@ fn land_of(style: u8) -> Land {
     match style & 0x7f {
         WALL_ROMAN | WALL_MARBLE => Land::Rome,
         WALL_CHINA | WALL_CHPALACE | WALL_PAGODA | WALL_JIANGNAN | WALL_MINNAN => Land::China,
-        WALL_TOWERHOUSE | WALL_HAVELI | WALL_MUDWALL => Land::Desert,
+        WALL_TOWERHOUSE | WALL_HAVELI | WALL_MUDWALL | WALL_BEEHIVE | WALL_SALT | WALL_REDROCK => {
+            Land::Desert
+        }
         WALL_VILLA | WALL_SHOP | WALL_VTOWER | WALL_VPALACE => Land::Vela,
         _ => Land::North,
     }
