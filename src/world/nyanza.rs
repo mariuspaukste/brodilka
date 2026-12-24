@@ -301,6 +301,20 @@ impl Map {
                 }
             }
         }
+        // the king's kraal, outside the south gate, for his white cows
+        // (`web/studio/plan.txt`: *The Trial of the Lion*)
+        let (kx, ky) = p(24, 42);
+        for y in ky - 3..=ky + 3 {
+            for x in kx - 5..=kx + 5 {
+                let i = idx(x, y);
+                self.o[i] = O_NONE;
+                self.style[i] = 0;
+                let edge = (y - ky).abs() == 3 || (x - kx).abs() == 5;
+                if edge && (x, y) != (kx, ky - 3) {
+                    self.o[i] = O_FENCE;
+                }
+            }
+        }
         // the great enclosure, in the north-east: a ring, a way in at its
         // foot, the tower, the birds, the king's house
         let (cx, cy) = p(34, 8);
@@ -558,6 +572,23 @@ impl Map {
                     _ => {}
                 }
             }
+        }
+        // where the beasts sit in court, by the king's kraal: nothing grows
+        for y in DZIMBA.1 + 36..=DZIMBA.1 + 47 {
+            for x in DZIMBA.0 + 4..=DZIMBA.0 + 18 {
+                let i = idx(x, y);
+                if self.t[i] != T_WATER && self.o[i] != O_WALL {
+                    self.o[i] = O_NONE;
+                    self.style[i] = 0;
+                }
+            }
+        }
+        // (two of the herdsman's watch-fires, so that one can see them)
+        for (dx, dy) in [(9, 41), (15, 44)] {
+            let i = idx(DZIMBA.0 + dx, DZIMBA.1 + dy);
+            self.o[i] = O_PROP;
+            self.style[i] = PAGE_TWO;
+            self.res[i] = (crate::bake::P_NORSE + 11 - 256) as u8;
         }
         // the herds
         self.spawns.extend([

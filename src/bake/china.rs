@@ -227,6 +227,31 @@ impl Sheet {
         );
         self.done += 1;
     }
+    /// One picture of it by itself.
+    pub(super) fn alone(
+        k: usize,
+        (fw, fh): (usize, usize),
+        at: (f32, f32),
+        f: fn(usize) -> (P, B),
+    ) -> Atlas {
+        let (prims, boxes) = f(k);
+        let fig = Figure {
+            prims,
+            boxes,
+            pitch: 0.0,
+            roll: 0.0,
+            lift: 0.0,
+        };
+        let mut rgba = vec![0u8; fw * fh * 4];
+        render_frame(1.0, at, fig, (1.0, 0.0), &mut rgba, fw, 0, 0, fw, fh);
+        Atlas {
+            w: fw,
+            h: fh,
+            fw,
+            fh,
+            rgba,
+        }
+    }
     /// All of it, whatever is left baked at once.
     pub fn whole(mut self) -> Atlas {
         while self.left() > 0 {

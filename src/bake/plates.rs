@@ -6,6 +6,7 @@ use std::f32::consts::{PI, TAU};
 mod erg;
 mod fetes;
 mod norse;
+mod nyanza;
 
 pub const W: usize = 176;
 pub const H: usize = 104;
@@ -312,7 +313,12 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 55] = [
+const PLATES: [(&str, fn() -> Art); 60] = [
+    ("the birds sing", nyanza::sing),
+    ("room for one", nyanza::gap),
+    ("the court", nyanza::court),
+    ("the old gentleman", nyanza::porridge),
+    ("seven and seven", nyanza::seven),
     ("the last in the queue", erg::queue),
     ("the broom", erg::broom),
     ("the tongue", erg::tongue),
@@ -394,6 +400,10 @@ pub fn known(id: &str) -> bool {
     if let Some(w) = id.strip_prefix("scales:") {
         return erg::pans(w);
     }
+    // (a bird of Dzimba, and which way it looks)
+    if let Some(w) = id.strip_prefix("bird:") {
+        return nyanza::bird_of(w).is_some();
+    }
     // (a dead man's stone)
     if let Some(w) = id.strip_prefix("runes:") {
         return norse::stone_of(w);
@@ -429,6 +439,9 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     }
     if let Some(w) = id.strip_prefix("scales:").filter(|_| known(id)) {
         return Some(erg::scales(w).done());
+    }
+    if let Some(w) = id.strip_prefix("bird:") {
+        return Some(nyanza::bird(nyanza::bird_of(w)?).done());
     }
     if let Some(w) = id.strip_prefix("runes:").filter(|_| known(id)) {
         return Some(norse::runes(w.as_bytes()).done());

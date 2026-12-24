@@ -6418,3 +6418,479 @@ lua     return
 lua   end
 lua   if stage() == 2 and not keep.seen and night() and near(HOUSE, 5) then watching() end
 lua end)
+# The Door in the Tower, at Dzimba in Nyanza: written in Lua. Six birds of
+# soapstone, each to be turned to what it watches (`picture "bird:1w"`); the
+# tower hums, one note for each that stands right; and what the tower is.
+folk npc:6 209 1509 0 | Rudo the sweeper | 6 209 1509 | Mind the bird. Mind the OTHER bird. | *sweeps toward the door that is not there* | $face 7 | $dress a83c28 e0b040
+folk npc:6 214 1505 0 | Dom Baltasar Pimentel | 6 214 1505 | Eleven paces about. ELEVEN. It is in the Pythagoras. | *measures it again* | $face 3 | $dress 24305c e8e0d0
+folk npc:6 200 1514 0 | Chenjerai the carver | 6 200 1514 | It is in the stone already. One only has to be polite. | *blows off the dust* | $face 2 | $dress 74846c 4c3424
+folk npc:6 206 1515 0 | Sekai | 6 206 1515 | Seven, eight, nine. I am coming! | *hops* | $face 5 | $dress e8a030 7c2c58 | $size 78
+quest 29 The Door in the Tower
+lua -- The Door in the Tower: what does each of them look at; and what is it that has no door?
+lua about("Rudo the sweeper", "within the great ring of stones at Dzimba, in Nyanza",
+lua   "There is a tower in Dzimba, and it has no door. Nobody has ever found one, though a learned man is about to make one. The woman who sweeps round it says that it is only a matter of asking the birds.",
+lua   "stone=A stone of thine own=room for one", "open=For whoever is next", "mother=The sweeper's mother")
+lua
+lua local rud = person "Rudo the sweeper"
+lua local bal = person "Dom Baltasar Pimentel"
+lua local che = person "Chenjerai the carver"
+lua local sek = person "Sekai"
+lua
+lua local TOWER = spot(216, 1504)
+lua local NAMES = { "north", "east", "south", "west" }
+lua local ASK = { "North: toward the sand", "East: toward the trees", "South: toward the open grass", "West: toward the lake", "Leave it as it is" }
+lua local BIRDS = {
+lua   { at = spot(204, 1507), want = 4, from = 2, look = "It is a fish-eagle. There is a fish under its foot; it has the look of a fish that has not been told." },
+lua   { at = spot(208, 1507), want = 1, from = 4, look = "This one has a very great beak, with another on top of it. It is a hornbill. It has the air of having heard somebody at the gate." },
+lua   { at = spot(212, 1507), want = 2, from = 3, look = "It is an owl. Whichever way one turns it, the FACE comes round last, and by itself." },
+lua   { at = spot(215, 1507), want = 3, from = 1, look = "It is a crane, with a crown on. It stands upon one foot; the other is only there to be polite." },
+lua   { at = spot(214, 1499), want = 4, from = 1, look = "It is a hawk; somebody has cut a cross where the one eye should be. The other has never been known to shut. It is hard by the king's house, which is on the west of it." },
+lua   { at = spot(217, 1501), want = 3, from = 2, look = "It is the smallest. It has wings, and feet, and a place for a face; and nothing on it. The tower stands just to the south." },
+lua }
+lua
+lua local function set(n) return keep["b" .. n] or BIRDS[n].from end
+lua local function right()
+lua   local k = 0
+lua   for n = 1, 6 do if set(n) == BIRDS[n].want then k = k + 1 end end
+lua   return k
+lua end
+lua
+lua for n, b in ipairs(BIRDS) do
+lua   on.use(b.at, function()
+lua     if stage() ~= 1 then return end
+lua     scene(function()
+lua       camera(b.at)
+lua       local d = set(n)
+lua       picture("bird:" .. n .. string.sub("nesw", d, d))
+lua       say(b.look .. " It is looking " .. NAMES[d] .. ".")
+lua       if not keep.turns then say "The stone that it sits on is loose. It goes round; one can feel that it is meant to." end
+lua       keep.turns = true
+lua       local k = choose(ASK)
+lua       if k < 5 then
+lua         keep["b" .. n] = k
+lua         sound "creak"
+lua         picture("bird:" .. n .. string.sub("nesw", k, k))
+lua         say(k == d and "It was looking there before. It goes all the way round, and sits down again." or "It goes round, with a small noise like a tooth; and it looks " .. NAMES[k] .. ".")
+lua       end
+lua       picture() camera()
+lua     end)
+lua   end)
+lua end
+lua
+lua -- ------------------------------------------------------------------- Rudo
+lua rud:topic(function()
+lua   if done() then return "Is there still no door?" end
+lua   if stage() == 0 then return "Why dost thou sweep round it?" end
+lua   return stage() == 1 and "Tell me of the birds again" or "What is it, then?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "mother" and "She puts her hand on it, in going by; it is the twelfth from the left, and has a bit of straw stuck to it. \"Morning, Mother,\" says Rudo. \"I have done the corners.\"" or
+lua       "\"No door,\" says Rudo, with great contentment. \"I tell them so. I say, 'It is not that sort of a thing. Where art thou from? Hast thou brought a stone?'\"")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"Because there is dust,\" says Rudo."
+lua     say "She leans on the broom. She sees that that was not what thou wast asking. \"My mother swept it,\" says Rudo. \"She said, 'Sweep it as if somebody was coming.' So I said, 'WHO is coming, Mother? There is no door.' And she said, 'Has anyone asked the birds?'\""
+lua     if choose("And has anyone?", "What does the king say?") == 2 then
+lua       say "\"That his fathers built it,\" says Rudo, \"so that the elephants should know where to stop. He made that up. I was there; he was about nine.\""
+lua     end
+lua     say "\"They go round,\" says Rudo. She drops her voice. \"I have MOVED one; I was dusting. And I felt it, here, in the wall. Like a cat. So I put it back; it is not for a sweeper to go moving kings. But they all look at something. They did once. And people come in, and they knock them with their elbows; it has been six hundred years of elbows.\""
+lua     say "\"And that one is going to break it open,\" says Rudo. She does not look round. There is a man in a hat behind her, on his knees, with a piece of string. \"On Monday. He has been so POLITE about it.\""
+lua     stage(1)
+lua     journal "The six soapstone birds within the great ring at Dzimba can be turned, and each of them used to look at something of its own. Touch them to turn them. Put thine ear to the tower: it hums, and Rudo thinks that it is one note for each bird that stands right. Ask Chenjerai the carver, and Sekai, by the gate; and Dom Baltasar, who has old drawings."
+lua     mark("Chenjerai the carver", che:spot())
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say "\"I only know the two at the back,\" says Rudo; \"one sees to THEM when one thinks that nobody is looking. The hawk, by the king's door: my mother said that it had its eye on HIM. She said that somebody should.\""
+lua     say "\"And the little one, with no face. That does not look out at all. It looks at the tower.\" She thinks. \"It has always seemed to me that it was waiting to be let in,\" says Rudo."
+lua     return
+lua   end
+lua   say "Rudo has got her hand flat on the stones. There is one with a fish on it, and one with a hand. There is a grey one, that has come from no hill hereabouts, and has a small worn wave."
+lua   say "\"I have DUSTED these,\" says Rudo. \"I have dusted them for forty years. I thought that it was weather.\""
+lua   if choose("Which of them is thy mother's?", "One for everybody who came") == 1 then
+lua     say "She does not answer for some time."
+lua     say "\"She came over the sand,\" says Rudo. \"She was six. Somebody had sold her; and somebody else had not paid. She came in at that gate behind a camel, with nothing at all. She had not a SHOE.\" She takes up the broom. \"So she would not have had a stone, would she?\" says Rudo. \"She would have seen them all, with theirs. And she never said. She said, 'Sweep it as if somebody was coming.'\""
+lua     keep.mum = true
+lua     journal "The tower is no house. Everyone who ever came to live at Dzimba laid one stone in it, from wherever they had come from; and there is one place left. Touch the tower, and lay something there; or do not. (Rudo's mother came with nothing, and never had a stone.)"
+lua   else
+lua     say "\"And that gap,\" says Rudo. \"I have been stuffing a rag in it. For the DRAUGHT.\""
+lua   end
+lua end)
+lua
+lua -- ---------------------------------------------------------------- Baltasar
+lua bal:topic(function()
+lua   if done() then return "What wilt thou write?" end
+lua   if stage() == 1 then return "What hast thou found out?" end
+lua   return stage() == 2 and "There is no door, Dom Baltasar" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"A small paper,\" says Dom Baltasar. \"It has the one sentence. 'I asked who built it, for eleven years; and there was a woman there with a broom, the whole of the time.'\" He has taken off the hat. \"They will not print it,\" he says."
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "He has the chisel in his hand still. He is looking at the stones, from quite near; and his lips are moving. \"That is from Milh,\" says Dom Baltasar. \"That is a paving-stone; that is VELAQUARA. That is out of the canal by my aunt's house.\""
+lua     say "He puts the chisel in his pocket; and it goes through, and falls on his foot. He does not appear to notice it."
+lua     return
+lua   end
+lua   say "\"It is Phoenician,\" says Dom Baltasar. \"Or it is the Queen of Sheba's. It is THIRTY feet high! It has not a spoonful of mortar in it! I have written to everybody; and we are all agreed that it cannot have been the people who live here.\""
+lua   if choose("Didst thou ask them?", "Why can it not?") == 1 then
+lua     say "\"I asked for the KEY,\" says Dom Baltasar."
+lua   else
+lua     say "\"Because they say that they did,\" says Dom Baltasar; \"and people will say anything.\""
+lua   end
+lua   say "He has a drawing. It is two hundred years old; it is by a monk, who had been bitten by something, and it leans. \"One sees that they stood otherwise in those days,\" he says. \"Here is this one with the absurd BEAK. It has its back to the grass. It looks toward the desert; the way that the caravans come in.\" He rolls it up. \"Of no importance,\" says Dom Baltasar. \"I begin with the chisel on Monday.\""
+lua end)
+lua
+lua -- --------------------------------------------------------------- Chenjerai
+lua che:topic(function()
+lua   if done() then return "What art thou making?" end
+lua   return stage() >= 1 and "What do the birds look at?" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"A face,\" says Chenjerai. \"For the little one. It has been six hundred years; I thought that somebody might.\" He turns it to the light. It is not finished. It seems to thee that it is a little like somebody whom thou hast seen in the water. \"Do not MOVE,\" says Chenjerai."
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "\"I heard it,\" says Chenjerai. \"I had a bowl on my knee; and it was singing, too. It is the same stone.\" He puts his ear to it, in case there is any left."
+lua     return
+lua   end
+lua   say "\"I do not know what they look at,\" says Chenjerai. \"I know what I should look at, if I was one.\" He has a lump of green stone between his feet, and has got as far as the elbows. \"What has the first got under its foot?\""
+lua   if choose("A fish", "I did not look") == 2 then say "\"Then go and look!\" says Chenjerai. \"He went to a deal of trouble with that. It has SCALES.\"" end
+lua   say "\"So he has had one,\" says Chenjerai; \"and he is a bird, so he is thinking of the next. Where wouldst thou look?\" He nods, over his shoulder, to where there is a brightness on the underside of the sky. \"He made them to be alive, that man,\" says Chenjerai. \"It would have been rude to set them down just anyhow.\""
+lua end)
+lua
+lua -- ------------------------------------------------------------------ Sekai
+lua sek:topic(function()
+lua   if done() then return "Hast thou a stone in it?" end
+lua   return stage() >= 1 and "What art thou playing?" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"I was BORN here,\" says Sekai. \"I do not need one. I am in the ones that my grandmother is.\" She has worked it out upon her fingers. \"But I am going to go away,\" says Sekai, \"and come BACK; and then I can.\""
+lua     return
+lua   end
+lua   say "\"Birds,\" says Sekai. \"One is a bird; and one stands on one leg; and one is not to laugh. Thou canst be the owl.\""
+lua   say "\"The owl looks where the moon gets up,\" says Sekai, and turns thee about, by the belt; \"it gets up out of the TREES; it is over there. And I am the crane. I look where the rain comes from.\""
+lua   if choose("And where does it come from?", "Why dost thou stand on one leg?") == 2 then
+lua     say "\"So as to have a spare,\" says Sekai."
+lua   end
+lua   say "\"It comes over the GRASS!\" says Sekai. \"With the elephants. Everybody knows that. My grandmother has the game from HER grandmother; and one must do it right, or it does not rain.\" She has not laughed. \"Thou'rt out,\" says Sekai."
+lua end)
+lua
+lua -- ---------------------------------------------------------------- the tower
+lua local HUM = { "It is one note, very low. One feels it in the teeth.", "There are two notes in it.", "There are three notes in it. One would like there to be another.", "There are four notes in it. It has nearly got a tune.", "There are FIVE notes. It is like somebody who has stopped just before the last word." }
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 480) give("healpotion", 3) fame(450) karma(550)
+lua   fade(0)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua on.use(TOWER, function()
+lua   if stage() == 1 then
+lua     scene(function()
+lua       camera(TOWER)
+lua       local k = right()
+lua       say "Thou layest thine ear against it. The stones are warm. There is not a crack in it that would take a knife."
+lua       if k == 0 then say "There is nothing to be heard. It is a great many stones, being quiet." else sound "moan" say(HUM[k]) end
+lua       camera()
+lua     end)
+lua     return
+lua   end
+lua   if stage() ~= 2 then return end
+lua   scene(function()
+lua     camera(TOWER)
+lua     picture "room for one"
+lua     say "It is as high as thy heart, and about as wide as a loaf. The stones on each side are worn, as though a good many hands had felt whether it was still there."
+lua     local opts = { "Lay a stone there, from where I began", "Leave it for whoever is next" }
+lua     if keep.mum then opts[3] = "Fetch Rudo; it is her mother's" end
+lua     opts[#opts + 1] = "Not yet"
+lua     local n = choose(opts)
+lua     if opts[n] == "Not yet" then picture() camera() return end
+lua     if n == 1 then
+lua       say "There is one in the bottom of thy pack. There is always one: it is a bit of the square, from the Town, where the game of all this began; it must have got in with the bread. It is grey, and of no interest. Thou hast carried it over the sea, and the sand."
+lua       if choose("Say thy name", "Say where it is from") == 1 then say "It sounds rather small. But the tower takes it; one can hear it going up, from stone to stone, being told." else say "It is only the name of a town, with a well in it. But one can hear it going up, from stone to stone; and somewhere near the top there is one that KNOWS it." end
+lua       sound "bell"
+lua       say "It fits. It has no business to."
+lua       say "\"Now thou'rt from here, too,\" says Rudo. \"That is all that it is. One can go away again. They mostly did.\" And a hand's breadth to the left, where there was only wall, there is a gap. It is about as wide as a loaf."
+lua       finale("stone", "There is a grey stone in the tower at Dzimba, from the square of a town a long way to the north, laid by somebody who came. And beside it there is a gap. There is always one. It is not a door; it is only that they have left room.")
+lua     elseif n == 2 then
+lua       say "Thou hast a stone in thy hand; and dost not put it in."
+lua       say "\"No?\" says Rudo."
+lua       say "It is a good gap. One can feel the air come through it, a little; it has come from the whole of the inside, where nobody has been, and it smells of rain. Someone will come in at that gate who has got nothing left but the one stone. It would be a pity to be told that it was full."
+lua       say "Rudo takes the rag out of her sleeve; and looks at it, and puts it away. She goes and fetches a lamp. It is just the width."
+lua       finale("open", "There is a gap in the tower at Dzimba, as high as one's heart; and Rudo has put a lamp in it. One can see it by night from the gate, and from some way off across the grass. She sweeps up to it every morning, as if somebody was coming.")
+lua     else
+lua       camera(rud:spot())
+lua       say "\"But she never HAD one,\" says Rudo."
+lua       say "She stands there, before it. She has a broom in her hand; and she looks at that. The handle is worn quite thin in two places. There is a pebble let into the end, to keep it from splitting: it is white, with a hole; it is a thing that a child would pick up."
+lua       say "\"She said it was from the road,\" says Rudo. \"She said, 'It was in my hand when I got here, and I did not like to ask.'\""
+lua       sound "bell"
+lua       say "It is much too small for the place. It goes in; and it is not too small. All of the way up, one after another, very softly, the stones move over."
+lua       say "Dom Baltasar has his hat off. He holds the dustpan."
+lua       finale("mother", "In the tower at Dzimba, the twelfth from the left, there is a white pebble with a hole in it. It was laid sixty years late, for a child who came in behind a camel and did not like to ask. Rudo has a new broom. She says that it does not know the corners.")
+lua     end
+lua   end)
+lua end)
+lua
+lua every(0.5, function()
+lua   if done() or stage() ~= 1 or right() < 6 then return end
+lua   stage(2)
+lua   scene(function()
+lua     camera(TOWER)
+lua     say "There has been a wind from the lake all day. It has not amounted to anything. Now it comes in over the wall, and finds the birds."
+lua     picture "the birds sing"
+lua     sound "whistle"
+lua     say "They are hollow. Nobody had thought of it. It goes in at one, and it comes out of another; and there are six of them; and the last is quite high and small, and has not any face. Everybody in Dzimba has stopped with something half way to the mouth."
+lua     sound "moan"
+lua     say "And the tower answers."
+lua     say "It does not open. But the dust goes off it, all at once, like a coat; and there are marks. There is one on every stone. There is a fish, and a hand; there is a sun, a wave, a foot, a camel with too many legs. No two of the stones are from the same hill."
+lua     picture "room for one"
+lua     say "And at about the height of one's heart, something small and grey falls out: it is a rag. There is a hole behind it. It is not the way in. It is only that there is one stone that has not been laid."
+lua     journal "The tower is no house, and has no door. Everyone who ever came to live at Dzimba laid one stone in it, from wherever they had come from; and there is one place left. Speak to Rudo; and then touch the tower, and lay something there; or do not."
+lua     mark("the place in the tower", TOWER)
+lua     picture() camera()
+lua   end)
+lua end)
+# The Trial of the Lion, south of Dzimba: written in Lua. The king's cattle are
+# gone; the beasts hold their own court upon it, by night; and the accused
+# confesses, which is the difficulty. (The kraal: `world/nyanza.rs`.)
+folk npc:6 198 1534 0 | Farai the herdsman | 6 198 1534 | Seven. I have counted them every morning since I was six; and now it does not take so long. | *looks out toward the lake* | $face 2 | $dress 9c5c30 e8dcc0
+folk npc:6 196 1514 0 | Mbuya Tsitsi | 6 196 1514 | It is not that they do not talk. It is that nobody waits for them to finish. | *stirs something* | $face 7 | $dress 5c2c6c e8c860
+folk npc:6 201 1538 0 | the eighth cow | 6 201 1538 | *moos, in seven different voices* | *chews* | *moos; and waits; and moos lower down* | $as cow | $dress f0e8dc d8c8b0
+folk npc:6 188 1535 0 | the Mother of Elephants | 6 188 1535 | *remembers* | *shuts her eyes, so as to see it better* | $as tembo
+folk npc:6 183 1537 0 | the giraffe | 6 183 1537 | *is looking at something a long way off* | *bends down, by stages* | $as giraffe
+folk npc:6 193 1536 0 | the zebra | 6 193 1536 | *is quite sure* | *stamps* | $as zebra
+folk npc:6 183 1541 0 | the hippopotamus | 6 183 1541 | *drips* | *yawns; one can see the whole of the way in* | $as hippo
+folk npc:6 188 1540 0 | the accused | 6 188 1540 | *examines his claws* | *looks dangerous* | $as lion
+quest 30 The Trial of the Lion
+lua -- The Trial of the Lion: he says that he did it. It would be so much easier if he had.
+lua about("Farai the herdsman", "by the king's kraal, outside the south gate of Dzimba, in Nyanza",
+lua   "Seven of the king's white cows have gone, in seven nights; and at sunrise the spears go out for the lion. But the beasts have a court of their own, that sits by night, for anyone who can hear it.",
+lua   "teeth=What everybody knew=the old gentleman", "calves=Seven, and seven=seven and seven", "glory=The Terror of Dzimba=the court")
+lua
+lua local far = person "Farai the herdsman"
+lua local tsi = person "Mbuya Tsitsi"
+lua local cow = person "the eighth cow"
+lua local ele = person "the Mother of Elephants"
+lua local gir = person "the giraffe"
+lua local zeb = person "the zebra"
+lua local hip = person "the hippopotamus"
+lua local lio = person "the accused"
+lua local BENCH = { ele, gir, zeb, hip, lio }
+lua
+lua local GATE  = spot(200, 1535)
+lua local COURT = spot(188, 1538)
+lua
+lua -- the court is there by night, once one can hear it; and for nobody else
+lua local function sitting() return not done() and stage() == 2 and (night() or keep.now ~= nil) end
+lua every(1, function()
+lua   local t = sitting()
+lua   if t ~= keep.up then
+lua     keep.up = t
+lua     for _, p in ipairs(BENCH) do if t then p:show() else p:hide() end end
+lua   end
+lua end)
+lua if not sitting() then for _, p in ipairs(BENCH) do p:hide() end end
+lua
+lua -- ------------------------------------------------------------------ Farai
+lua far:topic(function()
+lua   if done() then return "How are the cattle?" end
+lua   if stage() == 0 then return "Only the one cow?" end
+lua   return keep.cow and "The eighth cow has told me" or "Tell me about the lion"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "calves" and "\"Fourteen,\" says Farai. \"And there is one on the way. I am still herdsman. He said, 'I had better have one man who opens gates.'\"" or
+lua       "\"They came home,\" says Farai. \"By themselves; the week after; with the calves behind them. I told him then. I could not have the lion... I told him.\" He rubs his nose. \"He said, 'I KNOW, Farai. Seven cows, in sandals?'\"")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"There were eight,\" says Farai. \"White; with horns like that.\" He shows thee. \"They are the king's own. And there is one gone on Monday; and one on Tuesday; and each night one; and the king came down this morning, and looked, and he did not say anything at all. So it is the spears. At sunrise.\""
+lua     say "\"For the lion,\" says Farai. \"There is an old one, who has the ground over there. Everybody says that it was the lion.\""
+lua     if choose("And what dost thou say?", "Hast thou seen him at it?") == 1 then
+lua       say "He has got something in his eye. \"I say that everybody says so,\" says Farai."
+lua     else
+lua       say "\"I sleep very sound,\" says Farai. He has the face of somebody who has not slept for a week."
+lua     end
+lua     say "\"One would like to be SURE,\" says Farai, all in a rush. \"Before they go. Somebody ought to be sure! I cannot; I have the cow. But thou couldst look at the gate; and there is Mbuya Tsitsi, up in the town, who can hear beasts. She could ask him. They say that she could.\""
+lua     stage(1)
+lua     journal "Seven of the king's eight white cows are gone, in seven nights, and at sunrise the king's spears go out to kill the old lion for it. Farai, who herds them, would like somebody to be sure. Look at the gate of the kraal; and ask Mbuya Tsitsi, in the middle of the town, who is said to hear what beasts say."
+lua     mark("the gate of the kraal", GATE)
+lua     return
+lua   end
+lua   if not keep.cow then
+lua     say "\"He is a very LARGE lion,\" says Farai; and then, since he is honest, \"He was.\" He looks at the gate, and away from it."
+lua     return
+lua   end
+lua   say "He does not say, \"Cows cannot talk.\" He sits down on the ground."
+lua   say "\"They sold the calves,\" says Farai. \"The steward did; to the island. Seven of them. It is quite usual. And they STOOD there. All night, at that side, looking over the water, and calling; one after the other; and there was one that answered. One can hear a long way over water.\""
+lua   say "\"I only took the rope off,\" says Farai. \"That is all I did. I took it off; and I said, 'I am going to be asleep now.' And one of them went. She went like a person who has left something on the fire. And the next night I...\" He puts his head on his knees. \"And then they said that it was the lion,\" says Farai; \"and I did not say anything.\""
+lua   if choose("Then thou must say it now", "I shall speak for him; and for thee") == 1 then
+lua     say "\"Yes,\" says Farai, into his knees. \"I know. If somebody would only stand next to me.\""
+lua   else
+lua     say "\"No,\" says Farai. \"No: I will come. If somebody stood next to me.\""
+lua   end
+lua   keep.far = true
+lua   journal "It was not the lion. Farai let the cows out himself, one each night, to swim over to their calves, which had been sold to the island; and is sick with it. The court of the beasts sits by night, on the grass west of the kraal. Tell it what thou knowest."
+lua   mark("the court, by night", COURT)
+lua end)
+lua
+lua -- ----------------------------------------------------------- the kraal gate
+lua on.use(GATE, function()
+lua   if stage() < 1 or done() then return end
+lua   scene(function()
+lua     camera(GATE)
+lua     say "It is a good gate, of thorn. It has not been broken. There is a rope, to tie it; it has been undone, and coiled up, and hung on its peg; whoever ate the seven cows was very tidy."
+lua     say "There is no blood. There is one line of hoof-marks, going down toward the lake, night over night, and always in the same place; and beside them, for as far as the first bush, a pair of sandals. The hooves go on. The sandals come back."
+lua     keep.gate = true
+lua     if stage() == 1 then mark("Mbuya Tsitsi", tsi:spot()) end
+lua     camera()
+lua   end)
+lua end)
+lua
+lua -- ------------------------------------------------------------------ Tsitsi
+lua tsi:topic(function()
+lua   if done() then return "How is the old gentleman?" end
+lua   if stage() == 1 then return "Is it so, that thou canst hear beasts?" end
+lua   return stage() == 2 and "What does the bush say?" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"He has asked whether there might be HONEY in it,\" says Mbuya Tsitsi. \"He put it very well. He said that it was for a friend.\""
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "\"That they are sitting tonight,\" says Mbuya Tsitsi; \"on the grass, by the kraal, as soon as it is dark. The old Mother has walked for two days to be there. Do not interrupt her. She is not slow; she is only going back for something.\""
+lua     return
+lua   end
+lua   say "\"Everybody can,\" says Mbuya Tsitsi. \"It is the LISTENING that they cannot do. Sit.\" She has two pots. She gives thee a cup, out of the smaller. It tastes of grass, and thunder, and, in the end, of feet."
+lua   say "And a goat on the other side of the wall says, distinctly, \"...and I told her so at the TIME.\""
+lua   say "\"There,\" says Mbuya Tsitsi. \"It wears off when one stops being interested. They have a court of their own upon this, thou knowest. It sits after dark. They would sooner do it themselves than have the king do it; he always gets the wrong lion.\""
+lua   stage(2)
+lua   journal "Mbuya Tsitsi has given thee something to drink, and now thou canst hear what the beasts say. Their court sits after dark, on the grass west of the king's kraal, to try the lion. There is also a cow left who was there on every one of the seven nights."
+lua   mark("the eighth cow", cow:spot())
+lua end)
+lua tsi:topic(function() return stage() == 2 and not done() and "What is in the other pot?" or nil end, function()
+lua   say "\"Porridge,\" says Mbuya Tsitsi."
+lua   say "She stirs it. It is a very big pot, for one old woman. \"It is for an old gentleman,\" she says. \"He comes round to the back, when the lamps are out. He has some trouble with chewing.\" She tastes it. \"He has been a great man in his day,\" says Mbuya Tsitsi, \"and he would be MORTIFIED. So thou hast not seen this pot.\""
+lua   if choose("How long has he been coming?", "What pot?") == 1 then say "\"Four years,\" says Mbuya Tsitsi. \"He always leaves something on the step. It is generally a feather. I do not ask whose; I think that he finds them.\"" else say "\"Just so,\" says Mbuya Tsitsi." end
+lua   keep.pot = true
+lua end)
+lua
+lua -- ------------------------------------------------------------------ the cow
+lua cow:topic(function()
+lua   if done() then return stage() >= 2 and "Good day" or nil end
+lua   return stage() == 2 and "Where are the others?" or stage() == 1 and "Good day, cow" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "calves" and "\"I do not have to do the VOICES any more,\" says the eighth cow. \"I miss it. I was getting very good as Nyasha.\"" or "\"It is much nicer, now that they are back,\" says the eighth cow. \"One can stop in the middle of a moo; and somebody else will finish it.\"")
+lua     return
+lua   end
+lua   if stage() == 1 then say "She moos. It is quite high. Then she looks to see whether anyone is watching; and does it again, a good deal lower. It is an odd sort of cow." return end
+lua   say "\"What others?\" says the eighth cow, at once. \"We are all here. That is Nyasha. MOO. That was me; I am Rufaro. Moo-oo.\" She stops. \"Thou canst hear me,\" says the eighth cow."
+lua   say "\"Oh, thank goodness,\" says the eighth cow. \"I am so hoarse.\""
+lua   say "\"They have gone to the children,\" she says. \"Over the water. One can hear them, on a still night. It is not FAR; one only has to keep one's nose up. The boy let them out. He did it very nicely; he told each of them to mind the step. But I am twenty, and I have a hip. So I said, 'Go along; I will stop here and be all of us.' So that nobody should notice.\""
+lua   if choose("Everybody has noticed", "It is very well done") == 1 then say "\"Have they?\" says the eighth cow. She is a good deal cast down. \"I thought that it was the lower ones,\" she says." else say "\"One has to THINK oneself into them,\" says the eighth cow." end
+lua   keep.cow = true
+lua   journal "The seven cows were not eaten. They swam over to the island, one each night, to the calves that had been sold there; and Farai the herdsman let them out. Speak to him. The court of the beasts sits by night on the grass west of the kraal, to try the lion for it."
+lua   mark("Farai the herdsman", far:spot())
+lua end)
+lua
+lua -- --------------------------------------------------------------- the court
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   keep.now = nil
+lua   if how == "glory" then give("gold", 300) fame(500) karma(150) else give("gold", 480) fame(450) karma(600) end
+lua   give("healpotion", 2)
+lua   for _, p in ipairs(BENCH) do p:hide() end
+lua   fade(0)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua local function trial()
+lua   scene(function()
+lua     keep.now = true
+lua     camera(COURT)
+lua     picture "the court"
+lua     if not keep.sat then
+lua       keep.sat = true
+lua       say "They have left a place in the ring. It is about as wide as a person."
+lua       ele:say "I remember a trial upon this grass, before the stones were there. It was the same moon. Who speaks for him?"
+lua       say "Nobody does. And then the whole of the ring is looking at thee."
+lua       zeb:say "I saw it! I saw the whole thing. It was dark. There was something STRIPED."
+lua       ele:say "That was thy leg, child."
+lua       zeb:say "It had a great many teeth."
+lua       hip:say "I was in the water. I am always in the water. I heard them come down; one each night. They got in."
+lua       ele:say "And didst thou hear a lion?"
+lua       hip:say "I heard somebody say 'Mind the step'."
+lua       gir:say "I could see a lamp. It came as far as the bush, and it went home again. I did not like to mention it. One sees so much; and people think that one is looking down on them."
+lua       say "And the Mother of Elephants turns to the lion. He is lying in the middle, with his paws crossed. He has a scar over one eye; he has a mane like a burnt hayrick. He takes his time."
+lua       lio:say "I did it."
+lua       ele:say "All seven?"
+lua       lio:say "One after the other. It was nothing. I ate them whole."
+lua       say "There goes round the ring a sort of sigh. Some of it is horror; but there is something in it that is more like envy. He has shut his eyes; and one can see that he is happier than he has been for a long time."
+lua       ele:say "It is death, by the spears. Thou knowest that."
+lua       lio:say "I should hope so."
+lua     else
+lua       say "They have left thy place. The lion has got up a little higher, for the light."
+lua       ele:say "He says that he did it. We were at that. Who speaks for him?"
+lua     end
+lua     local opts, how = {}, {}
+lua     if keep.pot then opts[#opts + 1] = "Ask him to open his mouth" how[#opts] = "teeth" end
+lua     if keep.far then opts[#opts + 1] = "Farai. Come and stand next to me" how[#opts] = "calves" end
+lua     opts[#opts + 1] = "Then it is so. He is a terrible lion" how[#opts] = "glory"
+lua     opts[#opts + 1] = "I am not ready; let it stand over" how[#opts] = "wait"
+lua     local n = how[choose(opts)]
+lua     if n == "wait" then
+lua       ele:say "It can stand. I have stood over things for ninety years."
+lua       keep.now = nil
+lua       keep.rest = 25
+lua       picture() camera()
+lua       return
+lua     end
+lua     if n == "teeth" then
+lua       say "It becomes very quiet."
+lua       lio:say "I do not see that that has anything to do with it."
+lua       ele:say "Open."
+lua       say "He looks at thee. It is not an angry look; thou couldst have borne it better. And he opens his mouth. There is the moon in it; and there is nothing else in there at all."
+lua       lio:say "I had a very good set."
+lua       say "And nobody laughs. He waits for it. He has waited for four years. The impala are looking at their feet."
+lua       zeb:say "But we KNEW."
+lua       lio:say "You run. Every evening. I come over that hill; and I roar, and you RUN."
+lua       hip:say "Well, of course they do. It would be so rude not to."
+lua       ele:say "They draw lots, old man, for who is to go last, and stumble. The little ones ask for it. It is the best part of their day."
+lua       picture "the old gentleman"
+lua       say "He says nothing for so long that the moon goes behind the tree. \"You run very well,\" says the lion, in the end; and his voice is not quite steady. And then he says that he believes that there is somebody keeping something hot for him; and would anyone care to come?"
+lua       finale("teeth", "The old lion has been let off. He was a good deal upset. He comes over the hill every evening, and roars, and they run; and there is a new one, very small, who stumbles beautifully. The spears went out at sunrise, and met all the beasts of Nyanza standing in a row, and came home.")
+lua     elseif n == "calves" then
+lua       say "He comes out of the dark, with his lamp. He cannot hear them. All that he can see is that there are elephants; and a hippopotamus; and that they are waiting for him to begin."
+lua       far:say "It was me."
+lua       say "He says it to the lion. He says all of it. He says about the calves, and the rope; and he gets to where he said that he would be asleep; and there he stops, and holds the lamp up, so that they can see his face."
+lua       ele:say "I had one taken, once. I went after her for a year. There was nobody who took the rope off."
+lua       say "She puts out her trunk, and feels him over, from the top down, like someone looking for the right page. And then she walks away toward the town; and all of them get up, and go after her; and at sunrise, when the king comes out with the spears, there they are."
+lua       fade(1, 1) wait(1) fade(0, 1)
+lua       far:say "It was me."
+lua       say "The king hears it. He is a stout man, and he has not had his breakfast. \"Who sold the calves?\" says the king. It is the steward who has to say it. \"You did, Mambo. You said, 'Sell what is not needed.'\" And the king looks at the kraal; there is one old cow in it, who is mooing in seven voices, as hard as she can."
+lua       say "\"Get me a BOAT,\" says the king."
+lua       picture "seven and seven"
+lua       say "But they would not go in the boat. They came round by the shore."
+lua       say "\"Not proven,\" says the Mother of Elephants, of the lion. It is what he likes the best of all. He says it over to himself. It sounds as if there might have been something in it."
+lua       finale("calves", "Seven white cows came home to Dzimba along the edge of the lake, with seven calves; the king had bought them back himself, and had been charged double, and paid it. Farai is still the herdsman. And upon the lion it was found: Not Proven. He has had it put about.")
+lua     else
+lua       say "The lion opens one eye. He looks at thee for a good while, with the most perfect understanding."
+lua       ele:say "And that is what thou sayest. Very well. I shall remember it so."
+lua       ele:say "He is too terrible to be let live among us; and he is too terrible to be killed: who would dare? Let him go over the lake, to the great trees; and let nobody follow him."
+lua       lio:say "They would not come back."
+lua       ele:say "No."
+lua       sound "roar"
+lua       say "He goes out of the ring by himself. They fall back on both sides to let him by; the small ones hide; the zebra faints. He goes very slowly, so that it shall last. And as he comes past thee he says, out of the side of his mouth, which has nothing in it: \"I am OBLIGED to thee.\""
+lua       finale("glory", "The Terror of Dzimba has been driven out beyond the lake. The spears never found him. There is a song; in it there are seventy cows. And on some nights, when the lamps are out, a dugout comes over from the other side, with a very large passenger; and Mbuya Tsitsi goes round to the back with a pot.")
+lua     end
+lua   end)
+lua end
+lua
+lua every(0.6, function()
+lua   if keep.rest then keep.rest = keep.rest - 0.6 if keep.rest <= 0 then keep.rest = nil end return end
+lua   if not done() and stage() == 2 and keep.up and not keep.now and night() and near(COURT, 5) then trial() end
+lua end)

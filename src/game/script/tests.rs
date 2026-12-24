@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (28, 93));
+        assert_eq!((p.quests.len(), p.folk.len()), (30, 105));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -3021,4 +3021,167 @@ fn short_weight_is_made_up() {
         assert!(known(p) && plate(p).is_some(), "{p}");
     }
     assert!(!known("scales:x"));
+}
+
+#[test]
+fn the_door_in_the_tower_is_not_one() {
+    fn turn(g: &mut Game, (x, y): (i32, i32), to: &str) {
+        g.arrive(Pending::Use(x, y));
+        watch(g, &[to]);
+    }
+    for (seed, how, with) in [
+        (640, "from where I began", "a grey stone"),
+        (1997, "whoever is next", "a lamp in it"),
+        (640, "her mother's", "a white pebble"),
+    ] {
+        let mut g = shipped(seed);
+        talk(&mut g, "Rudo the sweeper");
+        say(&mut g, "sweep round it");
+        assert!(say(&mut g, "the king say").contains("elbows"));
+        bye(&mut g);
+        talk(&mut g, "Rudo the sweeper");
+        assert!(say(&mut g, "the birds again").contains("waiting to be let in"));
+        bye(&mut g);
+        for (who, what, then, said) in [
+            (
+                "Dom Baltasar Pimentel",
+                "found out",
+                "ask them",
+                "the desert",
+            ),
+            ("Chenjerai the carver", "look at", "A fish", "the next"),
+            ("Sekai", "playing", "come from", "over the GRASS"),
+        ] {
+            talk(&mut g, who);
+            say(&mut g, what);
+            assert!(say(&mut g, then).contains(said), "{who}");
+            bye(&mut g);
+        }
+        let tower = (216, 1504);
+        g.arrive(Pending::Use(tower.0, tower.1));
+        watch(&mut g, &[]);
+        turn(&mut g, (204, 1507), "West");
+        turn(&mut g, (208, 1507), "North");
+        turn(&mut g, (212, 1507), "Leave it");
+        turn(&mut g, (212, 1507), "East");
+        turn(&mut g, (215, 1507), "South");
+        turn(&mut g, (214, 1499), "West");
+        g.arrive(Pending::Use(tower.0, tower.1));
+        watch(&mut g, &[]);
+        assert_eq!(g.tales.kept[&29].stage, 1);
+        turn(&mut g, (217, 1501), "South");
+        run(&mut g, 0.6);
+        watch(&mut g, &[]);
+        assert_eq!(g.tales.kept[&29].stage, 2);
+        talk(&mut g, "Rudo the sweeper");
+        say(&mut g, "What is it");
+        if how.contains("mother") {
+            assert!(say(&mut g, "thy mother's").contains("a SHOE"));
+        } else {
+            say(&mut g, "everybody who came");
+        }
+        bye(&mut g);
+        g.arrive(Pending::Use(tower.0, tower.1));
+        watch(&mut g, &["Not yet"]);
+        g.arrive(Pending::Use(tower.0, tower.1));
+        let name = ["Say thy name"];
+        let n = how.contains("began") as usize;
+        watch(&mut g, &[&[how], &name[..n]].concat());
+        let q = &g.tales.kept[&29];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        for (who, what) in [
+            ("Rudo the sweeper", "still no door"),
+            ("Dom Baltasar Pimentel", "thou write"),
+            ("Chenjerai the carver", "thou making"),
+            ("Sekai", "a stone in it"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 40);
+            bye(&mut g);
+        }
+        well(&g);
+    }
+}
+
+#[test]
+fn the_lion_is_tried() {
+    for (seed, how, with) in [
+        (640, "open his mouth", "stumbles beautifully"),
+        (1997, "stand next to me", "Not Proven"),
+        (640, "a terrible lion", "seventy cows"),
+    ] {
+        let mut g = shipped(seed);
+        let sits = |g: &Game| {
+            let i = g.person("the accused").unwrap();
+            !g.tales.away.contains(&g.ents[i].id)
+        };
+        dusk(&mut g, false);
+        talk(&mut g, "Farai the herdsman");
+        say(&mut g, "Only the one");
+        say(&mut g, "what dost thou say");
+        bye(&mut g);
+        g.arrive(Pending::Use(200, 1535));
+        watch(&mut g, &[]);
+        talk(&mut g, "Mbuya Tsitsi");
+        assert!(say(&mut g, "hear beasts").contains("the wrong lion"));
+        bye(&mut g);
+        run(&mut g, 1.5);
+        assert!(!sits(&g), "not by day");
+        if how.contains("mouth") {
+            talk(&mut g, "Mbuya Tsitsi");
+            say(&mut g, "the other pot");
+            assert!(say(&mut g, "How long").contains("a feather"));
+            bye(&mut g);
+        }
+        if how.contains("next to me") {
+            talk(&mut g, "the eighth cow");
+            say(&mut g, "the others");
+            say(&mut g, "has noticed");
+            bye(&mut g);
+            talk(&mut g, "Farai the herdsman");
+            say(&mut g, "has told me");
+            say(&mut g, "say it now");
+            bye(&mut g);
+        }
+        dusk(&mut g, true);
+        run(&mut g, 1.5);
+        assert!(sits(&g));
+        // (they are seen as what they are)
+        let i = g.person("the accused").unwrap();
+        assert!(g.wild_row(&g.ents[i]).is_some() && g.wild_lies(&g.ents[i]));
+        stand(&mut g, 190, 1538);
+        watch(&mut g, &["let it stand"]);
+        g.ents[0].x = 210.0;
+        run(&mut g, 60.0);
+        dusk(&mut g, true);
+        run(&mut g, 1.2);
+        stand(&mut g, 190, 1538);
+        watch(&mut g, &[how]);
+        let q = &g.tales.kept[&30];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        run(&mut g, 1.5);
+        assert!(!sits(&g));
+        for (who, what) in [
+            ("Farai the herdsman", "the cattle"),
+            ("Mbuya Tsitsi", "old gentleman"),
+            ("the eighth cow", "Good day"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 40);
+            bye(&mut g);
+        }
+        well(&g);
+    }
+    use crate::bake::plates::{known, plate};
+    for p in [
+        "bird:1w",
+        "bird:5w",
+        "bird:6s",
+        "the birds sing",
+        "the court",
+        "seven and seven",
+    ] {
+        assert!(known(p) && plate(p).is_some(), "{p}");
+    }
+    assert!(!known("bird:7n") && !known("bird:1x"));
 }

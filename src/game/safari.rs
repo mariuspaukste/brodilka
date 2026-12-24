@@ -53,19 +53,24 @@ fn prey(id: &str) -> bool {
 impl Game {
     /// Which row of the wilds' sheet a creature has, if it is of them.
     pub fn wild_row(&self, e: &Ent) -> Option<usize> {
-        match e.k {
+        // (or the look of one: a quest's `$as lion`)
+        match e.guise.map_or(e.k, EK::Mon) {
             EK::Mon(m) => row_of(MONS[m].id),
             _ => None,
         }
     }
     /// Is it lying down?
     pub fn wild_lies(&self, e: &Ent) -> bool {
-        e.path.is_empty() && self.safari.still.contains_key(&e.id)
+        // (an old lion who has something to say says it lying down)
+        let old = e.guise.is_some_and(|m| hunts(MONS[m].id));
+        e.path.is_empty() && (old || self.safari.still.contains_key(&e.id))
     }
     /// Has it its head down, to graze or to drink? (Now and then it looks
     /// about.)
     pub fn wild_grazes(&self, e: &Ent) -> bool {
-        e.path.is_empty() && (self.clock * 0.13 + e.id as f32 * 0.37).fract() < 0.62
+        e.guise.is_none()
+            && e.path.is_empty()
+            && (self.clock * 0.13 + e.id as f32 * 0.37).fract() < 0.62
     }
 
     /// One beast's moment. False when it has a quarrel with the player, and

@@ -1758,6 +1758,19 @@ pub fn great_sheet() -> Sheet {
         great,
     )
 }
+/// One of the pictures by itself, and where its feet are in it (for the
+/// plates: `bake/plates/nyanza.rs`).
+pub(super) fn alone(big: bool, k: usize) -> (super::Atlas, (f32, f32)) {
+    if big {
+        let at = super::china::CHINA_GREAT_ANCHOR;
+        (Sheet::alone(k, (GREAT_FW, GREAT_FH), at, great), at)
+    } else {
+        (
+            Sheet::alone(k, (PROP_FW, PROP_FH), PROP_ANCHOR, small),
+            PROP_ANCHOR,
+        )
+    }
+}
 /// Which row of the sheet a beast has.
 pub fn row_of(id: &str) -> Option<usize> {
     KINDS.iter().position(|k| *k == id)

@@ -476,7 +476,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Twenty-eight come with the game (`web/studio/plan.txt`), to be played and to be taken
+Thirty come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -509,7 +509,10 @@ by one word, and what is under the ice; *Who Is It?*, there too, of a dead man
 who cannot say his name at the gate, since it is on his stone and is wrong;
 *Out by a Grain*, inside the greatest pyramid, where nobody has got through in
 three thousand years, for one light weight in nine; *Short Weight*, in the
-spice market of Zafaran, of what comes to a window at night;
+spice market of Zafaran, of what comes to a window at night; *The Door in the
+Tower*, at Dzimba in Nyanza, where six birds are to be turned each to what it
+watches; *The Trial of the Lion*, there too, before a court of beasts, of one who
+says that he did it;
 and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The journal's second tab lists them all (`src/game/ledger.rs`): those under
