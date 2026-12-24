@@ -7810,6 +7810,55 @@ impl Game {
                     c.rect(x0 - 14.0 * z, y0 - 200.0 * z, 28.0 * z, 230.0 * z);
                 }
             }
+            // coins, and flowers after them, on whoever dances
+            FX_PETALS => {
+                let ground = self.map.surface(f.x0.round() as i32, f.y0.round() as i32);
+                let (bx, by) = self.scr_h(f.x0, f.y0, ground);
+                let n = if f.by_player { 34 } else { 7 };
+                for j in 0..n {
+                    let h = |s: i32| crate::world::hash(j, s, 77);
+                    let coin = j < 7;
+                    // (the coins come first; each falls, and lies a little)
+                    let from = if coin {
+                        h(1) * 0.08
+                    } else {
+                        0.04 + h(1) * 0.34
+                    };
+                    let t = ((k - from) / if coin { 0.14 } else { 0.36 }).clamp(0.0, 1.0);
+                    if t <= 0.0 {
+                        continue;
+                    }
+                    let (u, v) = (h(2) - 0.5, h(3) - 0.5);
+                    let sway = if coin {
+                        0.0
+                    } else {
+                        (t * 9.0 + h(4) * 6.0).sin() * 5.0 * (1.0 - t)
+                    };
+                    let x = bx + (u * 62.0 + sway) * z;
+                    let up = if coin {
+                        t * (1.0 - t) * 190.0 + 40.0 * (1.0 - t)
+                    } else {
+                        84.0 * (1.0 - t)
+                    };
+                    let y = by + (v * 26.0 + 2.0 - up) * z;
+                    let a = ((1.0 - k) * 5.0).min(1.0);
+                    let col = if coin {
+                        0xf8d058ff
+                    } else {
+                        [0xe83858ff, 0xf8a038ff, 0xf8e8d8ff, 0xf070a0ff][j as usize % 4]
+                    };
+                    // (it turns as it falls)
+                    let w = if t < 1.0 {
+                        (t * 22.0 + h(5) * 6.0).cos().abs().max(0.3)
+                    } else {
+                        1.0
+                    };
+                    c.fill(with_a(shade(col, 0.6), a));
+                    c.ell(x, y + 0.8 * z, 3.4 * z * w, 2.2 * z);
+                    c.fill(with_a(col, a));
+                    c.ell(x, y, 3.1 * z * w, 2.0 * z);
+                }
+            }
             FX_BLOOD => {
                 let (bx, by) = self.scr_h(
                     f.x0,

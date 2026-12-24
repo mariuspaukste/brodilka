@@ -183,11 +183,20 @@ impl Game {
                 return;
             }
             if let Some(id) = self.sprites.revue[(k & 255) / 128] {
-                const DANCE: [u8; 16] = [0, 1, 2, 3, 0, 1, 2, 3, 5, 4, 7, 6, 5, 4, 7, 6];
-                let f = DANCE[(t * 3.2) as usize % 16] as usize;
+                // the dance of the house; then what the temples' dancers
+                // are asked for: slow as a river, quick as a thief, and a
+                // peacock, who stops to be looked at (`shows/patron.rs`)
+                const DANCE: [(f32, [u8; 16]); 4] = [
+                    (3.2, [0, 1, 2, 3, 0, 1, 2, 3, 5, 4, 7, 6, 5, 4, 7, 6]),
+                    (2.0, [0, 0, 1, 1, 2, 2, 3, 3, 7, 7, 6, 6, 5, 5, 4, 4]),
+                    (4.4, [4, 5, 4, 5, 0, 1, 0, 1, 6, 7, 6, 7, 2, 3, 2, 3]),
+                    (2.6, [6, 6, 7, 7, 6, 6, 7, 7, 0, 1, 2, 3, 3, 2, 1, 0]),
+                ];
+                let (fast, steps) = DANCE[(k >> 4 & 7) % DANCE.len()];
+                let f = steps[(t * fast) as usize % 16] as usize;
                 let (ax, ay) = bake::PROP_ANCHOR;
                 let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);
-                let k = (k & 127) * bake::revue::FIGURES + f;
+                let k = (k & 15) * bake::revue::FIGURES + f;
                 c.sprite(id, k, fw, fh, ax, ay, sx, sy, z, (e.anim.face < 0.0) as u32);
             }
             return;

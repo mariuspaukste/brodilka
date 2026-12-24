@@ -716,6 +716,8 @@ pub struct Pl {
     /// seconds till the Vampire's Kiss turns them (0: none), and turned
     /// (`vampire.rs`)
     pub kiss: f32,
+    /// gold given to the dancers, house by house (`shows/patron.rs`)
+    pub tips: [u32; shows::HOUSES],
     pub vampire: bool,
     /// the night they scattered grave dust on themselves (`peddler.rs`)
     pub dust_day: Option<i64>,
@@ -826,6 +828,7 @@ impl Pl {
             rot_t: 0.0,
             blessed_day: None,
             kiss: 0.0,
+            tips: [0; shows::HOUSES],
             vampire: false,
             dust_day: None,
             atoned: (i64::MIN, 0),
@@ -4395,6 +4398,7 @@ impl Game {
             FX_EXPLOSION => 0.6,
             FX_FLAMESTRIKE => 0.7,
             FX_HARM => 0.4,
+            FX_PETALS => 5.0,
             _ => 0.5,
         };
         self.fx.push(Fx {
@@ -4789,7 +4793,9 @@ impl Game {
                             // the window's own words are not shown to the living
                             let (tale, _) = self.quest_talk(i, v);
                             let mut own = self.info(i).map_or(vec![], |f| f.says.clone());
-                            if let Some((lines, _)) = self.cargo_talk(id) {
+                            if let Some((lines, _)) = self.dance_talk(id) {
+                                own = lines;
+                            } else if let Some((lines, _)) = self.cargo_talk(id) {
                                 let all: Vec<&str> = lines.iter().map(|l| unquote(l)).collect();
                                 own = vec![all.join(" ")];
                             } else if own.is_empty() && self.clock as i64 / 4 % 2 == 0 {

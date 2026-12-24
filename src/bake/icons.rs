@@ -99,6 +99,7 @@ pub const ICONS: &[&str] = &[
     "starglass",
     "moonblade",
     "starcloak",
+    "hairflower",
     "goblet",
     "salt",
     "pepper",
@@ -1580,6 +1581,58 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0xf0d880ff,
                 Mat::Metal,
             );
+        }
+        "hairflower" => {
+            // a red hibiscus, its long gold thread, two leaves, a pin
+            for s in [-1.0f32, 1.0] {
+                m.seg(
+                    (s * 0.12, -0.16),
+                    (s * 0.34, -0.34),
+                    0.08,
+                    0.03,
+                    0x3e7a34ff,
+                    Mat::Matte,
+                );
+            }
+            m.seg((0.0, -0.1), (0.06, -0.44), 0.02, 0.014, GOLD, Mat::Metal);
+            for i in 0..5 {
+                let a = 1.57 + i as f32 * std::f32::consts::TAU / 5.0;
+                let (c, s) = (a.cos(), a.sin());
+                m.seg(
+                    (c * 0.08, s * 0.08),
+                    (c * 0.24, s * 0.24),
+                    0.06,
+                    0.135,
+                    0xd8304cff,
+                    Mat::Matte,
+                );
+                m.seg3(
+                    [c * 0.06, s * 0.06, 0.12],
+                    [c * 0.26, s * 0.26, 0.12],
+                    0.02,
+                    0.012,
+                    0xf88098ff,
+                    Mat::Matte,
+                );
+            }
+            m.seg3(
+                [0.0, 0.0, 0.12],
+                [0.16, 0.2, 0.2],
+                0.03,
+                0.022,
+                0xf8d860ff,
+                Mat::Metal,
+            );
+            for (h, v) in [(0.18f32, 0.24f32), (0.22, 0.2), (0.14, 0.26)] {
+                m.seg3(
+                    [h, v, 0.2],
+                    [h, v, 0.2],
+                    0.026,
+                    0.026,
+                    0xfff0a0ff,
+                    Mat::Metal,
+                );
+            }
         }
         "waybread" => {
             // a pale cake in a folded leaf, tied across

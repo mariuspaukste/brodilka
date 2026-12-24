@@ -1024,6 +1024,17 @@ static ITEMS_DEF: &[ItemDef] = &[
         plural: "cups of desert rose tea",
         ..B
     },
+    // thrown back by a dancer (`game/shows/patron.rs`)
+    ItemDef {
+        id: "hairflower",
+        name: "flower from a dancer's hair",
+        k: K::Resource,
+        price: 10,
+        stack: true,
+        icon: "🌺",
+        plural: "flowers from dancers' hair",
+        ..B
+    },
     ItemDef {
         id: "starglass",
         name: "shard of starglass",
@@ -1540,6 +1551,8 @@ pub const FX_SPARK: u8 = 11;
 pub const FX_BLOOD: u8 = 12;
 /// an arrow from a bow (`game.rs`, the player's swing)
 pub const FX_SHAFT: u8 = 13;
+/// coins thrown to a dancer, and flowers
+pub const FX_PETALS: u8 = 14;
 
 #[derive(Clone)]
 pub struct SpellDef {

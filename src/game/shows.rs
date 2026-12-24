@@ -17,11 +17,17 @@
 //!   foot, from the morning until late; and by the ghats of Kanakpur, in the
 //!   Hall of Mirrors, two acts more.
 //!
+//! The dancers may be given something, and asked for a dance
+//! (`shows/patron.rs`).
+//!
 //! They are there while the player is near and are not saved. Like the
 //! caravans' people they keep their own places (`Game::in_show`).
 use super::*;
 use crate::bake::warm as art;
 use crate::economy::{OSTIA, ROMA};
+
+pub mod patron;
+pub use patron::HOUSES;
 
 const SEEN: f32 = 30.0;
 const UNSEEN: f32 = 40.0;
@@ -65,6 +71,9 @@ struct Troupe {
     /// who dances in each act, and what it is called out as
     acts: &'static [(&'static str, [&'static str; 3])],
     band: [(&'static str, usize); 2],
+    /// what they can be asked to tell, where there is but one act, and how
+    /// it is sung
+    tales: &'static [(&'static str, [&'static str; 3])],
     crowd: &'static str,
     lines: &'static [&'static str],
     /// where each of them is, and which way they look: the dancers, the
@@ -89,6 +98,7 @@ const HOUSE: Troupe = Troupe {
         ("Zeca the drummer", V_FOLK),
         ("Old Nonato, on the lute", V_MINSTREL),
     ],
+    tales: &[],
     crowd: "a patron",
     lines: &[
         "Bravo!",
@@ -124,6 +134,7 @@ const TEMPLE: Troupe = Troupe {
         ("Raghunath, on the long drum", V_FOLK),
         ("Vasanta, who sings", V_MINSTREL),
     ],
+    tales: &patron::TALES,
     crowd: "a pilgrim",
     lines: &[
         "Look at the hands. It is all in the hands.",
@@ -185,6 +196,7 @@ const MIRRORS: Troupe = Troupe {
         ("Ghulam, on the two drums", V_FOLK),
         ("Old Pandit Ravi, on the long lute", V_MINSTREL),
     ],
+    tales: &[],
     crowd: "a guest",
     lines: &[
         "Wah! Wah!",
@@ -229,8 +241,12 @@ impl Troupe {
         Some((beat / (ACT + CHANGE) % n) as usize)
     }
     /// The picture of dancer `j` in it (`render/studio.rs`).
-    fn picture(&self, act: Option<usize>, j: usize) -> usize {
-        4 << 8 | act.map_or(255, |a| self.sheet * 128 + self.first + a * 3 + j)
+    /// `tale`: how they step it.
+    fn picture(&self, act: Option<usize>, j: usize, tale: usize) -> usize {
+        4 << 8
+            | act.map_or(255, |a| {
+                self.sheet * 128 + tale * 16 + self.first + a * 3 + j
+            })
     }
 }
 
@@ -245,7 +261,10 @@ pub struct Show {
     /// who is in it, how far behind the first and how far to the side; and
     /// the picture of a thing that is carried, not a person
     pub cast: Vec<(u32, f32, f32, Option<usize>)>,
-    /// the games: blows struck in this bout, seconds to the next
+    /// which tale they have been asked for (0: none)
+    tale: usize,
+    /// the games: blows struck in this bout, seconds to the next; the
+    /// dancers: beats of the drum
     blows: u32,
     next: f32,
 }
@@ -378,6 +397,7 @@ impl Game {
                     dir: 1.0,
                     rest: 3.0,
                     cast: vec![],
+                    tale: 0,
                     blows: 0,
                     next: 2.0,
                 });
@@ -487,9 +507,9 @@ impl Game {
             }
             What::Revue | What::Kanakpur | What::Suryagarh | What::Mirrors => {
                 let t = what.troupe().unwrap();
-                self.shows[k].blows = 0;
+                (self.shows[k].blows, self.shows[k].tale) = (0, 0);
                 for (j, name) in t.acts[0].1.into_iter().enumerate() {
-                    add(self, name, V_FOLK, 0.0, 0.0, Some(t.picture(Some(0), j)));
+                    add(self, name, V_FOLK, 0.0, 0.0, Some(t.picture(Some(0), j, 0)));
                 }
                 for (name, v) in t.band {
                     add(self, name, v, 0.0, 0.0, None);
@@ -627,7 +647,7 @@ impl Game {
         let act = t.act(beat);
         if act != t.act(beat.wrapping_sub(1)) {
             for j in 0..3 {
-                self.shows[k].cast[j].3 = Some(t.picture(act, j));
+                self.shows[k].cast[j].3 = Some(t.picture(act, j, 0));
                 if let (Some(a), Some(i)) = (act, who(self, j)) {
                     self.ents[i].name = t.acts[a].1[j].into();
                 }
@@ -639,6 +659,7 @@ impl Game {
                 }
             }
         }
+        self.tale_told(k, beat);
         if let Some(i) = who(self, 3).filter(|&i| near(self, i)) {
             if beat % 8 != 7 && act.is_some() {
                 self.sfx_at(sfx::S_DRUM, i);
@@ -650,7 +671,7 @@ impl Game {
                 self.sfx_at(sfx::S_LUTE, i);
             }
         }
-        if beat % 24 == 20 {
+        if beat % 24 == 20 && self.shows[k].tale == 0 {
             let m = self.rng.range(5, t.places.len() as i32 - 1) as usize;
             let line = *self.rng.pick(t.lines);
             if let Some(i) = who(self, m).filter(|&i| near(self, i)) {
@@ -739,7 +760,7 @@ mod tests {
         g.update(1.0 / 30.0);
         g
     }
-    fn show(g: &Game, w: What) -> &Show {
+    pub(super) fn show(g: &Game, w: What) -> &Show {
         g.shows.iter().find(|s| s.what == w).expect("a show")
     }
 

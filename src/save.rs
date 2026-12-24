@@ -108,6 +108,9 @@ impl Game {
         if pl.kiss > 0.0 {
             kv("kiss", format!("{:.1}", pl.kiss));
         }
+        if pl.tips != [0; crate::game::shows::HOUSES] {
+            kv("tips", pl.tips.map(|n| n.to_string()).join(","));
+        }
         if pl.vampire {
             kv("vampire", "1".into());
         }
@@ -303,6 +306,11 @@ impl Game {
                         .parse::<f32>()
                         .unwrap_or(0.0)
                         .clamp(0.0, crate::game::vampire::TURN_T)
+                }
+                "tips" => {
+                    for (n, x) in pl.tips.iter_mut().zip(v.split(',')) {
+                        *n = x.parse().unwrap_or(0);
+                    }
                 }
                 "vampire" => pl.vampire = v == "1",
                 "count" => count_slain = v == "slain",

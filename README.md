@@ -1948,7 +1948,11 @@ screen with lamps behind it, and four portraits of Indian dancers on the walls.
 The house itself is carved all over (`src/bake/mandapa.rs`), after the temples
 of Belur and Halebidu: elephants, creepers and lions round its foot, dancers
 and musicians in niches between turned pillars, and towers upon the roof. The
-studio has the same walls, as *Carved dance hall*, and the statues.
+studio has the same walls, as *Carved dance hall*, and the statues. All the
+dancers can be spoken to (`src/game/shows/patron.rs`): thrown a coin, or a
+handful, for which a flower comes back; and asked for another of their acts,
+or, at the two temples' floors, for one of three tales, danced while it is
+sung. A house that has had a hundred gold dances what it is asked for nothing.
 
 The houses and the floors are laid out in the plan; the stage, the curtain, the
 dancing-floor and the paintings are in the build studio, among the furniture.
