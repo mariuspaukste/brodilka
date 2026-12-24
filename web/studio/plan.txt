@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, nineteen quests to play and to take apart (Quests, in the studio).
+# So far, twenty quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -3888,4 +3888,242 @@ lua       fade(0)
 lua       keep.wait = nil
 lua     end
 lua   end)
+lua end)
+# A Lamp and a Cloth, in Chang'an: written in Lua. A shadow is put together
+# from what four people say of her (`picture "shadow:<hair><how><hand>"`).
+folk npc:6 111 1021 0 | Old Shen the shadow-player | 6 111 1021 | It is all in the wrist. It was. | Leather and a lamp, that is the whole of it. | $face 8 | $dress 5a2c2c 8c8c94
+folk npc:6 115 1019 0 | General Meng | 6 115 1019 | I am quite comfortable. | It is a good seat. One sees everything. | $face 4 | $dress 24343c c8c8c8
+folk npc:6 131 1018 0 | Meng Yu the schoolmistress | | Again, from the top. | He was not cruel. He was in Gansu. | $face 3 | $dress 3c6a7c 1c181c
+folk npc:6 131 1002 0 | Auntie Pang the cook | | If it is not hot it is not soup. | Thirty years in that kitchen. | $face 5 | $dress 7a5a3c 8c8c94 | $sells mooncake,bread
+folk npc:5 116 1023 0 | Night-watchman Dou | | Fifth watch, and all is well. More or less. | One sees some things. One says good evening. | $face 1
+quest 20 A Lamp and a Cloth
+lua -- A Lamp and a Cloth: everybody has a different piece of her.
+lua
+lua local shen  = person "Old Shen the shadow-player"
+lua local meng  = person "General Meng"
+lua local yu    = person "Meng Yu the schoolmistress"
+lua local pang  = person "Auntie Pang the cook"
+lua local dou   = person "Night-watchman Dou"
+lua
+lua local BOOTH = spot(111, 1019)
+lua
+lua local function raise()
+lua   if keep.built or not near(BOOTH, 50) then return end
+lua   keep.built = true
+lua   build("Shadow theatre", BOOTH)
+lua   build("Bench", spot(115, 1018))
+lua   build("Bench", spot(115, 1020))
+lua end
+lua raise()
+lua every(0.5, raise)
+lua
+lua local function heard()
+lua   if keep.hair and keep.step and keep.lap and keep.sock and not keep.all then
+lua     keep.all = true
+lua     journal "The General remembers his wife as she stood at the gate, eleven times. His daughter, the cook and the watchman each saw what she did when he had gone. Go to Old Shen after dark, and put her together."
+lua     mark("Old Shen the shadow-player", shen:spot())
+lua   end
+lua end
+lua
+lua -- ------------------------------------------------------------- the four
+lua meng:topic(function()
+lua   if done() then return "A fine night for it" end
+lua   return stage() == 0 and "Is this seat taken?" or "Tell me about thy wife"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "stay" and "\"She is not here tonight,\" says the General. \"I am. I thought that I would see what else is on. There is one about a monkey.\""
+lua       or keep.ending == "socks" and "He puts out one foot, and draws up the hem of a very good gown. The sock is grey, and is mostly darn. \"Warm,\" says General Meng."
+lua       or "\"I dropped the dragon,\" says General Meng. \"In the second act. They CHEERED.\" He has leather-glue on his sleeve, and children all round him, like a post with sparrows.")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "He is a big old man, and holds himself as if there were a horse under him. He is at the front bench, in the middle. There is nobody else. \"It begins at dark,\" he says. \"It is my wife.\""
+lua     return
+lua   end
+lua   local n = choose("How did she look?", "What was she like?", "And what didst thou take with thee?")
+lua   if n == 1 then
+lua     say "\"I can tell thee exactly,\" says the General. \"I went to the Wall eleven times. Eleven times she stood in the gate. She stood like a spear. Her hair was up, with the three gold pins. She held up one hand. So.\" He holds up one hand. It is quite steady."
+lua     say "\"I looked back once, each time, from the corner. One is allowed once.\""
+lua   elseif n == 2 then
+lua     say "He gives it his whole attention. He looks at the cloth, and the bench, and his boots. \"She was very punctual,\" says the General."
+lua     say "And then, after a time: \"I was home for four years, in thirty. If one adds it up. I have added it up.\" He clears his throat. \"I thought that there would be a good deal of it at the end. She died in the spring, before I had unpacked.\""
+lua   else
+lua     say "\"Baggage?\" The General is on firm ground. \"Two shirts, one razor, a map; six pairs of grey socks. And never once, sir, never ONCE did six pairs get to the Wall. Five, and an odd one. Eleven campaigns! I had the carts turned out. I broke a quartermaster.\""
+lua     say "\"I never got to the bottom of that,\" he says."
+lua     keep.sock = true
+lua     heard()
+lua   end
+lua end)
+lua
+lua yu:topic(function()
+lua   return done() and "Hast thou been to the play?" or stage() >= 1 and "How did thy mother wear her hair?" or "What dost thou teach?"
+lua end, function()
+lua   if done() then
+lua     say "\"We went together,\" says Meng Yu. \"He asked me what I thought of it. He has never asked me what I thought of anything. I talked for two hours. He took NOTES.\""
+lua   elseif stage() < 1 then
+lua     say "\"Reading, and sums,\" she says. \"My father taught me to load a crossbow. It has been less use than he hoped, though it is a comfort to know that I could.\""
+lua   else
+lua     say "\"Up,\" says Meng Yu. \"For him. Three gold pins; it took a maid an hour.\" And then she laughs, as if it had been jogged out of her. \"He would hardly be round the corner. Out they came! All down her back. She said that it was like getting out of a house.\""
+lua     say "\"I sent him to a school-friend's father, once, to ask what one says to one's father,\" she says. \"He sent back that he had been wondering what one says to one's daughter.\""
+lua     keep.hair = true
+lua     heard()
+lua   end
+lua end)
+lua
+lua pang:topic(function()
+lua   return done() and "What is in the pot?" or stage() >= 1 and "Thou wast cook to the Mengs" or "That smells good"
+lua end, function()
+lua   if done() then
+lua     say "\"Soup for two,\" says Auntie Pang. \"He comes round to the kitchen door. He never knew that there WAS a kitchen door. He sits on the step and is in my way.\""
+lua   elseif stage() < 1 then
+lua     say "\"It ought to,\" says Auntie Pang. \"I have been at it since I was nine.\""
+lua   else
+lua     say "\"Thirty years,\" says Auntie Pang. \"Standing? Her? She stood till he was round the corner. Then down she went. On the STEP. In her good gown! I said, madam, the damp.\" She stirs. \"An hour, every time. I used to put the soup back.\""
+lua     say "\"And then in she would come, and say: well, Pang, and what is there for dinner? As if she had been to market.\""
+lua     keep.step = true
+lua     heard()
+lua   end
+lua end)
+lua
+lua dou:topic(function()
+lua   return done() and "What is the hour?" or stage() >= 1 and "Thou goest by the Mengs' gate" or "What dost thou see, at night?"
+lua end, function()
+lua   if done() then
+lua     say "\"Late,\" says Dou. \"There is a light in the General's window. There used not to be. I call it a bit softer, going by there.\""
+lua   elseif stage() < 1 then
+lua     say "\"Cats,\" says the watchman. \"Poets. It is much the same noise.\""
+lua   else
+lua     say "\"I did. I do. She would be there on the mornings that he went,\" says Dou, \"with something in her lap. She was stroking it. I never liked to look. A small grey thing, about so long.\" He shows his hand. \"Limp. It had a hole in one end.\""
+lua     say "\"I took it for a kitten,\" he says. \"That had not been well. I said, good morning, madam, I am sorry for your trouble. And she laughed until she had to hold on to the gate.\""
+lua     keep.lap = true
+lua     heard()
+lua   end
+lua end)
+lua
+lua -- ------------------------------------------------------------- the cloth
+lua local function cloth(h, p, t) return "shadow:" .. (h or "-") .. (p or "-") .. (t or "-") end
+lua local function compose()
+lua   picture(cloth())
+lua   say "Shen lights the lamp. There is a gate upon the cloth, and a step; and nobody there."
+lua   local h = choose("Her hair up, with three gold pins", "Her hair down her back", "A kerchief on her hair") - 1
+lua   picture(cloth(h))
+lua   local p = choose("Standing, like a spear", "Sitting on the step", "Bending down") - 1
+lua   picture(cloth(h, p))
+lua   local v = { "One hand held up", "A fan in her hand" }
+lua   if keep.lap then v[#v + 1] = "A small grey kitten" end
+lua   if keep.sock then v[#v + 1] = "One grey sock" end
+lua   local t = v[choose(v)]
+lua   t = t == "One hand held up" and 0 or t == "A fan in her hand" and 1 or t == "A small grey kitten" and 2 or 3
+lua   picture(cloth(h, p, t))
+lua   return h, p, t
+lua end
+lua
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 500) give("silk", 3) give("mooncake", 4) fame(400) karma(500)
+lua   picture()
+lua   camera()
+lua   finish(words)
+lua end
+lua
+lua local function known()
+lua   sound "bell"
+lua   say "Nobody says anything. On the bench the General has begun to frown, like a man who hears his own name in another room."
+lua   say "\"She has got my SOCK,\" says General Meng."
+lua   say "And then he hears what he has said. Thou canst see it go in. Eleven times. The carts turned out, in the snow. \"She took one,\" he says. \"Each time. She took one out, and kept it.\" He has taken off his hat. \"I thought that she went in,\" he says. \"I looked back; and she was so straight. I thought: well, that is done; and she goes in.\""
+lua   picture "the hand on the cloth"
+lua   say "On the cloth, the lady puts a finger into the sock, and out through the hole in the end; and looks at it; and laughs. One cannot hear it. One can see her shoulders."
+lua   say "It is very well done. Thou lookest round the edge of the cloth to say so. Old Shen is sitting with both his hands in his lap. He is not holding anything."
+lua   if read "rubbing" then
+lua     say "She lays her hand flat against the cloth. Thou knowest that hand: there is one on a stone, at the other end of the world, held up as one holds it against a door. The General gets up, and lays his own against it. This one is in time."
+lua   else
+lua     say "She lays her hand flat against the cloth, as one does against a door. The General has got up. He has one boot on the stage."
+lua   end
+lua   say "\"Sir,\" says Shen, very low. \"There is a rule. One does not go round behind.\""
+lua   local n = choose("Hold his sleeve. Let him look", "Let him go round", "Give him the rods, Shen")
+lua   if n == 1 then
+lua     say "He does not pull. He stands there, as close as the cloth allows, and tells her about the Wall: that it was mostly wind. That there was a fox. She puts her head on one side. It is quite ordinary. It is like any two people, on a step, when the work is done."
+lua     say "The lamp has oil for an hour. It is what she used to take."
+lua     fade(1) till(23) fade(0)
+lua     say "\"Well,\" says General Meng, to the dark. \"And what is there for dinner?\""
+lua     finale("stay", "General Meng has seen his wife. He still comes to the front bench, and has the same seat; but now he watches the play. He has asked his daughter to come and sit by him, and explain it.")
+lua   elseif n == 2 then
+lua     say "He goes round. There is a lamp there, and a stool, and an old man with sore hands. There are three bits of painted leather on a stick. It is not her at all. One could not have expected it."
+lua     say "He stands and looks at them for some time. And then he goes home, and thou with him, since he does not seem to have noticed that he has hold of thine arm. He goes in at the gate; and he sits down on the step, heavily, to see what it was like."
+lua     fade(1) till(6) picture "eleven socks" fade(0)
+lua     say "It is a hollow step. There is a box in it. There are eleven grey socks in the box, in order, with a ticket for each year; and she has darned them, every one."
+lua     say "\"This one has been done TWICE,\" says General Meng."
+lua     finale("socks", "There were eleven socks under the step, and they had all been mended. The General wears them, on alternate days, with great care. He has taken to sitting on the step, and has learnt a good deal there about what goes on in the street.")
+lua   else
+lua     say "Shen looks at his own hands, which shake; and at the General's, which never have. He holds out the rods. \"She will want somebody to laugh AT,\" says Shen. \"There is a soldier in the box. He has a big nose.\""
+lua     picture "the general plays"
+lua     say "It is the worst playing that Chang'an has ever seen. The soldier comes on backwards. He turns out all his carts. He looks in his boots, and under his horse, and down the horse's throat. And on her step the lady sits, with the sock behind her back, as good as gold."
+lua     say "There are children on the bench. Nobody saw them come. They are screaming at him: \"SHE has got it! BEHIND thee!\" And he turns round, always the wrong way. And there are tears running into his beard, and he does not drop her once."
+lua     finale("rods", "General Meng has taken the rods from Old Shen, who tells him what he is doing wrong. The piece is called The Eleventh Sock. It is on every night. It is never quite the same, and it never gets any better, and one cannot find a seat.")
+lua   end
+lua end
+lua
+lua local function act()
+lua   scene(function()
+lua     camera(BOOTH)
+lua     local h, p, t = compose()
+lua     if h == 1 and p == 1 and t == 3 then known() return end
+lua     if t == 2 then
+lua       say "\"We had no kitten,\" says the General. He thinks. \"HAD we a kitten?\" It has upset him a good deal."
+lua     elseif h == 0 and p == 0 and t == 0 then
+lua       say "She stands in the gate, as straight as a spear, and holds up her hand. The General looks at her. \"It is very like,\" he says politely. It is what he has said for forty nights."
+lua     else
+lua       local n = (h == 1 and 1 or 0) + (p == 1 and 1 or 0) + (t == 3 and 1 or 0)
+lua       say(n == 2 and "The General has leaned forward. He has put a hand on each knee. \"That is somebody,\" he says slowly. \"I nearly know who that is.\" And then he shakes his head."
+lua         or n == 1 and "\"No,\" says the General; but he does not say it at once. There was one thing there that he had not known he knew."
+lua         or "\"I do not think that I have met that lady,\" says the General.")
+lua     end
+lua     say "Shen blows out the lamp. Behind the cloth he is rubbing his knuckles. \"Tomorrow,\" he says. \"Or now, if thou art not tired. He will not be going anywhere.\""
+lua     picture()
+lua     camera()
+lua   end)
+lua end
+lua
+lua shen:topic(function()
+lua   if done() then return "Light the lamp" end
+lua   if stage() == 0 then return "What is played here?" end
+lua   return "Put her upon the cloth"
+lua end, function()
+lua   if done() then
+lua     say "\"What wouldst thou see?\" says Old Shen. \"She will not mind. She liked a joke.\""
+lua     scene(function()
+lua       camera(BOOTH)
+lua       compose()
+lua       say "The lady keeps quite still, as leather does. But thou hast the feeling that she would rather have the sock."
+lua       picture()
+lua       camera()
+lua     end)
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"Everything,\" says Shen. \"The Monkey, and the White Snake; dragons, by arrangement.\" He has a box of little people, cut out of leather as thin as a leaf. One holds them against a cloth, before a lamp, and they get up. \"And since the autumn,\" he says, \"only the one.\""
+lua     say "\"It is an old story. There was an emperor who lost a lady, and a man who showed her to him, on a curtain, by a lamp. That was the first of us. So he has heard that; everyone has.\" He nods at the front bench. \"He came, and he said: I will pay thee. Show me my wife.\""
+lua     say "\"I cut her as he told me. He told me very clearly! And every night I put her up; and he looks; and he says, it is very like. And he goes home. And he comes back.\" He holds up his hands, and they are shaking. \"I can do anything with a bit of leather,\" says Shen, \"if somebody tells me who it IS.\""
+lua     if choose("Somebody will know who she was", "He is paying thee, is he not?") == 1 then
+lua       stage(1)
+lua       journal "Old Shen plays the General's dead wife upon a cloth, just as the General remembers her; and the General does not know her. Ask those who saw her when he was not there: his daughter Meng Yu, by the library; Auntie Pang the cook, in the north market; Dou the night-watchman, by the south gate. And ask the General himself about something else."
+lua       mark("Meng Yu", yu:spot())
+lua       say "\"Ask at the kitchen,\" says Shen. \"One should always ask at the kitchen.\""
+lua     else
+lua       say "\"He is,\" says Shen. \"That is what I cannot sleep for.\""
+lua     end
+lua     return
+lua   end
+lua   if not night() then
+lua     say "\"By DAY?\" says Shen. \"One would see two old men and a sheet.\""
+lua     if choose("Wait for dark", "I will come back") == 2 then return end
+lua     scene(function() fade(1) till(20.5) fade(0) end)
+lua     keep.now = true
+lua     return
+lua   end
+lua   act()
+lua end)
+lua
+lua every(0.5, function()
+lua   if keep.now and night() then keep.now = nil if near(BOOTH, 8) then act() end end
 lua end)

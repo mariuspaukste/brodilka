@@ -12,7 +12,7 @@ pub const T_TOWNS: usize = 128;
 /// the market places, by land (`LOOKS`), and then the landmarks
 pub const T_MARKET: usize = 0;
 pub const T_MARK: usize = 5;
-pub const N_TOWNS: usize = 17;
+pub const N_TOWNS: usize = 18;
 /// Maidenburg's (`world/magd.rs`), as the map has it
 pub const T_RIDER: usize = T_TOWNS + 14;
 /// which look each of the `economy::LANDS` has
@@ -36,6 +36,7 @@ pub const TOWN_NAMES: [&str; N_TOWNS] = [
     "Golden rider",
     "Copper bowls",
     "Hour-seller's cart",
+    "Shadow theatre",
 ];
 
 const WOOD: u32 = 0x7a5432ff;
@@ -99,7 +100,8 @@ fn picture(k: usize) -> (P, B) {
         13 => chessboard(pp, bb),
         14 => rider(pp, bb),
         15 => bowls(pp, bb),
-        _ => hour_cart(pp, bb),
+        16 => hour_cart(pp, bb),
+        _ => shadows(pp, bb),
     }
     if k >= T_MARK {
         // (a landmark is to be seen from the next valley)
@@ -2382,6 +2384,105 @@ fn hour_cart(p: &mut P, b: &mut B) {
     );
     ring(p, [0.05, 0.0, 1.85], 0.09, 0.022, GOLD, Mat::Metal);
     ring(p, [0.05, 0.0, 2.11], 0.09, 0.022, GOLD, Mat::Metal);
+}
+/// A shadow-player's booth: a lit cloth in a red lacquer frame under a small
+/// tiled roof, a lady and a gate upon it, and two paper lanterns.
+fn shadows(p: &mut P, b: &mut B) {
+    const LIT: u32 = 0xffdc90ff;
+    bx0(
+        b,
+        [-0.05, 0.0, 0.05],
+        [0.36, 0.86, 0.05],
+        MARBLE_DK,
+        Mat::Stone,
+    );
+    bx0(b, [0.0, 0.0, 0.36], [0.24, 0.76, 0.26], LACQUER, Mat::Wood);
+    for y in [-0.5f32, 0.0, 0.5] {
+        bx0(
+            b,
+            [0.245, y, 0.36],
+            [0.012, 0.2, 0.17],
+            0x2c5a50ff,
+            Mat::Wood,
+        );
+        ring(p, [0.27, y, 0.36], 0.07, 0.02, GOLD, Mat::Metal);
+    }
+    // the cloth, and the lamp behind it
+    bx0(b, [0.1, 0.0, 1.06], [0.02, 0.66, 0.4], LIT, Mat::Glow);
+    for (y, z, h, w) in [
+        (-0.72f32, 1.06f32, 0.46f32, 0.05f32),
+        (0.72, 1.06, 0.46, 0.05),
+    ] {
+        bx0(b, [0.12, y, z], [0.07, w, h], LACQUER, Mat::Wood);
+    }
+    bx0(b, [0.12, 0.0, 1.5], [0.07, 0.77, 0.05], LACQUER, Mat::Wood);
+    bx0(b, [0.14, 0.0, 0.65], [0.09, 0.77, 0.03], GOLD, Mat::Metal);
+    // upon it: a gate, a step, a lady sitting
+    let mut bar = |a: (f32, f32), c: (f32, f32), r: f32, s: f32| {
+        pr(
+            p,
+            [0.15, a.0, a.1],
+            [0.15, c.0, c.1],
+            r,
+            s,
+            DARK,
+            Mat::Matte,
+        );
+    };
+    bar((0.52, 0.72), (0.52, 1.24), 0.03, 0.03);
+    bar((0.16, 0.72), (0.16, 1.24), 0.03, 0.03);
+    bar((0.62, 1.26), (0.06, 1.26), 0.035, 0.035);
+    bar((0.56, 1.35), (0.12, 1.35), 0.03, 0.03);
+    bar((0.1, 0.74), (-0.5, 0.74), 0.035, 0.035);
+    bar((-0.14, 0.84), (-0.12, 1.1), 0.1, 0.05);
+    bar((-0.14, 0.84), (-0.36, 0.86), 0.07, 0.05);
+    bar((-0.36, 0.86), (-0.38, 0.74), 0.05, 0.05);
+    bar((-0.12, 1.2), (-0.12, 1.21), 0.07, 0.07);
+    bar((-0.06, 1.2), (-0.03, 0.96), 0.045, 0.03);
+    bar((-0.14, 1.04), (-0.34, 0.98), 0.025, 0.02);
+    // the roof, its eaves turned up
+    for k in 0..23 {
+        let y = -0.88 + k as f32 * 0.08;
+        let up = (y.abs() / 0.88).powi(4) * 0.14;
+        let v = arc(9, |t| {
+            let x = -0.42 + t * 0.94;
+            let e = (t * 2.0 - 1.0).abs();
+            [x, y, 1.94 + up - 0.36 * e.powf(0.8) + 0.08 * e.powi(6)]
+        });
+        let c = if k % 2 == 0 { 0x3c5a58ff } else { 0x2c4644ff };
+        chain(p, &v, 0.042, 0.042, c, Mat::Matte);
+    }
+    pr(
+        p,
+        [0.05, -0.86, 1.98],
+        [0.05, 0.86, 1.98],
+        0.045,
+        0.045,
+        0x24383aff,
+        Mat::Matte,
+    );
+    for s in [-1.0f32, 1.0] {
+        ball(p, [0.05, s * 0.9, 2.1], 0.06, GOLD, Mat::Metal);
+        pr(
+            p,
+            [0.46, s * 0.78, 1.62],
+            [0.46, s * 0.78, 1.44],
+            0.01,
+            0.01,
+            DARK,
+            Mat::Matte,
+        );
+        ball(p, [0.46, s * 0.78, 1.32], 0.11, 0xe84830ff, Mat::Glow);
+        pr(
+            p,
+            [0.46, s * 0.78, 1.2],
+            [0.46, s * 0.78, 1.08],
+            0.02,
+            0.03,
+            GOLD,
+            Mat::Cloth,
+        );
+    }
 }
 /// A wheel standing up, across y.
 fn ring_up(p: &mut P, c: V3, r: f32, color: u32) {

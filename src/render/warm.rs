@@ -175,6 +175,10 @@ impl Game {
             8 => &[(0.0, 82.0, 420.0, 0xffc860ff)],
             11 => &[(28.0, 72.0, 120.0, 0xffc870ff)],
             // (something at the bottom of it has a little light)
+            17 => &[
+                (0.0, 40.0, 150.0, 0xffc870ff),
+                (30.0, 30.0, 70.0, 0xff7040ff),
+            ],
             16 => &[
                 (-14.0, 30.0, 120.0, 0xffc870ff),
                 (20.0, 34.0, 120.0, 0xb8a0f0ff),

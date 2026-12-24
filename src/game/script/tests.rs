@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (19, 57));
+        assert_eq!((p.quests.len(), p.folk.len()), (20, 62));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -2205,3 +2205,77 @@ fn the_moon_is_led_to_the_cellar_of_hours() {
 }
 /// How the third room is done.
 const THIRD: [&str; 4] = ["Turn B", "Turn C", "Turn D", "Turn F"];
+
+#[test]
+fn a_lamp_and_a_cloth_show_who_she_was() {
+    for (seed, last, with) in [
+        (640, "Hold his sleeve", "has seen his wife"),
+        (1997, "Let him go round", "eleven socks"),
+        (640, "Give him the rods", "The Eleventh Sock"),
+    ] {
+        let mut g = shipped(seed);
+        if seed == 1997 {
+            g.pl.read = Game::read_of("rubbing");
+        }
+        dusk(&mut g, false);
+        stand(&mut g, 114, 1021);
+        run(&mut g, 1.0);
+        assert_ne!(g.map.obj(111, 1019), O_NONE);
+        talk(&mut g, "Old Shen the shadow-player");
+        say(&mut g, "What is played");
+        say(&mut g, "Somebody will know");
+        bye(&mut g);
+        // as he says that she was: by day one has to wait for dark
+        talk(&mut g, "Old Shen the shadow-player");
+        assert!(say(&mut g, "upon the cloth").contains("By DAY"));
+        say(&mut g, "Wait for dark");
+        bye(&mut g);
+        watch(&mut g, &[]);
+        run(&mut g, 0.6);
+        watch(&mut g, &["three gold pins", "like a spear", "One hand"]);
+        assert!(!g.tales.kept[&20].done);
+        talk(&mut g, "Meng Yu the schoolmistress");
+        assert!(say(&mut g, "wear her hair").contains("Out they came"));
+        bye(&mut g);
+        talk(&mut g, "Auntie Pang the cook");
+        assert!(say(&mut g, "cook to the Mengs").contains("On the STEP"));
+        bye(&mut g);
+        talk(&mut g, "Night-watchman Dou");
+        assert!(say(&mut g, "the Mengs' gate").contains("kitten"));
+        bye(&mut g);
+        talk(&mut g, "General Meng");
+        say(&mut g, "about thy wife");
+        assert!(say(&mut g, "take with thee").contains("odd one"));
+        bye(&mut g);
+        assert!(g.tales.kept[&20].journal.contains("put her together"));
+        for a in [
+            &["down her back", "on the step", "kitten"][..],
+            &["down her back", "on the step", "sock", last],
+        ] {
+            talk(&mut g, "Old Shen the shadow-player");
+            say(&mut g, "upon the cloth");
+            bye(&mut g);
+            watch(&mut g, a);
+        }
+        let q = &g.tales.kept[&20];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        for (who, what) in [
+            ("General Meng", "A fine night"),
+            ("Meng Yu the schoolmistress", "been to the play"),
+            ("Auntie Pang the cook", "in the pot"),
+            ("Night-watchman Dou", "the hour"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 60);
+            bye(&mut g);
+        }
+        talk(&mut g, "Old Shen the shadow-player");
+        say(&mut g, "Light the lamp");
+        bye(&mut g);
+        watch(&mut g, &["kerchief", "Bending", "fan"]);
+        well(&g);
+    }
+    use crate::bake::plates::{known, plate};
+    assert!(known("shadow:1--") && plate("shadow:213").is_some());
+    assert!(!known("shadow:3--") && !known("shadow:11") && !known("shadow:114"));
+}
