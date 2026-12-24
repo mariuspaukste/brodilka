@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (20, 64));
+        assert_eq!((p.quests.len(), p.folk.len()), (22, 71));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -743,8 +743,8 @@ fn the_shipped_quests_stand_in_both_worlds() {
         };
         for f in &p.folk {
             assert!(g.person(&f.info.name).is_some());
-            // (behind the bar of the Scarlet Parrot)
-            if f.info.name == "Tio Baltasar" {
+            // (within the Scarlet Parrot)
+            if ["Tio Baltasar", "the Manager"].contains(&&*f.info.name) {
                 assert!(g.map.passable(f.x, f.y));
                 continue;
             }
@@ -2283,4 +2283,171 @@ fn a_lamp_and_a_cloth_show_who_she_was() {
     use crate::bake::plates::{known, plate};
     assert!(known("shadow:1--") && plate("shadow:213").is_some());
     assert!(!known("shadow:3--") && !known("shadow:11") && !known("shadow:114"));
+}
+
+#[test]
+fn the_parrot_says_the_other_half() {
+    for (seed, how, with) in [
+        (640, "wait for the stamp", "read it from the stage"),
+        (1997, "Fetch the nine", "in shawls"),
+        (640, "The Manager ought", "who told them"),
+    ] {
+        let mut g = shipped(seed);
+        dusk(&mut g, false);
+        stand(&mut g, 152, 846);
+        talk(&mut g, "the Manager");
+        assert!(say(&mut g, "Pretty bird").contains("BISHOP"));
+        bye(&mut g);
+        talk(&mut g, "Florinda the understudy");
+        say(&mut g, "not dancing");
+        assert!(say(&mut g, "nobody in the room").contains("Eleven years"));
+        bye(&mut g);
+        for (who, what) in [
+            ("Tio Baltasar", "behind the stage"),
+            ("Senhor Falcão", "selling the house"),
+            ("Dona Zulmira", "About a hatbox"),
+        ] {
+            talk(&mut g, who);
+            assert!(
+                say(&mut g, what).contains("beginning of something"),
+                "{who}"
+            );
+            bye(&mut g);
+        }
+        for (first, rest) in [
+            ("Who took", "BISHOP"),
+            ("Eleven years", "HATBOX"),
+            ("third stair", "creaks"),
+            ("Sign here", "GIRLS"),
+            ("box is light", "until midnight"),
+        ] {
+            talk(&mut g, "the Manager");
+            say(&mut g, "Begin a sentence");
+            assert!(say(&mut g, first).contains(rest));
+            bye(&mut g);
+        }
+        for (who, stage) in [
+            ("Tio Baltasar went", 1),
+            ("Falcão has it", 1),
+            ("Dona Zulmira took", 2),
+        ] {
+            talk(&mut g, "Florinda the understudy");
+            say(&mut g, "About the hatbox");
+            say(&mut g, who);
+            bye(&mut g);
+            assert_eq!(g.tales.kept[&21].stage, stage);
+        }
+        talk(&mut g, "Dona Zulmira");
+        say(&mut g, "who signed");
+        say(&mut g, how);
+        bye(&mut g);
+        watch(
+            &mut g,
+            if how.contains("Manager") {
+                &["Eleven years"]
+            } else {
+                &[]
+            },
+        );
+        run(&mut g, 1.2);
+        let q = &g.tales.kept[&21];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        for (who, what) in [
+            ("Florinda the understudy", "Hast thou danced"),
+            ("Dona Zulmira", "How is the house"),
+            ("Senhor Falcão", "How is business"),
+            ("the Manager", "Good evening"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 60);
+            bye(&mut g);
+        }
+        well(&g);
+    }
+}
+
+#[test]
+fn the_hands_are_read_and_answered() {
+    for (seed, how, with) in [
+        (640, "Fetch Kamala", "two pairs of hands"),
+        (1997, "Say it again, for her", "no talent whatever"),
+        (640, "Tie the bells", "stop rowing"),
+    ] {
+        let mut g = shipped(seed);
+        dusk(&mut g, false);
+        stand(&mut g, 145, 269);
+        talk(&mut g, "Kamala the dancer");
+        say(&mut g, "standing in the doorway");
+        say(&mut g, "no other way");
+        bye(&mut g);
+        for who in [
+            "Phulmati the garland-seller",
+            "Govind the drummer",
+            "Nandu the boatman",
+        ] {
+            talk(&mut g, who);
+            say(&mut g, "What is this sign");
+            bye(&mut g);
+            watch(&mut g, &[]);
+        }
+        talk(&mut g, "Savitri Amma");
+        say(&mut g, "thou art saying");
+        say(&mut g, "Sit with her");
+        bye(&mut g);
+        watch(&mut g, &[]);
+        run(&mut g, 0.6);
+        watch(
+            &mut g,
+            &[
+                "Go home",
+                "Run away",
+                "finished",
+                "Say it again",
+                "moon is up",
+                "Little doe",
+                "A flower",
+                "Say it again",
+                "moon is up",
+                "Little doe",
+                "Come out",
+            ],
+        );
+        assert_eq!(g.tales.kept[&22].stage, 2);
+        talk(&mut g, "Kamala the dancer");
+        assert!(say(&mut g, "Savitri Amma").contains("'the door'"));
+        bye(&mut g);
+        talk(&mut g, "Savitri Amma");
+        say(&mut g, "(Answer her)");
+        bye(&mut g);
+        run(&mut g, 0.6);
+        watch(
+            &mut g,
+            &[
+                "The bee",
+                "The river",
+                "The lotus",
+                "Try again",
+                "The flag",
+                "The deer",
+                "The lotus",
+                how,
+            ],
+        );
+        let q = &g.tales.kept[&22];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        for (who, what) in [
+            ("Savitri Amma", "Greet her"),
+            ("Kamala the dancer", "say today"),
+            ("Phulmati the garland-seller", "How is trade"),
+            ("Nandu the boatman", "How is the river"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 60);
+            bye(&mut g);
+        }
+        well(&g);
+    }
+    use crate::bake::plates::{known, plate};
+    assert!(known("hands:a-f") && plate("hands:bde").is_some());
+    assert!(!known("hands:abg") && !known("hands:ab"));
 }

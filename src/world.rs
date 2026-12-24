@@ -234,6 +234,8 @@ pub const O_TAPESTRY: u8 = 108;
 /// would grow there; the second is walked through (`world/plan.rs`)
 pub const O_PROP: u8 = 109;
 pub const O_PROP_SOFT: u8 = 110;
+/// style bit of the two above: the picture is `res` and 256 more
+pub const PAGE_TWO: u8 = 4;
 /// a picture drawn in the studio (`bake/art.rs`; its id in the tile's
 /// `res`), and one that is walked through or over
 pub const O_ART: u8 = 111;

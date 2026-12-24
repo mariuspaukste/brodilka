@@ -178,12 +178,16 @@ impl Game {
         }
         // a dancer, in the figure that the music has come to
         if k >> 8 == 4 {
-            if let Some(id) = self.sprites.revue {
+            // (nobody, while they change)
+            if k & 255 == 255 {
+                return;
+            }
+            if let Some(id) = self.sprites.revue[(k & 255) / 128] {
                 const DANCE: [u8; 16] = [0, 1, 2, 3, 0, 1, 2, 3, 5, 4, 7, 6, 5, 4, 7, 6];
                 let f = DANCE[(t * 3.2) as usize % 16] as usize;
                 let (ax, ay) = bake::PROP_ANCHOR;
                 let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);
-                let k = (k & 255) * bake::revue::FIGURES + f;
+                let k = (k & 127) * bake::revue::FIGURES + f;
                 c.sprite(id, k, fw, fh, ax, ay, sx, sy, z, (e.anim.face < 0.0) as u32);
             }
             return;
@@ -249,7 +253,7 @@ impl Game {
         }
         // the lamps are lit with the rest at dusk
         let lit = self.lamps_lit();
-        let mut k = k;
+        let mut k = k + if style & PAGE_TWO != 0 { 256 } else { 0 };
         let mut glow = |c: &mut Canvas, gy: f32, col: u32| {
             c.outline(0, 0.0);
             c.alpha(0.5);
@@ -280,7 +284,7 @@ impl Game {
             _ => {}
         }
         // (one stage, however many tiles of it)
-        if matches!(k, bake::P_STAGE | bake::P_CURTAIN) {
+        if matches!(k, bake::P_STAGE | bake::P_CURTAIN | bake::P_DAIS) {
             c.outline(0, 0.0);
         }
         // smaller lights, breathing slowly, each in its own time

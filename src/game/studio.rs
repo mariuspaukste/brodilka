@@ -234,7 +234,7 @@ fn prop(k: usize) -> Act {
 fn hung(k: usize) -> Act {
     Act::Thing {
         o: O_PROP_SOFT,
-        style: 0,
+        style: if k > 255 { PAGE_TWO } else { 0 },
         res: k as u8,
         turn: true,
         strew: false,
@@ -355,6 +355,10 @@ pub fn catalog() -> &'static [Thing] {
                 ("Painting: the white fan", hung(P_REVUE + 1)),
                 ("Painting: three in a row", hung(P_REVUE + 2)),
                 ("Painting: the parrot", hung(P_REVUE + 3)),
+                ("Painting: the veil", hung(P_REVUE2)),
+                ("Painting: the low tide", hung(P_REVUE2 + 1)),
+                ("Painting: the fourth bell", hung(P_REVUE2 + 2)),
+                ("Dancing-floor", prop(P_DAIS)),
                 ("Starfish", plant(P_STARFISH)),
                 (
                     "Whale's ribs",

@@ -448,7 +448,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Twenty come with the game (`web/studio/plan.txt`), to be played and to be taken
+Twenty-two come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -470,7 +470,9 @@ that lasts as long as nobody finishes a game of chess; *Eight Horses*, at
 Maidenburg, who cannot pull apart two bowls with nothing in them; *Fifty Years, Nearly
 New*, in Velaquara, of a man who buys the hours that nobody wants; *A Lamp and a
 Cloth*, in Chang'an, where a shadow-player must show a general the wife that he
-never quite met; and, made with the form, *A Hold Half Empty*,
+never quite met; *Half of What Was Said*, at the Scarlet Parrot, where the only
+witness is a parrot who knows how everything ends, if one can begin it; *What
+the Hands Said*, at Kanakpur, of an old dancer who has only her signs left; and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The journal's second tab lists them all (`src/game/ledger.rs`): those under
 way, those not begun, the nearest first, and those told. Each has a page of its
@@ -954,7 +956,8 @@ pieces so (the first part of a FEN); `picture "mirrors:0:.a.*/..b."` a room
 with light coming in at the left of row 0 and turned by its mirrors (a small
 letter leans like `/`, a large one like `\`, `#` is a wall, `*` the lock);
 `picture "shadow:113"` a lady on a shadow-player's cloth (her hair, how she is,
-what she holds; `-` for what is not there yet).
+what she holds; `-` for what is not there yet); `picture "hands:cba"` three of
+the dancers' signs (a lotus, b deer, c half moon, d bee, e flag, f river).
 
 ## The Library of Velaquara
 
@@ -1925,15 +1928,21 @@ and mythril to **mythril ingots**. With mythril ingots in the pack the
 smithing window offers a **mythril sword** (8 ingots, 85 Blacksmithy) and a
 **mythril shirt** (14 ingots, 90): armour stronger than plate.
 
-## The Scarlet Parrot
+## The Scarlet Parrot, and the dancers of the Indian cities
 
 In Velaquara, over the canal from the library (`tp the scarlet parrot`), stands
-a revue house. From noon until three in the morning three dancers in sequins
-and plumes keep its stage, to a drum and a lute, in eight figures of a dance
-(`src/bake/revue.rs`, `src/game/shows.rs`); on its walls hang four paintings of
-them, and of the parrot. Tap a painting to see it from close to. The house is
-laid out in the plan, and the stage, the curtain and the paintings are in the
-build studio, among the furniture.
+a revue house. From noon until three in the morning its dancers keep the stage,
+to a drum and a lute, in three acts that take turns: the plumes, the silks, and
+the low tide (`src/bake/revue.rs`, `src/game/shows.rs`). On its walls hang seven
+paintings; tap one to see it from close to.
+
+Before the great temple of **Kanakpur** and in the south square of
+**Suryagarh** (`tp 38 276`), from morning until late, three classical dancers in pleated silk and ankle bells have
+a stone floor of their own, with a drummer and a singer.
+
+The house and the floors are laid out in the plan; the stage, the curtain, the
+dancing-floor and the paintings are in the build studio, among the furniture.
+Where a floor is taken up, nobody dances.
 
 ## Maidenburg
 

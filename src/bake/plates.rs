@@ -308,7 +308,7 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 36] = [
+const PLATES: [(&str, fn() -> Art); 38] = [
     ("kings", || kings(false)),
     // (once somebody has put him back)
     ("kings+", || kings(true)),
@@ -346,6 +346,8 @@ const PLATES: [(&str, fn() -> Art); 36] = [
     ("the hand on the cloth", hand),
     ("eleven socks", socks),
     ("the general plays", eleventh),
+    ("the manager speaks", manager),
+    ("the doe and the moon", doe),
 ];
 pub fn known(id: &str) -> bool {
     if let Some(men) = id.strip_prefix("board:") {
@@ -357,9 +359,14 @@ pub fn known(id: &str) -> bool {
     if let Some(lady) = id.strip_prefix("shadow:") {
         return lady_of(lady).is_some();
     }
+    if let Some(h) = id.strip_prefix("hands:") {
+        return h.len() == 3 && h.bytes().all(|c| c == b'-' || (b'a'..=b'f').contains(&c));
+    }
     // (the paintings of the Scarlet Parrot)
     if let Some(k) = id.strip_prefix("painting:") {
-        return k.parse::<usize>().is_ok_and(|k| k < 4);
+        return k
+            .parse::<usize>()
+            .is_ok_and(|k| k < super::revue::PAINTINGS);
     }
     PLATES.iter().any(|p| p.0 == id)
 }
@@ -372,8 +379,14 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
         let (from, rows) = room_of(room)?;
         return Some(mirrors(from, &rows).done());
     }
+    if let Some(h) = id.strip_prefix("hands:").filter(|_| known(id)) {
+        return Some(hands(h.as_bytes()).done());
+    }
     if let Some(k) = id.strip_prefix("painting:") {
-        let k = k.parse().ok().filter(|&k: &usize| k < 4)?;
+        let k = k
+            .parse()
+            .ok()
+            .filter(|&k: &usize| k < super::revue::PAINTINGS)?;
         let mut a = Art::new(0, 0);
         a.px = super::revue::close_to(k, W, H);
         return Some(a.done());
@@ -4071,6 +4084,460 @@ fn eleventh() -> Art {
             a.line((x + 5.0, 103.0 - h), (x + 9.0, 90.0 - h), 2.4, c);
             a.oval(x + 9.0, 89.0 - h, 1.8, 1.8, 0xb88860);
         }
+    }
+    a
+}
+
+// ------------------------------------------------------ the dancers' signs
+
+/// Three hands on dark silk, each in a frame of flowers: `signs` by letter,
+/// or `-` for a place with nobody's hand in it yet.
+fn hands(signs: &[u8]) -> Art {
+    let mut a = Art::new(0x5c1c34, 0x34102a);
+    for k in 0..90 {
+        let (x, y) = (hash(k, 1, 811) * 176.0, hash(k, 2, 811) * 104.0);
+        a.dot(x, y, 0x7c3048);
+    }
+    for (n, &sign) in signs.iter().enumerate() {
+        let x0 = 5.0 + n as f32 * 57.0;
+        a.rect(x0, 6.0, 52.0, 92.0, 0xd8a040);
+        a.rect(x0 + 1.0, 7.0, 50.0, 90.0, 0x7a4c18);
+        a.rect(x0 + 2.0, 8.0, 48.0, 88.0, 0xd8a040);
+        a.rect(x0 + 4.0, 10.0, 44.0, 84.0, 0x143c54);
+        a.glow(x0 + 26.0, 46.0, 30.0, 0x3c84a0, 0.8);
+        for (x, y) in [(9.0f32, 15.0f32), (43.0, 15.0), (9.0, 89.0), (43.0, 89.0)] {
+            for k in 0..5 {
+                let t = k as f32 / 5.0 * TAU;
+                a.oval(
+                    x0 + x + t.cos() * 2.6,
+                    y + t.sin() * 2.6,
+                    1.7,
+                    1.7,
+                    0xf0a030,
+                );
+            }
+            a.oval(x0 + x, y, 1.4, 1.4, 0xc83828);
+        }
+        if sign == b'-' {
+            continue;
+        }
+        a.sign(sign, x0 + 26.0);
+    }
+    a
+}
+
+impl Art {
+    /// One hand, its wrist at the foot of the frame: the thumb, then the
+    /// four fingers, each through its joints, from the middle of the palm.
+    fn sign(&mut self, sign: u8, cx: f32) {
+        const EDGE: u32 = 0x4c2818;
+        const SKIN: u32 = 0xb87850;
+        const LIT: u32 = 0xd89a6c;
+        const DYE: u32 = 0xc82c2c;
+        type F = [(f32, f32); 3];
+        // (across, and up, from the palm)
+        let (turn, f): (f32, [F; 5]) = match sign {
+            // the lotus: every finger opened and laid back, one after another
+            b'a' => (
+                0.0,
+                [
+                    [(-8.0, 2.0), (-15.0, 6.0), (-20.0, 13.0)],
+                    [(-6.0, 9.0), (-11.0, 19.0), (-15.0, 28.0)],
+                    [(-2.0, 11.0), (-3.0, 23.0), (-3.0, 33.0)],
+                    [(3.0, 10.0), (7.0, 20.0), (11.0, 28.0)],
+                    [(7.0, 6.0), (15.0, 11.0), (20.0, 15.0)],
+                ],
+            ),
+            // the deer: the thumb and the least finger up; the rest, a nose
+            b'b' => (
+                0.0,
+                [
+                    [(-8.0, 3.0), (-13.0, 14.0), (-13.0, 27.0)],
+                    [(-5.0, 9.0), (-6.0, 13.0), (-5.0, 5.0)],
+                    [(-1.0, 10.0), (-1.0, 14.0), (0.0, 5.0)],
+                    [(3.0, 9.0), (4.0, 13.0), (5.0, 5.0)],
+                    [(7.0, 7.0), (12.0, 18.0), (13.0, 30.0)],
+                ],
+            ),
+            // half a moon: flat, the thumb right out
+            b'c' => (
+                0.0,
+                [
+                    [(-8.0, 2.0), (-15.0, 5.0), (-21.0, 5.0)],
+                    [(-5.0, 9.0), (-5.5, 20.0), (-5.0, 30.0)],
+                    [(-1.5, 10.0), (-1.5, 22.0), (-1.0, 33.0)],
+                    [(2.0, 10.0), (2.5, 21.0), (3.0, 31.0)],
+                    [(5.5, 8.0), (6.5, 17.0), (7.0, 25.0)],
+                ],
+            ),
+            // the bee: the first finger curled, the next one to the thumb
+            b'd' => (
+                0.0,
+                [
+                    [(-7.0, 4.0), (-9.0, 11.0), (-5.0, 17.0)],
+                    [(-6.0, 10.0), (-12.0, 16.0), (-8.0, 9.0)],
+                    [(-1.0, 11.0), (-1.0, 20.0), (-5.0, 18.0)],
+                    [(3.0, 10.0), (6.0, 21.0), (8.0, 31.0)],
+                    [(7.0, 7.0), (12.0, 16.0), (16.0, 24.0)],
+                ],
+            ),
+            // the flag: flat, the thumb folded in; a door, or a wall
+            b'e' => (
+                0.0,
+                [
+                    [(-7.0, 2.0), (-6.0, 8.0), (0.0, 7.0)],
+                    [(-5.0, 9.0), (-5.5, 20.0), (-5.5, 30.0)],
+                    [(-1.5, 10.0), (-1.7, 22.0), (-1.7, 33.0)],
+                    [(2.0, 10.0), (2.2, 21.0), (2.2, 31.0)],
+                    [(5.5, 8.0), (6.0, 17.0), (6.0, 25.0)],
+                ],
+            ),
+            // the river: the hand laid over, the fingers going
+            _ => (
+                -1.15,
+                [
+                    [(-7.0, 2.0), (-10.0, 9.0), (-9.0, 16.0)],
+                    [(-6.0, 9.0), (-10.0, 19.0), (-6.0, 29.0)],
+                    [(-2.0, 10.0), (-5.0, 21.0), (0.0, 32.0)],
+                    [(2.0, 10.0), (0.0, 20.0), (6.0, 30.0)],
+                    [(6.0, 7.0), (6.0, 16.0), (12.0, 23.0)],
+                ],
+            ),
+        };
+        let (cx, cy) = (cx + turn * 2.0, 62.0 + turn * 6.0);
+        let at = |(x, y): (f32, f32)| {
+            (
+                cx + x * turn.cos() - y * turn.sin(),
+                cy - y * turn.cos() - x * turn.sin(),
+            )
+        };
+        let wrist = (at((0.0, -6.0)), (at((0.0, -14.0)).0, 90.0));
+        for (grow, skin) in [(1.4f32, true), (0.0, false)] {
+            let c = |c: u32| if skin { EDGE } else { c };
+            self.line(wrist.0, wrist.1, 13.0 + grow * 2.0, c(SKIN));
+            let palm = [
+                (-8.0, -6.0),
+                (-9.0, 3.0),
+                (-6.0, 11.0),
+                (4.0, 12.0),
+                (9.0, 7.0),
+                (8.0, -5.0),
+            ];
+            for k in 0..6 {
+                self.line(
+                    at(palm[k]),
+                    at(palm[(k + 1) % 6]),
+                    3.0 + grow * 2.0,
+                    c(SKIN),
+                );
+            }
+            self.poly(&palm.map(at), c(SKIN));
+            for (n, j) in f.iter().enumerate() {
+                let w = if n == 0 { 5.4 } else { 4.8 };
+                let v = j.map(at);
+                self.line(v[0], v[1], w + grow * 2.0, c(LIT));
+                self.line(v[1], v[2], w - 0.8 + grow * 2.0, c(LIT));
+                if !skin {
+                    let t = (v[2].0 * 0.75 + v[1].0 * 0.25, v[2].1 * 0.75 + v[1].1 * 0.25);
+                    self.line(t, v[2], w - 0.8, DYE);
+                    self.line(v[0], v[1], 1.0, SKIN);
+                }
+            }
+        }
+        let m = at((0.0, 1.0));
+        if !matches!(sign, b'b' | b'd') {
+            self.oval(m.0, m.1, 4.4, 4.4, DYE);
+            self.oval(m.0, m.1, 2.0, 2.0, 0xe87850);
+        }
+        for k in 0..3 {
+            let y = 78.0 + k as f32 * 4.0;
+            self.rect(
+                wrist.1 .0 - 8.0,
+                y,
+                16.0,
+                2.0,
+                [0xf8d060, 0xc83828, 0xf8d060][k],
+            );
+        }
+    }
+}
+
+/// The Manager, on his hatbox, in the limelight.
+fn manager() -> Art {
+    let mut a = Art::new(0x1c0c18, 0x2c1018);
+    for k in 0..22 {
+        let x = k as f32 * 8.0;
+        a.rect(x, 0.0, 8.0, 78.0, [0x7c1428, 0x9c2034][k % 2]);
+        a.rect(x + 6.0, 0.0, 2.0, 78.0, 0x5c0c1c);
+    }
+    for k in 0..8 {
+        a.oval(k as f32 * 25.0, 0.0, 15.0, 13.0, 0x6c1020);
+        a.oval(k as f32 * 25.0, 11.0, 13.0, 1.6, 0xe0b048);
+    }
+    a.glow(88.0, 46.0, 62.0, 0xffe0a0, 0.9);
+    a.poly(
+        &[(0.0, 78.0), (176.0, 78.0), (176.0, 104.0), (0.0, 104.0)],
+        0x8a5c34,
+    );
+    a.oval(88.0, 86.0, 58.0, 9.0, 0xe8c080);
+    for k in 0..9 {
+        a.line(
+            (k as f32 * 22.0, 78.0),
+            (k as f32 * 30.0 - 32.0, 104.0),
+            1.0,
+            0x5c3a20,
+        );
+    }
+    // nine of them behind, looking round
+    for k in 0..9 {
+        let x = 9.0 + k as f32 * 19.7;
+        if (3..6).contains(&k) {
+            continue;
+        }
+        let c = [0xd02848, 0x1c8c98, 0xf0b820][k % 3];
+        let skin = [0xb87a50, 0x80502e, 0xd8a078][(k / 2) % 3];
+        a.one(
+            x,
+            84.0,
+            38.0,
+            0.0,
+            c,
+            c,
+            0x241410,
+            if k < 4 { 1.0 } else { -1.0 },
+        );
+        a.oval(x, 48.5, 4.0, 4.6, skin);
+        a.oval(x, 46.0, 4.6, 3.6, 0x241410);
+        a.dot(x - 2.0 + (k < 4) as i32 as f32, 49.0, 0x140808);
+        a.dot(x + 1.0 + (k < 4) as i32 as f32, 49.0, 0x140808);
+        for j in 0..5 {
+            let t = (j as f32 - 2.0) * 0.4;
+            if k % 3 == 0 {
+                a.line(
+                    (x, 44.0),
+                    (x + t.sin() * 13.0, 44.0 - t.cos() * 13.0),
+                    2.4,
+                    if j % 2 == 0 { 0xf87888 } else { c },
+                );
+            }
+        }
+    }
+    // the hatbox: round, striped, with a ribbon
+    for k in 0..12 {
+        a.rect(
+            64.0 + k as f32 * 4.0,
+            72.0,
+            4.0,
+            20.0,
+            [0xf0e0c8, 0x58a0b0][k % 2],
+        );
+    }
+    a.oval(88.0, 92.0, 24.0, 5.0, 0xd8c8b0);
+    a.oval(88.0, 72.0, 25.0, 6.0, 0x3c7c8c);
+    a.oval(88.0, 71.0, 24.0, 5.0, 0x78c0cc);
+    a.rect(86.0, 72.0, 4.0, 24.0, 0xc83050);
+    a.line((88.0, 76.0), (80.0, 72.0), 3.0, 0xe85070);
+    a.line((88.0, 76.0), (96.0, 72.0), 3.0, 0xe85070);
+    // himself, in the middle of a word
+    a.line((82.0, 60.0), (70.0, 84.0), 5.0, 0x2858b8);
+    a.line((84.0, 60.0), (74.0, 82.0), 3.0, 0xc02438);
+    a.poly(
+        &[
+            (80.0, 40.0),
+            (92.0, 34.0),
+            (98.0, 46.0),
+            (94.0, 62.0),
+            (85.0, 67.0),
+            (79.0, 58.0),
+        ],
+        0xc02438,
+    );
+    a.poly(
+        &[
+            (79.0, 44.0),
+            (87.0, 42.0),
+            (88.0, 56.0),
+            (80.0, 68.0),
+            (75.0, 60.0),
+        ],
+        0x901830,
+    );
+    a.line((78.0, 57.0), (86.0, 54.0), 2.4, 0xf0c048);
+    a.line((77.0, 61.0), (84.0, 59.0), 2.4, 0x2858b8);
+    a.oval(94.0, 33.0, 9.0, 8.6, 0xd83048);
+    a.oval(98.0, 33.0, 5.0, 5.0, 0xf8f0e4);
+    a.oval(98.0, 31.4, 1.6, 1.6, 0x140c10);
+    a.poly(
+        &[
+            (101.0, 28.0),
+            (109.0, 30.0),
+            (111.0, 36.0),
+            (107.0, 34.0),
+            (101.0, 34.0),
+        ],
+        0xf4e8c0,
+    );
+    a.poly(
+        &[(101.0, 37.0), (107.0, 41.0), (103.0, 43.0), (99.0, 40.0)],
+        0x3a2c28,
+    );
+    for x in [86.0f32, 91.0] {
+        a.line((x, 64.0), (x + 1.0, 70.0), 2.0, 0x5a4a44);
+    }
+    for (x, y, l) in [
+        (118.0f32, 30.0f32, 10.0f32),
+        (119.0, 37.0, 13.0),
+        (116.0, 44.0, 9.0),
+    ] {
+        a.line((x, y), (x + l, y + (y - 37.0) * 0.5), 1.0, 0xffe8a0);
+    }
+    for k in 0..12 {
+        a.oval(8.0 + k as f32 * 14.6, 101.0, 4.0, 2.6, 0xffe8a0);
+    }
+    a
+}
+
+/// A small dance, for a very small person; and one who beats the time.
+fn doe() -> Art {
+    let mut a = Art::new(0x101c44, 0x4c5a90);
+    for k in 0..60 {
+        a.dot(hash(k, 1, 841) * 176.0, hash(k, 2, 841) * 60.0, 0xc8d4f8);
+    }
+    a.glow(112.0, 34.0, 52.0, 0xc8d4ff, 0.8);
+    a.oval(112.0, 34.0, 23.0, 23.0, 0xf4f0dc);
+    for (x, y, r) in [
+        (104.0f32, 28.0f32, 4.0f32),
+        (119.0, 40.0, 5.0),
+        (116.0, 24.0, 2.4),
+    ] {
+        a.oval(x, y, r, r, 0xe0dcc8);
+    }
+    // the temple's tower, step over step
+    for k in 0..8 {
+        let w = 27.0 - k as f32 * 2.7;
+        let y = 74.0 - k as f32 * 8.0;
+        a.rect(
+            30.0 - w,
+            y,
+            w * 2.0,
+            8.0,
+            if k % 2 == 0 { 0x3c3050 } else { 0x44385c },
+        );
+        a.rect(30.0 - w - 1.0, y, w * 2.0 + 2.0, 1.0, 0x8c80a8);
+        for j in 0..(w / 4.0) as i32 {
+            a.rect(32.0 - w + j as f32 * 8.0, y + 3.0, 3.0, 4.0, 0x241c38);
+        }
+    }
+    a.oval(30.0, 10.0, 5.0, 4.0, 0x8c80a8);
+    a.rect(22.0, 62.0, 16.0, 20.0, 0xf0a848);
+    a.glow(30.0, 74.0, 24.0, 0xffb050, 0.8);
+    // the river, and the stone
+    a.rect(58.0, 70.0, 118.0, 12.0, 0x28447c);
+    for k in 0..40 {
+        let (x, y) = (
+            58.0 + hash(k, 3, 842) * 118.0,
+            71.0 + hash(k, 4, 842) * 10.0,
+        );
+        let c = if (x - 112.0).abs() < 22.0 {
+            0xe8ecff
+        } else {
+            0x4868a4
+        };
+        a.rect(x, y, 3.0 + hash(k, 5, 842) * 6.0, 1.0, c);
+    }
+    a.poly(
+        &[(0.0, 82.0), (176.0, 80.0), (176.0, 104.0), (0.0, 104.0)],
+        0x8c8098,
+    );
+    a.poly(
+        &[(52.0, 86.0), (168.0, 84.0), (176.0, 98.0), (44.0, 100.0)],
+        0xb8acc0,
+    );
+    for k in 0..19 {
+        a.oval(
+            46.0 + k as f32 * 7.0,
+            100.0 + (k % 2) as f32,
+            3.0,
+            2.4,
+            [0xf09828, 0xf8c840][k % 2],
+        );
+    }
+    // Kamala, on the sides of her feet, a deer over her head
+    let (x, dark, lit) = (112.0f32, 0x10483c, 0x2c8c70);
+    a.line((x + 3.0, 66.0), (x + 17.0, 76.0), 7.0, dark);
+    a.line((x + 17.0, 76.0), (x + 9.0, 90.0), 5.0, dark);
+    a.line((x - 3.0, 66.0), (x - 13.0, 77.0), 7.0, lit);
+    a.line((x - 13.0, 77.0), (x - 7.0, 93.0), 5.0, lit);
+    for k in 0..7 {
+        let t = k as f32 / 6.0;
+        let e = (x - 11.0 + t * 25.0, 79.0 + (t * PI).sin() * 5.0);
+        a.line((x, 63.0), e, 3.0, if k % 2 == 0 { lit } else { dark });
+        a.oval(e.0, e.1, 2.0, 1.4, 0xf0c048);
+    }
+    a.poly(
+        &[
+            (x - 6.0, 48.0),
+            (x + 6.0, 48.0),
+            (x + 5.0, 64.0),
+            (x - 5.0, 64.0),
+        ],
+        dark,
+    );
+    a.line((x - 5.0, 62.0), (x + 5.0, 50.0), 3.0, lit);
+    a.rect(x - 6.0, 62.0, 12.0, 2.0, 0xf0c048);
+    for (p, q, r) in [
+        ((x + 5.0, 49.0), (x + 16.0, 42.0), (x + 10.0, 28.0)),
+        ((x - 5.0, 49.0), (x - 16.0, 50.0), (x - 26.0, 45.0)),
+    ] {
+        a.line(p, q, 3.0, 0x8c5838);
+        a.line(q, r, 2.6, 0x9c6844);
+        a.oval(r.0, r.1, 1.8, 1.8, 0xc83028);
+    }
+    a.line((x + 10.0, 27.0), (x + 7.0, 22.0), 1.4, 0xc83028);
+    a.line((x + 10.0, 27.0), (x + 13.0, 22.0), 1.4, 0xc83028);
+    a.oval(x, 41.0, 5.0, 6.0, 0x9c6844);
+    a.oval(x, 38.0, 5.6, 4.4, 0x140c0c);
+    a.line((x - 5.0, 37.0), (x + 5.0, 37.0), 1.4, 0xf8f4e4);
+    a.line((x - 4.0, 40.0), (x - 12.0, 60.0), 2.4, 0x140c0c);
+    for k in 0..3 {
+        a.rect(x - 9.5, 86.0 + k as f32 * 2.0, 5.0, 1.0, 0xf8d860);
+        a.rect(x + 7.5, 83.0 + k as f32 * 2.0, 5.0, 1.0, 0xf8d860);
+    }
+    // the old lady, as straight as a post, beating the time
+    let x = 66.0f32;
+    a.poly(
+        &[
+            (x - 12.0, 96.0),
+            (x - 8.0, 66.0),
+            (x + 5.0, 66.0),
+            (x + 9.0, 84.0),
+            (x + 20.0, 88.0),
+            (x + 21.0, 97.0),
+        ],
+        0x6c2030,
+    );
+    a.poly(
+        &[
+            (x + 3.0, 67.0),
+            (x + 9.0, 84.0),
+            (x + 20.0, 88.0),
+            (x + 5.0, 90.0),
+        ],
+        0xb04458,
+    );
+    a.oval(x - 1.0, 58.0, 5.6, 6.6, 0x9c6844);
+    a.oval(x - 3.0, 55.0, 5.8, 5.0, 0xd8d8e0);
+    a.oval(x - 8.0, 57.0, 3.4, 3.4, 0xc8c8d4);
+    a.line((x + 2.0, 70.0), (x + 9.0, 78.0), 3.4, 0xb04458);
+    a.line((x + 9.0, 78.0), (x + 17.0, 83.0), 2.6, 0x9c6844);
+    for k in 0..3 {
+        let r = 5.0 + k as f32 * 3.0;
+        a.line(
+            (x + 20.0 + r * 0.6, 82.0 - r),
+            (x + 22.0 + r, 84.0 - r * 0.6),
+            1.0,
+            0xf8e8b0,
+        );
     }
     a
 }

@@ -10,7 +10,11 @@
 //! - in **Shabwa** the water-carriers go from the cistern to the oasis road
 //!   and home again;
 //! - and in **Velaquara**, from noon until the small hours, three dancers in
-//!   plumes keep the stage of the Scarlet Parrot, to a drum and a lute.
+//!   plumes, or in veils, or barefoot with flowers in their hair, turn about,
+//!   keep the stage of the Scarlet Parrot, to a drum and a lute;
+//! - and before the great temple of **Kanakpur** and in the south
+//!   square of **Suryagarh** three more, in pleated silk, with a hundred bells on each
+//!   foot, from the morning until late.
 //!
 //! They are there while the player is near and are not saved. Like the
 //! caravans' people they keep their own places (`Game::in_show`).
@@ -32,30 +36,161 @@ pub enum What {
     Temple,
     Water,
     Revue,
+    Kanakpur,
+    Suryagarh,
 }
-const ALL: [What; 5] = [
+const ALL: [What; 7] = [
     What::Legion,
     What::Games,
     What::Temple,
     What::Water,
     What::Revue,
+    What::Kanakpur,
+    What::Suryagarh,
 ];
-/// the middle of the Scarlet Parrot's stage
-const STAGE: (i32, i32) = (152, 839);
 
-/// Where each of the Scarlet Parrot's people is, and which way they look.
-const PLACES: [(f32, f32, f32); 10] = [
-    (150.0, 838.8, 1.0),
-    (152.0, 838.8, 1.0),
-    (154.0, 838.8, 1.0),
-    (147.0, 840.0, 1.0),
-    (157.0, 839.0, 1.0),
-    (146.0, 842.0, -1.0),
-    (150.0, 841.0, -1.0),
-    (149.0, 842.0, -1.0),
-    (156.0, 842.0, -1.0),
-    (155.0, 841.0, -1.0),
-];
+/// Dancers and their stage.
+struct Troupe {
+    /// a tile of the stage, and what is on it: no stage, no dancing
+    stage: (i32, i32),
+    floor: usize,
+    /// from when to when (the day begins at six)
+    hours: (f32, f32),
+    /// which sheet they are on (`bake/revue.rs`)
+    sheet: usize,
+    /// who dances in each act, and what it is called out as
+    acts: &'static [(&'static str, [&'static str; 3])],
+    band: [(&'static str, usize); 2],
+    crowd: &'static str,
+    lines: &'static [&'static str],
+    /// where each of them is, and which way they look: the dancers, the
+    /// band, the rest
+    places: [(f32, f32, f32); 10],
+}
+/// beats of the drum to an act, and for changing after it
+const ACT: u32 = 64;
+const CHANGE: u32 = 5;
+const HOUSE: Troupe = Troupe {
+    stage: (152, 839),
+    floor: crate::bake::P_STAGE,
+    hours: (0.25, 0.875),
+    sheet: 0,
+    acts: &[
+        ("The Plumes!", ["Rosalva", "Iracema", "Celeste"]),
+        ("The Silks!", ["Yasmina", "Dalva", "Samira"]),
+        ("The Low Tide!", ["Marina", "Jaciara", "Luzinete"]),
+    ],
+    band: [
+        ("Zeca the drummer", V_FOLK),
+        ("Old Nonato, on the lute", V_MINSTREL),
+    ],
+    crowd: "a patron",
+    lines: &[
+        "Bravo!",
+        "Again! Again!",
+        "Mind thy hat, sir, I cannot see.",
+        "My feet hurt only to look at them.",
+        "Iracema! Over here!",
+        "They say the feathers come from Orchid Hill.",
+        "I like the ones with no shoes. One can tell that they mean it.",
+        "How does she not tread on that veil?",
+    ],
+    places: [
+        (150.0, 838.8, 1.0),
+        (152.0, 838.8, 1.0),
+        (154.0, 838.8, 1.0),
+        (147.0, 840.0, 1.0),
+        (157.0, 839.0, 1.0),
+        (146.0, 842.0, -1.0),
+        (150.0, 841.0, -1.0),
+        (149.0, 842.0, -1.0),
+        (156.0, 842.0, -1.0),
+        (155.0, 841.0, -1.0),
+    ],
+};
+const TEMPLE: Troupe = Troupe {
+    stage: (145, 267),
+    floor: crate::bake::P_DAIS,
+    hours: (0.12, 0.8),
+    sheet: 1,
+    acts: &[("", ["Kalyani", "Meenakshi", "Tara"])],
+    band: [
+        ("Raghunath, on the long drum", V_FOLK),
+        ("Vasanta, who sings", V_MINSTREL),
+    ],
+    crowd: "a pilgrim",
+    lines: &[
+        "Look at the hands. It is all in the hands.",
+        "That was a river. No: that was somebody crossing it.",
+        "Seven years, before they are let on the stone.",
+        "Hush. This is where he hides the butter.",
+        "One can hear if a single bell is late.",
+    ],
+    places: [
+        (143.0, 266.6, 1.0),
+        (145.0, 266.6, 1.0),
+        (147.0, 266.6, 1.0),
+        (141.0, 267.0, 1.0),
+        (149.0, 267.0, 1.0),
+        (141.0, 270.0, -1.0),
+        (144.0, 270.0, -1.0),
+        (145.0, 271.0, -1.0),
+        (147.0, 270.0, -1.0),
+        (149.0, 270.0, -1.0),
+    ],
+};
+const SQUARE: Troupe = Troupe {
+    stage: (38, 274),
+    acts: &[("", ["Ambika", "Rukmini", "Leela"])],
+    band: [
+        ("Ustad Karim, on the drums", V_FOLK),
+        ("Mohini, who sings", V_MINSTREL),
+    ],
+    crowd: "a townsman",
+    lines: &[
+        "That is the Rao, in the plain coat. He thinks that nobody knows.",
+        "Wah! Wah!",
+        "My sister dances. Not like that.",
+        "Count it: ta ka di mi, ta ka jo nu. I am lost already.",
+    ],
+    places: [
+        (36.0, 273.6, 1.0),
+        (38.0, 273.6, 1.0),
+        (40.0, 273.6, 1.0),
+        (34.0, 274.0, 1.0),
+        (42.0, 274.0, 1.0),
+        (34.0, 276.0, -1.0),
+        (36.0, 276.0, -1.0),
+        (39.0, 276.0, -1.0),
+        (40.0, 276.0, -1.0),
+        (42.0, 276.0, -1.0),
+    ],
+    ..TEMPLE
+};
+impl What {
+    fn troupe(self) -> Option<&'static Troupe> {
+        match self {
+            What::Revue => Some(&HOUSE),
+            What::Kanakpur => Some(&TEMPLE),
+            What::Suryagarh => Some(&SQUARE),
+            _ => None,
+        }
+    }
+}
+impl Troupe {
+    /// Which act the show has come to by this beat; none, while they change.
+    fn act(&self, beat: u32) -> Option<usize> {
+        let n = self.acts.len() as u32;
+        if n > 1 && beat % (ACT + CHANGE) >= ACT {
+            return None;
+        }
+        Some((beat / (ACT + CHANGE) % n) as usize)
+    }
+    /// The picture of dancer `j` in it (`render/studio.rs`).
+    fn picture(&self, act: Option<usize>, j: usize) -> usize {
+        4 << 8 | act.map_or(255, |a| self.sheet * 128 + a * 3 + j)
+    }
+}
 
 pub struct Show {
     pub what: What,
@@ -75,8 +210,12 @@ pub struct Show {
 
 impl Show {
     /// Is there dancing in it, to be seen now?
-    pub fn dances(&self) -> bool {
-        self.what == What::Revue && !self.cast.is_empty()
+    /// Which sheet they are on, if so.
+    pub fn dances(&self) -> Option<usize> {
+        self.what
+            .troupe()
+            .filter(|_| !self.cast.is_empty())
+            .map(|t| t.sheet)
     }
 }
 
@@ -101,7 +240,10 @@ impl Game {
             What::Temple => path((138, 278), (138, 297)),
             What::Water => path((71, 367), (100, 361)),
             What::Games => vec![RING, (RING.0 + 1, RING.1)],
-            What::Revue => vec![STAGE, (STAGE.0, STAGE.1 + 1)],
+            What::Revue | What::Kanakpur | What::Suryagarh => {
+                let (x, y) = w.troupe().unwrap().stage;
+                vec![(x, y), (x, y + 1)]
+            }
         }
     }
     /// Which of the painted dancers was tapped, in the room the player is in.
@@ -113,10 +255,15 @@ impl Game {
         for y in near(py, b.y, b.h) {
             for x in near(px, b.x, b.w) {
                 let i = idx(x, y);
-                let k = (self.map.res[i] as usize).wrapping_sub(crate::bake::P_REVUE);
-                if self.map.o[i] != O_PROP_SOFT || self.map.style[i] & 3 != 0 || k >= 4 {
+                let style = self.map.style[i];
+                if self.map.o[i] != O_PROP_SOFT || style & 3 != 0 {
                     continue;
                 }
+                let page = if style & PAGE_TWO != 0 { 256 } else { 0 };
+                let k = crate::bake::revue::painting_of(self.map.res[i] as usize + page);
+                let Some(k) = k else {
+                    continue;
+                };
                 let (a, c) = self.scr_h(x as f32, y as f32, self.map.surface(x, y));
                 let side = if self.map.style[i] & FACE_S != 0 {
                     12.0
@@ -139,8 +286,10 @@ impl Game {
             What::Legion | What::Water => h < 0.55,
             What::Games => (0.04..0.52).contains(&h),
             What::Temple => (0.4..0.66).contains(&h),
-            // (the day begins at six: noon, till three in the morning)
-            What::Revue => (0.25..0.875).contains(&h),
+            What::Revue | What::Kanakpur | What::Suryagarh => {
+                let (a, b) = w.troupe().unwrap().hours;
+                (a..b).contains(&h)
+            }
         }
     }
 
@@ -165,9 +314,12 @@ impl Game {
                 if (what == What::Revue) != city {
                     continue;
                 }
-                // (nor where the house has been pulled down in the studio)
-                if city && self.map.res[idx(STAGE.0, STAGE.1)] != crate::bake::P_STAGE as u8 {
-                    continue;
+                // (nor where the stage has been taken up in the studio)
+                if let Some(t) = what.troupe() {
+                    let i = idx(t.stage.0, t.stage.1);
+                    if self.map.o[i] != O_PROP || self.map.res[i] as usize != t.floor {
+                        continue;
+                    }
                 }
                 let road = self.show_road(what);
                 if road.len() < 2 {
@@ -201,7 +353,7 @@ impl Game {
         let mut walking = false;
         if s.rest > 0.0 {
             s.rest -= dt;
-        } else if !matches!(s.what, What::Games | What::Revue) {
+        } else if s.what != What::Games && s.what.troupe().is_none() {
             s.at += s.dir * MARCH * dt;
             walking = true;
             if s.at <= 0.0 || s.at >= end {
@@ -228,7 +380,7 @@ impl Game {
         }
         if self.shows[k].what == What::Games {
             self.games_tick(k, dt);
-        } else if self.shows[k].what == What::Revue {
+        } else if self.shows[k].what.troupe().is_some() {
             self.revue_tick(k, dt);
         } else {
             self.show_pose(k, walking, dt);
@@ -291,14 +443,17 @@ impl Game {
                     add(self, "a water-carrier", V_FOLK, j as f32 * 1.3, 0.0, None);
                 }
             }
-            What::Revue => {
-                for (j, name) in ["Rosalva", "Iracema", "Celeste"].into_iter().enumerate() {
-                    add(self, name, V_FOLK, 0.0, 0.0, Some(4 << 8 | j));
+            What::Revue | What::Kanakpur | What::Suryagarh => {
+                let t = what.troupe().unwrap();
+                self.shows[k].blows = 0;
+                for (j, name) in t.acts[0].1.into_iter().enumerate() {
+                    add(self, name, V_FOLK, 0.0, 0.0, Some(t.picture(Some(0), j)));
                 }
-                add(self, "Zeca the drummer", V_FOLK, 0.0, 0.0, None);
-                add(self, "Old Nonato, on the lute", V_MINSTREL, 0.0, 0.0, None);
-                for _ in 5..PLACES.len() {
-                    add(self, "a patron", V_FOLK, 0.0, 0.0, None);
+                for (name, v) in t.band {
+                    add(self, name, v, 0.0, 0.0, None);
+                }
+                for _ in 5..t.places.len() {
+                    add(self, t.crowd, V_FOLK, 0.0, 0.0, None);
                 }
             }
             What::Games => {
@@ -310,9 +465,9 @@ impl Game {
                 }
             }
         }
-        if what == What::Revue {
+        if let Some(t) = what.troupe() {
             let ids: Vec<u32> = cast.iter().map(|c| c.0).collect();
-            for (id, (x, y, dy)) in ids.into_iter().zip(PLACES) {
+            for (id, (x, y, dy)) in ids.into_iter().zip(t.places) {
                 let i = self.alive(id).unwrap();
                 let e = &mut self.ents[i];
                 (e.x, e.y) = (x, y);
@@ -413,39 +568,49 @@ impl Game {
         }
     }
 
-    /// The Scarlet Parrot: the drum, the lute, and now and then the house.
+    /// The dancers' drum, the lute, and now and then the house; and one act
+    /// after another.
     fn revue_tick(&mut self, k: usize, dt: f32) {
         self.shows[k].next -= dt;
         if self.shows[k].next > 0.0 {
             return;
         }
+        let t = self.shows[k].what.troupe().unwrap();
         let beat = self.shows[k].blows;
         self.shows[k].blows = beat.wrapping_add(1);
         // (two steps of the dance to a beat of the drum)
         self.shows[k].next = 0.625;
         let near = |g: &Game, i: usize| g.ents[0].dist(g.ents[i].x, g.ents[i].y) < 11.0;
         let who = |g: &Game, m: usize| g.alive(g.shows[k].cast[m].0);
+        let act = t.act(beat);
+        if act != t.act(beat.wrapping_sub(1)) {
+            for j in 0..3 {
+                self.shows[k].cast[j].3 = Some(t.picture(act, j));
+                if let (Some(a), Some(i)) = (act, who(self, j)) {
+                    self.ents[i].name = t.acts[a].1[j].into();
+                }
+            }
+            if let Some(i) = who(self, 3).filter(|&i| near(self, i)) {
+                match act {
+                    Some(a) => self.ents[i].talk(t.acts[a].0, 0xffd870ff),
+                    None => self.sfx_at(sfx::S_SHOUT, i),
+                }
+            }
+        }
         if let Some(i) = who(self, 3).filter(|&i| near(self, i)) {
-            if beat % 8 != 7 {
+            if beat % 8 != 7 && act.is_some() {
                 self.sfx_at(sfx::S_DRUM, i);
             }
             self.ents[i].anim.ready = 1.0;
         }
-        if beat % 8 == 0 {
+        if beat % 8 == 0 && act.is_some() {
             if let Some(i) = who(self, 4).filter(|&i| near(self, i)) {
                 self.sfx_at(sfx::S_LUTE, i);
             }
         }
         if beat % 24 == 20 {
-            let m = self.rng.range(5, PLACES.len() as i32 - 1) as usize;
-            let line = *self.rng.pick(&[
-                "Bravo!",
-                "Again! Again!",
-                "Mind thy hat, sir, I cannot see.",
-                "My feet hurt only to look at them.",
-                "Iracema! Over here!",
-                "They say the feathers come from Orchid Hill.",
-            ]);
+            let m = self.rng.range(5, t.places.len() as i32 - 1) as usize;
+            let line = *self.rng.pick(t.lines);
             if let Some(i) = who(self, m).filter(|&i| near(self, i)) {
                 self.ents[i].talk(line, 0xf0ead8ff);
             }
@@ -617,12 +782,15 @@ mod tests {
             assert!(way.is_some_and(|w| !w.is_empty()), "{seed}: shut in");
             go(&mut g, 0.6, (152, 841));
             assert_eq!(g.shows.len(), 1);
-            assert!(g.shows[0].dances());
+            assert_eq!(g.shows[0].dances(), Some(0));
             let ids: Vec<u32> = g.shows[0].cast.iter().map(|c| c.0).collect();
-            assert_eq!(ids.len(), PLACES.len());
+            assert_eq!(ids.len(), HOUSE.places.len());
             for (k, id) in ids.iter().enumerate() {
                 let i = g.alive(*id).unwrap();
-                assert_eq!((g.ents[i].x, g.ents[i].y), (PLACES[k].0, PLACES[k].1));
+                assert_eq!(
+                    (g.ents[i].x, g.ents[i].y),
+                    (HOUSE.places[k].0, HOUSE.places[k].1)
+                );
                 assert_eq!(g.show_prop(*id).is_some(), k < 3);
                 let (x, y) = g.ents[i].tile();
                 assert!(
@@ -631,7 +799,7 @@ mod tests {
                 );
             }
             // the paintings can be looked at
-            let mut seen = [false; 4];
+            let mut seen = [false; 7];
             for sy in 0..80 {
                 for sx in 0..80 {
                     if let Some(k) =
@@ -641,14 +809,35 @@ mod tests {
                     }
                 }
             }
-            assert_eq!(seen, [true; 4]);
+            assert_eq!(seen, [true; 7]);
             g.win = Win::Painting(1);
             assert!(g.ui_json().contains("painting:1"));
             assert!(crate::bake::plates::plate("painting:3").is_some());
-            assert!(!crate::bake::plates::known("painting:4"));
+            assert!(!crate::bake::plates::known("painting:7"));
+            // one act after another, each with its own people
+            let mut acts = std::collections::BTreeSet::new();
+            for _ in 0..1500 {
+                g.update(0.1);
+                let i = g.alive(ids[0]).unwrap();
+                acts.insert((g.show_prop(ids[0]).unwrap() & 255, g.ents[i].name.clone()));
+            }
+            let pics: std::collections::BTreeSet<usize> = acts.iter().map(|a| a.0).collect();
+            assert_eq!(pics.into_iter().collect::<Vec<_>>(), [0, 3, 6, 255]);
+            assert!(acts.iter().any(|a| *a == (3, "Yasmina".into())));
+            // and in the Indian cities, on their own stone
+            for (what, at) in [(What::Kanakpur, (145, 269)), (What::Suryagarh, (38, 275))] {
+                go(&mut g, 0.5, at);
+                let s = show(&g, what);
+                assert_eq!((s.dances(), s.cast.len()), (Some(1), 10), "{seed} {what:?}");
+                for (k, c) in s.cast.iter().enumerate() {
+                    let i = g.alive(c.0).unwrap();
+                    let (x, y) = g.ents[i].tile();
+                    assert!(k < 3 || g.map.passable(x, y), "{seed} {what:?}: {k}");
+                }
+            }
             // in the morning they are asleep; and in Rome it is the legion
             go(&mut g, 0.1, (152, 841));
-            assert!(!g.shows[0].dances());
+            assert_eq!(g.shows[0].dances(), None);
             go(&mut g, 0.3, (60, 676));
             assert!(g.shows.len() > 1 && g.shows.iter().all(|s| s.what != What::Revue));
         }

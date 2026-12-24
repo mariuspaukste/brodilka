@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, twenty quests to play and to take apart (Quests, in the studio).
+# So far, twenty-two quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -17,13 +17,19 @@ house 144 838 17 6 35 6 0
 rug 149 840 155 842 0 6
 place 152 841 The Scarlet Parrot
 sign 150 844 The Scarlet Parrot: dancing from noon
-row 838 144 5.0.35.1.0.20.0 5.110.128.1.0.57.249 5.110.128.1.0.94.251 5.0.35.1.0.131.0 5.109.128.1.0.168.254 5.109.128.1.0.205.254 5.109.128.1.0.42.254 5.109.128.1.0.79.254 5.109.128.1.0.116.254 5.109.128.1.0.153.254 5.109.128.1.0.190.254 5.109.128.1.0.27.254 5.109.128.1.0.64.254 5.110.128.1.0.101.250 5.110.128.1.0.138.252 5.0.35.1.0.175.0 5.19.35.1.0.212.0
+row 838 144 5.0.35.1.0.20.0 5.110.128.1.0.57.249 5.110.128.1.0.94.251 5.0.35.1.0.131.0 5.109.128.1.0.168.254 5.109.128.1.0.205.254 5.109.128.1.0.42.254 5.109.128.1.0.79.254 5.109.128.1.0.116.254 5.109.128.1.0.153.254 5.109.128.1.0.190.254 5.109.128.1.0.27.254 5.109.128.1.0.64.254 5.110.132.1.0.101.0 5.110.128.1.0.138.252 5.0.35.1.0.175.0 5.19.35.1.0.212.0
 row 839 144 5.110.0.1.0.111.250 5.0.35.1.0.148.0 5.0.35.1.0.185.0 5.0.35.1.0.22.0 5.109.128.1.0.59.253 5.109.128.1.0.96.253 5.109.128.1.0.133.253 5.109.128.1.0.170.253 5.109.128.1.0.207.253 5.109.128.1.0.44.253 5.109.128.1.0.81.253 5.109.128.1.0.118.253 5.109.128.1.0.155.253 5.0.35.1.0.192.0 5.0.35.1.0.29.0 5.0.35.1.0.66.0 5.19.35.1.0.103.0
-row 840 144 5.110.0.1.0.202.252 5.0.35.1.0.39.0 5.0.35.1.0.76.0 5.0.35.1.0.113.0 5.0.35.1.0.150.0 5.0.35.1.0.187.0 5.0.35.1.0.24.0 5.0.35.1.0.61.0 5.0.35.1.0.98.0 5.0.35.1.0.135.0 5.0.35.1.0.172.0 5.0.35.1.0.209.0 5.0.35.1.0.46.0 5.0.35.1.0.83.0 5.0.35.1.0.120.0 5.0.35.1.0.157.0 5.19.35.1.0.194.0
+row 840 144 5.110.4.1.0.202.1 5.0.35.1.0.39.0 5.0.35.1.0.76.0 5.0.35.1.0.113.0 5.0.35.1.0.150.0 5.0.35.1.0.187.0 5.0.35.1.0.24.0 5.0.35.1.0.61.0 5.0.35.1.0.98.0 5.0.35.1.0.135.0 5.0.35.1.0.172.0 5.0.35.1.0.209.0 5.0.35.1.0.46.0 5.0.35.1.0.83.0 5.0.35.1.0.120.0 5.0.35.1.0.157.0 5.19.35.1.0.194.0
 row 841 144 5.0.35.1.0.93.0 5.0.35.1.0.130.0 5.52.35.1.0.167.0 5.23.35.1.0.204.0 5.52.35.1.0.41.0 5.0.35.1.0.78.0 5.0.35.1.0.115.0 5.0.35.1.0.152.0 5.0.35.1.0.189.0 5.0.35.1.0.26.0 5.0.35.1.0.63.0 5.0.35.1.0.100.0 5.52.35.1.0.137.0 5.23.35.1.0.174.0 5.52.35.1.0.211.0 5.0.35.1.0.48.0 5.0.35.1.0.85.0
-row 842 144 5.110.0.1.0.184.249 5.0.35.1.0.21.0 5.0.35.1.0.58.0 5.0.35.1.0.95.0 5.0.35.1.0.132.0 5.0.35.1.0.169.0 5.23.35.1.0.206.0 5.0.35.1.0.43.0 5.0.35.1.0.80.0 5.0.35.1.0.117.0 5.23.35.1.0.154.0 5.0.35.1.0.191.0 5.0.35.1.0.28.0 5.0.35.1.0.65.0 5.0.35.1.0.102.0 5.0.35.1.0.139.0 5.0.35.1.0.176.0
+row 842 144 5.110.4.1.0.184.2 5.0.35.1.0.21.0 5.0.35.1.0.58.0 5.0.35.1.0.95.0 5.0.35.1.0.132.0 5.0.35.1.0.169.0 5.23.35.1.0.206.0 5.0.35.1.0.43.0 5.0.35.1.0.80.0 5.0.35.1.0.117.0 5.23.35.1.0.154.0 5.0.35.1.0.191.0 5.0.35.1.0.28.0 5.0.35.1.0.65.0 5.0.35.1.0.102.0 5.0.35.1.0.139.0 5.0.35.1.0.176.0
 row 843 144 5.47.35.1.0.75.0 5.0.35.1.0.112.0 5.0.35.1.0.149.0 5.0.35.1.0.186.0 5.0.35.1.0.23.0 5.0.35.1.0.60.0 5.0.35.1.0.97.0 5.3.35.1.0.134.0 5.3.35.1.0.171.0 5.0.35.1.0.208.0 5.0.35.1.0.45.0 5.0.35.1.0.82.0 5.0.35.1.0.119.0 5.0.35.1.0.156.0 5.0.35.1.0.193.0 5.0.35.1.0.30.0 5.47.35.1.0.67.0
 row 844 150 4.17.0.1.0.120.0
+# The dancers' floors, before the great temple of Kanakpur and in the quiet
+# south square of Suryagarh (`game/shows.rs`).
+row 266 143 2.109.128.1.0.90.255 2.109.128.1.0.103.255 2.109.128.1.0.116.255 2.109.128.1.0.129.255 2.109.128.1.0.142.255
+row 267 143 2.109.128.1.0.95.255 2.109.128.1.0.108.255 2.109.128.1.0.121.255 2.109.128.1.0.134.255 2.109.128.1.0.147.255
+row 273 36 2.109.128.1.0.90.255 2.109.128.1.0.103.255 2.109.128.1.0.116.255 2.109.128.1.0.129.255 2.109.128.1.0.142.255
+row 274 36 2.109.128.1.0.95.255 2.109.128.1.0.108.255 2.109.128.1.0.121.255 2.109.128.1.0.134.255 2.109.128.1.0.147.255
 folk npc:6 152 845 0 | Dona Zulmira | 6 153 845 | Noon till three in the morning. Hats off in front, if thou pleasest. | They sew every one of those sequins on themselves. Ask them about their thumbs. | Look as long as thou likest. Hands on thine own table. | $face 4 | $dress a82438 e8c468
 folk npc:3 159 840 0 | Tio Baltasar | 6 159 840 | Ale, or wine. The lemonade is for the dancers. | I have seen it four thousand times. I still miss the glass. | $face 1 | $sells ale,wine,bread
 row 71 210 2.0.0.1.1.120.12 2.0.0.1.1.155.12 2.0.0.1.1.52.12
@@ -4248,4 +4254,449 @@ lua end)
 lua
 lua every(0.5, function()
 lua   if keep.now and night() then keep.now = nil if near(BOOTH, 8) then act() end end
+lua end)
+# Half of What Was Said, at the Scarlet Parrot: written in Lua. The parrot
+# says the second half of anything, if one can begin it for him.
+folk npc:6 149 845 0 | Florinda the understudy | 6 149 845 | I know all nine. I have never been so well prepared in my life. | Five, six, seven, and. | $face 6 | $dress 58a0b0 7a3418
+folk npc:6 160 846 0 | Senhor Falcão | 6 160 846 | Property, my dear sir. It is the only thing that stays where one put it. | I am a friend to the arts. From nine until noon. | $face 1 | $dress 3a3a30 5a5048
+folk npc:6 159 842 0 | the Manager | 6 159 842 | *looks at thee with one eye* | *looks at thee with the other* | "...and shut the DOOR!" | $as parrot | $size 130
+quest 21 Half of What Was Said
+lua -- Half of What Was Said: he was in the room the whole time.
+lua about("Florinda the understudy", "at the door of the Scarlet Parrot, in Velaquara",
+lua   "Nine dancers had eleven years of wages in a hatbox. It is empty, and there was one witness; and he is a parrot.",
+lua   "stamp=Read from the stage", "shawls=Nine of them, in shawls", "bird=The Manager's announcement=the manager speaks")
+lua
+lua local flor = person "Florinda the understudy"
+lua local falc = person "Senhor Falcão"
+lua local bird = person "the Manager"
+lua local zul  = person "Dona Zulmira"
+lua local bal  = person "Tio Baltasar"
+lua
+lua local STAGE = spot(152, 841)
+lua
+lua -- what one can begin for him, and how he ends it
+lua local SAID = {
+lua   { "years", "\"Eleven years...\"", "\"...in a HATBOX!\" cries the Manager; and it is Dona Zulmira to the life, with her hands on her hips. \"Put it in the BANK, girl!\"" },
+lua   { "stair", "\"Mind the third stair...\"", "\"...it creaks,\" whispers the Manager. It is Tio Baltasar. \"I'll hold the lamp. Go on. I never saw thee.\" And he makes the noise of a stair." },
+lua   { "sign", "\"Sign here, senhor...\"", "\"...and here. And not a word to the GIRLS!\" And he laughs, down his nose, like somebody shutting a drawer. It is not a laugh that thou hast heard in there. It is one from outside." },
+lua   { "light", "\"If the box is light...\"", "\"...they'll only be angry until midnight,\" says the Manager. It is Dona Zulmira again; but quite quietly, this time. And then he sniffs, twice, as one does with one's back to somebody." },
+lua }
+lua local function ends()
+lua   local n = 0
+lua   for _, s in ipairs(SAID) do if keep["end_" .. s[1]] then n = n + 1 end end
+lua   return n
+lua end
+lua local function learn(k)
+lua   if keep[k] then return end
+lua   keep[k] = true
+lua   say "(That is the beginning of something. The Manager may know the rest of it.)"
+lua end
+lua
+lua -- ------------------------------------------------------------- the Manager
+lua bird:topic(function()
+lua   if done() then return "Good evening, sir" end
+lua   return stage() == 1 and "Begin a sentence for him" or "Pretty bird"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "bird" and "\"Who owns the Scarlet Parrot?\" thou sayest. The Manager pulls himself up. He has been waiting all day for somebody to ask. \"...WE do!\" he says."
+lua       or "\"...and shut the DOOR!\" says the Manager. He has a new perch. There is a brass plate on it, and he has bitten the corner off.")
+lua     return
+lua   end
+lua   if stage() ~= 1 then
+lua     say "He walks along the back of a chair, sideways, until he is opposite thee. \"...is what I told the BISHOP,\" says the Manager."
+lua     say "He never has the beginning of anything. They say that he was asleep for it."
+lua     return
+lua   end
+lua   local t, which = {}, {}
+lua   for i, s in ipairs(SAID) do
+lua     if keep[s[1]] then t[#t + 1] = s[2] which[#which + 1] = i end
+lua   end
+lua   t[#t + 1] = "\"Who took the money?\""
+lua   local n = choose(t)
+lua   if n > #which then
+lua     say "He gives it some thought. \"...is what I told the BISHOP,\" he says. It has to be something that he has heard."
+lua     return
+lua   end
+lua   local s = SAID[which[n]]
+lua   say(s[3])
+lua   keep["end_" .. s[1]] = true
+lua   if ends() == 4 and not keep.all then
+lua     keep.all = true
+lua     journal "The Manager has said the ends of four things: that it was all in a hatbox; that somebody held a lamp upon the stair; that somebody signed, and the girls were not to know; and that they would only be angry until midnight. Tell Florinda who has the money, and what for."
+lua     mark("Florinda", flor:spot())
+lua   end
+lua end)
+lua
+lua -- ------------------------------------------------------------- those who said it
+lua bal:topic(function()
+lua   return stage() == 1 and "Wast thou behind the stage last night?"
+lua end, function()
+lua   say "\"I?\" says Tio Baltasar. He begins to polish a glass. It is quite clean. \"I was here. I am always here. I have been here since the old Governor. Except when I was on the stairs.\""
+lua   say "He looks at the glass. \"'Mind the third stair': that is all that I said to anybody. One can say that. It is good advice.\""
+lua   learn "stair"
+lua end)
+lua falc:topic(function()
+lua   return done() and "How is business?" or stage() == 1 and "Thou art selling the house"
+lua end, function()
+lua   if done() then
+lua     say "\"I have been beaten in my own house by nine women and a hen,\" says Senhor Falcão. \"I take a box on Thursdays. They make me PAY for it.\""
+lua     return
+lua   end
+lua   say "\"I WAS,\" says Senhor Falcão. \"The young ladies were to have it at midnight. And then there came a gentleman in hides. He wanted a warehouse, and he wanted it by noon; and he had it with him. In a bag.\" He sighs. \"I am a sentimental man; but it was quite a large bag.\""
+lua   say "\"And at eleven o'clock there is somebody else upon my doorstep, out of breath, and puts down the whole price, in small coin. 'Sign here, senhor,' says... well. I am not at liberty. I gave my word.\" He considers. \"I got a receipt for it.\""
+lua   learn "sign"
+lua end)
+lua zul:topic(function()
+lua   return done() and "How is the house?" or stage() == 1 and "About a hatbox" or stage() == 2 and "I know who signed"
+lua end, function()
+lua   if done() then
+lua     say "\"I have nine landladies,\" says Dona Zulmira. \"They have had a MEETING. There is to be a cushion on the third stair.\" She looks at the lit stage for a time. \"I never had a daughter,\" she says. \"I do not know that one would have been any quieter.\""
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say "\"What hatbox?\" says Dona Zulmira, very quickly."
+lua     say "\"There are forty hatboxes up there. If the box is light, it is light! Perhaps there was a hat in it. I have a house to run.\" And she goes and straightens a picture that was straight."
+lua     learn "light"
+lua     return
+lua   end
+lua   say "She sits down on the step. Nobody has ever seen her sit. \"There was a man in hides,\" says Dona Zulmira. \"Falcão would have sold it over their heads, by noon. So I was there by eleven: with eleven years, under my coat, in a hatbox. It weighs, thou knowest. Eleven years does.\""
+lua   say "\"There was no time to ask them. I signed for all nine. And going home I thought: I cannot sign for nine! What if it is not good? The notary puts his stamp upon it at midnight; or he does not put it. And if he does not, then I have spent their lives, and I have a piece of paper.\""
+lua   say "\"I could not tell them that. I told HIM,\" she says, and looks at the parrot. \"He has always been so discreet.\""
+lua   local n = choose("Then let it wait for the stamp", "Fetch the nine of them. Now", "The Manager ought to tell them")
+lua   if n == 1 then
+lua     scene(function()
+lua       fade(1) till(23.8) fade(0)
+lua       camera(STAGE)
+lua       say "It is the last dance. One can see her at the side of the stage, counting; and she is not counting the steps."
+lua       say "At one minute to twelve somebody comes in at the back, in a wet hat, and takes it off. He walks up the middle, between the tables. He has to be helped on to the stage. The drum stops."
+lua       say "\"Is this,\" says the notary, holding a paper up to the footlights, \"the residence of...\" and he reads out nine names. He does it badly. They are not used to hearing them from the front."
+lua       sound "shout"
+lua       shake(1)
+lua       say "It is some time before the drum can go on. Florinda has hold of Dona Zulmira round the neck. \"Thou mightst have SAID,\" she says; and Dona Zulmira says into her hair, \"I did. I did. I only said it to the wrong one.\""
+lua       keep.ending = "stamp"
+lua     end)
+lua   elseif n == 2 then
+lua     scene(function()
+lua       camera(STAGE)
+lua       say "It is told in the wings, in the middle of a number, in a whisper; and it goes along the line from ear to ear, while the feet go on. And then the line walks off the stage, and up the aisle, and out."
+lua       say "They go along the quay in shawls and sequins, all nine of them, and Florinda, and Dona Zulmira in the middle like a prisoner. People come out on their balconies. Somebody has brought the drum."
+lua       fade(1) till(20) fade(0)
+lua       say "The notary has a small office. They all get into it. They say nothing at all. They only stand there, breathing, with the plumes bent over against his ceiling, and look at the stamp."
+lua       sound "thud"
+lua       say "He says afterwards that there had never been any doubt of it, in law. He has never stamped anything so quickly; and one can see from the paper that his hand shook."
+lua       keep.ending = "shawls"
+lua     end)
+lua   else
+lua     scene(function()
+lua       camera(STAGE)
+lua       picture "the manager speaks"
+lua       say "He is brought on upon a hatbox, before the last dance, on Iracema's wrist. There is a hush. It is thy part to begin; and one ought to have thought of it before: it has to be something that he KNOWS."
+lua       local a = choose("\"Who has the hatbox?\"", "\"Sign here, senhor...\"", "\"Eleven years...\"")
+lua       say(({ "He looks along the nine of them, with the one eye; and at the house, with the other. \"...is what I told the BISHOP,\" says the Manager. There is a laugh. He likes that. He does it again.",
+lua              "\"...and here!\" cries the Manager. \"And not a word to the GIRLS!\" And nine heads go round, all together, like something in a drill; and look at Dona Zulmira.",
+lua              "\"...in a HATBOX!\" cries the Manager. And nine heads go round, all together, like something in a drill, and look at what he is standing on." })[a])
+lua       say "\"I bought it!\" says Dona Zulmira. She has not meant to shout. \"The house. For you. I signed for all of you. It is only until midnight that I did not know if... I BOUGHT it!\""
+lua       sound "shout"
+lua       shake(1)
+lua       say "Nobody can hear anything, for quite a time. And through it all the Manager walks up and down on his hatbox, in the limelight, bowing; and he has learnt something new. One can hear him trying it over. \"...WE do,\" he says. \"...WE do!\""
+lua       picture()
+lua       keep.ending = "bird"
+lua     end)
+lua   end
+lua   keep.close = true
+lua end)
+lua
+lua every(0.5, function()
+lua   if not keep.close or done() or not keep.ending then return end
+lua   keep.close = nil
+lua   give("gold", 450) give("wine", 3) fame(300) karma(400)
+lua   finish(({ stamp = "The Scarlet Parrot belongs to the nine who dance there. The notary read it from the stage. He has asked, since, whether they have anything else that wants reading.",
+lua     shawls = "The Scarlet Parrot belongs to the nine who dance there. They went to fetch it themselves, in shawls. There is a dent in the notary's ceiling, and he will not have it mended.",
+lua     bird = "The Scarlet Parrot belongs to the nine who dance there; and it was the Manager who told them. He can say the whole of one thing now, and he says it to everybody who comes in." })[keep.ending])
+lua end)
+lua
+lua -- ------------------------------------------------------------- Florinda
+lua flor:topic(function()
+lua   if done() then return "Hast thou danced?" end
+lua   return stage() == 0 and "Art thou not dancing?" or "About the hatbox"
+lua end, function()
+lua   if done() then
+lua     say "\"On Tuesday,\" says Florinda. \"Celeste had a cold. I went on second from the left; and I knew it so WELL that I had time to look about. Has anybody told thee what it looks like from there? It is all dark; and there are just the hands, clapping.\""
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "She is in a dressing-gown, on the doorstep, with her shoes in her lap. \"I am the understudy,\" she says. \"There are nine of them, and I know all nine. And nobody has so much as turned an ankle since August.\""
+lua     say "\"We were going to BUY it,\" says Florinda. \"The house. So that nobody could put us out. It was eleven years of wages; one coin out of five; and we kept it in a hatbox. And tonight at midnight Senhor Falcão was to sign.\" She turns one of the shoes over. \"At four o'clock I went to dust. And I picked it up with one hand.\""
+lua     say "The drum goes on, inside. \"They do not know,\" she says. \"I cannot do it. Listen to them. They are so good tonight.\""
+lua     if choose("Was nobody in the room?", "I am sorry for it") == 1 then
+lua       stage(1)
+lua       keep.years = true
+lua       journal "The nine dancers of the Scarlet Parrot had eleven years of wages in a hatbox, to buy the house with, and it is gone. The Manager was in the room. He is a parrot, and only knows how things end: he has to be given the beginning. Listen for beginnings: from Tio Baltasar, Dona Zulmira and Senhor Falcão."
+lua       mark("the Manager", bird:spot())
+lua       say "\"The Manager,\" says Florinda. \"He is always in the room. But he is a PARROT. He never has anything but the ends. One would have to say the first half to him; and one would have to know what it was. 'Eleven years': that is how we always began.\""
+lua     else
+lua       say "\"One coin out of five,\" says Florinda. \"I had holes in my stockings that had holes.\""
+lua     end
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "\"DONA ZULMIRA?\" says Florinda. She has not moved. \"Ask her,\" she says. \"Ask her nicely. I shall sit here. I shall just sit here, and hold my shoes.\""
+lua     return
+lua   end
+lua   if ends() < 4 then
+lua     say(ends() == 0 and "\"He only wants somebody to begin it,\" says Florinda. \"Try him with 'eleven years'. And ask in there what everybody was saying, last night. People never notice how they start.\"" or "\"So he does know something,\" says Florinda. \"There will be more. He was there all night. Find how it began.\"")
+lua     return
+lua   end
+lua   local n = choose("Tio Baltasar went up the stair, and took it", "Senhor Falcão has it; and will keep the house too", "Dona Zulmira took it; and bought the house with it", "I must think")
+lua   if n == 1 then
+lua     say "She leans in at the door, and looks at him. He is still polishing the glass. \"No,\" says Florinda. \"He would have left a note in it. He would have left a TIP.\""
+lua   elseif n == 2 then
+lua     say "\"He HAS it,\" she says slowly. \"One can tell; he is being so polite. But somebody gave it to him. He did not come up our stair in those shoes.\" She frowns. \"Who said 'not a word to the girls'? One says that about a robbery. But one says it about a birthday, too.\""
+lua   elseif n == 3 then
+lua     say "Florinda opens her mouth, and does not say anything. And then she does. \"'They'll only be angry until midnight,'\" she says. \"She was CRYING. He did the sniff. I thought that he had a cold.\""
+lua     stage(2)
+lua     journal "Dona Zulmira took the money out of the hatbox, and bought the Scarlet Parrot with it, for the nine of them; and does not dare to say so. Speak with her."
+lua     mark("Dona Zulmira", zul:spot())
+lua   else
+lua     say "\"I have till midnight,\" says Florinda. \"I am quite used to waiting.\""
+lua   end
+lua end)
+# What the Hands Said, at Kanakpur: written in Lua. The dancers' signs are
+# drawn from letters (`picture "hands:cba"`): a the lotus, b the deer, c the
+# half moon, d the bee, e the flag, f the river.
+folk npc:6 150 268 0 | Savitri Amma | 6 150 268 | *beats time upon her knee, with one finger* | *shuts her eyes; the third girl is late* | $face 5 | $dress 8c3040 d8d4cc
+folk npc:6 140 264 0 | Kamala the dancer | 6 140 264 | Ta ka di mi. Ta ka jo nu. | One takes the bells off last. | $face 6 | $dress 14705c 140c0c
+folk npc:6 130 281 0 | Phulmati the garland-seller | 6 130 281 | Jasmine for the hair, marigold for the god. | They were awake before thee. Smell. | $face 3 | $dress e08828 1c1014 | $sells rosetea
+folk npc:6 140 297 0 | Nandu the boatman | 6 140 297 | Over, or back? | She is low, for the month. | $face 1 | $dress d8d0c0 1c1014
+quest 22 What the Hands Said
+lua -- What the Hands Said: three signs, every evening, at moonrise.
+lua about("Kamala the dancer", "by the dancing-floor of the great temple, in Kanakpur",
+lua   "The old teacher has not said a word since the winter. Every evening she makes the same three signs, and her best pupil is afraid to know what they are.",
+lua   "pupil=Kamala answers=the doe and the moon", "self=A very bad accent", "amma=A hundred bells on each foot")
+lua
+lua local amma   = person "Savitri Amma"
+lua local kamala = person "Kamala the dancer"
+lua local phul   = person "Phulmati the garland-seller"
+lua local nandu  = person "Nandu the boatman"
+lua local govind = person "Govind the drummer"
+lua
+lua local FLOOR = spot(145, 268)
+lua local SAYS  = "cba"
+lua
+lua local function known() return (keep.a and 1 or 0) + (keep.b and 1 or 0) + (keep.c and 1 or 0) end
+lua local function learnt(k)
+lua   keep[k] = true
+lua   if known() == 3 and not keep.told then
+lua     keep.told = true
+lua     journal "The three signs are the half moon, the deer and the lotus; and each can mean more than one thing. Be with Savitri Amma after dark, when she makes them, and say what she is saying."
+lua     mark("Savitri Amma", amma:spot())
+lua   end
+lua end
+lua
+lua -- somebody does the sign back to thee, and says what they take it for
+lua local function shown(who, k, one, two)
+lua   scene(function()
+lua     camera(who:spot())
+lua     picture("hands:-" .. k .. "-")
+lua     say(one)
+lua     say(two)
+lua     learnt(k)
+lua     picture() camera()
+lua   end)
+lua end
+lua
+lua phul:topic(function()
+lua   return done() and "How is trade?" or stage() == 1 and "What is this sign? (All the fingers spread)" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"They want jasmine at the temple by the BASKET,\" says Phulmati. \"There is an old lady of eighty there who has taken to wearing it. She says it is for the pupils.\" She winds a thread. \"She says it with her hands, thou knowest. I understood every word.\""
+lua     return
+lua   end
+lua   shown(phul, "a", "\"That?\" says Phulmati. She has done it back to thee before she has thought. \"That is a lotus. I sell them. In the morning they are like this\"; and she shuts her hand; \"and one says to them, come: and they are like THAT.\"",
+lua     "\"So it is a flower. Or it is 'open'; or it is 'come out'. It is what one does at a child who is behind a door.\" She thinks. \"My aunt would do it for 'finished', too: all gone, look, nothing in it. But she was a sour woman.\"")
+lua end)
+lua
+lua nandu:topic(function()
+lua   return done() and "How is the river?" or stage() == 1 and "What is this sign? (The hand flat, the thumb out)" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"Up,\" says Nandu. \"She is always up, the week that they dance on the steps. She comes to look.\""
+lua     return
+lua   end
+lua   shown(nandu, "c", "\"Half a moon,\" says Nandu. \"One holds it up against the sky, to see if she fits.\" He tries it. There is no moon, and he looks a little foolish. \"I took the old lady over every night for thirty years,\" he says, \"and she would do that, from the boat, when it rose. It is just 'the moon is up'.\"",
+lua     "\"I have seen it for 'go home', in a play; as it might be: it is late. And a man at Meghgarh did it to me once, and it was 'half price'.\"")
+lua end)
+lua
+lua govind:topic(function()
+lua   return stage() == 1 and "What is this sign? (Two horns, and a nose)" or nil
+lua end, function()
+lua   shown(govind, "b", "\"The deer!\" says Govind. \"That is easy; it has ears. It goes with this\"; and he does it upon the drum with two fingers, very light. \"She is always frightened, in the dances. So it can be 'run'. It can be 'run AWAY'.\"",
+lua     "He plays it again, more slowly. \"But the old lady had it for a name,\" says Govind. \"There was some child, years ago, that was all eyes and knees, and hid. She called her that. Little doe. I never heard which of them it was.\"")
+lua end)
+lua
+lua -- ------------------------------------------------------------- reading her
+lua local NAMES = { "The lotus", "The deer", "The half moon", "The bee", "The flag: a door", "The river" }
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 500) give("silk", 2) fame(300) karma(500)
+lua   picture()
+lua   fade(0)
+lua   camera()
+lua   finish(words)
+lua end
+lua
+lua local function answer()
+lua   -- she has been read; and now she is waiting
+lua   while true do
+lua     local got = ""
+lua     picture "hands:---"
+lua     say(got == "" and "Savitri Amma has put her hands in her lap. She is looking at thee; and past thee; and she waits.")
+lua     for k = 1, 3 do
+lua       local n = choose(NAMES)
+lua       got = got .. string.sub("abcdef", n, n)
+lua       picture("hands:" .. got .. string.rep("-", 3 - k))
+lua     end
+lua     if got == "eba" then return true end
+lua     sound "thud"
+lua     if string.sub(got, 1, 1) == "e" then
+lua       say "Her eyebrows go up at the door. And then they come down; and she takes hold of thy wrist, with two dry fingers, and shakes the rest of it out of thy hand."
+lua     elseif string.find(got, "b") then
+lua       say "\"Tch,\" says Savitri Amma. It is the first sound that anybody has had from her since the winter. She has liked the deer. But the deer, it seems, was SOMEWHERE."
+lua     else
+lua       say "She looks at that for some time. One of her shoulders is shaking. Thou hast the impression of having said something about a bucket."
+lua     end
+lua     if choose("Try again", "Ask Kamala once more how it went") == 2 then return false end
+lua   end
+lua end
+lua
+lua local function reading()
+lua   scene(function()
+lua     camera(FLOOR)
+lua     say "The moon comes up behind the temple; and first there is a bit of light on the very top of it, and then on the bells. The girls have gone in. And the old woman lifts her hand up off her knee."
+lua     picture("hands:" .. SAYS)
+lua     say "One. Two. Three. She does it slowly, the way that one speaks to somebody a long way off; and all the time she is looking at the doorway, where Kamala is, and is pretending not to be."
+lua     while true do
+lua       local c = choose("The moon is up", "Go home", "Half")
+lua       local b = choose("Run away", "A deer", "Little doe")
+lua       local a = choose("All is finished", "Come out", "A flower")
+lua       local n = (c == 1 and 1 or 0) + (b == 3 and 1 or 0) + (a == 2 and 1 or 0)
+lua       if n == 3 then break end
+lua       if c == 2 and b == 1 and a == 1 then
+lua         say "\"'Go home; run away; it is finished,'\" says Kamala, from the doorway. \"I TOLD thee.\" But the old woman is not looking like that. Nobody has ever thrown anyone out with a face like that."
+lua       elseif n == 2 then
+lua         say "Savitri Amma has turned her head. She does one of them again; and it is the one that thou hadst wrong."
+lua       else
+lua         say "She lets thee finish. Then she shuts her eyes, as she does when the third girl is late; and she begins again."
+lua       end
+lua       if choose("Say it again", "Come back another evening") == 2 then
+lua         picture() camera()
+lua         return
+lua       end
+lua     end
+lua     say "\"'The moon is up,'\" thou sayest. \"'Little doe. Come out.'\""
+lua     say "There is no sound from the doorway. And then there is one bell, by itself, as when somebody has put out a hand to the wall."
+lua     kamala:face(hero)
+lua     kamala:say "I was six."
+lua     kamala:say "It was the first night. I got behind the big water-jar, and would not dance. And she did not call me. She sat down on the stones, and did THAT. She did it till I came."
+lua     stage(2)
+lua     journal "\"The moon is up, little doe: come out.\" It is what Savitri Amma said to Kamala on her first night, when she was six. She is waiting for the answer. Ask Kamala what it was."
+lua     mark("Kamala", kamala:spot())
+lua     picture() camera()
+lua   end)
+lua end
+lua
+lua amma:topic(function()
+lua   if done() then return "(Greet her, with thy hands)" end
+lua   if stage() == 1 then return known() == 3 and "What is it that thou art saying?" or "Good evening, mother" end
+lua   if stage() == 2 then return keep.how and "(Answer her)" or "Good evening, mother" end
+lua   return "Good evening, mother"
+lua end, function()
+lua   if done() then
+lua     say "Thou makest the deer. She makes something back, very quickly, with both hands; and the girls on the stone all burst out laughing. Nobody will tell thee what it was."
+lua     return
+lua   end
+lua   if stage() == 1 and known() == 3 then
+lua     if night() then keep.now = "read" return end
+lua     say "She pats the stone beside her. It is not time yet. One waits for the moon."
+lua     if choose("Sit with her until it is dark", "Come back after dark") == 1 then
+lua       scene(function() fade(1) till(20.5) fade(0) end)
+lua       keep.now = "read"
+lua     end
+lua     return
+lua   end
+lua   if stage() == 2 and keep.how then keep.now = "answer" return end
+lua   say "She is as upright as a post, and very old. She bends her head to thee. One finger is going, on her knee; it has never stopped; and thou seest that all three of the girls upon the stone are dancing to it, and not to the drum."
+lua end)
+lua
+lua local function answered()
+lua   scene(function()
+lua     camera(FLOOR)
+lua     if not night() then fade(1) till(20.5) fade(0) end
+lua     if not answer() then picture() camera() return end
+lua     say "The door. The little doe. And then thou openest thy hand."
+lua     say "The finger has stopped, on her knee."
+lua     local n = choose("(Fetch Kamala out, to say it herself)", "(Say it again, for her; better)", "(Tie the bells upon Amma's feet)")
+lua     if n == 1 then
+lua       picture "the doe and the moon"
+lua       say "She comes out from behind the door. She has tied her bells on; and tied them wrong, one can hear it. She is thirty, and has danced before two kings. She comes over the stone on the sides of her feet, like something that is ready to run."
+lua       say "She does it all: the door; the doe; the flower. And then she does not stop. It is a small dance, for a very small person, with a great deal of jumping in it. She must have made it up herself. Nobody has seen it for twenty-four years, but one."
+lua       say "And Savitri Amma beats the time, on her knee, with the whole of her hand."
+lua       finale("pupil", "Kamala came out. She and Savitri Amma talk every evening now, until the lamps are put out: one can see it from the river, two pairs of hands. Now and then one of them laughs. It is never explained.")
+lua     elseif n == 2 then
+lua       say "Thou dost it again. The door has rather a lot of thumb. The doe has something the matter with one ear. The flower opens; and stops; and, after thou hast had a look at it, opens the rest of the way."
+lua       say "There is a noise like a kettle. It is Savitri Amma. She has both of her hands over her face, and the tears are running down between her fingers; and in the doorway Kamala is holding on to the door, and is no better."
+lua       say "And when they have finished, and begun again, and finished, Kamala comes and sits down on the stone on the other side; and the old woman takes thy hand in one of hers, and Kamala's in the other, and puts all the thumbs right."
+lua       finale("self", "Savitri Amma has a new pupil, who has no talent whatever. She has not been so well since the winter. Kamala does the talking, and thou art corrected.")
+lua     else
+lua       say "Kamala brings them out, in a cloth. There are a hundred to each foot. They are green; nobody has worn them for eleven years. It takes the two of you some time; and the old woman looks straight in front of her, like a queen being shod."
+lua       fade(1) wait(1) fade(0)
+lua       say "She does not get up. She has no need to. It is all there, from the knees down; and from the wrists. It is a river, and then it is someone who is afraid of it; it is rain. It is one bell, by itself, for so long that nobody breathes. And it is all of them."
+lua       say "\"I never could do that,\" says Kamala, quite low. \"The one bell. She said that it would come when I had stopped being frightened of her.\" She is standing in the middle of the stone, in the moonlight, where everyone can see. \"I think that it may have come,\" she says."
+lua       finale("amma", "Savitri Amma dances, on evenings when the moon is up, sitting down. People come over the river for it. When there is only the one bell going, the boatmen stop rowing.")
+lua     end
+lua   end)
+lua end
+lua
+lua every(0.4, function()
+lua   if not keep.now or done() then return end
+lua   if keep.now == "read" and not night() then return end
+lua   local what = keep.now
+lua   keep.now = nil
+lua   if what == "read" then reading() else answered() end
+lua end)
+lua
+lua -- ------------------------------------------------------------- Kamala
+lua kamala:topic(function()
+lua   if done() then return "What did she say today?" end
+lua   return stage() == 0 and "Why art thou standing in the doorway?" or "Savitri Amma"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "self" and "\"She says that thou dost the bee like a man looking for his spectacles,\" says Kamala. \"It is a compliment. I had to wait four years for one.\""
+lua       or "\"That my left heel is lazy,\" says Kamala. She has never looked so happy. \"She has been SAVING it. She has had it since the winter.\"")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"I am watching the feet,\" says the dancer. She is not looking at the feet. She is looking at an old woman, by the side of the stone, who sits as straight as a post and beats time upon her knee."
+lua     say "\"That is Savitri Amma. She taught them; and me; and whoever taught thy grandmother, I dare say. In the winter she was ill, and it took all her words. It left the hands.\" She makes a small, exact movement with her own. \"And every evening, when the moon rises, she looks at me, and makes three signs. The same three.\""
+lua     say "\"I know what they are,\" says Kamala. \"I have known them since I was six. Go home. Run away. It is finished. I was to have had her place, thou seest. And I am not good enough; and she cannot even shout at me.\""
+lua     if choose("Is there no other way to read them?", "Then I am sorry") == 1 then
+lua       stage(1)
+lua       journal "Savitri Amma has lost her words, and makes the same three signs to Kamala every evening: a hand all open, like a flower; two horns and a nose; and a flat hand with the thumb out. Kamala thinks that she is being sent away. Ask others in Kanakpur what they take them for: Phulmati the garland-seller, Govind the drummer, and Nandu the boatman at the ghats."
+lua       mark("Phulmati", phul:spot())
+lua       say "She looks at thee as if thou hadst asked whether there might be another way to read 'fire'. \"Every sign has three or four,\" she says slowly. \"It goes by what is next to it. But I should KNOW.\" She draws her scarf round her. \"Ask somebody who is not afraid of it,\" says Kamala."
+lua     else
+lua       say "\"One gets used to it,\" says Kamala. \"I have only to not be here at moonrise. I have not managed it yet.\""
+lua     end
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say "\"The half moon; the deer; the lotus,\" says Kamala. \"In that order. I see them when I shut my eyes.\""
+lua     return
+lua   end
+lua   say "She has sat down on the step of the door. \"I had forgotten,\" says Kamala. \"I had forgotten that it was NICE.\""
+lua   say "\"There was an answer. I could not say it; I was too frightened to talk. So I did it with my hands, round the side of the jar, and she could only see the hands.\" She laughs, and wipes her nose. \"First I did 'the door', because I thought that she ought to know that there was one, and that it was shut. And then who was behind it. And then...\" She opens her fingers, one after another, as if it were the first time."
+lua   say "\"I cannot,\" she says. \"I should cry. Thou dost it. Tell her that I heard.\""
+lua   keep.how = true
+lua   journal "Answer Savitri Amma, with thy hands, as Kamala did when she was six: first the door; then who was behind it; and then she came out."
+lua   mark("Savitri Amma", amma:spot())
 lua end)

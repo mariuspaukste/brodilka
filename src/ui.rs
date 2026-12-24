@@ -1517,7 +1517,8 @@ impl Game {
                 w
             }
             Win::Painting(k) => {
-                let (title, by) = crate::bake::revue::TITLES[k.min(3)];
+                let (title, by) =
+                    crate::bake::revue::TITLES[k.min(crate::bake::revue::PAINTINGS - 1)];
                 let mut w = WinJ::new("painting", title);
                 w.plate = Some(format!("painting:{k}"));
                 w.head.push(by.into());
