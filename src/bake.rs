@@ -21,6 +21,7 @@ pub mod icons;
 mod monkey;
 mod panda;
 pub mod plates;
+pub mod revue;
 pub mod road;
 mod rooms;
 mod shore;
@@ -4232,7 +4233,10 @@ pub const P_CLAM: usize = 244; // ajar, open on its pearl
 pub const P_CONCH: usize = 246;
 pub const P_STARFISH: usize = 247;
 pub const P_LIGHTWHALE: usize = 248;
-pub const N_PROPS: usize = 249;
+pub const P_REVUE: usize = 249; // four paintings (`bake/revue.rs`)
+pub const P_STAGE: usize = 253;
+pub const P_CURTAIN: usize = 254;
+pub const N_PROPS: usize = 255;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4299,6 +4303,7 @@ fn prop(kind: usize) -> Figure {
         || rooms::build(kind, &mut p, &mut b)
         || wonders::build(kind, &mut p, &mut b)
         || shore::build(kind, &mut p)
+        || revue::build(kind, &mut p, &mut b)
     {
         return Figure {
             prims: p,

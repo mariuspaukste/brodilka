@@ -176,6 +176,18 @@ impl Game {
             }
             return;
         }
+        // a dancer, in the figure that the music has come to
+        if k >> 8 == 4 {
+            if let Some(id) = self.sprites.revue {
+                const DANCE: [u8; 16] = [0, 1, 2, 3, 0, 1, 2, 3, 5, 4, 7, 6, 5, 4, 7, 6];
+                let f = DANCE[(t * 3.2) as usize % 16] as usize;
+                let (ax, ay) = bake::PROP_ANCHOR;
+                let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);
+                let k = (k & 255) * bake::revue::FIGURES + f;
+                c.sprite(id, k, fw, fh, ax, ay, sx, sy, z, (e.anim.face < 0.0) as u32);
+            }
+            return;
+        }
         let sheet = if k >> 8 == 3 {
             crate::world::warm::SHEET_WARM
         } else if k >> 8 != 0 {
@@ -253,6 +265,7 @@ impl Game {
                 k += ((t * 9.0) as usize + (x * 3 + y) as usize) % 4;
                 glow(c, 31.0, 0xffa050ff);
             }
+            bake::P_STAGE if x % 2 == 0 => glow(c, 14.0, 0xffb868ff),
             // what shines of itself, by day faintly
             bake::P_ELFLAMP => glow(c, 40.0, if lit { 0x9ce8dcff } else { 0x3a5a56ff }),
             bake::P_MOONARCH if lit => glow(c, 70.0, 0x6484b0ff),
@@ -265,6 +278,10 @@ impl Game {
             bake::P_VLAMP => k = bake::P_VLAMP_OUT,
             bake::P_LAMP => k = bake::P_LAMP_OUT,
             _ => {}
+        }
+        // (one stage, however many tiles of it)
+        if matches!(k, bake::P_STAGE | bake::P_CURTAIN) {
+            c.outline(0, 0.0);
         }
         // smaller lights, breathing slowly, each in its own time
         let small = match k {

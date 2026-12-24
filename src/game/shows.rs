@@ -8,7 +8,9 @@
 //! - at evening the great temple of **Kanakpur** sends its elephant down to
 //!   the water with drums and lamps;
 //! - in **Shabwa** the water-carriers go from the cistern to the oasis road
-//!   and home again.
+//!   and home again;
+//! - and in **Velaquara**, from noon until the small hours, three dancers in
+//!   plumes keep the stage of the Scarlet Parrot, to a drum and a lute.
 //!
 //! They are there while the player is near and are not saved. Like the
 //! caravans' people they keep their own places (`Game::in_show`).
@@ -29,8 +31,31 @@ pub enum What {
     Games,
     Temple,
     Water,
+    Revue,
 }
-const ALL: [What; 4] = [What::Legion, What::Games, What::Temple, What::Water];
+const ALL: [What; 5] = [
+    What::Legion,
+    What::Games,
+    What::Temple,
+    What::Water,
+    What::Revue,
+];
+/// the middle of the Scarlet Parrot's stage
+const STAGE: (i32, i32) = (152, 839);
+
+/// Where each of the Scarlet Parrot's people is, and which way they look.
+const PLACES: [(f32, f32, f32); 10] = [
+    (150.0, 838.8, 1.0),
+    (152.0, 838.8, 1.0),
+    (154.0, 838.8, 1.0),
+    (147.0, 840.0, 1.0),
+    (157.0, 839.0, 1.0),
+    (146.0, 842.0, -1.0),
+    (150.0, 841.0, -1.0),
+    (149.0, 842.0, -1.0),
+    (156.0, 842.0, -1.0),
+    (155.0, 841.0, -1.0),
+];
 
 pub struct Show {
     pub what: What,
@@ -46,6 +71,13 @@ pub struct Show {
     /// the games: blows struck in this bout, seconds to the next
     blows: u32,
     next: f32,
+}
+
+impl Show {
+    /// Is there dancing in it, to be seen now?
+    pub fn dances(&self) -> bool {
+        self.what == What::Revue && !self.cast.is_empty()
+    }
 }
 
 impl Game {
@@ -69,8 +101,37 @@ impl Game {
             What::Temple => path((138, 278), (138, 297)),
             What::Water => path((71, 367), (100, 361)),
             What::Games => vec![RING, (RING.0 + 1, RING.1)],
+            What::Revue => vec![STAGE, (STAGE.0, STAGE.1 + 1)],
         }
     }
+    /// Which of the painted dancers was tapped, in the room the player is in.
+    pub(super) fn painting_at(&self, sx: f32, sy: f32) -> Option<usize> {
+        let (px, py) = self.ents[0].tile();
+        let b = &self.map.buildings[self.map.building_at(px, py)?];
+        let z = self.zoom;
+        let near = |v: i32, a: i32, n: i32| (v - 9).max(a)..(v + 10).min(a + n);
+        for y in near(py, b.y, b.h) {
+            for x in near(px, b.x, b.w) {
+                let i = idx(x, y);
+                let k = (self.map.res[i] as usize).wrapping_sub(crate::bake::P_REVUE);
+                if self.map.o[i] != O_PROP_SOFT || self.map.style[i] & 3 != 0 || k >= 4 {
+                    continue;
+                }
+                let (a, c) = self.scr_h(x as f32, y as f32, self.map.surface(x, y));
+                let side = if self.map.style[i] & FACE_S != 0 {
+                    12.0
+                } else {
+                    -12.0
+                };
+                let up = c - sy;
+                if (sx - a - side * z).abs() < 17.0 * z && up > 5.0 * z && up < 62.0 * z {
+                    return Some(k);
+                }
+            }
+        }
+        None
+    }
+
     /// Is this its hour?
     fn show_on(&self, w: What) -> bool {
         let h = self.hour();
@@ -78,13 +139,18 @@ impl Game {
             What::Legion | What::Water => h < 0.55,
             What::Games => (0.04..0.52).contains(&h),
             What::Temple => (0.4..0.66).contains(&h),
+            // (the day begins at six: noon, till three in the morning)
+            What::Revue => (0.25..0.875).contains(&h),
         }
     }
 
     pub(super) fn shows_tick(&mut self, dt: f32) {
         let (px, py) = self.ents[0].tile();
         let here = self.map.realm(px, py);
-        if !matches!(here, R_ROME | R_TROPICS | R_DESERT) {
+        let city = here == R_VELA;
+        // (Velaquara has its own, and is not near the others)
+        let other = (self.shows.first()).is_some_and(|s| (s.what == What::Revue) != city);
+        if other || !matches!(here, R_ROME | R_TROPICS | R_DESERT | R_VELA) {
             if !self.shows.is_empty() {
                 let ids: Vec<u32> = (self.shows.iter())
                     .flat_map(|s| s.cast.iter().map(|c| c.0))
@@ -96,6 +162,13 @@ impl Game {
         }
         if self.shows.is_empty() {
             for what in ALL {
+                if (what == What::Revue) != city {
+                    continue;
+                }
+                // (nor where the house has been pulled down in the studio)
+                if city && self.map.res[idx(STAGE.0, STAGE.1)] != crate::bake::P_STAGE as u8 {
+                    continue;
+                }
                 let road = self.show_road(what);
                 if road.len() < 2 {
                     continue;
@@ -128,7 +201,7 @@ impl Game {
         let mut walking = false;
         if s.rest > 0.0 {
             s.rest -= dt;
-        } else if s.what != What::Games {
+        } else if !matches!(s.what, What::Games | What::Revue) {
             s.at += s.dir * MARCH * dt;
             walking = true;
             if s.at <= 0.0 || s.at >= end {
@@ -155,6 +228,8 @@ impl Game {
         }
         if self.shows[k].what == What::Games {
             self.games_tick(k, dt);
+        } else if self.shows[k].what == What::Revue {
+            self.revue_tick(k, dt);
         } else {
             self.show_pose(k, walking, dt);
         }
@@ -216,6 +291,16 @@ impl Game {
                     add(self, "a water-carrier", V_FOLK, j as f32 * 1.3, 0.0, None);
                 }
             }
+            What::Revue => {
+                for (j, name) in ["Rosalva", "Iracema", "Celeste"].into_iter().enumerate() {
+                    add(self, name, V_FOLK, 0.0, 0.0, Some(4 << 8 | j));
+                }
+                add(self, "Zeca the drummer", V_FOLK, 0.0, 0.0, None);
+                add(self, "Old Nonato, on the lute", V_MINSTREL, 0.0, 0.0, None);
+                for _ in 5..PLACES.len() {
+                    add(self, "a patron", V_FOLK, 0.0, 0.0, None);
+                }
+            }
             What::Games => {
                 add(self, "Spiculus the secutor", V_GUARD, 0.0, 0.0, None);
                 add(self, "Carpophorus of Thrace", V_SMITH, 0.0, 0.0, None);
@@ -223,6 +308,19 @@ impl Game {
                 for _ in 0..16 {
                     add(self, "a spectator", V_FOLK, 0.0, 0.0, None);
                 }
+            }
+        }
+        if what == What::Revue {
+            let ids: Vec<u32> = cast.iter().map(|c| c.0).collect();
+            for (id, (x, y, dy)) in ids.into_iter().zip(PLACES) {
+                let i = self.alive(id).unwrap();
+                let e = &mut self.ents[i];
+                (e.x, e.y) = (x, y);
+                e.home = e.tile();
+                e.dir8 = dir8_of(0.0, dy);
+                e.anim.vdir = e.dir8;
+                e.anim.face = -dy;
+                e.anim.back = dy < 0.0;
             }
         }
         if what == What::Temple {
@@ -311,6 +409,45 @@ impl Game {
                 if let Some(s) = snd {
                     self.sfx_at(s, i);
                 }
+            }
+        }
+    }
+
+    /// The Scarlet Parrot: the drum, the lute, and now and then the house.
+    fn revue_tick(&mut self, k: usize, dt: f32) {
+        self.shows[k].next -= dt;
+        if self.shows[k].next > 0.0 {
+            return;
+        }
+        let beat = self.shows[k].blows;
+        self.shows[k].blows = beat.wrapping_add(1);
+        // (two steps of the dance to a beat of the drum)
+        self.shows[k].next = 0.625;
+        let near = |g: &Game, i: usize| g.ents[0].dist(g.ents[i].x, g.ents[i].y) < 11.0;
+        let who = |g: &Game, m: usize| g.alive(g.shows[k].cast[m].0);
+        if let Some(i) = who(self, 3).filter(|&i| near(self, i)) {
+            if beat % 8 != 7 {
+                self.sfx_at(sfx::S_DRUM, i);
+            }
+            self.ents[i].anim.ready = 1.0;
+        }
+        if beat % 8 == 0 {
+            if let Some(i) = who(self, 4).filter(|&i| near(self, i)) {
+                self.sfx_at(sfx::S_LUTE, i);
+            }
+        }
+        if beat % 24 == 20 {
+            let m = self.rng.range(5, PLACES.len() as i32 - 1) as usize;
+            let line = *self.rng.pick(&[
+                "Bravo!",
+                "Again! Again!",
+                "Mind thy hat, sir, I cannot see.",
+                "My feet hurt only to look at them.",
+                "Iracema! Over here!",
+                "They say the feathers come from Orchid Hill.",
+            ]);
+            if let Some(i) = who(self, m).filter(|&i| near(self, i)) {
+                self.ents[i].talk(line, 0xf0ead8ff);
             }
         }
     }
@@ -457,5 +594,63 @@ mod tests {
         (g.ents[0].x, g.ents[0].y) = (80.0, 80.0);
         g.update(1.0 / 30.0);
         assert!(g.shows.is_empty());
+    }
+
+    #[test]
+    fn they_dance_at_the_scarlet_parrot_from_noon() {
+        let plan = include_str!("../../web/studio/plan.txt");
+        for seed in [640, 1997] {
+            assert_eq!(studio::hand_plan(plan, false), "");
+            let mut g = Game::new(seed);
+            studio::hand_plan("", false);
+            g.create("Wren", false, 0, "warrior", [0, 0, 0]);
+            let go = |g: &mut Game, hour: f32, (x, y): (i32, i32)| {
+                g.time = crate::sim::DAY * (3.0 + hour);
+                (g.ents[0].x, g.ents[0].y) = (x as f32, y as f32);
+                g.ents[0].path.clear();
+                for _ in 0..20 {
+                    g.update(0.1);
+                }
+            };
+            // one can walk in at the door
+            let way = g.map.find_path_as(152, 846, 152, 841, 0, PERSON);
+            assert!(way.is_some_and(|w| !w.is_empty()), "{seed}: shut in");
+            go(&mut g, 0.6, (152, 841));
+            assert_eq!(g.shows.len(), 1);
+            assert!(g.shows[0].dances());
+            let ids: Vec<u32> = g.shows[0].cast.iter().map(|c| c.0).collect();
+            assert_eq!(ids.len(), PLACES.len());
+            for (k, id) in ids.iter().enumerate() {
+                let i = g.alive(*id).unwrap();
+                assert_eq!((g.ents[i].x, g.ents[i].y), (PLACES[k].0, PLACES[k].1));
+                assert_eq!(g.show_prop(*id).is_some(), k < 3);
+                let (x, y) = g.ents[i].tile();
+                assert!(
+                    k < 3 || g.map.passable(x, y),
+                    "{seed}: {k} stands in something"
+                );
+            }
+            // the paintings can be looked at
+            let mut seen = [false; 4];
+            for sy in 0..80 {
+                for sx in 0..80 {
+                    if let Some(k) =
+                        g.painting_at(sx as f32 * 20.0 - 400.0, sy as f32 * 20.0 - 400.0)
+                    {
+                        seen[k] = true;
+                    }
+                }
+            }
+            assert_eq!(seen, [true; 4]);
+            g.win = Win::Painting(1);
+            assert!(g.ui_json().contains("painting:1"));
+            assert!(crate::bake::plates::plate("painting:3").is_some());
+            assert!(!crate::bake::plates::known("painting:4"));
+            // in the morning they are asleep; and in Rome it is the legion
+            go(&mut g, 0.1, (152, 841));
+            assert!(!g.shows[0].dances());
+            go(&mut g, 0.3, (60, 676));
+            assert!(g.shows.len() > 1 && g.shows.iter().all(|s| s.what != What::Revue));
+        }
     }
 }

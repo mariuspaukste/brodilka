@@ -1925,6 +1925,16 @@ and mythril to **mythril ingots**. With mythril ingots in the pack the
 smithing window offers a **mythril sword** (8 ingots, 85 Blacksmithy) and a
 **mythril shirt** (14 ingots, 90): armour stronger than plate.
 
+## The Scarlet Parrot
+
+In Velaquara, over the canal from the library (`tp the scarlet parrot`), stands
+a revue house. From noon until three in the morning three dancers in sequins
+and plumes keep its stage, to a drum and a lute, in eight figures of a dance
+(`src/bake/revue.rs`, `src/game/shows.rs`); on its walls hang four paintings of
+them, and of the parrot. Tap a painting to see it from close to. The house is
+laid out in the plan, and the stage, the curtain and the paintings are in the
+build studio, among the furniture.
+
 ## Maidenburg
 
 On the east coast, between the Vale and the elves' haven, stands a fortress

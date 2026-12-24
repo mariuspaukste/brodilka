@@ -357,6 +357,10 @@ pub fn known(id: &str) -> bool {
     if let Some(lady) = id.strip_prefix("shadow:") {
         return lady_of(lady).is_some();
     }
+    // (the paintings of the Scarlet Parrot)
+    if let Some(k) = id.strip_prefix("painting:") {
+        return k.parse::<usize>().is_ok_and(|k| k < 4);
+    }
     PLATES.iter().any(|p| p.0 == id)
 }
 /// The plate of this id: `W` by `H`, RGBA.
@@ -367,6 +371,12 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     if let Some(room) = id.strip_prefix("mirrors:") {
         let (from, rows) = room_of(room)?;
         return Some(mirrors(from, &rows).done());
+    }
+    if let Some(k) = id.strip_prefix("painting:") {
+        let k = k.parse().ok().filter(|&k: &usize| k < 4)?;
+        let mut a = Art::new(0, 0);
+        a.px = super::revue::close_to(k, W, H);
+        return Some(a.done());
     }
     if let Some(lady) = id.strip_prefix("shadow:") {
         let l = lady_of(lady)?;

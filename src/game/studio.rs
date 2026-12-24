@@ -230,6 +230,17 @@ fn prop(k: usize) -> Act {
         water: false,
     }
 }
+/// something baked that hangs on a wall: one can stand before it
+fn hung(k: usize) -> Act {
+    Act::Thing {
+        o: O_PROP_SOFT,
+        style: 0,
+        res: k as u8,
+        turn: true,
+        strew: false,
+        water: false,
+    }
+}
 fn afloat(o: u8, style: u8) -> Act {
     Act::Thing {
         o,
@@ -337,6 +348,13 @@ pub fn catalog() -> &'static [Thing] {
                 ("Giant clam", prop(P_CLAM)),
                 ("Giant clam, open", prop(P_CLAM + 1)),
                 ("Great conch", prop(P_CONCH)),
+                // the Scarlet Parrot's (`bake/revue.rs`)
+                ("Stage", prop(P_STAGE)),
+                ("Stage with a curtain", prop(P_CURTAIN)),
+                ("Painting: the red dancer", hung(P_REVUE)),
+                ("Painting: the white fan", hung(P_REVUE + 1)),
+                ("Painting: three in a row", hung(P_REVUE + 2)),
+                ("Painting: the parrot", hung(P_REVUE + 3)),
                 ("Starfish", plant(P_STARFISH)),
                 (
                     "Whale's ribs",

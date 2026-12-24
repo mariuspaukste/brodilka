@@ -1516,6 +1516,14 @@ impl Game {
                 }
                 w
             }
+            Win::Painting(k) => {
+                let (title, by) = crate::bake::revue::TITLES[k.min(3)];
+                let mut w = WinJ::new("painting", title);
+                w.plate = Some(format!("painting:{k}"));
+                w.head.push(by.into());
+                w.foot("Step back", "close");
+                w
+            }
             Win::Shrine => {
                 let mut w = WinJ::new("shrine", "The Shrine");
                 let (head, foot) = self.shrine_lines();

@@ -592,6 +592,8 @@ pub enum Win {
     Library,
     /// a library's books on Ardun, and one of them open (`game/books.rs`)
     Shelf(&'static str),
+    /// one of the paintings in the Scarlet Parrot, seen from close to
+    Painting(usize),
     Book(&'static str, usize, usize),
 }
 
@@ -5797,6 +5799,15 @@ impl Game {
             self.throw_at(wx, wy);
             self.touch_ui();
             return;
+        }
+        // a painting on the wall of the room: looked at from here (past the
+        // shoulder of whoever stands before it)
+        if !self.pl.war && best.is_none_or(|(i, d)| i == 0 || d > 0.75) {
+            if let Some(k) = self.painting_at(sx, sy) {
+                self.win = Win::Painting(k);
+                self.touch_ui();
+                return;
+            }
         }
         // what a quest waits to be touched: walk up and touch it
         if !self.pl.ghost && best.is_none_or(|(i, _)| i == 0) {

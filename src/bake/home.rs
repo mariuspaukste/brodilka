@@ -176,7 +176,7 @@ fn log(p: &mut Vec<Prim>, a: V3, b: V3, r: f32, k: usize) {
 /// 0..1, set down in `cols`×`rows` cells. `w`×`h` the canvas in metres,
 /// its middle `zc` above the floor.
 #[allow(clippy::too_many_arguments)]
-fn picture(
+pub(super) fn picture(
     p: &mut Vec<Prim>,
     b: &mut Vec<BoxP>,
     w: f32,
