@@ -4254,7 +4254,10 @@ pub const P_TURNED: usize = 274;
 /// of the quest at the Hall of Mirrors: a stone with nobody on it, the dancer
 /// who looks round, an old lady laughing, a glass, a stone half cut, an aunt
 pub const P_EMPTY: usize = 275; // six
-pub const N_PROPS: usize = 281;
+/// the Night of Lamps (`game/feast.rs`): a lamp in a leaf, a paper lotus, the
+/// raft that the rockets go up from, a garland on two poles
+pub const P_FEAST: usize = 281; // four
+pub const N_PROPS: usize = 285;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {

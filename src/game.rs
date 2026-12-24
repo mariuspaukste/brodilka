@@ -68,6 +68,7 @@ pub mod under;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
+pub mod feast;
 pub mod saltgrave;
 pub mod shadow;
 pub mod shows;
@@ -716,6 +717,8 @@ pub struct Pl {
     /// seconds till the Vampire's Kiss turns them (0: none), and turned
     /// (`vampire.rs`)
     pub kiss: f32,
+    /// the last Night of Lamps they set one on the river (`feast.rs`)
+    pub lamp_day: Option<i64>,
     /// gold given to the dancers, house by house (`shows/patron.rs`)
     pub tips: [u32; shows::HOUSES],
     pub vampire: bool,
@@ -828,6 +831,7 @@ impl Pl {
             rot_t: 0.0,
             blessed_day: None,
             kiss: 0.0,
+            lamp_day: None,
             tips: [0; shows::HOUSES],
             vampire: false,
             dust_day: None,
@@ -1021,6 +1025,8 @@ pub struct Game {
     pub posts: Vec<troubles::Post>,
     /// what goes on in the streets of Rome, the tropics and the desert
     pub shows: Vec<shows::Show>,
+    /// the lamps the player has set on the river: where, when, which
+    pub lamps: Vec<(f32, f32, f32, usize)>,
     pub goods_roads: std::collections::HashMap<(usize, usize), std::rc::Rc<Vec<(i32, i32)>>>,
     /// the mood of drowned Saltgrave toward the player
     pub salt: saltgrave::Salt,
@@ -1292,6 +1298,7 @@ impl Game {
             convoys: vec![],
             posts: vec![],
             shows: vec![],
+            lamps: vec![],
             goods_roads: Default::default(),
             salt: saltgrave::Salt::default(),
             patrol: dolgrim::Patrol::default(),
@@ -3710,6 +3717,7 @@ impl Game {
         self.vans_tick();
         self.troubles_tick();
         self.shows_tick(dt);
+        self.feast_sky(dt);
         self.deep_tick(dt);
         self.dolgrim_tick(dt);
         self.salt_tick(dt);
@@ -4793,7 +4801,9 @@ impl Game {
                             // the window's own words are not shown to the living
                             let (tale, _) = self.quest_talk(i, v);
                             let mut own = self.info(i).map_or(vec![], |f| f.says.clone());
-                            if let Some((lines, _)) = self.dance_talk(id) {
+                            if let Some((lines, _)) =
+                                self.dance_talk(id).or_else(|| self.lamp_talk(id))
+                            {
                                 own = lines;
                             } else if let Some((lines, _)) = self.cargo_talk(id) {
                                 let all: Vec<&str> = lines.iter().map(|l| unquote(l)).collect();

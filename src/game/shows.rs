@@ -20,6 +20,9 @@
 //! The dancers may be given something, and asked for a dance
 //! (`shows/patron.rs`).
 //!
+//! Once a month, on the night of the full moon, all of Kanakpur is down at the
+//! river (`feast.rs`).
+//!
 //! They are there while the player is near and are not saved. Like the
 //! caravans' people they keep their own places (`Game::in_show`).
 use super::*;
@@ -46,8 +49,9 @@ pub enum What {
     Kanakpur,
     Suryagarh,
     Mirrors,
+    Feast,
 }
-const ALL: [What; 8] = [
+const ALL: [What; 9] = [
     What::Legion,
     What::Games,
     What::Temple,
@@ -56,6 +60,7 @@ const ALL: [What; 8] = [
     What::Kanakpur,
     What::Suryagarh,
     What::Mirrors,
+    What::Feast,
 ];
 
 /// Dancers and their stage.
@@ -265,14 +270,17 @@ pub struct Show {
     tale: usize,
     /// the games: blows struck in this bout, seconds to the next; the
     /// dancers: beats of the drum
-    blows: u32,
-    next: f32,
+    pub(super) blows: u32,
+    pub(super) next: f32,
 }
 
 impl Show {
     /// Is there dancing in it, to be seen now?
     /// Which sheet they are on, if so.
     pub fn dances(&self) -> Option<usize> {
+        if self.what == What::Feast && !self.cast.is_empty() {
+            return Some(1);
+        }
         self.what
             .troupe()
             .filter(|_| !self.cast.is_empty())
@@ -301,6 +309,7 @@ impl Game {
             What::Temple => path((138, 278), (138, 297)),
             What::Water => path((71, 367), (100, 361)),
             What::Games => vec![RING, (RING.0 + 1, RING.1)],
+            What::Feast => vec![feast::STEPS, (feast::STEPS.0 + 1, feast::STEPS.1)],
             What::Revue | What::Kanakpur | What::Suryagarh | What::Mirrors => {
                 let (x, y) = w.troupe().unwrap().stage;
                 vec![(x, y), (x, y + 1)]
@@ -347,6 +356,9 @@ impl Game {
             What::Legion | What::Water => h < 0.55,
             What::Games => (0.04..0.52).contains(&h),
             What::Temple => (0.4..0.66).contains(&h),
+            What::Feast => self.feast_now(),
+            // (they are all down at the river)
+            What::Kanakpur | What::Mirrors if self.feast_now() => false,
             What::Revue | What::Kanakpur | What::Suryagarh | What::Mirrors => {
                 let (a, b) = w.troupe().unwrap().hours;
                 (a..b).contains(&h)
@@ -415,7 +427,7 @@ impl Game {
         let mut walking = false;
         if s.rest > 0.0 {
             s.rest -= dt;
-        } else if s.what != What::Games && s.what.troupe().is_none() {
+        } else if !matches!(s.what, What::Games | What::Feast) && s.what.troupe().is_none() {
             s.at += s.dir * MARCH * dt;
             walking = true;
             if s.at <= 0.0 || s.at >= end {
@@ -442,6 +454,8 @@ impl Game {
         }
         if self.shows[k].what == What::Games {
             self.games_tick(k, dt);
+        } else if self.shows[k].what == What::Feast {
+            self.feast_tick(k, dt);
         } else if self.shows[k].what.troupe().is_some() {
             self.revue_tick(k, dt);
         } else {
@@ -518,6 +532,12 @@ impl Game {
                     add(self, t.crowd, V_FOLK, 0.0, 0.0, None);
                 }
             }
+            What::Feast => {
+                self.shows[k].blows = 0;
+                for (name, v, prop, _) in feast::cast() {
+                    add(self, name, v, 0.0, 0.0, prop);
+                }
+            }
             What::Games => {
                 add(self, "Spiculus the secutor", V_GUARD, 0.0, 0.0, None);
                 add(self, "Carpophorus of Thrace", V_SMITH, 0.0, 0.0, None);
@@ -530,6 +550,20 @@ impl Game {
         if let Some(t) = what.troupe() {
             let ids: Vec<u32> = cast.iter().map(|c| c.0).collect();
             for (id, (x, y, dy)) in ids.into_iter().zip(t.places) {
+                let i = self.alive(id).unwrap();
+                let e = &mut self.ents[i];
+                (e.x, e.y) = (x, y);
+                e.home = e.tile();
+                e.dir8 = dir8_of(0.0, dy);
+                e.anim.vdir = e.dir8;
+                e.anim.face = -dy;
+                e.anim.back = dy < 0.0;
+            }
+        }
+        if what == What::Feast {
+            let ids: Vec<u32> = cast.iter().map(|c| c.0).collect();
+            for (id, who) in ids.into_iter().zip(feast::cast()) {
+                let (x, y, dy) = who.3;
                 let i = self.alive(id).unwrap();
                 let e = &mut self.ents[i];
                 (e.x, e.y) = (x, y);

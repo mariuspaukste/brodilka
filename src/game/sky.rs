@@ -208,6 +208,9 @@ impl Game {
 
     /// How full the moon is, 0 (new) to 1 (full).
     pub fn moon_phase(&self) -> f32 {
+        if self.dev.feast {
+            return 1.0;
+        }
         let day = Sim::day(self.time).rem_euclid(MOON_DAYS) as f32;
         0.5 - 0.5 * (day / MOON_DAYS as f32 * std::f32::consts::TAU).cos()
     }

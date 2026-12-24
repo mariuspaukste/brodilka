@@ -18,6 +18,8 @@ pub struct Dev {
     pub timescale: f32,
     /// tonight's moon rises red, whatever the day (`bloodmoon.rs`)
     pub blood: bool,
+    /// it is the Night of Lamps, whatever the moon (`feast.rs`)
+    pub feast: bool,
     /// a storm hails, whenever it storms (`storm.rs`)
     pub hail: bool,
 }
@@ -29,6 +31,7 @@ impl Default for Dev {
             speed: 1.0,
             timescale: 1.0,
             blood: false,
+            feast: false,
             hail: false,
         }
     }
@@ -99,6 +102,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "the caravans, wagons and boats under way in this part of the world; n: go to that one; ambush: bandits fall on the nearest",
     ),
     ("bloodmoon", "", "toggle: tonight the moon rises red"),
+    (
+        "festival",
+        "[off]",
+        "the Night of Lamps, now: go to the steps of Kanakpur at dusk, lamps on the river and rockets over it",
+    ),
     (
         "carriage",
         "[phaeton|traction|course]",
@@ -598,6 +606,26 @@ impl Game {
                     ),
                     None => "no room for it here".into(),
                 }
+            }
+            "festival" | "feast" => {
+                if a.first() == Some(&"off") {
+                    self.dev.feast = false;
+                    return "the Night of Lamps is left to the full moon".into();
+                }
+                self.dev.feast = true;
+                self.dev.blood = false;
+                let mut day = crate::sim::Sim::day(self.time);
+                self.time = day as f32 * DAY + 0.585 * DAY;
+                while self.blood_moon_day() {
+                    day += 1;
+                    self.time = day as f32 * DAY + 0.585 * DAY;
+                }
+                self.force_weather = Some(sky::Weather::Clear);
+                let went = self.dev_tp(feast::SEAT.0, feast::SEAT.1);
+                if went.starts_with('!') {
+                    return went;
+                }
+                "the Night of Lamps, at Kanakpur (festival off: leave it to the full moon)".into()
             }
             "bloodmoon" => {
                 self.dev.blood = !self.dev.blood;

@@ -217,6 +217,11 @@ const Sound = (() => {
         noise(o, t + at, 0.24, 'bandpass', 3000, 3000, 3, 0.03, 0.08);
       }
     },
+    // the Night of Lamps (src/game/feast.rs): a rocket whistling up, its
+    // shell breaking a long way overhead, and the sparks crackling
+    /* rocket */ (o, t) => { tone(o, t, 0.9, 'sine', rnd(700, 900), rnd(2100, 2600), 0.05, 0.07); noise(o, t, 0.9, 'highpass', 2600, 4600, 0.8, 0.03, 0.12); },
+    /* burst */ (o, t) => { tone(o, t, 0.5, 'sine', rnd(88, 110), 38, 0.003, 0.6); noise(o, t, 0.16, 'lowpass', 3200, 500, 0.7, 0.001, 0.4); noise(o, t + 0.12, 1.1, 'lowpass', 420, 90, 0.7, 0.05, 0.3); },
+    /* crackle */ (o, t) => { for (let k = 0; k < 26; k++) noise(o, t + rnd(0.15, 1.5), 0.012, 'bandpass', rnd(2600, 6500), 4000, 2, 0.001, rnd(0.08, 0.28)); },
   ];
   function lp(dest, f) { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.connect(dest); return n; }
   // tremolo: a gain swayed by a fast oscillator

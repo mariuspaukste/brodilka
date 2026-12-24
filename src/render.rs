@@ -16,6 +16,7 @@ mod desert;
 mod dolgrim;
 mod empire;
 mod farms;
+mod feast;
 mod gothic;
 mod light;
 mod rooms;
@@ -3527,6 +3528,7 @@ impl Game {
         order.sort_by_key(|o| o.0);
         let mut oi = 0;
         let mut lights: Vec<(f32, f32, f32, u32)> = vec![];
+        self.feast_water(c, z, t, &mut lights);
 
         // the circle of transparency eases open or shut (`render/see.rs`)
         self.see_frame(t);
@@ -3664,6 +3666,7 @@ impl Game {
         // ---- effects (their lights, from here on, are up in the air: a
         // fireball over a roof lights it; `night_layer`, `light_pools`)
         AIR_FROM.with(|a| a.set(lights.len()));
+        self.feast_flash(z, &mut lights);
         for f in self.fx.iter() {
             if !self.seen(f.x0.round() as i32, f.y0.round() as i32) {
                 continue;
@@ -10303,6 +10306,7 @@ impl Game {
             self.night_layer(c, z, t, dark, tint, lights);
             self.fireflies(c, z, t, night, w, k);
             self.moon_on_water(c, z, t, night);
+            self.feast_rockets(c, z);
         }
         if k <= 0.0 {
             return;

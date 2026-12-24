@@ -71,8 +71,16 @@ impl Game {
     /// it is.
     fn dancer(&self, id: u32) -> Option<(usize, usize, &'static Troupe)> {
         self.shows.iter().enumerate().find_map(|(k, s)| {
-            let t = s.what.troupe()?;
             let m = s.cast.iter().position(|c| c.0 == id)?;
+            if s.what == What::Feast {
+                // (the temple's three, and the Hall's six)
+                return match m {
+                    0..3 => Some((k, 1, &TEMPLE)),
+                    3..9 => Some((k, 3, &MIRRORS)),
+                    _ => None,
+                };
+            }
+            let t = s.what.troupe()?;
             let house = [What::Revue, What::Kanakpur, What::Suryagarh, What::Mirrors];
             let h = house.iter().position(|w| *w == s.what)?;
             (m < 4).then_some((k, h, t))
@@ -106,6 +114,9 @@ impl Game {
                 format!("dance:{id}:tip:25"),
             ),
         ];
+        if self.shows[k].what == What::Feast {
+            return Some((lines, asks));
+        }
         let price = if regular {
             String::new()
         } else {
@@ -144,7 +155,9 @@ impl Game {
         let regular = self.pl.tips[h] >= REGULAR;
         let cost = match (what, n) {
             ("tip", 5 | 25) => n as i64,
-            ("ask", a) if a < t.acts.len().max(t.tales.len()) => {
+            ("ask", a)
+                if self.shows[k].what != What::Feast && a < t.acts.len().max(t.tales.len()) =>
+            {
                 if regular {
                     0
                 } else {
@@ -200,14 +213,20 @@ impl Game {
         }
         self.pl.add(Item::new(item_idx("hairflower"), 1));
         self.msg("A flower comes back to thee, out of her hair.", C_GOLD);
-        let t = self.shows[k].what.troupe().unwrap();
+        let feast = self.shows[k].what == What::Feast;
+        let t = self.shows[k].what.troupe().unwrap_or(&TEMPLE);
+        let (from, to, drum) = if feast {
+            feast::CROWD
+        } else {
+            (5, t.places.len(), 3)
+        };
         for _ in 0..2 {
-            let m = self.rng.range(5, t.places.len() as i32 - 1) as usize;
+            let m = self.rng.range(from as i32, to as i32 - 1) as usize;
             if let Some(j) = self.alive(self.shows[k].cast[m].0) {
-                self.ents[j].talk(t.lines[0], 0xf0ead8ff);
+                self.ents[j].talk(if feast { "Wah! Wah!" } else { t.lines[0] }, 0xf0ead8ff);
             }
         }
-        if let Some(j) = self.alive(self.shows[k].cast[3].0) {
+        if let Some(j) = self.alive(self.shows[k].cast[drum].0) {
             self.sfx_at(sfx::S_SHOUT, j);
         }
     }

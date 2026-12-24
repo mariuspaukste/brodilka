@@ -386,6 +386,7 @@ pub fn catalog() -> &'static [Thing] {
                 ("Standing mirror", stood(P_EMPTY + 3)),
                 ("Half-cut stone", stood(P_EMPTY + 4)),
                 ("Somebody under a shawl", stood(P_EMPTY + 5)),
+                ("Garland with lamps", stood(P_FEAST + 3)),
                 ("Starfish", plant(P_STARFISH)),
                 (
                     "Whale's ribs",

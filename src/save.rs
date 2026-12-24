@@ -108,6 +108,9 @@ impl Game {
         if pl.kiss > 0.0 {
             kv("kiss", format!("{:.1}", pl.kiss));
         }
+        if let Some(d) = pl.lamp_day {
+            kv("lampday", d.to_string());
+        }
         if pl.tips != [0; crate::game::shows::HOUSES] {
             kv("tips", pl.tips.map(|n| n.to_string()).join(","));
         }
@@ -307,6 +310,7 @@ impl Game {
                         .unwrap_or(0.0)
                         .clamp(0.0, crate::game::vampire::TURN_T)
                 }
+                "lampday" => pl.lamp_day = v.parse().ok(),
                 "tips" => {
                     for (n, x) in pl.tips.iter_mut().zip(v.split(',')) {
                         *n = x.parse().unwrap_or(0);

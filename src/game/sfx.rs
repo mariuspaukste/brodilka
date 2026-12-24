@@ -73,6 +73,10 @@ pub const S_QUAKE: u8 = 48;
 /// a steam carriage (`carriage.rs`): one beat of its engine, and its whistle
 pub const S_CHUFF: u8 = 49;
 pub const S_TOOT: u8 = 50;
+/// a rocket going up, breaking, and crackling as it falls (`feast.rs`)
+pub const S_ROCKET: u8 = 51;
+pub const S_BURST: u8 = 52;
+pub const S_CRACKLE: u8 = 53;
 
 /// The cry of a creature by its kind, if it has one.
 pub fn voice_of(id: &str) -> Option<u8> {
@@ -107,7 +111,10 @@ impl Game {
         };
         let (dx, dy) = (x - p.x, y - p.y);
         // (a blast carries a long way)
-        let hear = if matches!(k, S_BOOM | S_WIND | S_QUAKE) {
+        let hear = if matches!(
+            k,
+            S_BOOM | S_WIND | S_QUAKE | S_ROCKET | S_BURST | S_CRACKLE
+        ) {
             HEAR * 2.5
         } else {
             HEAR

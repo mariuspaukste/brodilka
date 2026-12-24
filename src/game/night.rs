@@ -110,11 +110,23 @@ impl Game {
     pub(super) fn night_signs(&mut self, before: f32) {
         let start = (before / DAY).floor() * DAY;
         let dusk = start + DUSK * DAY;
+        let noon = start + 0.25 * DAY;
+        if before < noon && self.time >= noon && self.feast_near() {
+            self.msg(
+                "The moon will be full tonight. They are carrying lamps down to the river at Kanakpur.",
+                C_GOLD,
+            );
+        }
         let hold = start + HOLD * DAY;
         let dawn = start + WAKE * DAY;
         if before < dusk && self.time >= dusk && self.time < hold {
             if self.blood_moon_day() {
                 self.blood_dusk();
+            } else if self.feast_near() {
+                self.msg(
+                    "The first lamps are being lit upon the steps of Kanakpur.",
+                    C_GOLD,
+                );
             } else {
                 self.msg(
                     "The light is going. Find an inn before dark: the night is no time to be abroad.",

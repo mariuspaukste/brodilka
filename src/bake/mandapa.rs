@@ -924,6 +924,149 @@ fn told(k: usize, p: &mut P, b: &mut B) {
     }
 }
 
+/// What is brought out for the Night of Lamps.
+fn feast(k: usize, p: &mut P, b: &mut B) {
+    let (m, w) = (Mat::Matte, Mat::Wood);
+    match k {
+        // a leaf pinned up into a cup, marigolds round it, a wick
+        0 => {
+            for j in 0..7 {
+                let a = j as f32 / 7.0 * TAU;
+                let (x, y) = (a.cos(), a.sin());
+                pr(
+                    p,
+                    [x * 0.05, y * 0.05, 0.03],
+                    [x * 0.2, y * 0.2, 0.09],
+                    0.05,
+                    0.035,
+                    0x4c7c34ff,
+                    m,
+                );
+                let c = [0xf09820ff, 0xf8c030ff][j % 2];
+                ball(p, [x * 0.14, y * 0.14, 0.12], 0.05, c, m);
+            }
+            ball(p, [0.0, 0.0, 0.13], 0.05, 0x9c5428ff, m);
+            ball(p, [0.0, 0.0, 0.22], 0.05, 0xffb040ff, Mat::Glow);
+            ball(p, [0.0, 0.0, 0.29], 0.03, 0xfff0a0ff, Mat::Glow);
+        }
+        // a lotus of pink paper, lit from within
+        1 => {
+            for (n, r, z, c) in [
+                (8, 0.25f32, 0.08f32, 0xd85888ff_u32),
+                (7, 0.16, 0.16, 0xf088acff),
+                (5, 0.08, 0.2, 0xf8b8ccff),
+            ] {
+                for j in 0..n {
+                    let a = (j as f32 + r * 2.0) / n as f32 * TAU;
+                    let (x, y) = (a.cos(), a.sin());
+                    pr(
+                        p,
+                        [x * r * 0.4, y * r * 0.4, 0.04],
+                        [x * r, y * r, z + 0.05],
+                        0.07,
+                        0.025,
+                        c,
+                        m,
+                    );
+                }
+            }
+            ball(p, [0.0, 0.0, 0.24], 0.06, 0xffd870ff, Mat::Glow);
+        }
+        // the raft: logs, racks of rockets, a man's stool, a brazier
+        2 => {
+            for j in 0..7 {
+                let y = -0.5 + j as f32 * 0.167;
+                let c = [0x7c5834ff, 0x6a4828ff][j % 2];
+                pr(p, [-0.74, y, 0.06], [0.74, y, 0.06], 0.1, 0.1, c, w);
+            }
+            for x in [-0.6f32, 0.6] {
+                bx(b, [x, 0.0, 0.17], [0.05, 0.58, 0.03], 0.0, 0x4c3420ff, w);
+            }
+            for (r, y) in [(0usize, -0.36f32), (1, 0.0), (2, 0.36)] {
+                bx(b, [-0.1, y, 0.5], [0.52, 0.03, 0.03], 0.0, 0x8c6438ff, w);
+                for x in [-0.6f32, 0.4] {
+                    pr(p, [x, y, 0.16], [x, y, 0.52], 0.03, 0.03, 0x8c6438ff, w);
+                }
+                for j in 0..6 {
+                    let x = -0.54 + j as f32 * 0.18;
+                    let c = [0xd83838ff, 0xe8a828ff, 0x3878c0ff, 0x48a050ff][(j + r) % 4];
+                    pr(p, [x, y, 0.2], [x, y, 0.62], 0.014, 0.014, 0xc8a870ff, w);
+                    pr(p, [x, y, 0.62], [x, y, 0.86], 0.05, 0.05, c, m);
+                    pr(p, [x, y, 0.86], [x, y, 0.97], 0.05, 0.008, 0xf0e0c0ff, m);
+                }
+            }
+            pr(
+                p,
+                [0.6, 0.32, 0.16],
+                [0.6, 0.32, 0.36],
+                0.05,
+                0.12,
+                0x4c4850ff,
+                Mat::Metal,
+            );
+            ball(p, [0.6, 0.32, 0.42], 0.09, 0xff8020ff, Mat::Glow);
+            ball(p, [0.6, 0.32, 0.52], 0.05, 0xffe080ff, Mat::Glow);
+        }
+        // two poles, marigolds slung from one to the other, lamps under them
+        _ => {
+            for y in [-0.68f32, 0.68] {
+                pr(p, [0.0, y, 0.0], [0.0, y, 1.9], 0.045, 0.035, 0xa88848ff, w);
+                for j in 0..12 {
+                    let a = j as f32 * 1.3;
+                    let c = [0xf09820ff, 0xf8c838ff, 0xd84830ff][j % 3];
+                    ball(
+                        p,
+                        [a.cos() * 0.05, y + a.sin() * 0.05, 0.25 + j as f32 * 0.14],
+                        0.055,
+                        c,
+                        m,
+                    );
+                }
+                for s in [-1.0f32, 0.0, 1.0] {
+                    pr(
+                        p,
+                        [0.0, y, 1.9],
+                        [0.06, y + s * 0.2, 2.06 - s.abs() * 0.12],
+                        0.05,
+                        0.012,
+                        0x4c8c38ff,
+                        m,
+                    );
+                }
+            }
+            for (n, dip, z, c) in [
+                (15, 0.42f32, 1.86f32, [0xf09820ff_u32, 0xf8c838ff]),
+                (13, 0.2, 1.84, [0xd84830ff, 0xf09820ff]),
+            ] {
+                for j in 0..n {
+                    let u = j as f32 / (n - 1) as f32 * 2.0 - 1.0;
+                    ball(
+                        p,
+                        [0.02, u * 0.66, z - dip * (1.0 - u * u)],
+                        0.055,
+                        c[j % 2],
+                        m,
+                    );
+                }
+            }
+            for y in [-0.34f32, 0.0, 0.34] {
+                let z = 1.86 - 0.42 * (1.0 - (y / 0.66) * (y / 0.66));
+                pr(
+                    p,
+                    [0.02, y, z],
+                    [0.02, y, z - 0.18],
+                    0.01,
+                    0.01,
+                    0x4c3420ff,
+                    w,
+                );
+                ball(p, [0.02, y, z - 0.24], 0.075, 0xc85c28ff, m);
+                ball(p, [0.05, y, z - 0.23], 0.06, 0xffc050ff, Mat::Glow);
+            }
+        }
+    }
+}
+
 pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
     match kind {
         _ if (P_CARVED..P_LINTEL).contains(&kind) => bay(kind - P_CARVED, p, b),
@@ -932,6 +1075,7 @@ pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
         P_APSARA => apsara(p, b, 1),
         _ if kind == P_APSARA + 1 => apsara(p, b, 8 + 5),
         P_TURNED => pillar(p, b),
+        _ if (P_FEAST..P_FEAST + 4).contains(&kind) => feast(kind - P_FEAST, p, b),
         _ if (P_EMPTY..P_EMPTY + 6).contains(&kind) => told(kind - P_EMPTY, p, b),
         _ => return false,
     }

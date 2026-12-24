@@ -889,7 +889,7 @@ impl Game {
                     return Some(w);
                 }
                 // a dancer, or who drums for her (`game/shows/patron.rs`)
-                if let Some((lines, asks)) = self.dance_talk(id) {
+                if let Some((lines, asks)) = self.dance_talk(id).or_else(|| self.lamp_talk(id)) {
                     w.head = lines;
                     for (l, cmd) in asks {
                         w.foot(&l, &cmd);
@@ -1756,6 +1756,10 @@ impl Game {
             "lamp" => self.lamp_button(),
             "sleep" => self.sleep_cmd(),
             "room" => self.take_room(num(1) as u32),
+            "feast" => {
+                let what = arg(2).to_string();
+                self.lamp_cmd(num(1) as u32, &what)
+            }
             "dance" => {
                 let what = arg(2).to_string();
                 self.dance_cmd(num(1) as u32, &what, num(3) as usize)

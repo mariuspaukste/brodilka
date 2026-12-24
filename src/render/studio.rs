@@ -176,6 +176,20 @@ impl Game {
             }
             return;
         }
+        // one of the props (`game/feast.rs`): a raft, a garland and its lamps
+        if k >> 8 == 5 {
+            if let Some(id) = self.sprites.props {
+                let k = 256 + (k & 255);
+                let (ax, ay) = bake::PROP_ANCHOR;
+                let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);
+                c.outline(0, 0.0);
+                c.sprite(id, k, fw, fh, ax, ay, sx, sy, z, (e.anim.face < 0.0) as u32);
+                let raft = k == bake::P_FEAST + 2;
+                let (up, r) = if raft { (18.0, 70.0) } else { (34.0, 85.0) };
+                lights.push((sx, sy - up * z, r, 0xffb058ff));
+            }
+            return;
+        }
         // a dancer, in the figure that the music has come to
         if k >> 8 == 4 {
             // (nobody, while they change)
