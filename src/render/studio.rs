@@ -41,6 +41,7 @@ impl Game {
     ) {
         use bake::china::*;
         let Some((small, great)) = self.sprites.china else {
+            self.ask_sheet(0);
             return;
         };
         let lit = self.lamps_lit();
@@ -237,6 +238,14 @@ impl Game {
             return self.warm_prop(c, k & 255, own, 0, sx, sy, flip, z, t, lights);
         }
         self.china_prop(c, k & 255, sheet, own, 0, sx, sy, flip, z, t, lights);
+    }
+
+    /// Something is to be drawn whose sheet has not been baked: have it done
+    /// (China's, the warm lands', Nyanza's).
+    pub(super) fn ask_sheet(&self, n: usize) {
+        let mut a = self.sprites.sheet_asked.get();
+        a[n] = true;
+        self.sprites.sheet_asked.set(a);
     }
 
     /// Baked picture `k`, set down as itself.

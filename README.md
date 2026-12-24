@@ -392,6 +392,7 @@ works while it is open.
 | Shops | the eight trades, ready furnished, keeper and all, in any walls |
 | Walls | castle, fort, mud, Roman and Great Wall, gates, fences, hedges; in a line, or *All round* a rectangle |
 | Furniture, Town | things one at a time, turned either way; rugs dragged out; signs with words of one's own, and names on the map |
+| China, Rome, Nyanza, South & desert | what belongs to those lands: a moon gate, a triumphal arch, the tower with no door, a baobab. They may stand anywhere |
 | Folk, Beasts | townsfolk by trade, and any creature: one, or a den of up to twelve that fills again a minute or two after any are slain |
 | Pieces | parts of the world copied and kept, to set down again |
 | Drawn | pixel art of one's own |

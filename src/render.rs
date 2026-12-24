@@ -166,6 +166,9 @@ pub struct SpriteCache {
     /// some of it has been in view and could not be drawn
     pub(super) towns: Option<u32>,
     pub(super) towns_asked: std::cell::Cell<bool>,
+    /// something of China's, the warm lands' or Nyanza's was to be drawn (it
+    /// may stand anywhere, set down in the studio), and its sheet is not here
+    pub(super) sheet_asked: std::cell::Cell<[bool; 3]>,
     /// the dancers of the Scarlet Parrot (`bake/revue.rs`)
     pub(super) revue: [Option<u32>; 2],
     /// the great trees' atlas, baked the first time one is in view
@@ -198,6 +201,7 @@ impl Default for SpriteCache {
             road: None,
             towns: None,
             towns_asked: Default::default(),
+            sheet_asked: Default::default(),
             revue: [None; 2],
             great: None,
             cars: Default::default(),
@@ -3005,18 +3009,20 @@ impl Game {
         // wagons, carts and laden elephants
         let (px, py) = self.ents[0].tile();
         let land = self.map.realm(px, py);
+        let asked = self.sprites.sheet_asked.get();
         let sheets = &self.sprites.sheets;
         let wants = |have: bool, what: Things| !have && !sheets.iter().any(|s| s.0 == what);
         let china = wants(self.sprites.china.is_some(), Things::China)
             && (self.studio.on
+                || asked[0]
                 || land == R_CHINA
                 // (the ships are among them, and the relief stall)
                 || self.map.in_vela(px, py) && self.convoys.iter().any(|c| !c.members.is_empty())
                 || self.posts.iter().any(|p| !p.ents.is_empty()));
         let warm = wants(self.sprites.warm.is_some(), Things::Warm)
-            && (self.studio.on || matches!(land, R_ROME | R_TROPICS | R_DESERT));
+            && (self.studio.on || asked[1] || matches!(land, R_ROME | R_TROPICS | R_DESERT));
         if wants(self.sprites.wilds.is_some(), Things::Wilds)
-            && (self.studio.on || land == R_NYANZA)
+            && (self.studio.on || asked[2] || land == R_NYANZA)
         {
             let two = vec![bake::wilds::sheet(), bake::wilds::great_sheet()];
             self.sprites.sheets.push((Things::Wilds, two));

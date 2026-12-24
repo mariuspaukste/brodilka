@@ -26,6 +26,7 @@ impl Game {
             return self.town_work(c, k, x, y, sx, sy, flip, z, t, lights);
         }
         let Some((small, great)) = self.sprites.warm else {
+            self.ask_sheet(1);
             return;
         };
         let lit = self.lamps_lit();

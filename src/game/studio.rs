@@ -127,7 +127,7 @@ const FURNISH: [(u8, &str); 14] = [
 
 /// A land's way of building, for a quarter: its name, its houses' walls,
 /// its shops', the tree of its gardens.
-pub const QUARTERS: [(&str, &[u8], u8, usize); 10] = [
+pub const QUARTERS: [(&str, &[u8], u8, usize); 11] = [
     ("Northern quarter", &[1, 2, 3], 1, bake::P_OAK),
     ("Elven quarter", &[WALL_ELVEN], WALL_ELVEN, bake::P_BIRCH),
     (
@@ -178,6 +178,7 @@ pub const QUARTERS: [(&str, &[u8], u8, usize); 10] = [
         WALL_BEEHIVE,
         bake::P_PALM,
     ),
+    ("Nyanza quarter", &[WALL_THATCH], WALL_THATCH, bake::P_PALM),
 ];
 /// the least and the most tiles a side of a quarter
 const QUARTER: (i32, i32) = (12, 48);
@@ -258,6 +259,10 @@ fn stood(k: usize) -> Act {
         strew: false,
         water: false,
     }
+}
+/// One of Nyanza's things (`bake/wilds.rs`).
+fn wild(k: usize, solid: bool, water: bool) -> Act {
+    china(crate::world::nyanza::SHEET_WILD, k, solid, water)
 }
 /// something baked that hangs on a wall: one can stand before it
 fn hung(k: usize) -> Act {
@@ -967,6 +972,35 @@ pub fn catalog() -> &'static [Thing] {
                 ("Roman ship", china(3, bake::warm::WG_CORBITA, true, true)),
             ],
         );
+        {
+            use bake::wilds::*;
+            let g = crate::world::nyanza::GREAT_WILD as usize;
+            add(
+                "Nyanza",
+                vec![
+                    ("Wall of stones", wild(V_STONES, true, false)),
+                    ("Soapstone bird", wild(V_BIRD, true, false)),
+                    ("Tower, no door", wild(g + VG_TOWER, true, false)),
+                    ("Baobab", wild(g + VG_BAOBAB, true, false)),
+                    ("Thorn tree", wild(g + VG_ACACIA, true, false)),
+                    ("Small thorn tree", wild(g + VG_ACACIA + 1, true, false)),
+                    ("Granary", wild(V_GRANARY, true, false)),
+                    ("Baskets", wild(V_BASKETS, true, false)),
+                    ("Clay pots", wild(V_POTS, true, false)),
+                    ("Loom", wild(V_LOOM, true, false)),
+                    ("Mask on a post", wild(V_MASK, true, false)),
+                    ("Fish on a mat", wild(V_FISHMAT, false, false)),
+                    ("Dugout", wild(V_DUGOUT, true, true)),
+                    ("Termites' tower", wild(V_TERMITES, true, false)),
+                    ("Aloe", wild(V_ALOE, true, false)),
+                    ("Thorn bush", wild(V_THORNS, true, false)),
+                    ("Tall grass", wild(V_TALLGRASS, false, false)),
+                    ("Reeds", wild(V_REEDS, false, true)),
+                    ("Papyrus", wild(V_PAPYRUS, true, true)),
+                    ("Water lilies", wild(V_LILIES, false, true)),
+                ],
+            );
+        }
         add(
             "South & desert",
             vec![

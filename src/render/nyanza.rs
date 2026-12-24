@@ -15,6 +15,7 @@ impl Game {
             return false;
         };
         let Some((id, _)) = self.sprites.wilds else {
+            self.ask_sheet(2);
             return true;
         };
         let kind = art::KINDS[row];
@@ -156,6 +157,7 @@ impl Game {
         t: f32,
     ) {
         let Some((small, great)) = self.sprites.wilds else {
+            self.ask_sheet(2);
             return;
         };
         let own = (x * 7 + y * 13) as f32 * 0.37;
@@ -182,6 +184,11 @@ impl Game {
                     && self.map.style[i] & crate::world::nyanza::SHEET_WILD != 0
                     && self.map.res[i] as usize == art::V_STONES
             };
+            // (one by itself is a stub of it)
+            if !(on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) {
+                c.sprite(small, k, fw, fh, ax, ay, sx, sy, z, flip);
+                return;
+            }
             // each way it goes on is half a tile of wall; if it goes on both
             // ways along a line, that is the whole of it
             let (x0, y0) = ((k % 16 * fw) as u32, (k / 16 * fh) as u32);
@@ -480,5 +487,32 @@ pub(super) fn nyanza_look(l: &mut Look, v: usize, o: u32) {
         }
         V_SMITH => l.bulk = 18,
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_thing_of_nyanzas_is_seen_wherever_it_is_set_down() {
+        let mut g = Game::new(640);
+        g.create("Tess", false, 0, "warrior", [0, 0, 0]);
+        (g.w, g.h, g.pix) = (500.0, 400.0, 1.0);
+        g.snap_camera();
+        let (x, y) = g.ents[0].tile();
+        for _ in 0..20 {
+            g.update(0.05);
+            g.render();
+        }
+        assert!(!g.sprites.sheet_asked.get()[2] && g.sprites.wilds.is_none());
+        let i = idx(x + 1, y + 1);
+        g.map.o[i] = O_PROP;
+        g.map.style[i] = crate::world::nyanza::SHEET_WILD;
+        g.map.res[i] = art::V_BIRD as u8;
+        for _ in 0..400 {
+            g.render();
+        }
+        assert!(g.sprites.wilds.is_some());
     }
 }
