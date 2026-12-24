@@ -528,6 +528,10 @@ impl Game {
             && (1..FETES.len())
                 .all(|o| o == k || FETES[o].town != FETES[k].town || self.kept_by(o) < by)
     }
+    /// Where it is kept, if it is today.
+    pub(super) fn kept_at(&self, k: usize) -> Option<(i32, i32)> {
+        self.is_day(k).then(|| self.green_of(k)).flatten()
+    }
     fn is_hour(&self, k: usize) -> bool {
         let (a, b) = FETES[k].hours;
         (a..b).contains(&self.hour()) && self.is_day(k)

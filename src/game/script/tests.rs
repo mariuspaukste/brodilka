@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (23, 74));
+        assert_eq!((p.quests.len(), p.folk.len()), (24, 77));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -2565,4 +2565,104 @@ fn the_one_who_stepped_down_is_found() {
         assert!(known(p) && plate(p).is_some(), "{p}");
     }
     assert!(!known("face:abd") && !known("face:ab"));
+}
+
+/// The One With No Name On It: only when the tree is up; and its three ends.
+#[test]
+fn the_one_with_no_name_on_it_is_given() {
+    for (seed, how, with) in [
+        (640, "Write his name", "one of the letters backwards"),
+        (1997, "Let us ALL", "forty-one of them"),
+        (640, "read out the names", "a blank card at the bottom"),
+    ] {
+        let mut g = shipped(seed);
+        dusk(&mut g, false);
+        talk(&mut g, "Little Nan");
+        assert!(say(&mut g, "in the box").contains("The star"));
+        bye(&mut g);
+        assert!(!g.console("festival midwinter").starts_with('!'));
+        run(&mut g, 1.5);
+        assert!(g.fair.is_some());
+        talk(&mut g, "Little Nan");
+        say(&mut g, "the matter");
+        say(&mut g, "Grandfather Hollin");
+        bye(&mut g);
+        talk(&mut g, "Widow Thimble");
+        assert!(say(&mut g, "parcels under").contains("arms"));
+        bye(&mut g);
+        talk(&mut g, "Osgood the lamplighter");
+        assert!(say(&mut g, "parcels under").contains("blowing"));
+        bye(&mut g);
+        talk(&mut g, "Little Nan");
+        say(&mut g, "Let me see");
+        bye(&mut g);
+        watch(
+            &mut g,
+            &["long", "little", "soft", "round", "brown", "will do"],
+        );
+        talk(&mut g, "Little Nan");
+        say(&mut g, "I know whose");
+        say(&mut g, "Put the tags on");
+        bye(&mut g);
+        watch(
+            &mut g,
+            &[
+                "Joan",
+                "Hob",
+                "Maud",
+                "Perkin",
+                "Take the tags",
+                "Joan",
+                "Maud",
+                "Hob",
+                "Perkin",
+                "Take the tags",
+                "Joan",
+                "Maud",
+                "Perkin",
+                "Hob",
+            ],
+        );
+        assert_eq!(g.tales.kept[&24].stage, 2);
+        talk(&mut g, "Osgood the lamplighter");
+        assert!(say(&mut g, "brown parcel").contains("What brown parcel"));
+        bye(&mut g);
+        talk(&mut g, "Widow Thimble");
+        assert!(say(&mut g, "holly on it").contains("farthings"));
+        say(&mut g, "twelve years ago");
+        bye(&mut g);
+        talk(&mut g, "Osgood the lamplighter");
+        say(&mut g, "Twelve years ago");
+        bye(&mut g);
+        watch(&mut g, &["(Look at the string"]);
+        assert_eq!(g.tales.kept[&24].stage, 3);
+        talk(&mut g, "Little Nan");
+        say(&mut g, "who the brown one is for");
+        bye(&mut g);
+        run(&mut g, 0.6);
+        watch(&mut g, &[how]);
+        let q = &g.tales.kept[&24];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        for (who, what) in [
+            ("Little Nan", "And the brown one"),
+            ("Widow Thimble", "with holly"),
+            ("Osgood the lamplighter", "A fine night"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 60);
+            bye(&mut g);
+        }
+        well(&g);
+    }
+    use crate::bake::plates::{known, plate};
+    for p in [
+        "the brown one",
+        "the mittens",
+        "forty-one parcels",
+        "who reads the names",
+        "tags:jm--",
+    ] {
+        assert!(known(p) && plate(p).is_some(), "{p}");
+    }
+    assert!(!known("tags:abc-") && !known("tags:jhp"));
 }

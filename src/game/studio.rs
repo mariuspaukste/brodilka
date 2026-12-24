@@ -397,6 +397,7 @@ pub fn catalog() -> &'static [Thing] {
                 ("Rack of lanterns", stood(P_FETE + 11)),
                 ("Pole of masks", stood(P_FETE + 14)),
                 ("Basket of flowers", stood(P_FETE + 16)),
+                ("Lamplighter's cart", stood(P_FETE + 18)),
                 ("Starfish", plant(P_STARFISH)),
                 (
                     "Whale's ribs",

@@ -737,8 +737,103 @@ fn basket(p: &mut P) {
     chain(p, &bow, 0.025, 0.025, 0x8c6430ff, W);
 }
 
+/// The lamplighter's handcart: his ladder, his oil, his spare glasses.
+fn cart(p: &mut P, b: &mut B) {
+    bx(b, [0.0, 0.0, 0.4], [0.5, 0.3, 0.04], 0.0, 0x7c5834ff, W);
+    for y in [-0.3f32, 0.3] {
+        bx(b, [0.0, y, 0.52], [0.5, 0.025, 0.09], 0.0, 0x35506cff, W);
+        pr(
+            p,
+            [0.45, y * 0.8, 0.42],
+            [0.95, y * 0.8, 0.5],
+            0.03,
+            0.025,
+            BARK,
+            W,
+        );
+        // the wheels
+        let rim = arc(17, |t| {
+            let a = t * TAU;
+            [-0.1 + a.cos() * 0.3, y * 1.2, 0.31 + a.sin() * 0.3]
+        });
+        chain(p, &rim, 0.035, 0.035, 0x4c3420ff, W);
+        for j in 0..3 {
+            let a = j as f32 / 3.0 * PI;
+            let (c, s) = (a.cos() * 0.28, a.sin() * 0.28);
+            pr(
+                p,
+                [-0.1 - c, y * 1.2, 0.31 - s],
+                [-0.1 + c, y * 1.2, 0.31 + s],
+                0.02,
+                0.02,
+                0x8c6438ff,
+                W,
+            );
+        }
+    }
+    pr(p, [0.4, 0.0, 0.0], [0.4, 0.0, 0.4], 0.03, 0.03, BARK, W);
+    // the ladder, laid along it and up over the end
+    for y in [-0.14f32, 0.14] {
+        pr(
+            p,
+            [-0.95, y, 1.15],
+            [0.6, y, 0.6],
+            0.03,
+            0.03,
+            0xb88c54ff,
+            W,
+        );
+    }
+    for j in 0..8 {
+        let t = (j as f32 + 0.5) / 8.0;
+        let (x, z) = (-0.95 + t * 1.55, 1.15 - t * 0.55);
+        pr(p, [x, -0.14, z], [x, 0.14, z], 0.022, 0.022, 0xc89c64ff, W);
+    }
+    // oil cans, a crate of glasses, and a lantern on a hook
+    for (x, y, c) in [(0.24f32, 0.2f32, 0x5c7480ff_u32), (0.38, -0.18, 0x8c4430ff)] {
+        pr(p, [x, y, 0.44], [x, y, 0.68], 0.1, 0.09, c, Mat::Metal);
+        pr(
+            p,
+            [x, y, 0.68],
+            [x + 0.08, y, 0.82],
+            0.035,
+            0.02,
+            c,
+            Mat::Metal,
+        );
+    }
+    pr(
+        p,
+        [-0.44, 0.28, 0.5],
+        [-0.44, 0.28, 1.4],
+        0.025,
+        0.025,
+        BARK,
+        W,
+    );
+    pr(
+        p,
+        [-0.44, 0.28, 1.4],
+        [-0.3, 0.34, 1.42],
+        0.02,
+        0.02,
+        BARK,
+        W,
+    );
+    pr(
+        p,
+        [-0.3, 0.34, 1.12],
+        [-0.3, 0.34, 1.34],
+        0.08,
+        0.06,
+        0x3c3840ff,
+        Mat::Metal,
+    );
+    ball(p, [-0.27, 0.37, 1.22], 0.075, 0xffc050ff, G);
+}
+
 pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
-    if !(P_FETE..P_FETE + 18).contains(&kind) {
+    if !(P_FETE..P_FETE + 19).contains(&kind) {
         return false;
     }
     match kind - P_FETE {
@@ -756,7 +851,8 @@ pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
         14 => masks(p, b),
         15 => paper(p, [0.0, 0.0, 0.4], 0.24, 0xffa040ff),
         16 => basket(p),
-        _ => dragon(p, true),
+        17 => dragon(p, true),
+        _ => cart(p, b),
     }
     true
 }

@@ -5030,3 +5030,281 @@ lua   if stage() == 3 then told() return end
 lua   say(stage() == 1 and "\"The night that the Hall was opened,\" says Noor. \"That is what she is: the Ninth Turn. They say that she has such a far-off look.\" She sniffs. \"I never saw it. I thought that she looked like somebody who has not been told.\""
 lua     or "\"Who made her?\" says Noor. She has become very interested in a tassel. \"Oh, some mason. It is a long time ago. He had nice hands.\"")
 lua end)
+# The One With No Name On It, in the Town at midwinter (`fete("midwinter")`):
+# written in Lua. The parcels are drawn from letters (`picture "tags:jhpm"`):
+# whose tag is on the long one, the little one, the soft one and the round one,
+# or - for none.
+folk npc:3 78 98 0 | Little Nan | 6 78 98 | I carry the star. Nobody else is allowed. | *counts upon her fingers, and begins again* | $face 6 | $dress b83840 f0e4d0 | $size 72
+folk npc:6 82 100 0 | Widow Thimble | 6 82 100 | Ribbon, by the yard. Paper, by the sheet. Advice is free, and there is a good deal of it. | I can tell thee who wraps badly. Everybody. | $face 5 | $dress 5c4470 d8d4cc
+folk npc:6 75 99 0 | Osgood the lamplighter | 6 75 99 | Forty-one lamps. I know them all by their coughs. | I am on duty. | Evening. Morning, I should say. It is hard to tell, from up there. | $face 1 | $dress 3c4450 2c2420
+row 98 73 4.109.4.1.0.120.47
+quest 24 The One With No Name On It
+lua -- The One With No Name On It: five parcels, and four tags.
+lua about("Little Nan", "by the square in the Town, in the week of Midwinter",
+lua   "The wind has had the tags off the parcels under the Midwinter tree. There are four tags; and there are five parcels. There always are.",
+lua   "named=OSGOOD, in capitals=the mittens", "heap=Forty-one parcels=forty-one parcels", "reader=The man who reads the names=who reads the names")
+lua
+lua local nan = person "Little Nan"
+lua local thi = person "Widow Thimble"
+lua local osg = person "Osgood the lamplighter"
+lua
+lua local TREE = spot(79, 91)
+lua local LAMP = spot(74, 97)
+lua
+lua -- ------------------------------------------------------------ the parcels
+lua local NAMES = { j = "To Joan", h = "To Hob", p = "To Perkin", m = "To Maud" }
+lua local WHAT  = { "the long one, in blue", "the little one, in red", "the soft one, in green", "the round one, in gold" }
+lua local RIGHT = "jmph"
+lua
+lua local function felt()
+lua   scene(function()
+lua     camera(TREE)
+lua     picture "tags:----"
+lua     say "There are five of them, in a row upon the snow, or upon where the snow should be; and four little cards, that have been trodden on. TO JOAN. TO HOB. TO PERKIN. TO MAUD."
+lua     while true do
+lua       local n = choose("Try the long one", "Try the little one", "Try the soft one", "Try the round one", "Try the brown one", "That will do")
+lua       if n == 1 then say "It is as long as thine arm, and weighs nothing. If one tilts it, the wind goes through it somewhere, and it says: hoo."
+lua       elseif n == 2 then say "It is no bigger than a loaf. Thou takest hold of it; and it stays where it is. It takes both hands. It goes down again with a noise like a full stop."
+lua       elseif n == 3 then say "One could sleep on it. It makes no sound at all. There is a long bit at each side that has been folded over, twice."
+lua       elseif n == 4 then say "It gets away from thee, and has to be fetched back from behind the fiddler."
+lua       elseif n == 5 then
+lua         keep.brown = true
+lua         say "It is wrapped in brown paper, with holly on it, that was red once. The corners have gone soft. It is about the size of two hands."
+lua         say "It smells of cloves, a little, from lying in the box with the star. And under that it smells of lamp-oil."
+lua         say "It has not been tied with a bow. It is a knot; a very good one. It is the kind that one would trust with a ladder."
+lua       else break end
+lua     end
+lua     picture() camera()
+lua     keep.felt = true
+lua   end)
+lua end
+lua
+lua local function sorting()
+lua   scene(function()
+lua     camera(TREE)
+lua     while true do
+lua       local left, got = { "j", "h", "p", "m" }, ""
+lua       picture "tags:----"
+lua       for k = 1, 4 do
+lua         say("\"Whose is " .. WHAT[k] .. "?\" says Nan. She has a tag in each mitten, and two in her mouth.")
+lua         local names = {}
+lua         for i, l in ipairs(left) do names[i] = NAMES[l] end
+lua         local n = choose(names)
+lua         got = got .. left[n]
+lua         table.remove(left, n)
+lua         picture("tags:" .. got .. string.rep("-", 4 - k))
+lua       end
+lua       if got == RIGHT then break end
+lua       local bad = 0
+lua       for k = 1, 4 do if string.sub(got, k, k) ~= string.sub(RIGHT, k, k) then bad = bad + 1 end end
+lua       sound "thud"
+lua       if string.sub(got, 4, 4) == "p" then
+lua         say "Nan looks at the round one for some time. \"Perkin would have to wear it on his HEAD,\" she says."
+lua       elseif string.sub(got, 3, 3) == "m" then
+lua         say "\"That is not Maud's,\" says Nan. \"I could LIFT that.\""
+lua       else
+lua         say(bad == 2 and "Nan goes along the row with her head upon one side. \"Two of them are lying,\" she says." or "Nan goes along the row with her head upon one side. \"Hardly any of them look right,\" she says kindly.")
+lua       end
+lua       if choose("Take the tags off again", "Ask about a little more") == 2 then
+lua         picture() camera()
+lua         return
+lua       end
+lua     end
+lua     sound "bell"
+lua     say "\"YES,\" says Nan; and she ties them all on, in bows, with her tongue out. A flute for Joan. A flat-iron for Maud, who will not be pleased; and Hob has a ball, and has been told four times that it is a cheese."
+lua     say "And that is four. She stands and looks at the brown one."
+lua     nan:say "That is all right. That one has not GOT a name."
+lua     nan:say "It is always there. We take it out of the box with the star, and I put it at the back; and nobody comes for it; and when the tree goes, I put it in the box again. I have done it since I was little."
+lua     nan:say "Grandfather Hollin says that it is not polite to look. But I think that it must be tired of the box."
+lua     stage(2)
+lua     journal "The four tags are on again. But there is a fifth parcel under the Midwinter tree, in brown paper with holly on it, that has no name and never had one. It is put out every year, and nobody ever comes for it. Whose is it? Widow Thimble has sold every sheet of paper in the Town."
+lua     mark("Widow Thimble", thi:spot())
+lua     picture() camera()
+lua   end)
+lua end
+lua
+lua -- ------------------------------------------------------------------- Nan
+lua nan:topic(function()
+lua   if done() then return "And the brown one?" end
+lua   if stage() == 0 then return fete("midwinter") and "What is the matter?" or "What is in the box?" end
+lua   if stage() == 1 then return keep.felt and "I know whose they are" or "Let me see the parcels" end
+lua   return stage() == 3 and "I know who the brown one is for" or "The brown one"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "heap" and "\"There were FORTY-ONE,\" says Nan. \"I did nine. Mine were the ones with string all over.\""
+lua       or keep.ending == "reader" and "\"He does the voices,\" says Nan. \"He did Maud's in Maud's voice, and she threw a bun.\""
+lua       or "\"They do not fit him,\" says Nan. \"So he has got them on a string, round his neck, in case they grow.\"")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     if not fete("midwinter") then
+lua       say "\"The star,\" says Nan. \"And the red balls, and the gold ones; and the candle-ends. It is not to be opened until the week of Midwinter, when the tree is up. I sit on it sometimes. In case.\""
+lua       return
+lua     end
+lua     say "\"The WIND,\" says Nan. She has four little cards in her mitten, and they are all wet. \"It had the names off. All of them! And I was only gone to see the horse. And they are to be given out tonight; and if Hob gets Maud's he will break his foot.\""
+lua     say "She counts the cards again; and then the parcels. She does it twice. It is still four, and five. That part does not seem to trouble her."
+lua     if choose("We will put them right", "Can Grandfather Hollin not tell?") == 2 then
+lua       say "\"He says that he KNOWS,\" says Nan. \"But he said it like this.\" She does it. It is a very good likeness of a man who has no idea."
+lua     end
+lua     stage(1)
+lua     journal "The wind has had the tags off the parcels under the Midwinter tree. Help Little Nan to put them back: Joan, Hob, Perkin and Maud. Feel the parcels, with her; and ask Widow Thimble, who sold the ribbon, and Osgood the lamplighter, who sees into every window."
+lua     mark("Widow Thimble", thi:spot())
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     if not keep.felt then
+lua       say "\"Thou must not SHAKE them,\" says Nan. \"But one may pick them up; and if they should happen to shake, it is not one's fault.\""
+lua       felt()
+lua     else
+lua       local n = choose("Put the tags on", "Feel them again", "What dost thou know of them?")
+lua       if n == 1 then sorting()
+lua       elseif n == 2 then felt()
+lua       else say "\"I helped to carry,\" says Nan. \"Hob's rolled down the hill, and I had to run. And I could not carry Maud's at all. So I got two of them right, very nearly.\"" end
+lua     end
+lua     return
+lua   end
+lua   if stage() == 3 then keep.now = true say "\"Is it a secret?\" says Nan. She takes hold of thy sleeve, and pulls thee down to where she can hear it." return end
+lua   say "\"It has been there since I was THREE,\" says Nan. \"It is not heavy; and it does not rattle. I think that it is waiting.\""
+lua end)
+lua
+lua -- --------------------------------------------------------------- Thimble
+lua thi:topic(function()
+lua   if done() then return "Brown paper, with holly?" end
+lua   if stage() == 1 then return "The parcels under the tree" end
+lua   return stage() == 2 and "Brown paper, with holly on it" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"I have ordered a roll of it,\" says Widow Thimble. \"It is quite the thing, this year. Everyone is asking to have it crumpled.\""
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say "\"I do not tell what is in them,\" says Widow Thimble. \"I sell the ribbon; I am like a doctor.\" She looks to either side of her. \"But I KNITTED Perkin's. I had to get in more wool for the arms. It is a good soft one, and he will grow out of it by the time that the snow goes.\""
+lua     keep.thi = true
+lua     return
+lua   end
+lua   say "She does not need to think. \"That was a bad roll. The red came off on everything. I only ever sold the one sheet. It must be twelve years.\""
+lua   say "\"It was a man; I had not seen him before. He had come in off the road that week, to take some work here. He stood over there for the whole of a morning, looking at ribbon, and then he said that he would do without; he had string. And he counted it out in farthings.\" She folds a piece of something. \"I thought: well, there is somebody who has a sweetheart.\""
+lua   say "\"I would know his hands again,\" says Widow Thimble. \"All over little burns. As though he had been putting out candles with them.\""
+lua   keep.paper = true
+lua   if choose("Who came to the Town twelve years ago?", "I think I know") == 1 then
+lua     say "\"Oh, half of them,\" says Widow Thimble. \"The fiddler. The baker, the thin one. The man for the lamps. I do not keep a LIST.\" She does; one can see the corner of it."
+lua   end
+lua   journal "Twelve years ago a stranger bought one sheet of holly paper, with farthings, in the week that he came to the Town. He had burns on his fingers, and used his own string. And the parcel smells of lamp-oil, and is tied with a knot that one would trust with a ladder."
+lua   mark("Osgood the lamplighter", osg:spot())
+lua end)
+lua
+lua -- ---------------------------------------------------------------- Osgood
+lua local function osgood()
+lua   scene(function()
+lua     camera(LAMP)
+lua     say "He does not come down. One sees his boots, and hears the little glass door, and the lamp catch."
+lua     local n = choose("Is the brown one thine?", "Whom was it for, the brown one?", "(Look at the string upon his ladder)")
+lua     if n == 1 then
+lua       osg:say "No."
+lua       say "He has said it rather quickly. He wipes the glass, which is clean."
+lua     elseif n == 2 then
+lua       osg:say "I am sure I could not tell thee. Somebody or other. One sees all sorts, under a tree."
+lua     else
+lua       say "The top rung has been mended, with string. It is a very good knot. Thou hast seen it before. He sees thee see it."
+lua     end
+lua     picture "the brown one"
+lua     say "It is some time before he speaks; and then it is to the lamp."
+lua     osg:say "I had been here for six days. I did not know anyone. And I came by, to do that one, there; and they were all round the tree, and there was one for everybody. They were reading out the names."
+lua     osg:say "I thought: if there were just ONE more. Then they would read it out; and I should be up here, and I should say, oh; that is me."
+lua     osg:say "So I got a sheet of paper. I had it all done up. And then I had to put who it was to. And I had the pencil in my hand; and I thought, what sort of a man..."
+lua     say "He shuts the little glass door."
+lua     osg:say "So I left it off. And she puts it out. Every year. That child. She puts it at the back, so as it should not be stared at. And every year I think, I shall slip round and take it away; and then it is lit up, and there is always someone there."
+lua     osg:say "They do ask me, thou knowest. To come and sit down. I say that I am on duty."
+lua     picture()
+lua     stage(3)
+lua     journal "It was Osgood the lamplighter who put the brown parcel there, in his first week in the Town, so that there should be one for him; and then he was ashamed to put his name. That was twelve years ago. Little Nan ought to be told; and something ought to be done."
+lua     mark("Little Nan", nan:spot())
+lua     camera()
+lua   end)
+lua end
+lua
+lua osg:topic(function()
+lua   if done() then return "A fine night" end
+lua   if stage() == 1 then return "The parcels under the tree" end
+lua   if stage() == 2 then return keep.paper and "Twelve years ago; a sheet of holly paper" or "The brown parcel" end
+lua   return stage() == 3 and "I shall not say a word" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "named" and "\"It is,\" says Osgood. He has the mittens on, as far as they go. It is not easy to light a lamp in them. He is not in a hurry."
+lua       or keep.ending == "heap" and "\"I have opened eleven,\" says Osgood. \"I am making them last. One of them was a TURNIP. It had a face.\""
+lua       or "\"I have got to go over the names,\" says Osgood. \"There is a Wilhelmina, this year. One does not like to come to a thing like that cold.\"")
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say "\"I do not look in at windows,\" says Osgood. \"I am UP there, and there they are. It is not the same.\" He comes down a rung. \"Joan's father has been at the back of the shed all this month with a bit of elder-wood and a knife. He keeps on blowing down it. I do not think that she has heard. I think that every dog has.\""
+lua     say "\"I would not go too near them, myself,\" he says. \"The parcels. One might be asked what one was doing there.\""
+lua     keep.osg = true
+lua     return
+lua   end
+lua   if stage() == 2 and keep.paper then keep.climb = true osgood() return end
+lua   if stage() == 2 then
+lua     say "\"What brown parcel?\" says Osgood; and goes up his ladder, to a lamp that is already lit."
+lua     return
+lua   end
+lua   say "\"No,\" says Osgood. \"Best not.\" He goes on polishing. He has not asked thee what thou wilt do instead."
+lua end)
+lua
+lua -- ------------------------------------------------------------- what is done
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 400) give("gingerbread", 5) give("healpotion", 2) fame(300) karma(500)
+lua   build("Gifts", spot(76, 98))
+lua   fade(0)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua local function given()
+lua   scene(function()
+lua     camera(TREE)
+lua     say "Thou tellest her. She does not say anything; and she holds on to thy sleeve all the time. And at the end of it she looks across the square, to where there is a ladder, and a light, and somebody with his back to them."
+lua     nan:say "He could have SAID."
+lua     nan:say "No. I should not have said, either."
+lua     local n = choose("Write his name upon it", "Let us give him another. Let us ALL give him another", "Let us ask him to read out the names")
+lua     fade(1) wait(1)
+lua     if not night() then till(20) end
+lua     camera(TREE)
+lua     fade(0, 2)
+lua     say "It is dark; and the candles are lit. They have all come. Grandfather Hollin has his spectacles on, and Tam has put down his fiddle. At the edge of the light there is a ladder. It has been at the same lamp for some while."
+lua     if n == 1 then
+lua       say "\"To Joan,\" reads Grandfather Hollin. \"To Maud. Mind thy feet. To Perkin. To Hob: NO, it is a cheese.\" And he takes up the brown one, and turns it over; and holds it a good way off, and then nearer. There is a card on it. It is all in capitals, and one of the letters is backwards."
+lua       sound "bell"
+lua       say "\"To Osgood,\" he says."
+lua       say "Nobody turns round. That is Nan; she has been to every one of them, and told them what would happen to them if they did. And from the top of the ladder there is a very small voice."
+lua       osg:say "Oh. That is me."
+lua       picture "the mittens"
+lua       say "He has it open in the end; he had tied it so well. They are mittens. They are grey, with a red thumb. They would fit a man who had come a long way, and had not had very much to eat; he cannot get them on past the knuckles. He says that they are just what he wanted."
+lua       finale("named", "There is a card on the lamplighter's wall that says OSGOOD, with one of the letters backwards. He comes and sits down, now, when he is asked. He says that the lamps can manage for an hour.")
+lua     elseif n == 2 then
+lua       say "They read out the names. There is one for everybody. And when it is over Osgood comes down, and folds up his ladder, and turns round to do the next lamp."
+lua       picture "forty-one parcels"
+lua       say "There is a parcel at the foot of it. It is in brown paper, and there is no name on it. And there is one at the lamp after that. There is one at every lamp, all the way down the street, and round by the mill; as far as one can see there is a light, and a small brown parcel, sitting in it."
+lua       say "He goes to the first of them. He looks up the street, and down it. There are a great many curtains, and all of them are moving."
+lua       osg:say "Somebody..."
+lua       osg:say "Somebody has left these."
+lua       say "\"Then thou hadst better take them in,\" says Nan, from behind a barrel. \"Before the wind gets the names off.\""
+lua       finale("heap", "There was a parcel under every lamp in the Town, forty-one of them, and none had a name on it. It took Osgood until morning to do his round. The old one is still in its paper. He says that he knows what is in it.")
+lua     else
+lua       say "\"I cannot make them out,\" says Grandfather Hollin, loudly. He has the cards at the end of his arm. \"It is my eyes. It wants somebody with a good light.\" And they do all turn round, at that; and look up."
+lua       osg:say "I am on d..."
+lua       say "\"Thou art NOT,\" says Nan."
+lua       picture "who reads the names"
+lua       say "So he comes and does it. He holds his lantern up; he does not look at anyone. \"To Joan,\" he says. \"To Maud.\" It turns out that he has a beautiful voice; nobody had ever heard more than four words of it. By Hob, he is enjoying himself. And then there is one card more. He turns it over, and he turns it back. It has nothing on it."
+lua       say "It is so quiet that one can hear the candles. Osgood looks at the card; and he looks at Nan. And then he clears his throat."
+lua       osg:say "To Osgood."
+lua       osg:say "Oh. That is me."
+lua       finale("reader", "Osgood the lamplighter reads out the names, at Midwinter. There is always a blank card at the bottom, in case; and he looks all round the square, very carefully, before he puts it away.")
+lua     end
+lua   end)
+lua end
+lua
+lua every(0.4, function()
+lua   if not keep.now or done() then return end
+lua   keep.now = nil
+lua   given()
+lua end)

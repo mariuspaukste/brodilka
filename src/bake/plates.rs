@@ -310,7 +310,11 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 42] = [
+const PLATES: [(&str, fn() -> Art); 46] = [
+    ("the brown one", fetes::brown),
+    ("the mittens", fetes::mittens),
+    ("forty-one parcels", fetes::street),
+    ("who reads the names", fetes::reader),
     ("the left foot", left_foot),
     ("the aunt", aunt),
     ("as she is now", sitting),
@@ -371,6 +375,10 @@ pub fn known(id: &str) -> bool {
     if let Some(f) = id.strip_prefix("face:") {
         return f.len() == 3 && f.bytes().all(|c| c == b'-' || (b'a'..=b'c').contains(&c));
     }
+    // (the parcels under the Midwinter tree)
+    if let Some(t) = id.strip_prefix("tags:") {
+        return t.len() == 4 && t.bytes().all(|c| b"-jhpm".contains(&c));
+    }
     // (the pages of the calendar: `plates/fetes.rs`)
     if let Some(k) = id.strip_prefix("fete:") {
         return k
@@ -396,6 +404,9 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     }
     if let Some(h) = id.strip_prefix("hands:").filter(|_| known(id)) {
         return Some(hands(h.as_bytes()).done());
+    }
+    if let Some(t) = id.strip_prefix("tags:").filter(|_| known(id)) {
+        return Some(fetes::parcels(t.as_bytes()).done());
     }
     if let Some(k) = id.strip_prefix("fete:").filter(|_| known(id)) {
         return Some(fetes::page(k.parse().ok()?).done());

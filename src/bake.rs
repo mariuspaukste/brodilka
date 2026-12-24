@@ -4263,8 +4263,8 @@ pub const P_FEAST: usize = 281; // four
 /// snowman, gifts, a rack of lanterns, a dragon's head and its hoops, a pole
 /// of masks, a paper lantern that flies, a basket of flowers, the dragon from
 /// behind
-pub const P_FETE: usize = 285; // eighteen
-pub const N_PROPS: usize = 303;
+pub const P_FETE: usize = 285; // nineteen, the last a lamplighter's cart
+pub const N_PROPS: usize = 304;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {

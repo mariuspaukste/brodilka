@@ -887,3 +887,601 @@ fn midwinter() -> Art {
     a.snow(110, 94);
     a
 }
+
+// ------------------------------------------------- the one with no name on it
+
+const PAPER: u32 = 0xa87c50;
+const STRING: u32 = 0xe0d0a8;
+
+impl Art {
+    /// A sprig of holly, as it was printed on that paper.
+    fn holly(&mut self, x: f32, y: f32) {
+        self.oval(x - 1.6, y, 1.8, 1.0, 0x5c7038);
+        self.oval(x + 1.6, y, 1.8, 1.0, 0x5c7038);
+        self.dot(x, y + 0.6, 0xb84838);
+        self.dot(x, y - 0.8, 0xb84838);
+    }
+    /// A parcel's box, its front `w` by `h` from (x, y) up, a lid seen from
+    /// above, ribbon both ways and a bow.
+    fn parcel(&mut self, x: f32, y: f32, w: f32, h: f32, c: u32, ribbon: u32) {
+        let (dark, lit) = (mixed(c, 0x100818, 0.35), mixed(c, 0xffffff, 0.25));
+        self.rect(x, y - h, w, h, c);
+        self.rect(x + w * 0.82, y - h, w * 0.18, h, dark);
+        self.poly(
+            &[
+                (x, y - h),
+                (x + w, y - h),
+                (x + w - 3.0, y - h - 5.0),
+                (x + 3.0, y - h - 5.0),
+            ],
+            lit,
+        );
+        self.rect(x + w * 0.42, y - h, 3.0, h, ribbon);
+        self.rect(x, y - h * 0.55, w, 2.4, ribbon);
+        let bx = x + w * 0.42 + 1.5;
+        self.line((bx, y - h - 3.0), (bx, y - h), 3.0, ribbon);
+        for s in [-1.0f32, 1.0] {
+            self.oval(bx + s * 3.8, y - h - 6.0, 3.6, 2.3, ribbon);
+            self.oval(bx + s * 3.8, y - h - 6.0, 1.6, 0.9, dark);
+        }
+    }
+    /// A card on a thread, with a letter on it.
+    fn tag(&mut self, x: f32, y: f32, l: u8) {
+        self.line((x + 5.0, y - 9.0), (x + 5.0, y), 1.0, STRING);
+        self.rect(x - 1.0, y - 1.0, 13.0, 13.0, 0x5c4830);
+        self.rect(x, y, 11.0, 11.0, 0xf4ecd4);
+        let rows: [&str; 5] = match l {
+            b'j' => ["..#", "..#", "..#", "#.#", ".#."],
+            b'h' => ["#.#", "#.#", "###", "#.#", "#.#"],
+            b'p' => ["##.", "#.#", "##.", "#..", "#.."],
+            _ => ["#...#", "##.##", "#.#.#", "#...#", "#...#"],
+        };
+        let wide = if l == b'm' { 1.5 } else { 2.0 };
+        let from = if l == b'm' { 1.7 } else { 2.6 };
+        for (j, r) in rows.iter().enumerate() {
+            for (i, ch) in r.bytes().enumerate() {
+                if ch == b'#' {
+                    self.rect(
+                        x + from + i as f32 * wide,
+                        y + 0.8 + j as f32 * 2.0,
+                        wide,
+                        2.0,
+                        0xa82830,
+                    );
+                }
+            }
+        }
+    }
+    /// The old parcel, in its brown paper, tied with string.
+    fn brown_one(&mut self, x: f32, y: f32, w: f32, h: f32) {
+        self.oval(x + w * 0.5, y, w * 0.62, 3.0, 0x181420);
+        self.poly(
+            &[
+                (x, y - h + 1.0),
+                (x + 2.0, y - h),
+                (x + w - 2.0, y - h),
+                (x + w, y - h + 1.6),
+                (x + w - 0.6, y),
+                (x + 1.0, y),
+            ],
+            PAPER,
+        );
+        self.poly(
+            &[
+                (x + w * 0.84, y - h),
+                (x + w - 2.0, y - h),
+                (x + w, y - h + 1.6),
+                (x + w - 0.6, y),
+                (x + w * 0.84, y),
+            ],
+            0x7c5834,
+        );
+        self.poly(
+            &[
+                (x + 2.0, y - h),
+                (x + w - 2.0, y - h),
+                (x + w * 0.9, y - h * 1.24),
+                (x + w * 0.12, y - h * 1.24),
+            ],
+            0xc09868,
+        );
+        let n = (w / 11.0) as i32;
+        for j in 0..(h / 9.0) as i32 {
+            for i in 0..n {
+                let u = x + 6.0 + i as f32 * 11.0 + (j % 2) as f32 * 4.0;
+                if u < x + w - 5.0 {
+                    self.holly(u, y - h + 5.0 + j as f32 * 9.0);
+                }
+            }
+        }
+        // creases, where twelve years have been
+        self.line(
+            (x + 3.0, y - h * 0.3),
+            (x + w * 0.3, y - h * 0.36),
+            1.0,
+            0x8c6440,
+        );
+        self.line(
+            (x + w * 0.6, y - h * 0.8),
+            (x + w * 0.78, y - h * 0.7),
+            1.0,
+            0x8c6440,
+        );
+        self.line((x + w * 0.46, y), (x + w * 0.46, y - h), 1.6, STRING);
+        self.line(
+            (x + w * 0.46, y - h),
+            (x + w * 0.52, y - h * 1.24),
+            1.6,
+            STRING,
+        );
+        self.line((x, y - h * 0.52), (x + w, y - h * 0.52), 1.6, STRING);
+        self.oval(x + w * 0.46, y - h * 0.52, 3.0, 2.6, STRING);
+        self.oval(x + w * 0.46, y - h * 0.52, 1.2, 1.0, 0x8c7850);
+        self.line(
+            (x + w * 0.46, y - h * 0.5),
+            (x + w * 0.4, y - h * 0.3),
+            1.2,
+            STRING,
+        );
+        self.line(
+            (x + w * 0.46, y - h * 0.5),
+            (x + w * 0.53, y - h * 0.28),
+            1.2,
+            STRING,
+        );
+    }
+    /// The lowest boughs, from above, with their candles.
+    fn boughs(&mut self, low: f32) {
+        for j in 0..3 {
+            for i in 0..16 {
+                let x = i as f32 * 12.4 - 6.0 + (j % 2) as f32 * 6.0;
+                let y = low - 22.0 + j as f32 * 9.0 + (x * 0.06).sin() * 3.0;
+                let c = [0x143c26, 0x1c5030, 0x28683c][j];
+                self.poly(
+                    &[
+                        (x - 8.0, y - 12.0),
+                        (x + 8.0, y - 12.0),
+                        (x + 3.0, y + 5.0),
+                        (x, y + 9.0),
+                        (x - 4.0, y + 4.0),
+                    ],
+                    c,
+                );
+                self.line((x, y - 8.0), (x, y + 6.0), 1.0, 0x387c4c);
+            }
+        }
+        self.rect(0.0, 0.0, 176.0, low - 28.0, 0x102c1c);
+        for (k, x) in [14.0f32, 46.0, 84.0, 122.0, 158.0].into_iter().enumerate() {
+            let y = low - 13.0 + (k % 2) as f32 * 5.0;
+            self.rect(x, y - 6.0, 2.4, 7.0, 0xf4ecdc);
+            self.glow(x + 1.0, y - 9.0, 16.0, 0xffb848, 0.6);
+            self.oval(x + 1.2, y - 8.6, 1.5, 2.7, 0xffe890);
+            let u = x + 17.0;
+            self.oval(u, y + 3.0, 4.2, 4.2, [0xd03038, 0xe8b838, 0x3878c0][k % 3]);
+            self.dot(u - 1.6, y + 1.4, 0xffffff);
+        }
+    }
+    /// Snow by night, with light on it.
+    fn yard(&mut self, y: f32) {
+        self.hills(y, 2.0, 60.0, 141, 0xc8d0e8, 0x7c88b0);
+        self.glow(88.0, y + 16.0, 90.0, 0xf0b060, 0.45);
+    }
+    /// Osgood, standing: his feet at (x, y).
+    fn osgood(&mut self, x: f32, y: f32, lantern: bool) {
+        self.poly(
+            &[
+                (x - 10.0, y - 46.0),
+                (x + 10.0, y - 46.0),
+                (x + 14.0, y - 8.0),
+                (x - 14.0, y - 8.0),
+            ],
+            0x3c4860,
+        );
+        self.poly(
+            &[
+                (x + 3.0, y - 46.0),
+                (x + 10.0, y - 46.0),
+                (x + 14.0, y - 8.0),
+                (x + 5.0, y - 8.0),
+            ],
+            0x2c3448,
+        );
+        self.rect(x - 9.0, y - 8.0, 7.0, 8.0, 0x241c20);
+        self.rect(x + 2.0, y - 8.0, 7.0, 8.0, 0x241c20);
+        for k in 0..3 {
+            self.dot(x, y - 38.0 + k as f32 * 9.0, 0xe0b850);
+        }
+        self.rect(x - 8.0, y - 48.0, 16.0, 5.0, 0x984038);
+        self.line((x - 6.0, y - 45.0), (x - 8.0, y - 32.0), 4.0, 0x984038);
+        self.oval(x, y - 55.0, 7.4, 8.4, 0xd89c74);
+        self.oval(x - 1.4, y - 55.6, 5.6, 6.8, 0xe8b088);
+        self.oval(x, y - 49.6, 6.4, 3.8, 0x9c9488);
+        self.oval(x, y - 52.6, 1.8, 1.6, 0xd88468);
+        self.rect(x - 9.0, y - 63.0, 18.0, 3.0, 0x242028);
+        self.rect(x - 6.0, y - 70.0, 12.0, 8.0, 0x342e38);
+        self.dot(x - 3.0, y - 56.4, 0x281c1c);
+        self.dot(x + 3.0, y - 56.4, 0x281c1c);
+        if lantern {
+            self.line((x + 9.0, y - 43.0), (x + 20.0, y - 58.0), 5.0, 0x3c4860);
+            self.oval(x + 21.0, y - 59.0, 2.6, 2.6, 0xe8b088);
+            self.glow(x + 22.0, y - 48.0, 46.0, 0xf8b850, 0.75);
+            self.line((x + 21.0, y - 59.0), (x + 22.0, y - 54.0), 1.0, 0x242028);
+            self.rect(x + 17.0, y - 54.0, 10.0, 12.0, 0x342e38);
+            self.rect(x + 18.6, y - 52.0, 7.0, 8.0, 0xffe090);
+        }
+    }
+}
+
+/// The five of them in a row beneath the tree, and whose tag is on which.
+pub(super) fn parcels(tags: &[u8]) -> Art {
+    let mut a = Art::new(0x182438, 0x283450);
+    a.yard(46.0);
+    a.boughs(36.0);
+    for (x, w) in [(4.0f32, 46.0f32), (56.0, 22.0), (82.0, 36.0), (120.0, 24.0)] {
+        a.oval(x + w * 0.5, 85.0, w * 0.56, 3.4, 0x5c6488);
+    }
+    // long, and blue
+    a.parcel(4.0, 85.0, 46.0, 13.0, 0x3468b0, 0xf0e8d0);
+    // little, and red; it has gone into the snow
+    a.parcel(57.0, 87.0, 20.0, 17.0, 0xb82c34, 0xf0d060);
+    a.rect(54.0, 86.0, 26.0, 2.0, 0xdce4f4);
+    // soft, and green
+    a.oval(100.0, 76.0, 18.0, 10.6, 0x2c5c38);
+    a.oval(99.0, 74.6, 16.6, 9.0, 0x40804c);
+    a.oval(92.0, 71.0, 7.0, 3.6, 0x60a068);
+    a.line((86.0, 80.0), (114.0, 71.0), 2.4, 0xf0c8d0);
+    a.line((93.0, 67.0), (108.0, 84.0), 2.4, 0xf0c8d0);
+    for s in [-1.0f32, 1.0] {
+        a.oval(100.4 + s * 4.0, 72.0, 3.8, 2.6, 0xf0c8d0);
+        a.oval(100.4 + s * 4.0, 72.0, 1.6, 1.0, 0x2c5c38);
+    }
+    // round, and gold
+    a.oval(132.0, 74.0, 12.0, 11.6, 0xa87420);
+    a.oval(131.0, 73.0, 10.8, 10.4, 0xe0a838);
+    a.oval(127.0, 68.6, 3.6, 2.8, 0xf8e090);
+    a.line((132.0, 62.4), (132.0, 85.0), 2.4, 0xb83048);
+    a.line((120.4, 74.0), (143.6, 74.0), 2.4, 0xb83048);
+    a.poly(&[(132.0, 63.0), (126.0, 57.0), (129.0, 63.0)], 0xb83048);
+    a.poly(&[(132.0, 63.0), (138.0, 57.0), (135.0, 63.0)], 0xb83048);
+    a.brown_one(148.0, 82.0, 24.0, 17.0);
+    for (k, &l) in tags.iter().enumerate() {
+        if l != b'-' {
+            a.tag([19.0, 61.0, 94.0, 126.0][k], 90.0, l);
+        }
+    }
+    a
+}
+
+/// It, by itself, by candlelight.
+pub(super) fn brown() -> Art {
+    let mut a = Art::new(0x141c30, 0x202c48);
+    a.yard(60.0);
+    a.boughs(34.0);
+    a.glow(88.0, 66.0, 60.0, 0xf0a850, 0.5);
+    a.brown_one(56.0, 92.0, 64.0, 42.0);
+    a.snow(30, 142);
+    a
+}
+
+/// They would have fitted him, once.
+pub(super) fn mittens() -> Art {
+    let mut a = Art::new(0x241c28, 0x382830);
+    a.glow(88.0, 40.0, 90.0, 0xc87838, 0.55);
+    // the coat that they are held against, and the paper open under them
+    a.poly(
+        &[(20.0, 104.0), (34.0, 10.0), (142.0, 10.0), (156.0, 104.0)],
+        0x3c4860,
+    );
+    a.line((88.0, 10.0), (88.0, 104.0), 1.4, 0x2c3448);
+    for k in 0..4 {
+        a.oval(84.0, 18.0 + k as f32 * 22.0, 2.4, 2.4, 0xe0b850);
+    }
+    a.poly(
+        &[
+            (22.0, 92.0),
+            (48.0, 76.0),
+            (88.0, 82.0),
+            (130.0, 75.0),
+            (158.0, 90.0),
+            (140.0, 104.0),
+            (34.0, 104.0),
+        ],
+        PAPER,
+    );
+    a.poly(
+        &[(48.0, 76.0), (88.0, 82.0), (70.0, 96.0), (30.0, 94.0)],
+        0xc09868,
+    );
+    for (x, y) in [
+        (46.0f32, 88.0f32),
+        (62.0, 84.0),
+        (104.0, 90.0),
+        (122.0, 82.0),
+        (138.0, 92.0),
+        (84.0, 97.0),
+    ] {
+        a.holly(x, y);
+    }
+    // a pair of big hands, and what they are too big for
+    for s in [-1.0f32, 1.0] {
+        let x = 88.0 + s * 32.0;
+        a.line((x + s * 40.0, 100.0), (x + s * 8.0, 66.0), 22.0, 0x3c4860);
+        a.oval(x + s * 4.0, 62.0, 15.0, 14.0, 0xc88c68);
+        a.oval(x + s * 3.0, 60.0, 13.6, 12.6, 0xe0a880);
+        // burns
+        for k in 0..4 {
+            a.oval(
+                x + s * 6.0 + k as f32 * 3.0 - 5.0,
+                62.0 + (k % 2) as f32 * 5.0,
+                1.2,
+                1.0,
+                0xb06048,
+            );
+        }
+        a.poly(
+            &[
+                (x - 11.0, 54.0),
+                (x + 11.0, 54.0),
+                (x + 11.0, 30.0),
+                (x + 6.0, 20.0),
+                (x - 6.0, 20.0),
+                (x - 11.0, 30.0),
+            ],
+            0x70747c,
+        );
+        a.poly(
+            &[
+                (x - 9.0, 52.0),
+                (x + 5.0, 52.0),
+                (x + 5.0, 30.0),
+                (x + 2.0, 22.0),
+                (x - 5.0, 22.0),
+                (x - 9.0, 30.0),
+            ],
+            0x949aa4,
+        );
+        for k in 0..5 {
+            let y = 28.0 + k as f32 * 5.0;
+            for i in 0..5 {
+                a.dot(x - 8.0 + i as f32 * 4.0 + (k % 2) as f32 * 2.0, y, 0xb8bec8);
+            }
+        }
+        a.line((x - s * 10.0, 46.0), (x - s * 18.0, 34.0), 8.0, 0xa82c34);
+        a.line((x - s * 11.0, 45.0), (x - s * 18.0, 34.4), 4.0, 0xd84848);
+        a.rect(x - 12.0, 50.0, 24.0, 7.0, 0xd84848);
+        for k in 0..6 {
+            a.rect(x - 11.0 + k as f32 * 4.0, 50.0, 1.6, 7.0, 0xa82c34);
+        }
+    }
+    // the card
+    a.line((88.0, 66.0), (88.0, 74.0), 1.0, STRING);
+    a.poly(
+        &[(66.0, 74.0), (111.0, 72.0), (112.0, 87.0), (67.0, 89.0)],
+        0xf4ecd4,
+    );
+    let word: [[&str; 5]; 6] = [
+        [".#.", "#.#", "#.#", "#.#", ".#."],
+        ["##.", "..#", ".#.", "#..", ".##"],
+        [".##", "#..", "#.#", "#.#", ".##"],
+        [".#.", "#.#", "#.#", "#.#", ".#."],
+        [".#.", "#.#", "#.#", "#.#", ".#."],
+        ["##.", "#.#", "#.#", "#.#", "##."],
+    ];
+    for (n, l) in word.iter().enumerate() {
+        for (j, r) in l.iter().enumerate() {
+            for (i, c) in r.bytes().enumerate() {
+                if c == b'#' {
+                    let x = 70.0 + n as f32 * 6.6 + i as f32 * 1.8;
+                    a.rect(
+                        x,
+                        76.0 + j as f32 * 1.9 - n as f32 * 0.24,
+                        1.8,
+                        1.9,
+                        0xa82830,
+                    );
+                }
+            }
+        }
+    }
+    a
+}
+
+/// A light, and a small brown parcel sitting in it; and another; and another.
+pub(super) fn street() -> Art {
+    let mut a = Art::new(0x101830, 0x283860);
+    a.stars(40, 34.0, 151);
+    a.moon(24.0, 14.0, 6.0, false, 0x101830);
+    // houses, down either side to the end of the street
+    for k in (0..5).rev() {
+        let s = 1.0 / (1.0 + k as f32 * 0.7);
+        for side in [-1.0f32, 1.0] {
+            let (x, w, h) = (92.0 + side * 96.0 * s, 46.0 * s, 58.0 * s);
+            let (l, y) = (
+                if side < 0.0 { x - w * 0.2 } else { x - w * 0.8 },
+                46.0 + 34.0 * s,
+            );
+            a.rect(l, y - h, w, h, [0x3c3444, 0x4c3c44, 0x443848][k % 3]);
+            a.poly(
+                &[
+                    (l - 3.0 * s, y - h),
+                    (l + w * 0.5, y - h - 22.0 * s),
+                    (l + w + 3.0 * s, y - h),
+                ],
+                0xc0cce4,
+            );
+            for j in 0..2 {
+                let u = l + w * (0.2 + 0.4 * j as f32);
+                a.rect(u, y - h * 0.74, w * 0.2, h * 0.24, 0xe8a850);
+                // (a curtain, and somebody's nose)
+                a.rect(u + w * 0.06, y - h * 0.74, w * 0.05, h * 0.24, 0x984038);
+            }
+        }
+    }
+    a.poly(
+        &[
+            (0.0, 104.0),
+            (0.0, 82.0),
+            (80.0, 50.0),
+            (104.0, 50.0),
+            (176.0, 82.0),
+            (176.0, 104.0),
+        ],
+        0x8c98c0,
+    );
+    a.poly(
+        &[(24.0, 104.0), (86.0, 50.0), (98.0, 50.0), (152.0, 104.0)],
+        0xb8c4e0,
+    );
+    for k in (0..7).rev() {
+        let s = 1.0 / (1.0 + k as f32 * 0.6);
+        let side = if k % 2 == 0 { -1.0 } else { 1.0 };
+        let (x, y) = (92.0 + side * 52.0 * s, 47.0 + 48.0 * s);
+        a.glow(x, y, 30.0 * s, 0xf8b850, 0.7);
+        a.line((x, y), (x, y - 46.0 * s), (2.6 * s).max(1.0), 0x201c28);
+        a.glow(x, y - 48.0 * s, 24.0 * s, 0xf8c050, 0.8);
+        a.poly(
+            &[
+                (x - 4.0 * s, y - 52.0 * s),
+                (x + 4.0 * s, y - 52.0 * s),
+                (x + 3.0 * s, y - 43.0 * s),
+                (x - 3.0 * s, y - 43.0 * s),
+            ],
+            0xffe898,
+        );
+        a.poly(
+            &[
+                (x - 5.4 * s, y - 52.0 * s),
+                (x, y - 57.0 * s),
+                (x + 5.4 * s, y - 52.0 * s),
+            ],
+            0x201c28,
+        );
+        let (w, h) = (13.0 * s, 8.6 * s);
+        let u = x + if side < 0.0 { 5.0 * s } else { -5.0 * s - w };
+        a.rect(u, y - h, w, h, PAPER);
+        a.rect(u, y - h, w, (1.6 * s).max(1.0), 0xc8a070);
+        a.rect(u + w * 0.45, y - h, (1.4 * s).max(0.8), h, STRING);
+        a.rect(u, y - h * 0.55, w, (1.2 * s).max(0.8), STRING);
+    }
+    // Osgood, who has just come round the corner
+    let (x, y) = (74.0f32, 100.0f32);
+    a.poly(
+        &[
+            (x - 6.0, y - 27.0),
+            (x + 6.0, y - 27.0),
+            (x + 9.0, y - 4.0),
+            (x - 9.0, y - 4.0),
+        ],
+        0x2c3448,
+    );
+    a.line((x - 4.0, y - 5.0), (x - 4.0, y), 4.0, 0x181418);
+    a.line((x + 4.0, y - 5.0), (x + 4.0, y), 4.0, 0x181418);
+    a.oval(x, y - 32.0, 5.0, 5.6, 0x9c9488);
+    a.rect(x - 7.0, y - 37.0, 14.0, 2.4, 0x181418);
+    a.rect(x - 4.4, y - 43.0, 9.0, 7.0, 0x242028);
+    a.rect(x - 5.4, y - 28.0, 11.0, 3.4, 0x984038);
+    a.line((x - 24.0, y - 20.0), (x + 24.0, y - 28.0), 1.8, 0xb88c54);
+    a.line((x - 24.0, y - 15.0), (x + 24.0, y - 23.0), 1.8, 0xb88c54);
+    for k in 0..8 {
+        let u = x - 21.0 + k as f32 * 6.0;
+        let v = y - 20.4 - k as f32;
+        a.line((u, v), (u, v + 5.0), 1.0, 0xd8b078);
+    }
+    // and who is behind the barrel
+    a.oval(156.0, 97.0, 9.0, 9.0, 0x5c3c24);
+    a.rect(147.0, 88.0, 18.0, 16.0, 0x6c4828);
+    a.rect(147.0, 91.0, 18.0, 1.6, 0x342420);
+    a.rect(147.0, 99.0, 18.0, 1.6, 0x342420);
+    a.oval(150.0, 85.0, 4.4, 4.0, 0xe8b088);
+    a.oval(150.0, 82.4, 5.0, 3.4, 0xb83840);
+    a.oval(150.0, 78.8, 1.8, 1.8, 0xf4ecdc);
+    a.dot(148.0, 85.0, 0x201820);
+    a.snow(60, 152);
+    a
+}
+
+/// He holds his lantern up. He has a beautiful voice.
+pub(super) fn reader() -> Art {
+    let mut a = Art::new(0x101830, 0x283860);
+    a.stars(30, 40.0, 161);
+    a.yard(66.0);
+    // the tree, that goes up out of the picture
+    for (n, (y, w)) in [(76.0f32, 44.0f32), (52.0, 36.0), (28.0, 28.0), (6.0, 20.0)]
+        .into_iter()
+        .enumerate()
+    {
+        a.poly(
+            &[
+                (132.0 - w, y),
+                (132.0, y - 36.0),
+                (132.0 + w, y),
+                (132.0, y + 4.0),
+            ],
+            [0x1c5030, 0x24603a][n % 2],
+        );
+        for k in 0..5 {
+            let u = (k as f32 - 2.0) / 2.5;
+            let (x, v) = (132.0 + u * w * 0.84, y - 3.0 - (1.0 - u.abs()) * 5.0);
+            if (k + n) % 2 == 0 {
+                a.rect(x, v - 4.0, 1.8, 4.0, 0xf4ecdc);
+                a.glow(x + 1.0, v - 6.0, 10.0, 0xffb848, 0.6);
+                a.oval(x + 0.9, v - 6.0, 1.3, 2.2, 0xffe890);
+            } else {
+                a.oval(
+                    x,
+                    v,
+                    3.0,
+                    3.0,
+                    [0xd03038, 0xe8b838, 0x3878c0][(k + n * 2) % 3],
+                );
+            }
+        }
+    }
+    a.osgood(78.0, 96.0, true);
+    // the card, and there is nothing on it
+    a.line((68.0, 53.0), (58.0, 62.0), 5.0, 0x3c4860);
+    a.line((58.0, 62.0), (62.0, 50.0), 4.0, 0x3c4860);
+    a.oval(62.0, 48.0, 2.6, 2.6, 0xe8b088);
+    a.poly(
+        &[(52.0, 35.0), (66.0, 33.0), (68.0, 45.0), (54.0, 47.0)],
+        0xf8f4e4,
+    );
+    a.poly(
+        &[(52.0, 35.0), (66.0, 33.0), (66.4, 34.4), (52.2, 36.4)],
+        0xffffff,
+    );
+    // they are all looking up at him
+    for (j, (x, h, c)) in [
+        (12.0f32, 30.0f32, 0x486898u32),
+        (30.0, 26.0, 0x9c4840),
+        (108.0, 24.0, 0x587c48),
+        (126.0, 29.0, 0x806098),
+        (146.0, 27.0, 0xb87838),
+        (165.0, 31.0, 0x4c6070),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        a.small(
+            x,
+            105.0,
+            h,
+            j % 2 == 1,
+            c,
+            0xe8b088,
+            [0x7c4c28, 0xd8b060, 0x3c2818][j % 3],
+            0.0,
+        );
+        a.line(
+            (x - h * 0.12, 105.0 - h * 0.72),
+            (x + h * 0.12, 105.0 - h * 0.72),
+            2.6,
+            [0xc83840, 0xe8c050, 0x4888b0][j % 3],
+        );
+    }
+    // Nan, at his elbow
+    a.small(98.0, 100.0, 22.0, true, 0xb83840, 0xe8b088, 0xb83840, 0.35);
+    a.oval(98.0, 78.0, 1.8, 1.8, 0xf4ecdc);
+    a.snow(60, 162);
+    a
+}

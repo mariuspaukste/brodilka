@@ -34,7 +34,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 62] = [
+const FUNCS: [&str; 63] = [
     "print",
     "say",
     "choose",
@@ -57,6 +57,7 @@ const FUNCS: [&str; 62] = [
     "lay",
     "near",
     "hour",
+    "fete",
     "sound",
     "teleport",
     "place",
@@ -1137,6 +1138,17 @@ impl Host for Hand<'_> {
                 out = b(self.g.ents[0].dist(x as f32, y as f32) <= r);
             }
             "hour" => out = num(self.g.clock_hour() as f64),
+            // where a celebration is kept today; nil, if it is not
+            "fete" => {
+                let what = a.text(0)?;
+                let k = fetes::FETES.iter().position(|f| *f.key == *what);
+                let Some(k) = k else {
+                    return Err(format!("there is no celebration called '{what}'").into());
+                };
+                if let Some(at) = self.g.kept_at(k) {
+                    out = self.at(lua, at.0 as f32, at.1 as f32);
+                }
+            }
             "day" => out = num(crate::sim::Sim::day(self.g.time) as f64),
             "till" => {
                 // on to that hour, today or tomorrow
@@ -1428,7 +1440,7 @@ impl Host for Hand<'_> {
         }
         if !matches!(
             name,
-            "near" | "hour" | "day" | "has" | "stage" | "begun" | "done"
+            "near" | "hour" | "fete" | "day" | "has" | "stage" | "begun" | "done"
         ) {
             self.g.touch_ui();
         }
