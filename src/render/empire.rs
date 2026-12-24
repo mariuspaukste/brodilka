@@ -18,6 +18,7 @@ pub fn style_tint(style: u8) -> u32 {
         WALL_JIANGNAN => 0xf4f4f090,
         WALL_LONGHOUSE => 0x3a261860,
         WALL_BEEHIVE => 0xb8804890,
+        WALL_THATCH => 0xa8603890,
         WALL_SALT => 0xf0f6fcb0,
         WALL_REDROCK => 0xa8442890,
         WALL_GREATWALL | WALL_GREATTOWER => 0x30303020,

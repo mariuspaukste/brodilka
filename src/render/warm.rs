@@ -219,7 +219,7 @@ impl Game {
     }
 
     /// The wind in something light, this moment.
-    fn breeze(&self, x: i32, y: i32, t: f32, own: f32) -> f32 {
+    pub(super) fn breeze(&self, x: i32, y: i32, t: f32, own: f32) -> f32 {
         let gust = 0.6 * (t * 1.4 + own).sin() + 0.4 * (t * 2.6 + own * 1.7).sin();
         (self.wind() + 0.02) * (0.35 + 0.65 * (gust * 0.5 + 0.5)) + self.spring(x, y, t)
     }

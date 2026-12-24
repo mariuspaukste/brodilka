@@ -9,11 +9,13 @@ use crate::sim::DAY;
 /// what a crossing costs
 const FARE: i64 = 40;
 /// the masters of the two ships, by `Map::ferry`
-pub(super) const MASTERS: [&str; 4] = [
+pub(super) const MASTERS: [&str; 6] = [
     "Yngvar, master of the Grey Goose",
     "Dagny, master of the Wave-Wolf",
     "Ilyas, master of caravans",
     "Tamezret, master of caravans",
+    "Moussa of the long road",
+    "Tendai of the long road",
 ];
 
 impl Game {
@@ -47,6 +49,14 @@ impl Game {
             (
                 "\"Back to Shabwa, and roads that stay where they are put? A night and a day.\"",
                 "Shabwa",
+            ),
+            (
+                "\"South? There is a south, yes. Grass, and a lake like a sea, and beasts to frighten a poet. A night and a day, once one knows the pass.\"",
+                "Dzimba",
+            ),
+            (
+                "\"Back over the pass, to the sand? Drink first. Then drink again. A night and a day.\"",
+                "Hajar",
             ),
         ][k];
         let go = if k < 2 { "Sail" } else { "Ride" };
@@ -88,6 +98,8 @@ impl Game {
                 "South, with the wind behind and the ice falling astern. On the second morning somebody says that he can smell cows.",
                 "Camels, one behind another, and nobody speaks. In the night the whole line stops, for no reason thou canst see, and far off a dune gets up and moves. Then they go on. In the morning there are domes: Zafaran.",
                 "The sand thins to stone, the stone to a road. Ilyas's men begin to sing. They have not sung till now.",
+                "Up, all one day, through red rock. Over the top the wind smells of rain. In the morning there is grass to the edge of the world, and it is moving, and then thou seest that it is not the grass that moves.",
+                "Up through the pass, the green going out behind like a lamp. At the top Tendai pours a little water on the ground. Then down, into the heat, and Hajar.",
             ][k],
             C_LORE,
         );
@@ -108,6 +120,8 @@ mod tests {
             (1, crate::world::R_NORTH),
             (2, crate::world::R_ERG),
             (3, crate::world::R_DESERT),
+            (4, crate::world::R_NYANZA),
+            (5, crate::world::R_ERG),
         ] {
             let (x, y) = g.map.ferry[k];
             g.dev_tp(x, y + 1);

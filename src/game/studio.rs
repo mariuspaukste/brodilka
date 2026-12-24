@@ -77,7 +77,7 @@ pub struct Thing {
 }
 
 /// the walls a house may have
-pub const HOUSE_STYLES: [(u8, &str); 28] = [
+pub const HOUSE_STYLES: [(u8, &str); 29] = [
     (1, "Brick"),
     (2, "Log and board"),
     (3, "Plaster"),
@@ -100,6 +100,7 @@ pub const HOUSE_STYLES: [(u8, &str); 28] = [
     (WALL_TOWERHOUSE, "Desert tower house"),
     (WALL_BEEHIVE, "Domed mud house"),
     (WALL_SALT, "Salt house"),
+    (WALL_THATCH, "Thatched house"),
     (WALL_REDROCK, "Red rock house"),
     (WALL_VILLA, "Velaquara villa"),
     (WALL_SHOP, "Velaquara shophouse"),

@@ -48,9 +48,11 @@ pub const R_VELA: u8 = 8;
 pub const R_NORSE: u8 = 9;
 /// the Burning Sea, the deep of the desert (`world/erg.rs`)
 pub const R_ERG: u8 = 10;
+/// Nyanza, the land of the great lake (`world/nyanza.rs`)
+pub const R_NYANZA: u8 = 11;
 
 /// what each realm is called in the journal and on the map
-pub const REALM_NAMES: [&str; 11] = [
+pub const REALM_NAMES: [&str; 12] = [
     "the North",
     "the Tropics",
     "the Desert",
@@ -62,6 +64,7 @@ pub const REALM_NAMES: [&str; 11] = [
     "Velaquara",
     "Hrimland",
     "the Burning Sea",
+    "Nyanza",
 ];
 
 /// A moongate's name, after the realm it leads to.
@@ -75,6 +78,7 @@ pub fn gate_name(to: u8) -> &'static str {
         R_VELA => "Moongate to Velaquara",
         R_NORSE => "Moongate to Hrimland",
         R_ERG => "Moongate to the Burning Sea",
+        R_NYANZA => "Moongate to Nyanza",
         _ => "Moongate to the Void",
     }
 }
@@ -101,7 +105,9 @@ const HUB_GATES: [(u8, (i32, i32), (i32, i32)); 2] = [
 impl Map {
     /// The realm (x, y) lies in.
     pub fn realm(&self, x: i32, y: i32) -> u8 {
-        if y >= norse::NOR_END {
+        if y >= erg::ERG_END {
+            R_NYANZA
+        } else if y >= norse::NOR_END {
             R_ERG
         } else if y >= china::CH_END {
             R_NORSE
@@ -142,6 +148,7 @@ impl Map {
             R_CHINA => (china::CH_Y0 - 2, china::CH_END),
             R_NORSE => (norse::NOR_Y0 - 2, norse::NOR_END),
             R_ERG => (erg::ERG_Y0 - 2, erg::ERG_END),
+            R_NYANZA => (nyanza::NYA_Y0 - 2, nyanza::NYA_END),
             _ => (VOID_Y0, VOID_Y1),
         }
     }
@@ -319,7 +326,7 @@ mod tests {
         for seed in [1, 42, 1997, 7, 640] {
             let mut m = generate(seed);
             // (and after them the empires', `world/empires.rs`)
-            assert_eq!(m.gates.len(), 30, "seed {seed}");
+            assert_eq!(m.gates.len(), 32, "seed {seed}");
             // each gate stands in open ground in its own realm, and each
             // pair joins two realms
             let want = [

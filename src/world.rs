@@ -27,7 +27,7 @@ pub const VOID_N: usize = (W * VOID_Y1) as usize;
 pub const DEEP_END: i32 = 600;
 /// the whole map: the land, the Void, Dolgrim under the mountains, and the
 /// empires
-pub const H: i32 = 1452;
+pub const H: i32 = 1616;
 /// where the Void began before the desert pushed it south (old saves)
 pub const OLD_VOID_Y0: i32 = 360;
 pub const N: usize = (W * H) as usize;
@@ -360,6 +360,8 @@ pub const WALL_LONGHOUSE: u8 = 42;
 pub const WALL_BEEHIVE: u8 = 43;
 pub const WALL_SALT: u8 = 44;
 pub const WALL_REDROCK: u8 = 45;
+/// a round house of earth, thatched to a point (`world/nyanza.rs`)
+pub const WALL_THATCH: u8 = 46;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)
@@ -669,7 +671,8 @@ pub struct Map {
     /// where the masters of the longships stand: on the North's jetty, and
     /// on Hrafnvik's (`world/norse.rs`)
     /// (then the caravans' masters, outside Shabwa and in Zafaran)
-    pub ferry: [(i32, i32); 4],
+    /// (and outside Hajar and Dzimba)
+    pub ferry: [(i32, i32); 6],
     /// the old graveyard's crypt stair, and its end in the Undercroft's
     /// last hall
     pub crypt: ((i32, i32), (i32, i32)),
@@ -2421,6 +2424,7 @@ mod magd;
 pub mod monastery;
 mod morvaine;
 pub mod norse;
+pub mod nyanza;
 mod ostia;
 pub mod plan;
 mod realms;
@@ -2504,7 +2508,7 @@ pub fn generate(seed: u32) -> Map {
         abbey: (0, 0, 0, 0),
         empire_towns: vec![],
         avoid: vec![],
-        ferry: [(0, 0); 4],
+        ferry: [(0, 0); 6],
         crypt: ((0, 0), (0, 0)),
         groves: vec![],
         herds: vec![],
@@ -3143,6 +3147,9 @@ pub fn generate(seed: u32) -> Map {
     m.norse(seed);
     // and south of the desert, the deep of it (`world/erg.rs`)
     m.erg(seed);
+    // and south of that again, the land of the great lake
+    // (`world/nyanza.rs`)
+    m.nyanza(seed);
     m.rock_depths();
     m
 }

@@ -54,6 +54,7 @@ pub mod quests;
 pub mod rebuild;
 pub mod rot;
 pub mod runes;
+pub mod safari;
 pub mod scene;
 pub mod scribe;
 pub mod script;
@@ -1179,6 +1180,8 @@ pub struct Game {
     pub quakes: quake::Quakes,
     /// the worms of the Burning Sea, and the spice (`game/worm.rs`)
     pub worms: worm::Worms,
+    /// the beasts of Nyanza (`game/safari.rs`)
+    pub safari: safari::Safari,
     /// what has been wrecked, to be mended (`game/rebuild.rs`)
     pub scars: rebuild::Scars,
     /// the houses founded towns have built (`game/growth.rs`)
@@ -1402,6 +1405,7 @@ impl Game {
             twisters: Default::default(),
             quakes: Default::default(),
             worms: Default::default(),
+            safari: Default::default(),
             scars: Default::default(),
             growth: Default::default(),
             studio: Default::default(),
@@ -1552,6 +1556,14 @@ impl Game {
                     [k, k + 8, k + 20, 255]
                 }
             }
+        } else if self.map.in_nyanza(x, y) && self.map.t[i] == T_GRASS {
+            // the jungle's green, and the grass, which is not
+            match (self.map.nyanza_jungle(x, y), self.map.o[i]) {
+                (true, O_TREE) => [34, 74, 38, 255],
+                (true, _) => [52, 98, 48, 255],
+                (_, O_TREE) => [98, 104, 48, 255],
+                _ => [158, 138, 72, 255],
+            }
         } else {
             mini_color(&self.map, i)
         }
@@ -1623,6 +1635,11 @@ impl Game {
             // (a farm's beasts are penned in, out of the wild's reach)
             if den {
                 if !self.map.passable_as(x, y, way) {
+                    continue;
+                }
+            } else if way.sail {
+                // (what lives in the water is set down in it)
+                if self.map.tile(x, y) != T_WATER || !self.map.passable_as(x, y, way) {
                     continue;
                 }
             } else if !self.map.passable(x, y) || (!tame && !self.map.reach[idx(x, y)]) {
@@ -4011,6 +4028,12 @@ impl Game {
             self.cthulhu_tick(i, mi, dt);
             return;
         }
+        if crate::bake::wilds::row_of(d.id).is_some() {
+            let pd = self.ents[i].dist(self.ents[0].x, self.ents[0].y);
+            if self.ents[i].down_t <= 0.0 && self.safari_tick(i, mi, pd, dt) {
+                return;
+            }
+        }
         if saltgrave::salt_folk(d.id) && self.salt_folk_tick(i, mi, dt) {
             return;
         }
@@ -6202,6 +6225,7 @@ pub fn empire_folk(
         R_VELA => vela_folk(v),
         R_NORSE => norse_folk(v),
         R_ERG => erg_folk(v, m.erg_place(x, y)),
+        R_NYANZA => nyanza_folk(v),
         _ => return None,
     };
     (!f.0.is_empty()).then_some(f)
@@ -7365,7 +7389,7 @@ region = "dark"
     fn velaquara_lives_about_the_player_and_rests_beyond() {
         let mut g = Game::new(1997);
         g.create("Wanderer", false, 0, "warrior", [0, 0, 0]);
-        let n = g.map.gates.len() - 4;
+        let n = g.map.gates.len() - 6;
         let sq = g.map.gates[n - 3];
         assert_eq!(g.map.realm(sq.0, sq.1), R_VELA);
         g.ents[0].x = sq.0 as f32;

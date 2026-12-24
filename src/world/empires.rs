@@ -983,7 +983,7 @@ mod tests {
     fn rome_and_china_are_realms_with_their_capitals_and_gates() {
         for seed in [1, 42, 1997] {
             let mut m = generate(seed);
-            assert_eq!(m.gates.len(), 30, "seed {seed}");
+            assert_eq!(m.gates.len(), 32, "seed {seed}");
             let want = [
                 (R_NORTH, R_ROME),
                 (R_NORTH, R_CHINA),

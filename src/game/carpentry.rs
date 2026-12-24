@@ -167,9 +167,11 @@ mod tests {
         g.create("Wren", false, 0, "woodsman", [0, 0, 0]);
         g.pl.add(Item::new(item_idx("saw"), 1));
         g.pl.add(Item::new(item_idx("logs"), 300));
-        // (a novice spoils a good many: keep at it till four come out)
-        for _ in 0..40 {
-            if g.pl.count(item_idx("f_stool")) >= 4 {
+        g.pl.add(Item::new(item_idx("logs"), 900));
+        // (a novice spoils a good many: keep at it till four come out, and
+        // something has been learnt by it)
+        for _ in 0..160 {
+            if g.pl.count(item_idx("f_stool")) >= 4 && g.pl.skills[CARPENTRY] > 0 {
                 break;
             }
             g.join("f_stool");

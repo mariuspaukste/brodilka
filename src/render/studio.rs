@@ -258,6 +258,9 @@ impl Game {
             return;
         };
         let flip = (style & FACE_S != 0) as u32;
+        if style & crate::world::nyanza::SHEET_WILD != 0 {
+            return self.wild_prop(c, k & 255, x, y, sx, sy, flip, z, t);
+        }
         // China's things are on sheets of their own
         if style & 3 == crate::world::warm::SHEET_WARM {
             return self.warm_prop(c, k & 255, x, y, sx, sy, flip, z, t, lights);
@@ -836,6 +839,7 @@ impl Game {
             WALL_PALACE | WALL_TEMPLE => (0xc0603030, 0xe8dcc8ff),
             WALL_MANDAPA => (0xa0846260, 0xa08462ff),
             WALL_BEEHIVE => (0xc0904860, 0xc89058ff),
+            WALL_THATCH => (0xa8603860, 0xc8a458ff),
             WALL_SALT => (0xffffff30, 0xf0f4f8ff),
             WALL_REDROCK => (0xa8442870, 0xa04c30ff),
             WALL_LONGHOUSE => (0x5a3c2480, 0x5c7a40ff),

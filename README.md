@@ -136,6 +136,16 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   tune, and they lose thee. Where one has turned the sand **emberspice**
   blooms; walk over it to gather it (`world/erg.rs`, `game/worm.rs`;
   console: `tp zafaran`, `worm`).
+- **Nyanza**, the land of the great lake, by caravan from Hajar's east gate
+  (40 gp) or by moongate: jungle to the west of the water, grass to the
+  east; **Dzimba**, a city within walls of unmortared granite; the fishing
+  villages of **Samaki** and (out on an island) **Kisiwa**; the falls of
+  **the Smoke that Sings**. Its beasts live by the clock: herds graze, and
+  go to the water early and late; lions sleep by day and hunt at dusk;
+  hippos and crocodiles keep to the lake; flamingos go up together. Walk
+  and most let thee by, run and they are off; elephants, buffalo, rhinos
+  and gorillas run from nobody (`world/nyanza.rs`, `game/safari.rs`,
+  `bake/wilds.rs`; console: `tp dzimba`, `tp the grass`).
 - **The Library of Velaquara**, on Lantern Quay beside the mage's: an
   easel before the librarian, and behind it the library's pictures,
   paintings made in code in the game's own colours (see The Library of

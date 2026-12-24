@@ -421,7 +421,9 @@ pub fn shop_icon(vendor: usize, style: u8) -> Option<&'static str> {
 #[no_mangle]
 pub extern "C" fn map_marks() -> usize {
     let g = g();
-    const MAJOR: [&str; 23] = [
+    const MAJOR: [&str; 25] = [
+        "Dzimba",
+        "The Smoke that Sings",
         "Zafaran",
         "Milh",
         "Hajar",

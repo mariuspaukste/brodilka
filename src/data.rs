@@ -2721,6 +2721,167 @@ static MONS_DEF: &[MonDef] = &[
         domestic: true,
         ..MB
     },
+    // the beasts of Nyanza (`game/safari.rs`)
+    MonDef {
+        id: "giraffe",
+        name: "a giraffe",
+        hp: 90,
+        dmg: (4, 12),
+        skill: 20,
+        mv: 2.7,
+        size: 1.4,
+        color: 0xe0b878ff,
+        karma: 30,
+        passive: true,
+        ..MB
+    },
+    MonDef {
+        id: "zebra",
+        name: "a zebra",
+        hp: 45,
+        dmg: (2, 8),
+        skill: 20,
+        mv: 3.1,
+        size: 1.1,
+        color: 0xe8e4dcff,
+        karma: 30,
+        passive: true,
+        ..MB
+    },
+    MonDef {
+        id: "impala",
+        name: "an impala",
+        hp: 26,
+        dmg: (1, 4),
+        skill: 20,
+        mv: 3.4,
+        size: 0.9,
+        color: 0xb87444ff,
+        karma: 30,
+        passive: true,
+        ..MB
+    },
+    MonDef {
+        id: "lion",
+        name: "a lion",
+        hp: 85,
+        dmg: (9, 18),
+        skill: 60,
+        mv: 3.0,
+        size: 1.1,
+        color: 0xd0a060ff,
+        karma: 30,
+        fame: 30,
+        ..MB
+    },
+    MonDef {
+        id: "lioness",
+        name: "a lioness",
+        hp: 70,
+        dmg: (8, 16),
+        skill: 62,
+        mv: 3.2,
+        size: 1.0,
+        color: 0xd0a060ff,
+        karma: 30,
+        fame: 25,
+        ..MB
+    },
+    MonDef {
+        id: "hippo",
+        name: "a hippo",
+        hp: 150,
+        dmg: (12, 24),
+        skill: 55,
+        mv: 2.4,
+        size: 1.5,
+        color: 0x8c7480ff,
+        karma: 30,
+        swims: true,
+        ar: 12,
+        ..MB
+    },
+    MonDef {
+        id: "crocodile",
+        name: "a crocodile",
+        hp: 80,
+        dmg: (9, 20),
+        skill: 58,
+        mv: 2.6,
+        size: 1.1,
+        color: 0x5c6c40ff,
+        karma: 30,
+        swims: true,
+        ar: 18,
+        fame: 20,
+        ..MB
+    },
+    MonDef {
+        id: "flamingo",
+        name: "a flamingo",
+        hp: 8,
+        dmg: (1, 1),
+        skill: 5,
+        mv: 1.2,
+        size: 0.6,
+        color: 0xf09090ff,
+        karma: 30,
+        passive: true,
+        flies: true,
+        ..MB
+    },
+    MonDef {
+        id: "rhino",
+        name: "a rhino",
+        hp: 170,
+        dmg: (12, 26),
+        skill: 52,
+        mv: 2.7,
+        size: 1.5,
+        color: 0x8c8880ff,
+        karma: 30,
+        ar: 25,
+        ..MB
+    },
+    MonDef {
+        id: "buffalo",
+        name: "a buffalo",
+        hp: 110,
+        dmg: (8, 18),
+        skill: 50,
+        mv: 2.6,
+        size: 1.3,
+        color: 0x40342eff,
+        karma: 30,
+        ar: 10,
+        ..MB
+    },
+    MonDef {
+        id: "tembo",
+        name: "an elephant of the grass",
+        hp: 220,
+        dmg: (14, 30),
+        skill: 50,
+        mv: 2.3,
+        size: 1.8,
+        color: 0x8c8480ff,
+        karma: 30,
+        ar: 15,
+        ..MB
+    },
+    MonDef {
+        id: "gorilla",
+        name: "a gorilla",
+        hp: 120,
+        dmg: (9, 20),
+        skill: 54,
+        mv: 2.5,
+        size: 1.2,
+        color: 0x2c2a2eff,
+        karma: 30,
+        ar: 5,
+        ..MB
+    },
 ];
 
 /// The things of the deep: Cthulhu and what serves him. They belong to no
@@ -2745,7 +2906,7 @@ pub fn gentle_wild(id: &str) -> bool {
             | "seamwyrm"
             | "seaserpent"
             | "walkingtree"
-    )
+    ) || crate::bake::wilds::row_of(id).is_some()
 }
 
 /// The things of the Ethereal Void, which belong to no site of the wild.
@@ -4910,6 +5071,57 @@ pub fn erg_folk(
         (3, V_RAJA) => (&["the Amenokal Tariq ag Ulli"], "of the Azraq", &["We go between. Take that from the desert, and it is only distance."]),
         (4, V_RAJA) => (&["Grandmother Ngoma"], "of the Drum", &["When it comes for thee, child, do not run. Play it something. It has had a long day too."]),
         (5, V_RAJA) => (&["the Lady of the Spires"], "of the Glass", &["We were a city once. Then there was a very great deal of lightning."]),
+        _ => (&[], "", &[]),
+    }
+}
+
+/// The folk of Nyanza (`world/nyanza.rs`), the land of the great lake.
+#[allow(clippy::type_complexity)]
+pub fn nyanza_folk(
+    v: usize,
+) -> (
+    &'static [&'static str],
+    &'static str,
+    &'static [&'static str],
+) {
+    match v {
+        V_FOLK => (
+            &[
+                "Themba", "Nandi", "Tendai", "Rudo", "Sipho", "Zola", "Farai", "Chipo", "Kagiso", "Naledi", "Tafara",
+                "Lerato", "Jabu", "Ayanda", "Tatenda", "Thandi",
+            ],
+            "",
+            &[
+                "Walk, and the zebra will let thee be. Run, and thou shalt have the whole grass to thyself.",
+                "The lions sleep now. That is what the day is for. Ask me again at sundown.",
+                "Never stand between a hippo and the water. Never stand anywhere near a hippo at all.",
+                "My grandmother says that the baobab was planted upside down, for its pride. It has done well on it.",
+                "Hear that? The Smoke that Sings. When the wind is from the north it sings all night.",
+                "The tower has no door. We have looked. We look every year; it is a sort of festival.",
+                "Not one stone of the wall is stuck to the next. They stay because they like it.",
+                "A crocodile can wait all day for one mouthful. Fill thy jar quickly.",
+                "The elephants go down to drink at first light. One gets out of their way, and says good morning.",
+                "They fish by lamplight, out by Kisiwa. From the hill it looks like a second sky.",
+                "Gold goes north, and beads come south. I have never understood who thinks that he is cheating whom.",
+                "The birds went up all pink at once, and my mother said: there, now thou hast seen something.",
+            ],
+        ),
+        V_GUARD => (
+            &["Mandla", "Bheki", "Tariro", "Sizwe", "Nomsa", "Kudzai"],
+            "of the king's spears",
+            &[
+                "The wall is for the look of the thing. The spears are for the lions.",
+                "A quiet night. I counted eleven eyes. One of them must have been asleep.",
+                "If the buffalo look at thee, look at something else.",
+            ],
+        ),
+        V_SMITH => (&["Gwiro", "Mai Simbi", "Dumisani"], "the ironmaster", &["We were smelting this when thy people were still hitting it with stones. No offence.", "A leaf-bladed spear: broad, light, and it argues well with a lion."]),
+        V_MAGE => (&["Nehanda", "Old Chaminuka"], "the spirit-wife", &["The birds on the pillars are the old kings. They have opinions. I pass them on, for a fee.", "Something large sleeps in the lake too. It is only polite. Let it sleep."]),
+        V_PROV => (&["Mai Tino", "Kwame of the Beads", "Amahle"], "the trader", &["Beads from over the sea, salt from Milh, dried fish from just there.", "Buy a gourd. Whatever is wrong, thou shalt be glad of water."]),
+        V_HEALER => (&["Gogo Lindiwe", "Sekuru Banda"], "the herbalist", &["Bitter bark for the fever. Bitter is how one knows that it is working.", "Was it a hippo? Then sit down, before thou lookest at it."]),
+        V_BANKER => (&["Mutasa", "Dada Zuwena"], "of the king's gold", &["Gold dust in quills, cattle on the hill. We take either."]),
+        V_BARKEEP => (&["Mama Sorghum", "Big Lungile"], "of the beer-pots", &["Sorghum beer: food, drink, and company. Sit. Pass the pot to the left.", "He who drinks last tells the story. That is always the trouble."]),
+        V_RAJA => (&["the Mambo Rusvingo", "the Queen Mother Masuko"], "of Dzimba", &["My fathers built in stone, so that the elephants should know where to stop.", "Thou hast come a long way over the sand. The lake is thine to look at. Everything else we can discuss."]),
         _ => (&[], "", &[]),
     }
 }

@@ -36,6 +36,7 @@ mod trees;
 mod tropic;
 mod vela;
 pub mod warm;
+pub mod wilds;
 mod wonders;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};

@@ -102,6 +102,20 @@ const CHINA: &[(&str, u32, i64, &str)] = &[
         "A tiger has been taking oxen in the southern woods.",
     ),
 ];
+const NYANZA: &[(&str, u32, i64, &str)] = &[
+    (
+        "crocodile",
+        2,
+        300,
+        "Two jars and a cousin gone from the landing at Samaki. Thin out the crocodiles.",
+    ),
+    (
+        "lioness",
+        1,
+        260,
+        "A lioness has got into the way of coming over the wall by night. She must not.",
+    ),
+];
 const HRIMLAND: &[(&str, u32, i64, &str)] = &[
     (
         "wolf",
@@ -139,6 +153,7 @@ impl Game {
             R_ROME => ROME,
             R_CHINA => CHINA,
             R_NORSE => HRIMLAND,
+            R_NYANZA => NYANZA,
             _ => NORTH,
         }
     }

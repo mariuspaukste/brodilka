@@ -23,6 +23,7 @@ mod fetes;
 mod gothic;
 mod light;
 mod norse;
+mod nyanza;
 mod rooms;
 mod see;
 use light::{SMOKE_FIRE, SMOKE_FORGE, SMOKE_TORCH};
@@ -43,7 +44,7 @@ use south::southern;
 fn wall_tex(style: u8) -> u32 {
     match style {
         2 | WALL_LONGHOUSE => TEX_WOODWALL,
-        WALL_BEEHIVE => TEX_PLASTER,
+        WALL_BEEHIVE | WALL_THATCH => TEX_PLASTER,
         WALL_SALT => TEX_ASHLAR,
         WALL_REDROCK => TEX_SANDSTONE,
         3 => TEX_PLASTER,
@@ -130,6 +131,8 @@ pub struct BakeJob {
 enum Things {
     China,
     Warm,
+    /// Nyanza's beasts, and what stands about there
+    Wilds,
     Road,
     Towns,
     /// the revue's dancers, or the Indian cities'
@@ -155,6 +158,8 @@ pub struct SpriteCache {
     /// and those of these being baked, a few pictures a frame
     sheets: Vec<(Things, Vec<bake::china::Sheet>)>,
     warm: Option<(u32, u32)>,
+    /// Nyanza's: its beasts and small things, and the great ones
+    wilds: Option<(u32, u32)>,
     /// the North's wagons (`bake/road.rs`)
     road: Option<u32>,
     /// what founded towns have built themselves (`bake/towns.rs`), baked once
@@ -189,6 +194,7 @@ impl Default for SpriteCache {
             china: None,
             sheets: vec![],
             warm: None,
+            wilds: None,
             road: None,
             towns: None,
             towns_asked: Default::default(),
@@ -890,6 +896,14 @@ impl Game {
                 T_GRASS if y < 950 => return TEX_GRASS_DRY,
                 T_GRASS => return TEX_GRASS_LUSH,
                 T_SAND if self.map.in_gobi(x, y) => return TEX_DUNE,
+                _ => {}
+            }
+        }
+        if self.map.in_nyanza(x, y) {
+            match t {
+                T_GRASS if self.map.nyanza_jungle(x, y) => return TEX_JUNGLE,
+                T_GRASS => return TEX_GRASS_DRY,
+                T_DIRT => return TEX_LATERITE,
                 _ => {}
             }
         }
@@ -1849,6 +1863,10 @@ impl Game {
         self.look_for_ent(&self.ents[i])
     }
     pub fn look_for_ent(&self, e: &Ent) -> Option<Look> {
+        // (Nyanza's beasts are on a sheet, `render/nyanza.rs`)
+        if self.wild_row(e).is_some() {
+            return None;
+        }
         let mut l = self.own_look(e)?;
         if e.size > 0 {
             l.scale = (l.scale as u32 * e.size as u32 / 100) as u16;
@@ -2255,7 +2273,7 @@ impl Game {
                 // saris with the end over the shoulder
                 let empire = matches!(
                     self.map.realm(e.home.0, e.home.1),
-                    R_ROME | R_CHINA | R_VELA | R_NORSE | R_ERG
+                    R_ROME | R_CHINA | R_VELA | R_NORSE | R_ERG | R_NYANZA
                 );
                 if !desert && !empire && (self.map.in_raj(e.home.0, e.home.1) || v == V_RAJA) {
                     const SKIN: [u32; 5] =
@@ -2468,6 +2486,7 @@ impl Game {
                     // street of them asks few figures to be baked
                     R_VELA if v != V_MINSTREL => vela_look(&mut l, v, e.look % 12),
                     R_NORSE => norse::norse_look(&mut l, v, e.look % 14),
+                    R_NYANZA => nyanza::nyanza_look(&mut l, v, e.look % 14),
                     R_ERG => {
                         let place = self.map.erg_place(e.home.0, e.home.1);
                         erg::erg_look(&mut l, v, e.look % 8, place)
@@ -2937,6 +2956,7 @@ impl Game {
                     match what {
                         Things::China => self.sprites.china = Some((id, id + 1)),
                         Things::Warm => self.sprites.warm = Some((id, id + 1)),
+                        Things::Wilds => self.sprites.wilds = Some((id, id + 1)),
                         Things::Road => self.sprites.road = Some(id),
                         Things::Towns => self.sprites.towns = Some(id),
                         Things::Revue(n) => self.sprites.revue[n] = Some(id),
@@ -2984,6 +3004,14 @@ impl Game {
                 || self.posts.iter().any(|p| !p.ents.is_empty()));
         let warm = wants(self.sprites.warm.is_some(), Things::Warm)
             && (self.studio.on || matches!(land, R_ROME | R_TROPICS | R_DESERT));
+        if wants(self.sprites.wilds.is_some(), Things::Wilds)
+            && (self.studio.on || land == R_NYANZA)
+        {
+            let two = vec![bake::wilds::sheet(), bake::wilds::great_sheet()];
+            self.sprites.sheets.push((Things::Wilds, two));
+        }
+        let sheets = &self.sprites.sheets;
+        let wants = |have: bool, what: Things| !have && !sheets.iter().any(|s| s.0 == what);
         let road = wants(self.sprites.road.is_some(), Things::Road)
             && (self.convoys.iter())
                 .any(|c| c.way.0 >= crate::economy::TOWN && !c.members.is_empty());
@@ -3311,6 +3339,9 @@ impl Game {
 
     /// Draw an entity as its baked figure; false if it has none (yet).
     fn draw_sprite(&self, c: &mut Canvas, e: &Ent, sx: f32, sy: f32, z: f32) -> bool {
+        if self.wild_beast(c, e, sx, sy, z) {
+            return true;
+        }
         let Some(look) = self.look_for_ent(e) else {
             return false;
         };
@@ -3649,6 +3680,7 @@ impl Game {
                 self.bodies_row(c, s, z, t, &mut lights);
             }
             self.erg_row(c, s, z, t, &mut lights);
+            self.falls_row(c, s, z, t);
             if !self.twisters.list.is_empty() {
                 self.twisters_row(c, s, z, t);
             }
@@ -5052,6 +5084,24 @@ impl Game {
                 // a grove's bamboo, the same clumps as the jungle's; eaten
                 // down, its stumps are drawn below
                 O_BAMBOO if self.map.res[idx(x, y)] > 0 => Some((bake::P_BAMBOO, flip_v)),
+                O_TREE if self.map.in_nyanza(x, y) && self.map.res[idx(x, y)] > 0 => {
+                    if !self.map.nyanza_jungle(x, y) {
+                        let k = crate::world::nyanza::GREAT_WILD as usize
+                            + bake::wilds::VG_ACACIA
+                            + sh as usize % 2;
+                        self.wild_prop(c, k, x, y, sx, sy, flip_v as u32, z, t);
+                        return;
+                    }
+                    Some((
+                        match sh % 7 {
+                            0 => bake::P_BANYAN,
+                            1 | 2 => bake::P_PALM + (sh as usize / 7 % 2),
+                            3 => bake::P_BAMBOO,
+                            _ => bake::P_OAK + (sh as usize / 7 % 2),
+                        },
+                        flip_v,
+                    ))
+                }
                 O_TREE if self.map.in_norse(x, y) => Some((
                     match (self.map.res[idx(x, y)], sh % 7) {
                         (0, _) => bake::P_STUMP,
@@ -6263,7 +6313,8 @@ impl Game {
             || self.china_roof(c, b, z, 1.0)
             || self.vela_roof(c, b, z, 1.0)
             || self.longhouse_roof(c, b, z)
-            || self.beehive_roof(c, b, z);
+            || self.beehive_roof(c, b, z)
+            || self.thatch_roof(c, b, z);
         // one put down from the cache tells where it lies
         let mut seen = None;
         if !drawn {
@@ -6628,6 +6679,13 @@ impl Game {
         {
             c.outline(0, 0.0);
             self.wagon(c, id, bake::road::WAGON_WRECK, sx, sy, z, 0);
+            return;
+        }
+        if let Some(row) = (MONS.iter())
+            .find(|m| m.name == cp.name)
+            .and_then(|m| bake::wilds::row_of(m.id))
+        {
+            self.wild_corpse(c, row, cp.dir8 % 2 == 0, sx, sy, z);
             return;
         }
         if let Some(l) = &cp.look {
@@ -8014,6 +8072,7 @@ fn wall_h(style: u8) -> f32 {
         WALL_MANDAPA => 1.5,
         WALL_LONGHOUSE => 0.8,
         WALL_BEEHIVE => 0.85,
+        WALL_THATCH => 0.72,
         WALL_SALT => 1.05,
         WALL_REDROCK => 1.2,
         WALL_DWARF => 1.25,
@@ -9556,6 +9615,10 @@ impl Game {
             // the ice's own blue-green to Hrimland
             R_NORSE => [
                 0x4ae8f0ff, 0x0a4a6ad0, 0x4ad0e0c0, 0xd0fff8ff, 0xf4ffffd0, 0x80f0f0ff, 0xa0f0e8a0,
+            ],
+            // the green and gold of its own grass to Nyanza
+            R_NYANZA => [
+                0xb0d840ff, 0x3a6a0ad0, 0x90c030c0, 0xf0ffa0ff, 0xfcffe0d0, 0xc8e860ff, 0xe0f080a0,
             ],
             // embers to the Burning Sea
             R_ERG => [

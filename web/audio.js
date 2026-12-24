@@ -393,6 +393,9 @@ const Sound = (() => {
     sunken:  { sc: 'phrygian', root: 40, bpm: 48, lead: 'bell',  pad: true,  drone: true,  dens: 0.2,  chords: [0, 1, 0, 6] },
     // the Burning Sea: a lute a long way off, and under it the sand
     erg:     { sc: 'hijaz',    root: 38, bpm: 52, lead: 'oud',   pad: true,  drone: true,  dens: 0.2,  chords: [0, 1, 0, 6], perc: 'deep' },
+    // Nyanza: thumb-piano over drums in its towns, a flute out on the grass
+    nyanza:  { sc: 'penta',    root: 53, bpm: 96, lead: 'pluck', pad: false, drone: false, dens: 0.66, chords: [0, 3, 0, 4], perc: 'samba' },
+    nyanzawild: { sc: 'penta', root: 48, bpm: 66, lead: 'flute', pad: true,  drone: true,  dens: 0.3,  chords: [0, 2, 0, 3], perc: 'frame' },
     // Hrimland: a lyre over a frame drum by the water; out in the snow a
     // horn, a long way off
     norse:   { sc: 'dorian',   root: 45, bpm: 76, lead: 'harp',  pad: false, drone: true,  dens: 0.46, chords: [0, 6, 0, 3], perc: 'frame' },

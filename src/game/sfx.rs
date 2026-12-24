@@ -297,6 +297,8 @@ impl Game {
                 R_DESERT => "desert",
                 R_ERG if self.map.guarded(px, py) => "desert",
                 R_ERG => "erg",
+                R_NYANZA if self.map.guarded(px, py) => "nyanza",
+                R_NYANZA => "nyanzawild",
                 R_TROPICS if self.map.guarded(px, py) || self.map.in_raj(px, py) => "raj",
                 R_TROPICS => "tropics",
                 R_ROME if self.map.guarded(px, py) => "rome",

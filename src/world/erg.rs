@@ -50,7 +50,7 @@ const WELLS: [(i32, i32); 4] = [(98, 1364), (150, 1380), (82, 1322), (216, 1378)
 impl Map {
     /// In the Burning Sea.
     pub fn in_erg(&self, x: i32, y: i32) -> bool {
-        inb(x, y) && y >= norse::NOR_END
+        inb(x, y) && (norse::NOR_END..ERG_END).contains(&y)
     }
     /// Which of the cities and peoples (`PLACES`) is nearest.
     pub fn erg_place(&self, x: i32, y: i32) -> usize {
@@ -648,7 +648,7 @@ mod tests {
     fn the_burning_sea_has_its_cities_and_its_peoples_all_to_be_walked_to() {
         for seed in [1, 42, 1997, 7, 640] {
             let mut m = generate(seed);
-            let n = m.gates.len();
+            let n = m.gates.len() - 2;
             let (a, b) = (m.gates[n - 2], m.gates[n - 1]);
             assert_eq!((m.realm(a.0, a.1), m.realm(b.0, b.1)), (R_DESERT, R_ERG));
             for d in m.doors.clone() {

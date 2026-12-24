@@ -165,6 +165,7 @@ impl Game {
             R_VELA => "Velaquara",
             R_NORSE => "Hrimland",
             R_ERG => "the Burning Sea",
+            R_NYANZA => "Nyanza",
             _ => "the Void",
         }
     }

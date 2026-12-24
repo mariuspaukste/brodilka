@@ -259,7 +259,7 @@ impl Game {
             };
         }
         // (Velaquara has the tropics' weather: the rains, never snow)
-        let vela = self.map.realm(x, y) == R_VELA;
+        let vela = matches!(self.map.realm(x, y), R_VELA | crate::world::R_NYANZA);
         // Hrimland's is snow, or it is clear and bitter; in summer, less snow
         if self.map.in_norse(x, y) {
             let day = (slot as f32 * SPELL / DAY).floor() as i64;
