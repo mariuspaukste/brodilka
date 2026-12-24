@@ -11,7 +11,7 @@ const BARK: u32 = 0x6a4828ff;
 const STRAW: u32 = 0xe0b850ff;
 
 /// A ring of balls.
-fn ring(p: &mut P, n: usize, r: f32, z: f32, size: f32, c: &[u32], m: Mat) {
+pub(super) fn ring(p: &mut P, n: usize, r: f32, z: f32, size: f32, c: &[u32], m: Mat) {
     for j in 0..n {
         let a = j as f32 / n as f32 * TAU + z * 3.0;
         ball(p, [a.cos() * r, a.sin() * r, z], size, c[j % c.len()], m);
@@ -415,7 +415,7 @@ fn snowman(p: &mut P) {
 }
 
 /// A paper lantern: ribbed, a gilt cap at either end, a light in it.
-fn paper(p: &mut P, at: V3, r: f32, c: u32) {
+pub(super) fn paper(p: &mut P, at: V3, r: f32, c: u32) {
     let [x, y, z] = at;
     ball(p, at, r * 0.92, c, G);
     for j in 0..8 {

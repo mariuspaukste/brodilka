@@ -29,6 +29,12 @@ pub struct Fete {
     hours: (f32, f32),
     text: &'static str,
 }
+impl Fete {
+    /// The middle of its town, or near it.
+    pub fn town(&self) -> (i32, i32) {
+        self.town
+    }
+}
 pub const LANTERNS: usize = 1;
 pub const CARNIVAL: usize = 2;
 pub const MAYPOLE: usize = 3;
@@ -522,7 +528,7 @@ impl Game {
         }
     }
     /// Is it today? (Two that want the same green: the nearer reckoning.)
-    fn is_day(&self, k: usize) -> bool {
+    pub(super) fn is_day(&self, k: usize) -> bool {
         let by = self.kept_by(k);
         by > 0
             && (1..FETES.len())
@@ -708,6 +714,11 @@ impl Game {
     }
 
     pub(super) fn fair_tick(&mut self, dt: f32) {
+        // (once in a while is enough to look about)
+        let look = (self.clock / 0.7).floor() != ((self.clock - dt) / 0.7).floor() && self.created;
+        if look {
+            self.decked_look();
+        }
         if let Some((k, at)) = self.fair.as_ref().map(|f| (f.k, f.at)) {
             let here = self.map.realm(self.ents[0].tile().0, self.ents[0].tile().1);
             let far = self.ents[0].dist(at.0 as f32, at.1 as f32) > 46.0;
@@ -718,8 +729,7 @@ impl Game {
             }
             return;
         }
-        // (once in a while is enough to look)
-        if (self.clock / 0.7).floor() == ((self.clock - dt) / 0.7).floor() || !self.created {
+        if !look {
             return;
         }
         let clock = self.clock;

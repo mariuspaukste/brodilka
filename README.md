@@ -1966,7 +1966,9 @@ that of the player's own world: the *Lantern Festival* in Chang'an, with a
 dragon and riddles (January), *Carnival* in Velaquara (February), the *Maypole*
 (May), the *Midsummer Fire* at Maidenburg (June), *Harvest Home* (September)
 and *Midwinter*, with a gift under the tree (December). Each is set out while
-the player is near, and has somebody to speak to. In the console: `calendar`,
+the player is near, and has somebody to speak to. All that day the town is
+dressed for it (`src/game/decked.rs`): something by every door, something on the
+lamp-posts, and swags along the houses. In the console: `calendar`,
 and `festival lamps`, `lanterns`, `carnival`, `maypole`, `midsummer`, `harvest`
 or `midwinter` to be there at once. What they are made of
 (`src/bake/fetes.rs`) is in the studio.

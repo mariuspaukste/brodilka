@@ -68,6 +68,7 @@ pub mod under;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
+pub mod decked;
 pub mod feast;
 pub mod fetes;
 pub mod saltgrave;
@@ -1032,6 +1033,8 @@ pub struct Game {
     pub posts: Vec<troubles::Post>,
     /// what goes on in the streets of Rome, the tropics and the desert
     pub shows: Vec<shows::Show>,
+    /// what the town has put on for one (`decked.rs`)
+    pub decked: Option<decked::Decked>,
     /// the celebration that is going on near by, if any (`fetes.rs`)
     pub fair: Option<fetes::Fair>,
     /// the one that the player has been told of; and their lanterns in the sky
@@ -1310,6 +1313,7 @@ impl Game {
             convoys: vec![],
             posts: vec![],
             shows: vec![],
+            decked: None,
             fair: None,
             fair_told: None,
             wishes: vec![],

@@ -13,6 +13,7 @@ mod dolgrim;
 mod elephant;
 pub use elephant::{FRECKLE as ELEPHANT_FRECKLE, MUD as ELEPHANT_MUD};
 pub mod china;
+mod decked;
 mod empire;
 pub mod faces;
 mod fetes;
@@ -4264,7 +4265,10 @@ pub const P_FEAST: usize = 281; // four
 /// of masks, a paper lantern that flies, a basket of flowers, the dragon from
 /// behind
 pub const P_FETE: usize = 285; // nineteen, the last a lamplighter's cart
-pub const N_PROPS: usize = 304;
+/// what the towns put on for them (`game/decked.rs`): three to a
+/// celebration, for by a door, on a lamp-post, and along a wall
+pub const P_DECK: usize = 304; // twenty-one
+pub const N_PROPS: usize = 325;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4334,6 +4338,7 @@ fn prop(kind: usize) -> Figure {
         || revue::build(kind, &mut p, &mut b)
         || mandapa::build(kind, &mut p, &mut b)
         || fetes::build(kind, &mut p, &mut b)
+        || decked::build(kind, &mut p, &mut b)
     {
         return Figure {
             prims: p,

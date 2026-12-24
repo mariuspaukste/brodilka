@@ -12,6 +12,7 @@ mod blaze;
 mod bridge;
 pub mod carriage;
 mod castle;
+mod decked;
 mod desert;
 mod dolgrim;
 mod empire;
@@ -3589,13 +3590,19 @@ impl Game {
                         self.vela_bridge(c, x, y, sx, sy, z);
                     }
                 }
-                if o != O_NONE {
+                let deck = self.has_deck(x, y);
+                if o != O_NONE || deck {
                     // what stands just east or south of a house waits for
                     // its roof, which it stands in front of
                     if let Some(&bi) = defer.get(&(x, y)) {
                         held_tiles[bi].push((x, y, in_front));
                     } else {
-                        self.pass_object(c, x, y, in_front, z, t, &mut lights);
+                        if o != O_NONE {
+                            self.pass_object(c, x, y, in_front, z, t, &mut lights);
+                        }
+                        if deck {
+                            self.deck_tile(c, (x, y), in_front, z, &mut lights);
+                        }
                     }
                 }
             }
@@ -3651,7 +3658,10 @@ impl Game {
                 if front == s || below || s == s1 {
                     // and then what stood before it, waiting
                     for (x, y, f) in std::mem::take(&mut held_tiles[bi]) {
-                        self.pass_object(c, x, y, f, z, t, &mut lights);
+                        if self.map.o[idx(x, y)] != O_NONE {
+                            self.pass_object(c, x, y, f, z, t, &mut lights);
+                        }
+                        self.deck_tile(c, (x, y), f, z, &mut lights);
                     }
                     for k in std::mem::take(&mut held_ents[bi]) {
                         self.pass_ent(c, k, z, t, &mut lights);
