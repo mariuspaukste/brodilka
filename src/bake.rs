@@ -23,6 +23,7 @@ mod home;
 pub mod icons;
 mod mandapa;
 mod monkey;
+mod moonhall;
 mod norse;
 mod panda;
 pub mod plates;
@@ -4289,7 +4290,13 @@ pub const N_NORSE: usize = 32;
 /// poles; jars under an awning; a still for spice; a sphinx, an obelisk, a pair of scales
 pub const P_ERG: usize = 357; // thirty-two
 pub const N_ERG: usize = 32;
-pub const N_PROPS: usize = 389;
+/// the Hall of the Evening Star (`bake/moonhall.rs`): five bays of its wall,
+/// what is over a door, the dancing-floor, and with a willow behind it, a
+/// white tree with lamps, a dancer in silver, a pool, a harp, the
+/// willow where there is no moon; four paintings
+pub const P_MOON: usize = 389; // seventeen
+pub const P_REVUE4: usize = P_MOON + 13;
+pub const N_PROPS: usize = 406;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4358,6 +4365,7 @@ fn prop(kind: usize) -> Figure {
         || shore::build(kind, &mut p)
         || revue::build(kind, &mut p, &mut b)
         || mandapa::build(kind, &mut p, &mut b)
+        || moonhall::build(kind, &mut p, &mut b)
         || fetes::build(kind, &mut p, &mut b)
         || decked::build(kind, &mut p, &mut b)
         || norse::build(kind, &mut p, &mut b)

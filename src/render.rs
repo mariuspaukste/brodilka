@@ -48,8 +48,8 @@ fn wall_tex(style: u8) -> u32 {
         WALL_SALT => TEX_ASHLAR,
         WALL_REDROCK => TEX_SANDSTONE,
         3 => TEX_PLASTER,
-        WALL_CASTLE | WALL_TOWER | WALL_ELVEN | WALL_DWARF | WALL_DROWNED | WALL_DROWNED_LOW
-        | WALL_GOTHIC | WALL_ABBEY => TEX_ASHLAR,
+        WALL_CASTLE | WALL_TOWER | WALL_ELVEN | WALL_MOONHALL | WALL_DWARF | WALL_DROWNED
+        | WALL_DROWNED_LOW | WALL_GOTHIC | WALL_ABBEY => TEX_ASHLAR,
         WALL_FORT | WALL_BASTION | WALL_PALACE | WALL_TEMPLE | WALL_MANDAPA => TEX_SANDSTONE,
         WALL_HAVELI => TEX_LIMEWASH,
         WALL_TOWERHOUSE | WALL_MUDWALL | WALL_MUDTOWER | WALL_PAGODA => TEX_YSTONE,
@@ -135,7 +135,7 @@ enum Things {
     Wilds,
     Road,
     Towns,
-    /// the revue's dancers, or the Indian cities'
+    /// the revue's dancers, the Indian cities', or the elves'
     Revue(usize),
 }
 /// Baked character atlases: baked on first sight, handed to the host once,
@@ -170,7 +170,7 @@ pub struct SpriteCache {
     /// may stand anywhere, set down in the studio), and its sheet is not here
     pub(super) sheet_asked: std::cell::Cell<[bool; 3]>,
     /// the dancers of the Scarlet Parrot (`bake/revue.rs`)
-    pub(super) revue: [Option<u32>; 2],
+    pub(super) revue: [Option<u32>; 3],
     /// the great trees' atlas, baked the first time one is in view
     pub great: Option<u32>,
     /// the steam carriages' atlases (`render/carriage.rs`)
@@ -202,7 +202,7 @@ impl Default for SpriteCache {
             towns: None,
             towns_asked: Default::default(),
             sheet_asked: Default::default(),
-            revue: [None; 2],
+            revue: [None; 3],
             great: None,
             cars: Default::default(),
             whole: false,
@@ -1514,6 +1514,7 @@ impl Game {
             // the chapel's: a worn runner of old crimson, black-bordered
             WALL_GOTHIC => (0x4a161cff, 0x141016ff, 0x7a6a48ff),
             WALL_BURROW => (0x8a5a2aff, 0x3a5a2aff, 0xe8c060ff),
+            WALL_MOONHALL => (0x2c3c80ff, 0x182450ff, 0xc8d8f4ff),
             // the south's cotton dhurries: indigo, madder and saffron
             WALL_HAVELI | WALL_PALACE | WALL_TEMPLE | WALL_MANDAPA => [
                 (0x2a3a7aff, 0xa83a1aff, 0xe8b040ff),
@@ -4559,7 +4560,7 @@ impl Game {
                 (V_SMITH, _) => "SMITH",
                 (V_MAGE, _) => "MAGE",
                 (V_PROV, 2) => "INN",
-                (V_PROV, WALL_MANDAPA) => "DANCING",
+                (V_PROV, WALL_MANDAPA | WALL_MOONHALL) => "DANCING",
                 (V_PROV, _) => "GOODS",
                 (V_HEALER, _) => "HEALER",
                 (V_BANKER, _) => "BANK",
@@ -8089,7 +8090,7 @@ fn wall_h(style: u8) -> f32 {
         WALL_BASTION => 2.05,
         WALL_PALACE => 1.35,
         WALL_TEMPLE => 1.1,
-        WALL_MANDAPA => 1.5,
+        WALL_MANDAPA | WALL_MOONHALL => 1.5,
         WALL_LONGHOUSE => 0.8,
         WALL_BEEHIVE => 0.85,
         WALL_THATCH => 0.72,

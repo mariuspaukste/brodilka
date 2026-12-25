@@ -706,7 +706,7 @@ impl Plan {
                         && y1 < b.y + b.h =>
                 {
                     b.rugs
-                        .push((x0, y0, x1, y1, fl.clamp(0, 9) as u8, pal.clamp(0, 14) as u8));
+                        .push((x0, y0, x1, y1, fl.clamp(0, 9) as u8, pal.clamp(0, 17) as u8));
                     true
                 }
                 _ => false,

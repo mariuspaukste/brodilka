@@ -183,12 +183,12 @@ impl Game {
             return;
         }
         // a dancer, in the figure that the music has come to
-        if k >> 8 == 4 {
+        if matches!(k >> 8, 4 | 6) {
             // (nobody, while they change)
             if k & 255 == 255 {
                 return;
             }
-            if let Some(id) = self.sprites.revue[(k & 255) / 128] {
+            if let Some(id) = self.sprites.revue[if k >> 8 == 6 { 2 } else { (k & 255) / 128 }] {
                 // the dance of the house; then what the temples' dancers
                 // are asked for: slow as a river, quick as a thief, and a
                 // peacock, who stops to be looked at (`shows/patron.rs`)
@@ -295,6 +295,8 @@ impl Game {
                 k += ((t * 9.0) as usize + (x * 3 + y) as usize) % 4;
                 glow(c, 31.0, 0xffa050ff);
             }
+            _ if k == bake::P_MOON + 7 => glow(c, 60.0, 0xa8c4ffff),
+            _ if k == bake::P_MOON + 8 => glow(c, 62.0, 0x90b0e0ff),
             bake::P_JALI if x % 2 == 0 => glow(c, 34.0, 0xffb060ff),
             bake::P_STAGE if x % 2 == 0 => glow(c, 14.0, 0xffb868ff),
             // what shines of itself, by day faintly
@@ -320,7 +322,8 @@ impl Game {
         if matches!(
             k,
             bake::P_STAGE | bake::P_CURTAIN | bake::P_DAIS | bake::P_JALI
-        ) {
+        ) || [6, 7, 12].contains(&k.wrapping_sub(bake::P_MOON))
+        {
             c.outline(0, 0.0);
         }
         // smaller lights, breathing slowly, each in its own time
@@ -329,6 +332,7 @@ impl Game {
                 Some((12.0, 60.0, 0x5c74b0ff))
             }
             bake::P_LIGHTWHALE => Some((20.0, 240.0, 0x88c8f8ff)),
+            _ if k == bake::P_MOON + 10 => Some((6.0, 90.0, 0x90c0ffff)),
             _ if k == bake::P_CLAM + 1 => Some((12.0, 70.0, 0xd8d0f8ff)),
             bake::P_MOONWATER => Some((2.0, 150.0, 0xb8ccf8ff)),
             bake::P_WATERLILY => Some((4.0, 45.0, 0xa8b8f0ff)),
@@ -847,6 +851,7 @@ impl Game {
             WALL_HAVELI => (0xffffff10, 0xd8ccb0ff),
             WALL_PALACE | WALL_TEMPLE => (0xc0603030, 0xe8dcc8ff),
             WALL_MANDAPA => (0xa0846260, 0xa08462ff),
+            WALL_MOONHALL => (0xb4c0e060, 0xb8c8ecff),
             WALL_BEEHIVE => (0xc0904860, 0xc89058ff),
             WALL_THATCH => (0xa8603860, 0xc8a458ff),
             WALL_SALT => (0xffffff30, 0xf0f4f8ff),
@@ -887,7 +892,7 @@ impl Game {
         }
         if matches!(
             style,
-            WALL_PALACE | WALL_TEMPLE | WALL_VPALACE | WALL_MANDAPA
+            WALL_PALACE | WALL_TEMPLE | WALL_VPALACE | WALL_MANDAPA | WALL_MOONHALL
         ) {
             c.fill(shade(roof, 0.8));
             c.poly(&[bl, bm, br, bb]);

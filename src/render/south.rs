@@ -10,6 +10,9 @@ const MARBLE: u32 = 0xe0d8c8ff;
 const SANDSTONE: u32 = 0x9a5038ff;
 /// the soapstone of a carved hall
 const SOAPSTONE: u32 = 0xa48a68ff;
+/// the elves' white wood, and the silver leaves of their roof
+const MOONWOOD: u32 = 0xd8e0f0ff;
+const SILVERLEAF: u32 = 0xa8bce4ff;
 const GILT: u32 = 0xd8a840ff;
 const SAFFRON: u32 = 0xe8801aff;
 
@@ -73,7 +76,7 @@ impl Game {
     pub(super) fn south_roof(&self, c: &mut Canvas, b: &Building, z: f32, a: f32) -> bool {
         if !matches!(
             b.style,
-            WALL_HAVELI | WALL_PALACE | WALL_TEMPLE | WALL_MANDAPA
+            WALL_HAVELI | WALL_PALACE | WALL_TEMPLE | WALL_MANDAPA | WALL_MOONHALL
         ) {
             return false;
         }
@@ -98,13 +101,14 @@ impl Game {
         let (wall, terrace) = match b.style {
             WALL_HAVELI => (0xc8b48aff, 0xb8a47aff),
             WALL_MANDAPA => (SOAPSTONE, 0x80684cff),
+            WALL_MOONHALL => (MOONWOOD, 0x7888c0ff),
             _ => (SANDSTONE, 0x8a4a34ff),
         };
         // the roof terrace: plastered on a haveli, flagged on sandstone
         c.outline(INK, ink);
         self.pat(
             c,
-            if b.style == WALL_HAVELI {
+            if matches!(b.style, WALL_HAVELI | WALL_MOONHALL) {
                 TEX_LIMEWASH
             } else {
                 TEX_REDFLAG
@@ -118,7 +122,11 @@ impl Game {
             sp(x0, y1, eave),
         ]);
         c.outline(0, 0.0);
-        c.fill(with_a(shade(terrace, 0.5), 0.35));
+        c.fill(if b.style == WALL_MOONHALL {
+            with_a(terrace, 0.7)
+        } else {
+            with_a(shade(terrace, 0.5), 0.35)
+        });
         c.poly(&[
             sp(x0, y0, eave),
             sp(x1, y0, eave),
@@ -187,6 +195,41 @@ impl Game {
                 let y = cy - 0.2;
                 for (u, s) in [(cx - far, 0.95), (cx, 1.7), (cx + far, 0.95)] {
                     self.shikhara(c, (u, y), (s, s * 78.0), SOAPSTONE, eave, floor, z);
+                }
+            }
+            // a bud about to open over the stage, a lesser one on either
+            // hand, and golden boughs come up through the corners
+            WALL_MOONHALL => {
+                // stars let into the paving
+                for i in 0..bw * bh {
+                    let (u, v) = (i % bw, i / bw);
+                    if (u + v * 2) % 3 != 0 {
+                        continue;
+                    }
+                    let (a, r) = ((u as f32 + x0 + 0.5, v as f32 + y0 + 0.5), 0.26);
+                    let q = |x: f32, y: f32| sp(a.0 + x * r, a.1 + y * r, eave);
+                    c.fill([0xe8f0ff90, 0xc0ccf070][(u + v) as usize % 2]);
+                    c.poly(&[
+                        q(0.0, -1.0),
+                        q(0.2, -0.2),
+                        q(1.0, 0.0),
+                        q(0.2, 0.2),
+                        q(0.0, 1.0),
+                        q(-0.2, 0.2),
+                        q(-1.0, 0.0),
+                        q(-0.2, -0.2),
+                    ]);
+                }
+                for (u, v) in [(x0 + 0.8, y0 + 0.8), (x1 - 0.8, y0 + 0.8)] {
+                    self.gold_bough(c, sp(u, v, eave), z);
+                }
+                let far = (bw as f32 * 0.3).min(4.2);
+                for (u, r, h) in [
+                    (cx - far, 19.0, 74.0),
+                    (cx, 34.0, 132.0),
+                    (cx + far, 19.0, 74.0),
+                ] {
+                    self.moon_bud(c, sp(u, cy - 0.2, eave), (r, h), z);
                 }
             }
             WALL_PALACE => {
@@ -321,6 +364,11 @@ impl Game {
         }
         wall_run(c, (x1 - th, y0 + th), (x1 - th, y1 - th), 0.6);
         wall_run(c, (x0 + th, y1 - th), (x1 - th, y1 - th), 1.0);
+        if b.style == WALL_MOONHALL {
+            for (u, v) in [(x0 + 0.4, y1 - 0.4), (x1 - 0.4, y1 - 0.4)] {
+                self.gold_bough(c, sp(u, v, eave + ph * 0.5), z);
+            }
+        }
         if b.style == WALL_MANDAPA {
             for i in 0..bh {
                 self.towerlet(c, sp(x1 - 0.12, y0 + 0.5 + i as f32, eave + ph), z);
@@ -334,6 +382,113 @@ impl Game {
         }
         c.outline(INK, ink);
         true
+    }
+
+    /// A spire of the elves' like a lily in bud: long leaves of silver folded
+    /// about one another, a star between their tips. `r` its half-width.
+    fn moon_bud(&self, c: &mut Canvas, (sx, sy): (f32, f32), (r, h): (f32, f32), z: f32) {
+        let ink = self.pix.max(z);
+        let (r, h) = (r * z, h * z);
+        // the ring of white wood that it stands in
+        c.outline(INK, ink);
+        c.fill(shade(MOONWOOD, 0.8));
+        c.ell(sx, sy, r * 1.12, r * 0.52);
+        c.fill(MOONWOOD);
+        c.ell(sx, sy - 3.0 * z, r * 1.06, r * 0.46);
+        // a leaf: from the ring, out, and in again to its tip
+        let leaf = |c: &mut Canvas, a: f32, w: f32, top: f32, col: u32| {
+            let foot = (sx + a * r * 0.8, sy - 3.0 * z + (1.0 - a * a) * r * 0.36);
+            let tip = (sx + a * r * 0.5, sy - h * top);
+            let side = |s: f32| {
+                (0..=10).map(move |i| {
+                    let t = i as f32 / 10.0;
+                    let out = (t * PI).sin();
+                    let x = foot.0 + (tip.0 - foot.0) * t + (a * 0.42 + s * w) * r * out;
+                    (x, foot.1 + (tip.1 - foot.1) * t)
+                })
+            };
+            let mut v: Vec<(f32, f32)> = side(-1.0).collect();
+            v.extend(side(1.0).rev());
+            c.outline(INK, ink);
+            c.fill(col);
+            c.poly(&v);
+            c.outline(0, 0.0);
+            // the shaded half, and the rib
+            let mut v: Vec<(f32, f32)> = side(0.0).collect();
+            v.extend(side(1.0).rev());
+            c.fill(0x18205838);
+            c.poly(&v);
+            c.stroke(0xf4f8ffb0, ink);
+            let rib: Vec<(f32, f32)> = side(0.0).collect();
+            for q in rib.windows(2) {
+                c.line(q[0].0, q[0].1, q[1].0, q[1].1);
+            }
+        };
+        for a in [-0.55f32, 0.55] {
+            leaf(c, a, 0.34, 0.9, shade(SILVERLEAF, 0.72));
+        }
+        // the star, on a stem
+        let top = sy - h * 1.08;
+        c.stroke(0xf4f8ffff, 1.5 * ink);
+        c.line(sx, sy - h * 0.7, sx, top);
+        c.outline(0, 0.0);
+        c.fill(0xd0e4ff50);
+        c.ell(sx, top, 9.0 * z, 9.0 * z);
+        c.fill(0xffffffff);
+        let (a, b) = (8.0 * z, 1.6 * z);
+        c.poly(&[
+            (sx, top - a),
+            (sx + b, top - b),
+            (sx + a, top),
+            (sx + b, top + b),
+            (sx, top + a),
+            (sx - b, top + b),
+            (sx - a, top),
+            (sx - b, top - b),
+        ]);
+        for a in [-0.95f32, 0.95] {
+            leaf(
+                c,
+                a,
+                0.32,
+                0.72,
+                shade(SILVERLEAF, if a < 0.0 { 1.08 } else { 0.8 }),
+            );
+        }
+        leaf(c, 0.0, 0.46, 0.84, SILVERLEAF);
+    }
+
+    /// A white bough with its golden leaves, come up through a roof.
+    fn gold_bough(&self, c: &mut Canvas, (sx, sy): (f32, f32), z: f32) {
+        let ink = self.pix.max(z);
+        c.outline(0, 0.0);
+        for (dx, dy) in [(-13.0f32, -24.0f32), (3.0, -33.0), (14.0, -20.0)] {
+            let m = (sx + dx * 0.3 * z, sy + dy * 0.6 * z);
+            c.ink_line((sx, sy), m, MOONWOOD, 3.0 * z);
+            c.ink_line(m, (sx + dx * z, sy + dy * z), MOONWOOD, 2.0 * z);
+        }
+        c.outline(INK, ink);
+        c.fill(0x9c6c18ff);
+        for (dx, dy, r) in [
+            (-14.0f32, -26.0f32, 9.0f32),
+            (2.0, -36.0, 11.0),
+            (15.0, -23.0, 9.0),
+        ] {
+            c.ell(sx + dx * z, sy + dy * z, r * z, r * 0.8 * z);
+        }
+        c.outline(0, 0.0);
+        for j in 0..46 {
+            let h = |n: f32| ((j as f32 * 12.99 + n).sin() * 43758.5).fract().abs();
+            let (cx, cy, r) = [
+                (-14.0f32, -26.0f32, 8.0f32),
+                (2.0, -36.0, 10.0),
+                (15.0, -23.0, 8.0),
+            ][j % 3];
+            let (a, q) = (h(1.0) * 2.0 * PI, h(2.0).sqrt() * r);
+            let (x, y) = (cx + a.cos() * q, cy + a.sin() * q * 0.8);
+            c.fill([0xe8b848ff, 0xf8dc88ff, 0xd09028ff][(y + h(3.0) * 9.0) as usize % 3]);
+            c.ell(sx + x * z, sy + y * z, 2.2 * z, 1.6 * z);
+        }
     }
 
     /// A temple's tower in little, step upon step, as they stand in rows

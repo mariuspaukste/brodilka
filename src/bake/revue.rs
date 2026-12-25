@@ -187,10 +187,17 @@ const HALL: [Dress; 6] = [
     },
 ];
 
-/// The dancers of the revue (0), or of the Indian cities (1): those of the
-/// temple floors, then those of the hall.
+/// The dancers of the revue (0), of the Indian cities (1: those of the
+/// temple floors, then those of the hall), or of the elves (2).
 pub fn sheet(of: usize) -> Sheet {
     let at = (PROP_FW, PROP_FH);
+    if of == 2 {
+        return Sheet::new(moonhall::TROUPE * FIGURES, COLS, at, PROP_ANCHOR, |k| {
+            let mut p = vec![];
+            moonhall::dancer(&mut p, k / FIGURES, k % FIGURES);
+            grown(p)
+        });
+    }
     if of == 1 {
         let n = DANCERS + HALL.len();
         Sheet::new(n * FIGURES, COLS, at, PROP_ANCHOR, |k| {
@@ -1531,7 +1538,11 @@ pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
         }
         k if painting_of(k).is_some() => {
             let k = painting_of(k).unwrap();
-            let frame = [(0xc89838ff, 0x6a4818ff), (0x5a2020ff, 0xc89838ff)][k % 2];
+            let frame = if k >= 10 {
+                (0xc8d4ecff, 0x5c6890ff)
+            } else {
+                [(0xc89838ff, 0x6a4818ff), (0x5a2020ff, 0xc89838ff)][k % 2]
+            };
             home::picture(p, b, 0.9, 1.32, 1.4, 30, 44, frame, &|u, v| {
                 painting(k, u * WIDE, v * TALL)
             });
@@ -1585,18 +1596,19 @@ pub fn painting_of(k: usize) -> Option<usize> {
         P_REVUE..P_STAGE => Some(k - P_REVUE),
         256..=258 => Some(k - P_REVUE2 + 4),
         P_REVUE3..P_BOLSTER => Some(k - P_REVUE3 + 7),
+        P_REVUE4..N_PROPS => Some(k - P_REVUE4 + 10),
         _ => None,
     }
 }
 
 type V2 = (f32, f32);
 /// Is `q` within `r` of the line from a to b?
-fn by(q: V2, a: V2, b: V2, r: f32) -> bool {
+pub(super) fn by(q: V2, a: V2, b: V2, r: f32) -> bool {
     let (dx, dy) = (b.0 - a.0, b.1 - a.1);
     let t = (((q.0 - a.0) * dx + (q.1 - a.1) * dy) / (dx * dx + dy * dy).max(1e-6)).clamp(0.0, 1.0);
     (q.0 - a.0 - dx * t).hypot(q.1 - a.1 - dy * t) < r
 }
-fn along(q: V2, v: &[V2], r: f32) -> bool {
+pub(super) fn along(q: V2, v: &[V2], r: f32) -> bool {
     v.windows(2).any(|w| by(q, w[0], w[1], r))
 }
 /// A fan of plumes from `o`: how it is painted at `q`, if it is there.
@@ -1624,7 +1636,7 @@ fn fan(q: V2, o: V2, long: f32, from: f32, to: f32, n: i32, c: [u32; 3]) -> Opti
 const WIDE: f32 = 0.78;
 const TALL: f32 = 1.14;
 /// What each of them is called, and who did them.
-pub const PAINTINGS: usize = 10;
+pub const PAINTINGS: usize = 14;
 pub const TITLES: [(&str, &str); PAINTINGS] = [
     (
         "Rosalva, at the Second Bell",
@@ -1666,11 +1678,28 @@ pub const TITLES: [(&str, &str); PAINTINGS] = [
         "Two Friends upon a Terrace",
         "Gum and silver. Bijli and Saloni, at three in the morning, when they ought to have been asleep.",
     ),
+    (
+        "The Falling Petals",
+        "Berry-juice and snow, on bark. The painter waited eleven years for the wind to be right. She was not even tired.",
+    ),
+    (
+        "The Evening Star",
+        "Ground starglass, on silk. If one comes back at dusk, it has moved a little to the west.",
+    ),
+    (
+        "Three upon the Water",
+        "Moonsilver, and a very steady boat. There were four of them. The fourth was laughing.",
+    ),
+    (
+        "Mirewen, When She Was Young",
+        "Egg and gold leaf. She was six hundred; and is a little vexed that people say how like her daughter she looks.",
+    ),
 ];
 /// Painting `k` seen from close to: a page's worth, `w` by `h`, RGB, on the
 /// wall of the house.
 pub fn close_to(k: usize, w: usize, h: usize) -> Vec<[f32; 3]> {
     let rgb = |c: u32| [24, 16, 8].map(|s| (c >> s & 255) as f32);
+    let elves = usize::from(k >= 10);
     let (hh, tall) = (h as f32, h as f32 - 16.0);
     let wide = tall * WIDE / TALL;
     let x0 = (w as f32 - wide) / 2.0;
@@ -1682,13 +1711,13 @@ pub fn close_to(k: usize, w: usize, h: usize) -> Vec<[f32; 3]> {
             rgb(if out <= 0.0 {
                 painting(k, u * WIDE, v * TALL)
             } else if out < 1.0 || (4.0..5.0).contains(&out) {
-                0x6a4818ff
+                [0x6a4818ff, 0x5c6890ff][elves]
             } else if out < 6.0 {
-                0xd8a840ff
+                [0xd8a840ff, 0xc8d4ecff][elves]
             } else if (x / 11.0) as i32 % 2 == 0 {
-                0x5a1c28ff
+                [0x5a1c28ff, 0x24346cff][elves]
             } else {
-                0x4c1622ff
+                [0x4c1622ff, 0x1e2c60ff][elves]
             })
         })
         .collect()
@@ -1704,6 +1733,7 @@ fn painting(k: usize, x: f32, y: f32) -> u32 {
     const RED_DK: u32 = 0x801428ff;
     const PINK: u32 = 0xf08880ff;
     match k {
+        10.. => moonhall::painting(k - 10, x, y),
         // one arm up, red plumes, on a green ground
         0 => {
             if along(q, &[(0.44, 0.76), (0.56, 0.86), (0.54, 1.04)], 0.028) {
@@ -2516,7 +2546,7 @@ fn painting(k: usize, x: f32, y: f32) -> u32 {
         }
     }
 }
-fn mix_to(a: u32, b: u32, t: f32) -> u32 {
+pub(super) fn mix_to(a: u32, b: u32, t: f32) -> u32 {
     let ch = |s: u32| {
         let (x, y) = ((a >> s & 255) as f32, (b >> s & 255) as f32);
         ((x + (y - x) * t) as u32) << s

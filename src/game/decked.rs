@@ -139,6 +139,7 @@ fn dressed(style: u8) -> bool {
             | WALL_ARENA
             | WALL_GOTHIC
             | WALL_MANDAPA
+            | WALL_MOONHALL
     )
 }
 

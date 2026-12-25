@@ -190,6 +190,7 @@ impl Game {
                     | WALL_DWARF
                     | WALL_TEMPLE
                     | WALL_MANDAPA
+                    | WALL_MOONHALL
                     | WALL_PALACE
                     | WALL_VPALACE
                     | WALL_GOTHIC

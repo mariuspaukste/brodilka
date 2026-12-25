@@ -7,7 +7,7 @@
 use super::*;
 
 /// how many houses have dancers
-pub const HOUSES: usize = 4;
+pub const HOUSES: usize = 5;
 const REGULAR: u32 = 100;
 const ASK: i64 = 15;
 
@@ -62,6 +62,12 @@ fn word(name: &str) -> &'static str {
         "Megha" => "It DID rain. Once. I have never heard the end of it.",
         "Saloni" => "Coins on a belt! They throw more, to see whether those will stick.",
         "Varsha" => "The silk is so light that it gets there a little after I do.",
+        "Sivaine" => "One lets go. That is the whole of it. It takes about two hundred years.",
+        "Ysolin" => "I am the last leaf of the autumn. The others make me go last BECAUSE I hurry.",
+        "Maruelle" => "I sneeze, when it is real blossom. In the third turn I have made a step of it.",
+        "Evenna" => "I hold up the sky. Then my arms ache, and it is night: so that is why.",
+        "Corisande" => "There is a star missing from my left sleeve. If thou shouldst look up, and there is one too many, say nothing.",
+        "Liswyn" => "I am the youngest. They still tell people that I am only three hundred.",
         _ => "They dance; I count; and nobody ever throws a flower at the drum.",
     }
 }
@@ -81,7 +87,13 @@ impl Game {
                 };
             }
             let t = s.what.troupe()?;
-            let house = [What::Revue, What::Kanakpur, What::Suryagarh, What::Mirrors];
+            let house = [
+                What::Revue,
+                What::Kanakpur,
+                What::Suryagarh,
+                What::Mirrors,
+                What::Star,
+            ];
             let h = house.iter().position(|w| *w == s.what)?;
             (m < 4).then_some((k, h, t))
         })

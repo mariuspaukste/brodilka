@@ -362,6 +362,8 @@ pub const WALL_SALT: u8 = 44;
 pub const WALL_REDROCK: u8 = 45;
 /// a round house of earth, thatched to a point (`world/nyanza.rs`)
 pub const WALL_THATCH: u8 = 46;
+/// the elves' house of dancers: white wood and blue glass (`bake/moonhall.rs`)
+pub const WALL_MOONHALL: u8 = 47;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)

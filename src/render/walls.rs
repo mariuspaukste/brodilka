@@ -208,7 +208,7 @@ impl Game {
             _ if pale && inner => 0x1c120820,
             _ if pale && along_x => 0xa89a80a0,
             _ if pale => 0xc4b59ca8,
-            (WALL_ELVEN, _, _) => 0,
+            (WALL_ELVEN | WALL_MOONHALL, _, _) => 0,
             // soapstone, by daylight and within
             (WALL_MANDAPA, true, false) => 0x5c4a38a0,
             (WALL_MANDAPA, false, false) => 0xa88c68c0,
@@ -402,6 +402,7 @@ impl Game {
                 && !vela::vela_style(style)
                 && style != WALL_TEMPLE
                 && style != WALL_MANDAPA
+                && style != WALL_MOONHALL
                 && style != WALL_LONGHOUSE
                 && style != 4
                 && style != WALL_TOWERHOUSE
@@ -430,7 +431,7 @@ impl Game {
         // the shade under the eaves, outside; a beam where each storey
         // meets the next
         c.outline(0, 0.0);
-        if !inner && style != 4 && style != WALL_ELVEN {
+        if !inner && style != 4 && style != WALL_ELVEN && style != WALL_MOONHALL {
             let e = 5.0 * z;
             c.fill(0x00000050);
             c.poly(&face(hgt - e, hgt));
@@ -446,16 +447,21 @@ impl Game {
                 c.line(q[0].0, q[0].1, q[1].0, q[1].1);
             }
         }
-        if style == WALL_MANDAPA && !inner && !faded {
+        if matches!(style, WALL_MANDAPA | WALL_MOONHALL) && !inner && !faded {
             // its carved face, a bay to a tile, all along the outside
             let (ox, oy) = if along_x { (x, y + 1) } else { (x + 1, y) };
             if let (true, Some(id)) = (self.map.tile(ox, oy) != T_FLOOR, self.sprites.props) {
                 const ALONG: [usize; 7] = [0, 3, 1, 5, 3, 4, 2];
                 let k = if along_x { x - b.x } else { y - b.y + 3 };
+                let elves = style == WALL_MOONHALL;
                 let k = match door {
+                    true if elves => bake::P_MOON + 5,
                     true => bake::P_LINTEL,
+                    // (dancers and windows by turns)
+                    _ if elves => bake::P_MOON + [0, 1, 2, 3, 4, 1][k as usize % 6],
                     _ => bake::P_CARVED + ALONG[k as usize % 7],
                 };
+                let pierced = k == bake::P_CARVED + 3 || elves && (k - bake::P_MOON) % 2 == 1;
                 let (ax, ay) = bake::PROP_ANCHOR;
                 let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);
                 c.outline(0, 0.0);
@@ -464,9 +470,10 @@ impl Game {
                 c.sprite(id, k, fw, fh, ax, ay, fx, fy, z, along_x as u32);
                 // by night the lamps within show through what is pierced, and
                 // fall on the stone about it
-                if self.lamps_lit() && (door || k == bake::P_CARVED + 3) {
+                if self.lamps_lit() && (door || pierced) {
                     let r = if door { 80.0 } else { 105.0 };
-                    lights.push((fx, fy - 30.0 * z, r, 0xffa858ff));
+                    let c = if elves { 0x90b8ffff } else { 0xffa858ff };
+                    lights.push((fx, fy - 30.0 * z, r, c));
                 }
             }
         }

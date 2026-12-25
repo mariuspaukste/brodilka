@@ -218,7 +218,7 @@ impl Game {
 /// A rug's colours, by `Rug::pal`: field, border, motif. Three for each
 /// land: the North's reds and greens, Rome's ochre and black, China's blue
 /// and gold, the desert's kilims, Velaquara's sea-washed pastels.
-const RUG_PAL: [(u32, u32, u32); 15] = [
+const RUG_PAL: [(u32, u32, u32); 18] = [
     (0x7a2a20ff, 0x2a2a3aff, 0xd8b060ff),
     (0x2a4a3aff, 0x6a3020ff, 0xd8c890ff),
     (0x5a3a2aff, 0x1e1a16ff, 0xb89050ff),
@@ -234,6 +234,10 @@ const RUG_PAL: [(u32, u32, u32); 15] = [
     (0x6a8aa8ff, 0xe8e0d0ff, 0xd88a6aff),
     (0xd8b8a0ff, 0x3a6a8aff, 0xf0e8d8ff),
     (0x7aa898ff, 0xe8dcc8ff, 0x3a5a7aff),
+    // the elves'
+    (0x2c3c80ff, 0xc0ccecff, 0xe8f0ffff),
+    (0x3c2c68ff, 0xc0ccecff, 0xe8c868ff),
+    (0x1c5058ff, 0xd8dcc0ff, 0xe8c868ff),
 ];
 
 /// Clip a polygon in the ground plane to an axis-aligned box.

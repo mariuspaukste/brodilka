@@ -15,7 +15,9 @@
 //! - and before the great temple of **Kanakpur** and in the south
 //!   square of **Suryagarh** three more, in pleated silk, with a hundred bells on each
 //!   foot, from the morning until late; and by the ghats of Kanakpur, in the
-//!   Hall of Mirrors, two acts more.
+//!   Hall of Mirrors, two acts more;
+//! - and in **Amberwood**, from noon until the stars go in, the elves' own,
+//!   in the Hall of the Evening Star.
 //!
 //! The dancers may be given something, and asked for a dance
 //! (`shows/patron.rs`).
@@ -49,9 +51,10 @@ pub enum What {
     Kanakpur,
     Suryagarh,
     Mirrors,
+    Star,
     Feast,
 }
-const ALL: [What; 9] = [
+const ALL: [What; 10] = [
     What::Legion,
     What::Games,
     What::Temple,
@@ -60,6 +63,7 @@ const ALL: [What; 9] = [
     What::Kanakpur,
     What::Suryagarh,
     What::Mirrors,
+    What::Star,
     What::Feast,
 ];
 
@@ -225,6 +229,44 @@ const MIRRORS: Troupe = Troupe {
     ],
     ..TEMPLE
 };
+const STAR: Troupe = Troupe {
+    stage: (197, 209),
+    floor: crate::bake::P_MOON + 6,
+    hours: (0.25, 0.97),
+    sheet: 2,
+    acts: &[
+        ("The Falling Petals!", ["Sivaine", "Ysolin", "Maruelle"]),
+        ("The Evening Star!", ["Evenna", "Corisande", "Liswyn"]),
+    ],
+    band: [
+        ("Fennimar, on the glass drum", V_FOLK),
+        ("Old Halaver, at the harp", V_MINSTREL),
+    ],
+    tales: &[],
+    crowd: "a listener",
+    lines: &[
+        "It was quicker, four hundred years ago. It was not better.",
+        "Hush! That was a WHOLE beat.",
+        "I have wept. It was here. I put a ribbon on the place.",
+        "The dwarf at the back has been asleep since Tuesday.",
+        "They say that the star waits, to see the end.",
+        "Is that her foot, or is it a wing? No: it is a foot.",
+        "I came in for a moment, out of the rain. It was another king, then.",
+    ],
+    places: [
+        (195.0, 208.8, 1.0),
+        (197.0, 208.8, 1.0),
+        (199.0, 208.8, 1.0),
+        (192.0, 210.0, 1.0),
+        (202.0, 210.0, 1.0),
+        (192.0, 212.0, -1.0),
+        (194.0, 211.0, -1.0),
+        (199.0, 211.0, -1.0),
+        (200.0, 212.0, -1.0),
+        (202.0, 212.0, -1.0),
+    ],
+    ..TEMPLE
+};
 impl What {
     fn troupe(self) -> Option<&'static Troupe> {
         match self {
@@ -232,7 +274,17 @@ impl What {
             What::Kanakpur => Some(&TEMPLE),
             What::Suryagarh => Some(&SQUARE),
             What::Mirrors => Some(&MIRRORS),
+            What::Star => Some(&STAR),
             _ => None,
+        }
+    }
+    /// Which part of the world it is in: Velaquara, the elves' wood, or the
+    /// warm lands, that are not near one another.
+    fn part(self) -> usize {
+        match self {
+            What::Revue => 1,
+            What::Star => 2,
+            _ => 0,
         }
     }
 }
@@ -248,10 +300,13 @@ impl Troupe {
     /// The picture of dancer `j` in it (`render/studio.rs`).
     /// `tale`: how they step it.
     fn picture(&self, act: Option<usize>, j: usize, tale: usize) -> usize {
-        4 << 8
-            | act.map_or(255, |a| {
-                self.sheet * 128 + tale * 16 + self.first + a * 3 + j
-            })
+        // (the elves' sheet has a number of its own)
+        let (page, sheet) = if self.sheet == 2 {
+            (6, 0)
+        } else {
+            (4, self.sheet)
+        };
+        page << 8 | act.map_or(255, |a| sheet * 128 + tale * 16 + self.first + a * 3 + j)
     }
 }
 
@@ -312,7 +367,7 @@ impl Game {
             What::Water => path((71, 367), (100, 361)),
             What::Games => vec![RING, (RING.0 + 1, RING.1)],
             What::Feast => vec![feast::STEPS, (feast::STEPS.0 + 1, feast::STEPS.1)],
-            What::Revue | What::Kanakpur | What::Suryagarh | What::Mirrors => {
+            What::Revue | What::Kanakpur | What::Suryagarh | What::Mirrors | What::Star => {
                 let (x, y) = w.troupe().unwrap().stage;
                 vec![(x, y), (x, y + 1)]
             }
@@ -361,7 +416,7 @@ impl Game {
             What::Feast => self.feast_now(),
             // (they are all down at the river)
             What::Kanakpur | What::Mirrors if self.feast_now() => false,
-            What::Revue | What::Kanakpur | What::Suryagarh | What::Mirrors => {
+            What::Revue | What::Kanakpur | What::Suryagarh | What::Mirrors | What::Star => {
                 let (a, b) = w.troupe().unwrap().hours;
                 (a..b).contains(&h)
             }
@@ -371,10 +426,14 @@ impl Game {
     pub(super) fn shows_tick(&mut self, dt: f32) {
         let (px, py) = self.ents[0].tile();
         let here = self.map.realm(px, py);
-        let city = here == R_VELA;
-        // (Velaquara has its own, and is not near the others)
-        let other = (self.shows.first()).is_some_and(|s| (s.what == What::Revue) != city);
-        if other || !matches!(here, R_ROME | R_TROPICS | R_DESERT | R_VELA) {
+        let part = match here {
+            R_VELA => 1,
+            R_NORTH if self.map.in_elf(px, py) => 2,
+            R_ROME | R_TROPICS | R_DESERT => 0,
+            _ => 3,
+        };
+        let other = (self.shows.first()).is_some_and(|s| s.what.part() != part);
+        if other || part == 3 {
             if !self.shows.is_empty() {
                 let ids: Vec<u32> = (self.shows.iter())
                     .flat_map(|s| s.cast.iter().map(|c| c.0))
@@ -386,13 +445,18 @@ impl Game {
         }
         if self.shows.is_empty() {
             for what in ALL {
-                if (what == What::Revue) != city {
+                if what.part() != part {
                     continue;
                 }
                 // (nor where the stage has been taken up in the studio)
                 if let Some(t) = what.troupe() {
                     let i = idx(t.stage.0, t.stage.1);
-                    if self.map.o[i] != O_PROP || self.map.res[i] as usize != t.floor {
+                    let page = if self.map.style[i] & PAGE_TWO != 0 {
+                        256
+                    } else {
+                        0
+                    };
+                    if self.map.o[i] != O_PROP || self.map.res[i] as usize + page != t.floor {
                         continue;
                     }
                 }
@@ -521,7 +585,7 @@ impl Game {
                     add(self, "a water-carrier", V_FOLK, j as f32 * 1.3, 0.0, None);
                 }
             }
-            What::Revue | What::Kanakpur | What::Suryagarh | What::Mirrors => {
+            What::Revue | What::Kanakpur | What::Suryagarh | What::Mirrors | What::Star => {
                 let t = what.troupe().unwrap();
                 (self.shows[k].blows, self.shows[k].tale) = (0, 0);
                 for (j, name) in t.acts[0].1.into_iter().enumerate() {
@@ -696,6 +760,14 @@ impl Game {
             }
         }
         self.tale_told(k, beat);
+        // (they do fall; nobody has ever found out from where)
+        let (px, py) = self.ents[0].tile();
+        let within = self.map.building_at(px, py) == self.map.building_at(t.stage.0, t.stage.1);
+        if self.shows[k].what == What::Star && within && act == Some(0) && beat % 12 == 4 {
+            if let Some(i) = who(self, beat as usize / 12 % 3).filter(|&i| near(self, i)) {
+                self.spell_fx(FX_PETALS, i, i, 0, true);
+            }
+        }
         if let Some(i) = who(self, 3).filter(|&i| near(self, i)) {
             if beat % 8 != 7 && act.is_some() {
                 self.sfx_at(sfx::S_DRUM, i);
@@ -912,7 +984,7 @@ mod tests {
             g.win = Win::Painting(1);
             assert!(g.ui_json().contains("painting:1"));
             assert!(crate::bake::plates::plate("painting:3").is_some());
-            assert!(!crate::bake::plates::known("painting:10"));
+            assert!(!crate::bake::plates::known("painting:14"));
             // one act after another, each with its own people
             let mut acts = std::collections::BTreeSet::new();
             for _ in 0..1500 {
@@ -944,6 +1016,28 @@ mod tests {
                     assert!(k < 3 || g.map.passable(x, y), "{seed} {what:?}: {k}");
                 }
             }
+            // and the elves', with four paintings
+            go(&mut g, 0.6, (197, 211));
+            let s = show(&g, What::Star);
+            assert_eq!((s.dances(), s.cast.len()), (Some(2), 10), "{seed}");
+            for (k, c) in s.cast.iter().enumerate() {
+                let i = g.alive(c.0).unwrap();
+                let (x, y) = g.ents[i].tile();
+                assert!(k < 3 || g.map.passable(x, y), "{seed} the elves: {k}");
+                assert_eq!(g.show_prop(c.0).is_some_and(|p| p >> 8 == 6), k < 3);
+            }
+            let mut seen = std::collections::BTreeSet::new();
+            for sy in 0..80 {
+                for sx in 0..80 {
+                    seen.extend(g.painting_at(sx as f32 * 20.0 - 400.0, sy as f32 * 20.0 - 400.0));
+                }
+            }
+            assert_eq!(seen.into_iter().collect::<Vec<_>>(), [10, 11, 12, 13]);
+            let way = g.map.find_path_as(200, 204, 197, 211, 0, PERSON);
+            assert!(
+                way.is_some_and(|w| !w.is_empty()),
+                "{seed}: the elves' is shut"
+            );
             // in the morning they are asleep; and in Rome it is the legion
             go(&mut g, 0.1, (152, 841));
             assert_eq!(g.shows[0].dances(), None);

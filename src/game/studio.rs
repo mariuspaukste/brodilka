@@ -77,7 +77,7 @@ pub struct Thing {
 }
 
 /// the walls a house may have
-pub const HOUSE_STYLES: [(u8, &str); 29] = [
+pub const HOUSE_STYLES: [(u8, &str); 30] = [
     (1, "Brick"),
     (2, "Log and board"),
     (3, "Plaster"),
@@ -96,6 +96,7 @@ pub const HOUSE_STYLES: [(u8, &str); 29] = [
     (WALL_PALACE, "Raja's palace"),
     (WALL_TEMPLE, "Temple"),
     (WALL_MANDAPA, "Carved dance hall"),
+    (WALL_MOONHALL, "Hall of the elves' dancers"),
     (WALL_LONGHOUSE, "Turf longhouse"),
     (WALL_TOWERHOUSE, "Desert tower house"),
     (WALL_BEEHIVE, "Domed mud house"),
@@ -402,6 +403,17 @@ pub fn catalog() -> &'static [Thing] {
                 ("Stone dancer", stood(P_APSARA)),
                 ("Stone dancer, turning", stood(P_APSARA + 1)),
                 ("Turned pillar", stood(P_TURNED)),
+                ("Moonstone floor", prop(P_MOON + 6)),
+                ("Moonstone floor, the moon behind", stood(P_MOON + 7)),
+                ("Moonstone floor, a willow behind", stood(P_MOON + 12)),
+                ("White tree with lamps", stood(P_MOON + 8)),
+                ("Silver dancer", stood(P_MOON + 9)),
+                ("Star pool", stood(P_MOON + 10)),
+                ("Swan harp", stood(P_MOON + 11)),
+                ("Painting: the falling petals", hung(P_REVUE4)),
+                ("Painting: the evening star", hung(P_REVUE4 + 1)),
+                ("Painting: three upon the water", hung(P_REVUE4 + 2)),
+                ("Painting: Mirewen", hung(P_REVUE4 + 3)),
                 ("Empty pedestal", stood(P_EMPTY)),
                 ("Stone dancer, with a lamp", stood(P_EMPTY + 1)),
                 ("Stone lady, sitting", stood(P_EMPTY + 2)),
@@ -711,7 +723,7 @@ pub fn catalog() -> &'static [Thing] {
             .map(|&(n, o)| (n, thing(o)))
             .collect(),
         );
-        const RUGS: [&str; 15] = [
+        const RUGS: [&str; 18] = [
             "Northern rug",
             "Northern rug, second",
             "Northern rug, third",
@@ -727,6 +739,9 @@ pub fn catalog() -> &'static [Thing] {
             "Velaquara rug",
             "Velaquara rug, second",
             "Velaquara rug, third",
+            "Elven rug",
+            "Elven rug, second",
+            "Elven rug, third",
         ];
         add(
             "Furniture",

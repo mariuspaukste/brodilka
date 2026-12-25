@@ -350,6 +350,7 @@ impl Map {
                     | WALL_GOTHIC
                     | WALL_TEMPLE
                     | WALL_MANDAPA
+                    | WALL_MOONHALL
                     | WALL_LONGHOUSE
                     | 4
             )

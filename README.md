@@ -2067,6 +2067,17 @@ and `festival lamps`, `lanterns`, `carnival`, `maypole`, `midsummer`, `harvest`
 or `midwinter` to be there at once. What they are made of
 (`src/bake/fetes.rs`) is in the studio.
 
+In **Amberwood**, under the golden tree, stands the **Hall of the Evening Star**
+(`tp the hall of the evening star`), which is the elves': white trunks that lean
+together into arches, dancers in silver under them and blue glass that shines
+by night (`src/bake/moonhall.rs`), three silver buds upon the roof with a star
+in each, golden boughs come up through the corners, and a lake before the door
+to see itself in. From noon until the
+stars go in, two acts take turns before a white willow with the moon behind it:
+the falling petals, and the evening star, who have the sky for a cloak. A harp,
+a drum of glass, a pool with stars in it, and four paintings; and the dancers
+take a coin and a wish, as the others do. All of it is in the studio.
+
 The houses and the floors are laid out in the plan; the stage, the curtain, the
 dancing-floor and the paintings are in the build studio, among the furniture.
 Where a floor is taken up, nobody dances.
