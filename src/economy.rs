@@ -1,7 +1,8 @@
 //! The economy: towns that make goods out of goods, keep a real store of
 //! them, and send one another what is dear there and cheap here. The
 //! four cities of China (`world/china.rs`), and over the sea from their
-//! port, Velaquara (`world/vela.rs`).
+//! port, Velaquara (`world/vela.rs`); the North, and Hrimland; the warm
+//! lands and Rome; the Burning Sea, and Nyanza.
 //!
 //! One **production matrix** (`USES`) says what is used up in making a unit
 //! of each good, and `WORK` how many days of work it takes. From what the
@@ -29,11 +30,11 @@
 
 use crate::data::ItemDef;
 
-pub const GOODS: usize = 15;
+pub const GOODS: usize = 19;
 /// the towns of the world as it is made, and with room for those founded in
 /// the studio (`FOUNDED` on)
-pub const FOUNDED: usize = 14;
-pub const TOWNS: usize = 18;
+pub const FOUNDED: usize = 20;
+pub const TOWNS: usize = 24;
 /// the most families a founded town draws beyond those it began with
 pub const GROWN_MOST: u8 = 10;
 pub const GRAIN: usize = 0;
@@ -51,6 +52,10 @@ pub const COTTON: usize = 11;
 pub const INCENSE: usize = 12;
 pub const OIL: usize = 13;
 pub const WINE: usize = 14;
+pub const EMBER: usize = 15;
+pub const FURS: usize = 16;
+pub const AMBER: usize = 17;
+pub const GOLD: usize = 18;
 type Goods = [f32; GOODS];
 
 pub const GOOD_NAMES: [&str; GOODS] = [
@@ -69,9 +74,14 @@ pub const GOOD_NAMES: [&str; GOODS] = [
     "incense",
     "olive oil",
     "wine",
+    "emberspice",
+    "furs",
+    "amber",
+    "gold",
 ];
 /// The towns: China's four and Velaquara, the North's four, and the five of
-/// the warm lands: two of the tropics, the desert's, and Rome and its port. (To be
+/// the warm lands: two of the tropics, the desert's, and Rome and its port;
+/// Hrimland's, the Burning Sea's three, and Nyanza's two. (To be
 /// told of by `name`, which knows what a pack calls them.)
 pub const TOWN_NAMES: [&str; FOUNDED] = [
     "Chang'an",
@@ -88,6 +98,12 @@ pub const TOWN_NAMES: [&str; FOUNDED] = [
     "Shabwa",
     "Roma",
     "Ostia",
+    "Hrafnvik",
+    "Zafaran",
+    "Milh",
+    "Hajar",
+    "Dzimba",
+    "Samaki",
 ];
 /// the first of the North's
 pub const TOWN: usize = 5;
@@ -100,24 +116,31 @@ pub const KANAK: usize = 10;
 pub const SHABWA: usize = 11;
 pub const ROMA: usize = 12;
 pub const OSTIA: usize = 13;
-/// The three parts of the world that trade within themselves: the empire and
-/// the southern sea; the North; and Rome, the tropics and the desert, joined
-/// by the ships from Ostia to Kanakpur and the camels that go through the
-/// moongate to Shabwa. Nothing goes from the one to the other but what
-/// somebody carries.
-pub const REGIONS: [std::ops::Range<usize>; 3] = [0..5, 5..9, 9..14];
-pub fn region_of(t: usize) -> usize {
-    match t {
-        ..TOWN => 0,
-        ..SURYA => 1,
-        ..FOUNDED => 2,
-        _ => LANDS[land_of(t)],
-    }
-}
+/// Hrimland's; the Burning Sea's three; and Nyanza's two
+pub const HRAFN: usize = 14;
+pub const ZAFARAN: usize = 15;
+pub const MILH: usize = 16;
+pub const HAJAR: usize = 17;
+pub const DZIMBA: usize = 18;
+pub const SAMAKI: usize = 19;
+/// The four parts of the world that trade within themselves: the empire and
+/// the southern sea; the North, and Hrimland through its moongate; Rome, the
+/// tropics and the desert, joined by the ships from Ostia to Kanakpur and the
+/// camels that go through the moongate to Shabwa; and the Burning Sea and
+/// Nyanza, salt going the one way through theirs and gold the other. Nothing
+/// goes from the one to the other but what somebody carries.
+pub const REGIONS: usize = 4;
 /// The lands goods go about on foot, and the part of the world each is of:
-/// China, Velaquara, the North, the tropics, the desert, Rome.
-pub const LANDS: [usize; 6] = [0, 0, 1, 2, 2, 2];
+/// China, Velaquara, the North, the tropics, the desert, Rome, Hrimland, the
+/// Burning Sea, Nyanza.
+pub const LANDS: [usize; 9] = [0, 0, 1, 2, 2, 2, 1, 3, 3];
 pub const DESERT: usize = 4;
+pub const HRIM: usize = 6;
+pub const ERG: usize = 7;
+pub const NYANZA: usize = 8;
+pub fn region_of(t: usize) -> usize {
+    LANDS[land_of(t)]
+}
 pub fn land_of(t: usize) -> usize {
     match t {
         ..VELA => 0,
@@ -125,20 +148,46 @@ pub fn land_of(t: usize) -> usize {
         ..SURYA => 2,
         ..SHABWA => 3,
         SHABWA => DESERT,
-        ..FOUNDED => 5,
+        ..HRAFN => 5,
+        HRAFN => HRIM,
+        ..DZIMBA => ERG,
+        ..FOUNDED => NYANZA,
         _ => book().found[t - FOUNDED].as_ref().map_or(2, |m| m.land),
     }
 }
-/// Could there be a road between two towns? (To the desert it is through the
-/// moongate.)
+/// The pairs of lands with a moongate between them that goods go through.
+pub const GATED: [(usize, usize); 3] = [(3, DESERT), (2, HRIM), (ERG, NYANZA)];
+/// A town's number in a save. The first saves knew fourteen towns, and four
+/// founded in the studio after them; those made since come after these there,
+/// though here they stand before them.
+pub fn kept_as(t: usize) -> usize {
+    match t {
+        ..HRAFN => t,
+        ..FOUNDED => t + TOWNS - FOUNDED,
+        _ => t - (FOUNDED - HRAFN),
+    }
+}
+/// And the town that was kept as that.
+pub fn kept_town(k: usize) -> usize {
+    const SLOTS: usize = TOWNS - FOUNDED;
+    match k {
+        ..HRAFN => k,
+        k if k < HRAFN + SLOTS => k + FOUNDED - HRAFN,
+        k if k < TOWNS => k - SLOTS,
+        _ => TOWNS,
+    }
+}
+/// Could there be a road between two towns? (To the desert, to Hrimland and
+/// to Nyanza it is through the moongate.)
 pub fn may_road(a: usize, b: usize) -> bool {
     let (p, q) = (land_of(a), land_of(b));
-    a != b && (p == q || p.min(q) == 3 && p.max(q) == DESERT || ROAD[a][b].1 > 0)
+    a != b && (p == q || GATED.contains(&(p.min(q), p.max(q))) || ROAD[a][b].1 > 0)
 }
 /// The towns of one part of the world, those founded there too.
 pub fn towns_of(region: usize) -> Vec<usize> {
-    let more = (FOUNDED..TOWNS).filter(|&t| there(t) && region_of(t) == region);
-    REGIONS[region].clone().chain(more).collect()
+    (0..TOWNS)
+        .filter(|&t| there(t) && region_of(t) == region)
+        .collect()
 }
 /// Is there such a town?
 pub fn there(t: usize) -> bool {
@@ -175,205 +224,356 @@ pub fn over_sea(a: usize, b: usize) -> bool {
 /// wine go in jars of clay.)
 pub const USES: [Goods; GOODS] = [
     [
-        0.10, 0.0, 0.0, 0.0, 0.0, 0.02, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.10, 0.0, 0.0, 0.0, 0.0, 0.02, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.30, 0.0, 0.0, 0.10, 0.0, 0.03, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.30, 0.0, 0.0, 0.10, 0.0, 0.03, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.15, 0.0, 0.0, 0.10, 0.0, 0.02, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.15, 0.0, 0.0, 0.10, 0.0, 0.02, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.0, 0.0, 0.0, 0.0, 0.0, 0.06, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.06, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
     ],
     [
-        0.10, 0.0, 0.0, 0.60, 0.0, 0.02, 0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.10, 0.0, 0.0, 0.60, 0.0, 0.02, 0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.05, 0.0, 0.0, 0.50, 0.0, 0.10, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.05, 0.0, 0.0, 0.50, 0.0, 0.10, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.0, 0.02, 0.0, 0.45, 0.0, 0.15, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.02, 0.0, 0.45, 0.0, 0.15, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.10, 0.0, 0.0, 0.50, 0.0, 0.03, 0.04, 0.0, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.10, 0.0, 0.0, 0.50, 0.0, 0.03, 0.04, 0.0, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.05, 0.0, 0.0, 0.12, 0.0, 0.02, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.05, 0.0, 0.0, 0.12, 0.0, 0.02, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.15, 0.0, 0.0, 0.0, 0.0, 0.02, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.15, 0.0, 0.0, 0.0, 0.0, 0.02, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.12, 0.0, 0.0, 0.03, 0.0, 0.02, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.12, 0.0, 0.0, 0.03, 0.0, 0.02, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.12, 0.0, 0.0, 0.0, 0.0, 0.02, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.12, 0.0, 0.0, 0.0, 0.0, 0.02, 0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.10, 0.0, 0.0, 0.02, 0.0, 0.01, 0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.10, 0.0, 0.0, 0.02, 0.0, 0.01, 0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.08, 0.0, 0.0, 0.10, 0.0, 0.03, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.08, 0.0, 0.0, 0.10, 0.0, 0.03, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        0.08, 0.0, 0.0, 0.14, 0.0, 0.03, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.08, 0.0, 0.0, 0.14, 0.0, 0.03, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
+    ],
+    [
+        0.1, 0.0, 0.0, 0.02, 0.0, 0.02, 0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
+    ],
+    [
+        0.08, 0.0, 0.0, 0.0, 0.0, 0.03, 0.03, 0.0, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
+    ],
+    [
+        0.08, 0.0, 0.0, 0.0, 0.0, 0.03, 0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
+    ],
+    [
+        0.1, 0.0, 0.0, 0.25, 0.0, 0.08, 0.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
 ];
 /// days of work in the making of one of each
 pub const WORK: Goods = [
-    0.50, 1.60, 0.70, 0.40, 1.10, 0.90, 1.00, 1.20, 0.45, 0.60, 0.90, 0.65, 1.30, 0.70, 0.70,
+    0.50, 1.60, 0.70, 0.40, 1.10, 0.90, 1.00, 1.20, 0.45, 0.60, 0.90, 0.65, 1.30, 0.70, 0.70, 1.4,
+    1.0, 1.5, 2.2,
 ];
 
 /// the most a town makes of each good in a day, its people all there
 const CAP: [Goods; FOUNDED] = [
     [
-        52.0, 2.0, 0.0, 9.0, 0.0, 15.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        52.0, 2.0, 0.0, 9.0, 0.0, 15.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
     ],
     [
-        78.0, 14.0, 4.0, 7.0, 0.0, 2.0, 3.0, 0.0, 1.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        78.0, 14.0, 4.0, 7.0, 0.0, 2.0, 3.0, 0.0, 1.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
     ],
     [
-        14.0, 0.0, 14.0, 26.0, 14.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        14.0, 0.0, 14.0, 26.0, 14.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        32.0, 0.0, 7.0, 7.0, 0.0, 4.0, 9.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        32.0, 0.0, 7.0, 7.0, 0.0, 4.0, 9.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
     ],
     [
-        27.0, 0.0, 0.0, 13.0, 0.0, 2.0, 6.0, 11.0, 16.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        27.0, 0.0, 0.0, 13.0, 0.0, 2.0, 6.0, 11.0, 16.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        48.0, 0.0, 0.0, 8.0, 0.0, 2.0, 3.0, 0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        48.0, 0.0, 0.0, 8.0, 0.0, 2.0, 3.0, 0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
     ],
     [
-        20.0, 0.0, 0.0, 6.0, 0.0, 5.0, 6.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        20.0, 0.0, 0.0, 6.0, 0.0, 5.0, 6.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
     ],
     [
-        46.0, 0.0, 0.0, 8.0, 0.0, 0.0, 1.0, 0.0, 0.0, 10.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        46.0, 0.0, 0.0, 8.0, 0.0, 0.0, 1.0, 0.0, 0.0, 10.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
     ],
     [
-        9.0, 0.0, 0.0, 11.0, 0.0, 14.0, 2.0, 0.0, 7.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        9.0, 0.0, 0.0, 11.0, 0.0, 14.0, 2.0, 0.0, 7.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
     ],
     [
-        52.0, 0.0, 0.0, 13.0, 0.0, 8.0, 4.0, 0.0, 0.0, 0.0, 6.0, 12.0, 0.0, 0.0, 0.0,
+        52.0, 0.0, 0.0, 13.0, 0.0, 8.0, 4.0, 0.0, 0.0, 0.0, 6.0, 12.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0, 0.0,
     ],
     [
-        44.0, 0.0, 0.0, 9.0, 0.0, 2.0, 6.0, 0.0, 8.0, 0.0, 16.0, 8.0, 0.0, 0.0, 0.0,
+        44.0, 0.0, 0.0, 9.0, 0.0, 2.0, 6.0, 0.0, 8.0, 0.0, 16.0, 8.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
     ],
     [
-        22.0, 0.0, 0.0, 4.0, 0.0, 2.0, 1.0, 0.0, 6.0, 4.0, 0.0, 0.0, 18.0, 0.0, 0.0,
+        22.0, 0.0, 0.0, 4.0, 0.0, 2.0, 1.0, 0.0, 6.0, 4.0, 0.0, 0.0, 18.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
     ],
     [
-        20.0, 0.0, 0.0, 10.0, 0.0, 9.0, 4.0, 6.0, 0.0, 9.0, 0.0, 0.0, 0.0, 6.0, 9.0,
+        20.0, 0.0, 0.0, 10.0, 0.0, 9.0, 4.0, 6.0, 0.0, 9.0, 0.0, 0.0, 0.0, 6.0, 9.0, 0.0, 0.0, 0.0,
+        0.0,
     ],
     [
-        58.0, 0.0, 0.0, 11.0, 0.0, 3.0, 7.0, 2.0, 5.0, 0.0, 0.0, 0.0, 0.0, 10.0, 4.0,
+        58.0, 0.0, 0.0, 11.0, 0.0, 3.0, 7.0, 2.0, 5.0, 0.0, 0.0, 0.0, 0.0, 10.0, 4.0, 0.0, 0.0,
+        0.0, 0.0,
+    ],
+    [
+        16.0, 0.0, 0.0, 17.0, 0.0, 3.0, 5.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 9.0, 4.0,
+        0.0,
+    ],
+    [
+        48.0, 0.0, 0.0, 6.0, 0.0, 3.0, 5.0, 0.0, 0.0, 0.0, 0.0, 6.0, 0.0, 0.0, 0.0, 13.0, 0.0, 0.0,
+        0.0,
+    ],
+    [
+        20.0, 0.0, 0.0, 4.0, 0.0, 1.0, 2.0, 2.0, 26.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0,
+        0.0,
+    ],
+    [
+        26.0, 0.0, 0.0, 5.0, 0.0, 11.0, 3.0, 8.0, 0.0, 5.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
+    ],
+    [
+        66.0, 0.0, 0.0, 17.0, 0.0, 8.0, 3.0, 0.0, 0.0, 0.0, 0.0, 8.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        6.0,
+    ],
+    [
+        40.0, 0.0, 0.0, 10.0, 0.0, 0.0, 6.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        0.0,
     ],
 ];
 /// what its people ask for in a day
 const WANT: [Goods; FOUNDED] = [
     [
-        40.0, 4.0, 5.0, 2.0, 2.5, 2.4, 1.0, 0.9, 2.0, 0.0, 0.4, 0.0, 0.4, 0.0, 0.0,
+        40.0, 4.0, 5.0, 2.0, 2.5, 2.4, 1.0, 0.9, 2.0, 0.0, 0.4, 0.0, 0.4, 0.0, 0.0, 0.5, 0.6, 0.4,
+        0.8,
     ],
     [
-        27.0, 2.0, 3.5, 1.2, 1.5, 1.5, 0.8, 0.6, 1.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        27.0, 2.0, 3.5, 1.2, 1.5, 1.5, 0.8, 0.6, 1.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.2, 0.2, 0.2,
+        0.3,
     ],
     [
-        11.0, 0.6, 1.5, 0.8, 0.6, 0.8, 0.4, 0.2, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        11.0, 0.6, 1.5, 0.8, 0.6, 0.8, 0.4, 0.2, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.0, 0.0,
+        0.2,
     ],
     [
-        22.0, 1.4, 2.5, 1.0, 1.0, 1.3, 0.8, 0.5, 1.0, 0.0, 0.2, 0.0, 0.2, 0.0, 0.0,
+        22.0, 1.4, 2.5, 1.0, 1.0, 1.3, 0.8, 0.5, 1.0, 0.0, 0.2, 0.0, 0.2, 0.0, 0.0, 0.3, 0.1, 0.1,
+        0.3,
     ],
     [
-        24.0, 2.2, 2.8, 1.5, 2.0, 1.5, 1.0, 1.6, 1.6, 0.0, 0.4, 0.4, 0.1, 0.2, 0.4,
+        24.0, 2.2, 2.8, 1.5, 2.0, 1.5, 1.0, 1.6, 1.6, 0.0, 0.4, 0.4, 0.1, 0.2, 0.4, 0.5, 0.2, 0.3,
+        0.6,
     ],
     [
-        18.0, 0.2, 0.2, 1.5, 0.1, 1.1, 0.6, 0.1, 1.0, 1.3, 0.1, 0.0, 0.0, 0.0, 0.2,
+        18.0, 0.2, 0.2, 1.5, 0.1, 1.1, 0.6, 0.1, 1.0, 1.3, 0.1, 0.0, 0.0, 0.0, 0.2, 0.1, 0.9, 0.1,
+        0.1,
     ],
     [
-        26.0, 0.4, 0.3, 2.0, 0.3, 2.4, 1.0, 0.3, 1.5, 2.2, 0.3, 0.0, 0.1, 0.1, 0.4,
+        26.0, 0.4, 0.3, 2.0, 0.3, 2.4, 1.0, 0.3, 1.5, 2.2, 0.3, 0.0, 0.1, 0.1, 0.4, 0.3, 1.5, 0.5,
+        0.4,
     ],
     [
-        8.0, 0.1, 0.1, 0.8, 0.1, 0.6, 0.3, 0.1, 0.4, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0,
+        8.0, 0.1, 0.1, 0.8, 0.1, 0.6, 0.3, 0.1, 0.4, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.0,
+        0.0,
     ],
     [
-        16.0, 0.2, 0.1, 0.8, 0.1, 1.3, 0.5, 0.1, 0.6, 1.5, 0.1, 0.0, 0.0, 0.0, 0.2,
+        16.0, 0.2, 0.1, 0.8, 0.1, 1.3, 0.5, 0.1, 0.6, 1.5, 0.1, 0.0, 0.0, 0.0, 0.2, 0.1, 0.7, 0.1,
+        0.6,
     ],
     [
-        26.0, 0.3, 0.0, 1.2, 0.1, 1.5, 0.8, 0.4, 1.0, 0.4, 1.5, 3.0, 1.2, 0.5, 0.3,
+        26.0, 0.3, 0.0, 1.2, 0.1, 1.5, 0.8, 0.4, 1.0, 0.4, 1.5, 3.0, 1.2, 0.5, 0.3, 0.4, 0.0, 0.1,
+        0.7,
     ],
     [
-        22.0, 0.2, 0.0, 1.0, 0.1, 1.2, 0.9, 0.4, 0.9, 0.4, 1.5, 2.5, 1.5, 0.4, 0.3,
+        22.0, 0.2, 0.0, 1.0, 0.1, 1.2, 0.9, 0.4, 0.9, 0.4, 1.5, 2.5, 1.5, 0.4, 0.3, 0.4, 0.0, 0.1,
+        0.7,
     ],
     [
-        15.0, 0.1, 0.1, 0.8, 0.0, 0.9, 0.4, 0.3, 0.6, 0.6, 0.8, 1.5, 0.8, 0.6, 0.0,
+        15.0, 0.1, 0.1, 0.8, 0.0, 0.9, 0.4, 0.3, 0.6, 0.6, 0.8, 1.5, 0.8, 0.6, 0.0, 0.3, 0.0, 0.1,
+        0.3,
     ],
     [
-        42.0, 0.5, 0.0, 2.0, 0.1, 2.2, 1.0, 1.4, 1.5, 2.0, 2.2, 2.2, 1.2, 3.5, 4.0,
+        42.0, 0.5, 0.0, 2.0, 0.1, 2.2, 1.0, 1.4, 1.5, 2.0, 2.2, 2.2, 1.2, 3.5, 4.0, 0.9, 0.4, 0.7,
+        1.0,
     ],
     [
-        16.0, 0.1, 0.0, 1.0, 0.0, 1.0, 0.8, 0.4, 0.6, 0.6, 0.5, 0.7, 0.3, 1.2, 1.3,
+        16.0, 0.1, 0.0, 1.0, 0.0, 1.0, 0.8, 0.4, 0.6, 0.6, 0.5, 0.7, 0.3, 1.2, 1.3, 0.2, 0.1, 0.1,
+        0.2,
+    ],
+    [
+        18.0, 0.1, 0.0, 1.6, 0.0, 1.2, 1.0, 0.1, 1.2, 1.4, 0.0, 0.0, 0.0, 0.0, 0.2, 0.0, 0.9, 0.3,
+        0.1,
+    ],
+    [
+        24.0, 0.3, 0.1, 1.0, 0.1, 1.2, 0.8, 0.8, 1.0, 0.4, 0.8, 1.8, 1.0, 0.3, 0.0, 1.6, 0.0, 0.1,
+        0.6,
+    ],
+    [
+        15.0, 0.1, 0.1, 0.7, 0.0, 0.9, 0.5, 0.3, 0.3, 0.3, 0.3, 1.0, 0.4, 0.2, 0.0, 0.7, 0.0, 0.0,
+        0.2,
+    ],
+    [
+        16.0, 0.1, 0.1, 0.8, 0.0, 1.0, 0.5, 0.4, 0.8, 0.8, 0.3, 1.2, 0.5, 0.2, 0.0, 0.9, 0.0, 0.0,
+        0.3,
+    ],
+    [
+        24.0, 0.2, 0.0, 1.6, 0.3, 1.5, 0.6, 0.5, 2.4, 0.0, 0.2, 2.2, 0.1, 0.0, 0.0, 1.2, 0.0, 0.1,
+        1.2,
+    ],
+    [
+        11.0, 0.0, 0.0, 0.9, 0.0, 0.8, 0.7, 0.1, 1.2, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.3, 0.0, 0.0,
+        0.1,
     ],
 ];
 /// and the ships of farther lands at Quanzhou, on an ordinary day
 const SHIPS: Goods = [
-    0.0, 1.0, 1.3, 0.0, 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    0.0, 1.0, 1.3, 0.0, 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 ];
 /// what goes through its warehouses besides, to Velaquara or from it
 const TRANSIT: Goods = [
-    5.0, 2.2, 2.8, 0.5, 2.0, 1.2, 0.0, 2.0, 4.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    5.0, 2.2, 2.8, 0.5, 2.0, 1.2, 0.0, 2.0, 4.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 ];
 /// and those between Ostia and Kanakpur, at either
 const CROSSING: Goods = [
-    6.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.8, 2.5, 3.0, 1.8, 2.0, 1.2,
+    6.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.8, 2.5, 3.0, 1.8, 2.0, 1.2, 0.0, 0.0, 0.0, 0.0,
+];
+/// and what the caravans leave at Hajar and Dzimba, for the next to take on
+const CARAVANS: Goods = [
+    2.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0, 0.3, 2.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.6,
 ];
 /// days of work its people have in them
 const HANDS: [f32; FOUNDED] = [
-    70.0, 78.0, 54.0, 44.0, 52.0, 46.0, 42.0, 38.0, 42.0, 58.0, 62.0, 46.0, 62.0, 62.0,
+    70.0, 78.0, 54.0, 44.0, 52.0, 46.0, 42.0, 38.0, 42.0, 58.0, 62.0, 46.0, 62.0, 62.0, 46.0, 60.0,
+    42.0, 50.0, 68.0, 36.0,
 ];
 /// what a town is known for it makes cheaper; what it makes badly, dearer
 const COST: [Goods; FOUNDED] = [
     [
-        1.05, 1.25, 1.30, 1.10, 1.30, 0.80, 1.05, 1.20, 1.10, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.05, 1.25, 1.30, 1.10, 1.30, 0.80, 1.05, 1.20, 1.10, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.2, 1.2, 1.2,
     ],
     [
-        0.85, 0.75, 1.10, 1.15, 1.25, 1.20, 1.05, 1.20, 1.20, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2,
+        0.85, 0.75, 1.10, 1.15, 1.25, 1.20, 1.05, 1.20, 1.20, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.2, 1.2, 1.2,
     ],
     [
-        1.20, 1.30, 0.80, 0.80, 0.70, 1.10, 1.10, 1.20, 1.15, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.20, 1.30, 0.80, 0.80, 0.70, 1.10, 1.10, 1.20, 1.15, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.2, 1.2, 1.2,
     ],
     [
-        1.05, 1.25, 1.00, 1.10, 1.25, 1.15, 0.80, 1.10, 1.10, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.05, 1.25, 1.00, 1.10, 1.25, 1.15, 0.80, 1.10, 1.10, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.2, 1.2, 1.2,
     ],
     [
-        1.10, 1.25, 1.25, 1.10, 1.30, 1.20, 1.00, 0.70, 0.65, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.10, 1.25, 1.25, 1.10, 1.30, 1.20, 1.00, 0.70, 0.65, 1.0, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.2, 1.2, 1.2,
     ],
     [
-        0.95, 1.2, 1.2, 1.05, 1.2, 1.10, 1.05, 1.2, 1.20, 0.95, 1.2, 1.2, 1.2, 1.2, 1.2,
+        0.95, 1.2, 1.2, 1.05, 1.2, 1.10, 1.05, 1.2, 1.20, 0.95, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.2, 1.2,
     ],
     [
-        1.15, 1.2, 1.2, 1.10, 1.2, 1.00, 0.95, 1.2, 1.15, 1.25, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.15, 1.2, 1.2, 1.10, 1.2, 1.00, 0.95, 1.2, 1.15, 1.25, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.2, 1.2,
     ],
     [
-        0.80, 1.2, 1.2, 0.90, 1.2, 1.25, 1.15, 1.2, 1.25, 0.70, 1.2, 1.2, 1.2, 1.2, 1.2,
+        0.80, 1.2, 1.2, 0.90, 1.2, 1.25, 1.15, 1.2, 1.25, 0.70, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.2, 1.2,
     ],
     [
-        1.30, 1.2, 1.2, 0.95, 1.2, 0.75, 1.05, 1.2, 0.70, 1.35, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.30, 1.2, 1.2, 0.95, 1.2, 0.75, 1.05, 1.2, 0.70, 1.35, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.2, 1.2,
     ],
     [
-        0.90, 1.2, 1.2, 0.90, 1.2, 0.90, 1.05, 1.2, 1.20, 1.2, 0.95, 0.75, 1.3, 1.3, 1.3,
+        0.90, 1.2, 1.2, 0.90, 1.2, 0.90, 1.05, 1.2, 1.20, 1.2, 0.95, 0.75, 1.3, 1.3, 1.3, 1.2, 1.2,
+        1.2, 1.2,
     ],
     [
-        0.90, 1.2, 1.2, 1.05, 1.2, 1.15, 0.90, 1.2, 0.80, 1.2, 0.70, 0.90, 1.2, 1.3, 1.3,
+        0.90, 1.2, 1.2, 1.05, 1.2, 1.15, 0.90, 1.2, 0.80, 1.2, 0.70, 0.90, 1.2, 1.3, 1.3, 1.2, 1.2,
+        1.2, 1.2,
     ],
     [
-        1.25, 1.2, 1.2, 1.20, 1.2, 1.15, 1.15, 1.2, 0.90, 1.1, 1.2, 1.2, 0.65, 1.3, 1.3,
+        1.25, 1.2, 1.2, 1.20, 1.2, 1.15, 1.15, 1.2, 0.90, 1.1, 1.2, 1.2, 0.65, 1.3, 1.3, 1.2, 1.2,
+        1.2, 1.2,
     ],
     [
-        1.20, 1.2, 1.2, 1.15, 1.2, 0.90, 1.05, 0.85, 1.2, 0.9, 1.35, 1.35, 1.3, 1.05, 0.80,
+        1.20, 1.2, 1.2, 1.15, 1.2, 0.90, 1.05, 0.85, 1.2, 0.9, 1.35, 1.35, 1.3, 1.05, 0.80, 1.2,
+        1.2, 1.2, 1.2,
     ],
     [
-        0.95, 1.2, 1.2, 1.00, 1.2, 1.10, 0.85, 1.05, 1.05, 1.1, 1.3, 1.3, 1.25, 0.75, 0.95,
+        0.95, 1.2, 1.2, 1.00, 1.2, 1.10, 0.85, 1.05, 1.05, 1.1, 1.3, 1.3, 1.25, 0.75, 0.95, 1.2,
+        1.2, 1.2, 1.2,
+    ],
+    [
+        1.15, 1.2, 1.2, 0.85, 1.2, 1.15, 0.9, 1.2, 1.2, 1.15, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 0.65,
+        0.75, 1.2,
+    ],
+    [
+        0.95, 1.2, 1.2, 1.15, 1.2, 1.1, 1.0, 1.2, 1.2, 1.2, 1.2, 0.95, 1.2, 1.2, 1.2, 0.75, 1.2,
+        1.2, 1.2,
+    ],
+    [
+        1.2, 1.2, 1.2, 1.2, 1.2, 1.15, 1.1, 1.1, 0.6, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 0.95, 1.2, 1.2,
+        1.2,
+    ],
+    [
+        1.15, 1.2, 1.2, 1.15, 1.2, 0.85, 1.05, 0.72, 1.2, 0.95, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.2, 1.2,
+    ],
+    [
+        0.85, 1.2, 1.2, 0.85, 1.2, 1.0, 1.05, 1.2, 1.2, 1.2, 1.2, 0.8, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.2, 0.7,
+    ],
+    [
+        0.8, 1.2, 1.2, 0.95, 1.2, 1.2, 0.8, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2,
+        1.2,
     ],
 ];
 /// the freight of one of anything between two towns, in days of work, and
@@ -397,6 +597,12 @@ const ROAD: [[(f32, u8); TOWNS]; TOWNS] = {
         (SURYA, SHABWA, 0.12, 1),
         (ROMA, OSTIA, 0.05, 1),
         (KANAK, OSTIA, 0.13, 3),
+        (TOWN, HRAFN, 0.14, 1),
+        (ZAFARAN, MILH, 0.10, 1),
+        (ZAFARAN, HAJAR, 0.10, 1),
+        (MILH, HAJAR, 0.07, 1),
+        (HAJAR, DZIMBA, 0.10, 1),
+        (DZIMBA, SAMAKI, 0.06, 1),
     ];
     let mut k = 0;
     while k < ways.len() {
@@ -450,6 +656,10 @@ pub const GOOD_WORDS: [&str; GOODS] = [
     "incense",
     "oil",
     "wine",
+    "ember",
+    "furs",
+    "amber",
+    "gold",
 ];
 pub const TOWN_WORDS: [&str; TOWNS] = [
     "changan",
@@ -466,6 +676,12 @@ pub const TOWN_WORDS: [&str; TOWNS] = [
     "shabwa",
     "roma",
     "ostia",
+    "hrafnvik",
+    "zafaran",
+    "milh",
+    "hajar",
+    "dzimba",
+    "samaki",
     "market1",
     "market2",
     "market3",
@@ -504,6 +720,7 @@ impl Book {
                 let ships = match t {
                     PORT => SHIPS[i] + TRANSIT[i],
                     KANAK | OSTIA => CROSSING[i],
+                    HAJAR | DZIMBA => CARAVANS[i],
                     _ => 0.0,
                 };
                 self.want[t][i] + ships + into + 0.3 * self.cap[t][i]
@@ -742,7 +959,7 @@ pub const STORMS: usize = 9;
 pub const BURNT: usize = 12;
 pub const SNOW: usize = 16;
 pub const HURRICANE: usize = 10;
-pub const KINDS: [Kind; 27] = [
+pub const KINDS: [Kind; 34] = [
     Kind {
         id: "drought",
         icon: "☀️",
@@ -1121,7 +1338,7 @@ pub const KINDS: [Kind; 27] = [
         id: "sandstorm",
         icon: "🌪️",
         name: "Sandstorms, {t} to {o}",
-        at: &[(SURYA, SHABWA)],
+        at: &[(SURYA, SHABWA), (ZAFARAN, HAJAR)],
         days: (5, 10),
         makes: &[],
         asks: &[],
@@ -1138,7 +1355,7 @@ pub const KINDS: [Kind; 27] = [
         id: "drywells",
         icon: "🏺",
         name: "The wells dry at {t}",
-        at: &[(SHABWA, SHABWA)],
+        at: &[(SHABWA, SHABWA), (MILH, MILH), (HAJAR, HAJAR)],
         days: (10, 16),
         makes: &[(GRAIN, 0.3), (INCENSE, 0.4), (WOOL, 0.3)],
         asks: &[],
@@ -1201,6 +1418,125 @@ pub const KINDS: [Kind; 27] = [
         chance: true,
         camp: false,
         help: Some(("bread", 35)),
+    },
+    Kind {
+        id: "drifts",
+        icon: "❄️",
+        name: "The far moongate snowed up, {t} to {o}",
+        at: &[(TOWN, HRAFN)],
+        days: (6, 11),
+        makes: &[],
+        asks: &[],
+        leaves: &[],
+        roads: Roads::Between,
+        comes: "Snow has drifted over the gate in Hrimland, to the lintel. Nothing goes between {t} and {o}.",
+        over: "They have dug out the gate. Wagons go again between {t} and {o}.",
+        say: "One can put one's arm into the gate, as far as the elbow; and after that it is snow. Nothing for {o}.",
+        chance: true,
+        camp: false,
+        help: Some(("pickaxe", 4)),
+    },
+    Kind {
+        id: "noprey",
+        icon: "🦊",
+        name: "The traps empty at {t}",
+        at: &[(HRAFN, HRAFN)],
+        days: (12, 18),
+        makes: &[(FURS, 0.1)],
+        asks: &[],
+        leaves: &[(FURS, 0.5)],
+        roads: Roads::Open,
+        comes: "The foxes have gone from the fells of {t}. The traps come up empty.",
+        over: "There are tracks in the snow again above {t}.",
+        say: "Eleven days on the fell, and one hare; and it looked at me.",
+        chance: true,
+        camp: false,
+        help: Some(("bread", 25)),
+    },
+    Kind {
+        id: "spiceblow",
+        icon: "🟠",
+        name: "A great blow at {t}",
+        at: &[(ZAFARAN, ZAFARAN)],
+        days: (9, 15),
+        makes: &[(EMBER, 2.4)],
+        asks: &[],
+        leaves: &[(EMBER, 1.5)],
+        roads: Roads::Open,
+        comes: "A worm has turned over half the desert before the walls of {t}. The sand is orange as far as one can see.",
+        over: "The great blow at {t} is gathered in.",
+        say: "One wades in it! My grandmother is out there, with a bucket.",
+        chance: true,
+        camp: false,
+        help: None,
+    },
+    Kind {
+        id: "wormroad",
+        icon: "🐛",
+        name: "The worm on the road, {t} to {o}",
+        at: &[(ZAFARAN, MILH), (ZAFARAN, HAJAR)],
+        days: (5, 9),
+        makes: &[],
+        asks: &[],
+        leaves: &[],
+        roads: Roads::Between,
+        comes: "There is a worm lying across the road between {t} and {o}. It has been asked to move.",
+        over: "The worm has gone from the road between {t} and {o}.",
+        say: "It is asleep; one can feel it, through one's shoes. No camel will go to {o}.",
+        chance: true,
+        camp: false,
+        help: None,
+    },
+    Kind {
+        id: "raiders",
+        icon: "🏴",
+        name: "Raiders on the road between {t} and {o}",
+        at: &[(ZAFARAN, MILH), (MILH, HAJAR)],
+        days: (10, 18),
+        makes: &[],
+        asks: &[],
+        leaves: &[],
+        roads: Roads::Between,
+        comes: "Raiders hold the wells between {t} and {o}.",
+        over: "The wells between {t} and {o} are free again.",
+        say: "There are raiders at the wells, on the way to {o}. They let one drink; and then they send one the bill.",
+        chance: true,
+        camp: true,
+        help: None,
+    },
+    Kind {
+        id: "trampled",
+        icon: "🐘",
+        name: "Elephants in the fields of {t}",
+        at: &[(DZIMBA, DZIMBA)],
+        days: (8, 13),
+        makes: &[(GRAIN, 0.35), (COTTON, 0.4)],
+        asks: &[(TIMBER, 2.0)],
+        leaves: &[(GRAIN, 0.5)],
+        roads: Roads::Open,
+        comes: "The elephants have been through the fields of {t}, in the night, and seem to have enjoyed it.",
+        over: "There is a new fence round the fields of {t}.",
+        say: "They took down the fence, and laid it on one side. They were quite careful of the fence.",
+        chance: true,
+        camp: false,
+        help: Some(("logs", 20)),
+    },
+    Kind {
+        id: "nofish",
+        icon: "🐟",
+        name: "No fish in the nets of {t}",
+        at: &[(SAMAKI, SAMAKI)],
+        days: (9, 15),
+        makes: &[(GRAIN, 0.35)],
+        asks: &[],
+        leaves: &[(GRAIN, 0.5)],
+        roads: Roads::Open,
+        comes: "The fish have gone down into the deep of the lake. The nets come up empty at {t}.",
+        over: "The fish have come up again at {t}.",
+        say: "I have been out since the moon. I have a boot; and it is mine.",
+        chance: true,
+        camp: false,
+        help: Some(("bread", 25)),
     },
 ];
 /// of the days with fewer than two troubles, one in so many brings another
@@ -1388,13 +1724,13 @@ impl Economy {
             t.until > day
         });
         let every = book().every;
-        for (n, land) in REGIONS.iter().enumerate() {
+        for n in 0..REGIONS {
             let lot = |salt: u32| {
                 let salt = salt as i32 + n as i32 * 16;
                 crate::world::hash(day as i32, salt, self.seed ^ 0x7_0b1e)
             };
             let on = (self.troubles.iter())
-                .filter(|t| land.contains(&t.key.1))
+                .filter(|t| region_of(t.key.1) == n)
                 .count();
             let often = if n == 1 { 0.4 + 0.8 * self.war } else { 1.0 };
             if every > 0.0 && on < 2 && lot(1) < often / every {
@@ -1402,7 +1738,7 @@ impl Economy {
                 let may: Vec<Key> = (KINDS.iter().enumerate())
                     .filter(|(_, k)| k.chance)
                     .flat_map(|(i, k)| k.at.iter().map(move |a| (i, a.0, a.1)))
-                    .filter(|k| land.contains(&k.1))
+                    .filter(|k| region_of(k.1) == n)
                     .collect();
                 let mut kinds: Vec<usize> = may.iter().map(|k| k.0).collect();
                 kinds.dedup();
@@ -1544,8 +1880,8 @@ impl Economy {
     pub fn step(&mut self) -> Vec<Told> {
         let was = self.towns.clone();
         let b = book();
-        let lands: Vec<Vec<usize>> = (0..REGIONS.len()).map(towns_of).collect();
-        let made: Vec<[bool; GOODS]> = (0..REGIONS.len())
+        let lands: Vec<Vec<usize>> = (0..REGIONS).map(towns_of).collect();
+        let made: Vec<[bool; GOODS]> = (0..REGIONS)
             .map(|n| std::array::from_fn(|g| made_in(n, g)))
             .collect();
         // what was on the road comes in
@@ -1571,7 +1907,7 @@ impl Economy {
         // 2. plan: the wants of all, and a part of what the stores lack (or
         // less, of what they are too full of)
         // (each part of the world for itself)
-        let plans: [Goods; REGIONS.len()] = std::array::from_fn(|n| {
+        let plans: [Goods; REGIONS] = std::array::from_fn(|n| {
             let mut d = [0.0; GOODS];
             for &t in &lands[n] {
                 let u = usual(t);
@@ -1966,8 +2302,9 @@ impl Economy {
 
     pub fn save(&self) -> String {
         let row = |v: &Goods| v.map(|x| format!("{x:.2}")).join(",");
-        let towns: Vec<String> = (self.towns.iter())
-            .map(|t| {
+        let towns: Vec<String> = (0..TOWNS)
+            .map(|k| {
+                let t = &self.towns[kept_town(k)];
                 format!(
                     "{}/{}/{}/{}/{:.4}",
                     row(&t.store),
@@ -1988,17 +2325,16 @@ impl Economy {
                     n,
                     days,
                 } = l;
+                let (from, to) = (kept_as(*from), kept_as(*to));
                 format!("{to},{good},{n:.2},{days},{from},{sent}")
             })
             .collect();
-        let shut: String = self
-            .shut
-            .map(|b| if b { '1' } else { '0' })
-            .iter()
+        let shut: String = (0..TOWNS)
+            .map(|k| if self.shut[kept_town(k)] { '1' } else { '0' })
             .collect();
         let troubles: Vec<String> = (self.troubles.iter())
             .map(|t| {
-                let (k, a, b) = t.key;
+                let (k, a, b) = (t.key.0, kept_as(t.key.1), kept_as(t.key.2));
                 // (by its name: there may be more kinds one day)
                 format!("{},{a},{b},{},{}", KINDS[k].id, t.start, t.until)
             })
@@ -2041,7 +2377,7 @@ impl Economy {
             .take(TOWNS)
             .map(|(k, t)| {
                 let mut f = t.split('/');
-                let was = Town::quiet(k);
+                let was = Town::quiet(kept_town(k));
                 Some(Town {
                     store: row(f.next()?, 0.0, 1e6, was.store)?,
                     price: row(f.next()?, 0.05, 10.0, was.price)?,
@@ -2054,7 +2390,8 @@ impl Economy {
         if towns.len() < 4 {
             return None;
         }
-        towns.extend((towns.len()..TOWNS).map(Town::quiet));
+        towns.extend((towns.len()..TOWNS).map(|k| Town::quiet(kept_town(k))));
+        let mut towns: Vec<Town> = (0..TOWNS).map(|t| towns[kept_as(t)].clone()).collect();
         // (founded since it was saved)
         for t in (FOUNDED..TOWNS).filter(|&t| there(t)) {
             if towns[t].store.iter().sum::<f32>() <= 0.0 {
@@ -2073,9 +2410,9 @@ impl Economy {
                     _ => return None,
                 };
                 Some(Load {
-                    from: (from as usize).min(TOWNS - 1),
+                    from: kept_town(from as usize).min(TOWNS - 1),
                     sent: sent as i64,
-                    to: to as usize,
+                    to: kept_town(to as usize),
                     good: good as usize,
                     n: n.clamp(0.0, 1e6) as f32,
                     days: days as u8,
@@ -2084,8 +2421,8 @@ impl Economy {
             })
             .collect::<Option<_>>()?;
         let mut shut = [false; TOWNS];
-        for (b, c) in shut.iter_mut().zip(p.next().unwrap_or("").chars()) {
-            *b = c == '1';
+        for (k, c) in p.next().unwrap_or("").chars().take(TOWNS).enumerate() {
+            shut[kept_town(k)] = c == '1';
         }
         // (earlier saves had neither)
         let seed = p.next().and_then(|s| s.parse().ok()).unwrap_or(0);
@@ -2096,7 +2433,7 @@ impl Economy {
                     return None;
                 };
                 let k = KINDS.iter().position(|k| k.id == id)?;
-                let at = (a.parse().ok()?, b.parse().ok()?);
+                let at = (kept_town(a.parse().ok()?), kept_town(b.parse().ok()?));
                 KINDS[k].at.contains(&at).then_some(())?;
                 Some(Trouble {
                     key: (k, at.0, at.1),
@@ -2166,6 +2503,10 @@ pub fn good_of(d: &ItemDef) -> Option<(usize, f32)> {
         "frankincense" => INCENSE,
         "oliveoil" => OIL,
         "amphora" | "wine" => WINE,
+        "emberspice" => EMBER,
+        "furs" => FURS,
+        "amber" => AMBER,
+        "golddust" => GOLD,
         "ingot" | "dagger" | "katana" | "broadsword" | "longsword" | "hatchet" | "mace"
         | "warhammer" | "pickaxe" | "ringmail" | "chainmail" | "platemail" | "buckler"
         | "heater" | "smithhammer" | "saw" | "scissors" | "lockpick" => IRON,
@@ -2187,7 +2528,7 @@ pub fn worth(v: &[f32; GOODS]) -> f32 {
 }
 
 /// What a provisioner in a trading town has besides the usual.
-pub const TRADE_WARES: [&str; 13] = [
+pub const TRADE_WARES: [&str; 17] = [
     "bread",
     "tea",
     "silk",
@@ -2201,6 +2542,10 @@ pub const TRADE_WARES: [&str; 13] = [
     "frankincense",
     "oliveoil",
     "amphora",
+    "emberspice",
+    "furs",
+    "amber",
+    "golddust",
 ];
 
 #[cfg(test)]
@@ -2247,7 +2592,7 @@ mod tests {
                     short[t][g] += w.short[g] as f64;
                 }
             }
-            assert!(e.road.len() < 260);
+            assert!(e.road.len() < 380);
         }
         for t in 0..TOWNS {
             for g in 0..GOODS {
@@ -2281,6 +2626,14 @@ mod tests {
             (INCENSE, SHABWA),
             (WINE, ROMA),
             (OIL, OSTIA),
+            (FURS, HRAFN),
+            (AMBER, HRAFN),
+            (EMBER, ZAFARAN),
+            (SALT, MILH),
+            (GLASS, HAJAR),
+            (IRON, HAJAR),
+            (GOLD, DZIMBA),
+            (GRAIN, SAMAKI),
         ] {
             for o in towns_of(region_of(t))
                 .into_iter()
@@ -2394,13 +2747,14 @@ mod tests {
                         *s = (s.0.min(e.towns[t].price[g]), s.1.max(e.towns[t].price[g]));
                     }
                 }
-                assert!(e.troubles.len() <= 6 && e.road.len() < 330);
+                assert!(e.troubles.len() <= 8 && e.road.len() < 460);
             }
             println!("{seed}: {seen:?} on {on} lean {lean} worst {worst:?}\n{swing:.2?}");
             for (k, &n) in seen.iter().enumerate() {
                 assert!(if KINDS[k].chance { n > 50 } else { n == 0 }, "{seen:?}");
             }
-            assert!((n / 3..n * 97 / 100).contains(&on), "{on}");
+            // (somewhere in the world, that is: there are four parts of it)
+            assert!((n / 3..n).contains(&on), "{on}");
             assert!(worst.iter().all(|&p| p > 0.5), "{worst:?}");
             assert!(lean < n / 5, "hungry {lean} days of {n}");
         }
@@ -2459,6 +2813,13 @@ mod tests {
             ("mildew", ROMA, ROMA, ROMA, WINE, true),
             ("games", ROMA, ROMA, ROMA, WINE, true),
             ("grainfleet", OSTIA, OSTIA, ROMA, GRAIN, true),
+            ("drifts", TOWN, HRAFN, TOWN, FURS, true),
+            ("noprey", HRAFN, HRAFN, HRAFN, FURS, true),
+            ("spiceblow", ZAFARAN, ZAFARAN, ZAFARAN, EMBER, false),
+            ("wormroad", ZAFARAN, HAJAR, HAJAR, EMBER, true),
+            ("raiders", ZAFARAN, MILH, ZAFARAN, SALT, true),
+            ("trampled", DZIMBA, DZIMBA, DZIMBA, GRAIN, true),
+            ("nofish", SAMAKI, SAMAKI, SAMAKI, GRAIN, true),
         ] {
             let r = after((k(id), a, b), 9, t, g);
             println!("{id} {} {}: ×{r:.2}", TOWN_NAMES[t], GOOD_NAMES[g]);
@@ -2564,6 +2925,63 @@ mod tests {
         }
     }
 
+    /// Saved when there were fourteen towns, four founded and fifteen goods:
+    /// each is where it was, and those made since are there besides.
+    #[test]
+    fn a_save_from_before_the_far_lands_loses_nothing() {
+        for t in 0..TOWNS {
+            assert_eq!(kept_town(kept_as(t)), t);
+        }
+        let mut c = Changes::new();
+        c.insert("market market2".into(), "2 100 90 20 14 Fernhollow".into());
+        c.extend(new_market(FOUNDED + 1));
+        c.insert("road town market2".into(), "0.05 1".into());
+        open_book(&c);
+        let mut e = Economy::new(300);
+        (e.growth[1].size, e.towns[FOUNDED + 1].people) = (3, 0.77);
+        e.shut[OSTIA] = true;
+        e.road.retain(|l| {
+            [l.from, l.to]
+                .iter()
+                .all(|&t| !(HRAFN..FOUNDED).contains(&t))
+        });
+        e.road.retain(|l| l.good < EMBER);
+        assert!(e.road.iter().any(|l| l.from == FOUNDED + 1));
+        let mut p: Vec<String> = e.save().split('|').map(String::from).collect();
+        p[1] = (p[1].split(';').take(18))
+            .map(|t| {
+                let mut v: Vec<String> = t.split('/').map(String::from).collect();
+                for r in &mut v[..4] {
+                    *r = r.split(',').take(15).collect::<Vec<_>>().join(",");
+                }
+                v.join("/")
+            })
+            .collect::<Vec<_>>()
+            .join(";");
+        p[3].truncate(18);
+        assert!(p[1].split(';').nth(15).unwrap().ends_with("/0.7700"));
+        let f = Economy::load(&p.join("|")).expect("read");
+        assert_eq!(f.road.len(), e.road.len());
+        for (a, b) in f.road.iter().zip(&e.road) {
+            assert_eq!(
+                (a.from, a.to, a.good, a.sent),
+                (b.from, b.to, b.good, b.sent)
+            );
+        }
+        assert_eq!((f.growth, f.shut), (e.growth, e.shut));
+        for t in (0..TOWNS).filter(|&t| there(t)) {
+            let new = (HRAFN..FOUNDED).contains(&t);
+            assert_eq!(f.towns[t].people, if new { 1.0 } else { e.towns[t].people });
+            if !new {
+                for g in 0..EMBER {
+                    assert!((f.towns[t].store[g] - e.towns[t].store[g]).abs() < 0.01);
+                }
+            }
+            assert!(f.towns[t].store[GRAIN] > 0.0 && f.towns[t].price[GRAIN] > 0.0);
+        }
+        open_book(&Changes::new());
+    }
+
     #[test]
     fn the_studio_founds_a_market_and_it_thrives() {
         let mut c = Changes::new();
@@ -2579,7 +2997,7 @@ mod tests {
             (name(FOUNDED), region_of(FOUNDED)),
             ("Fernhollow".into(), 1)
         );
-        assert_eq!(towns_of(1), vec![5, 6, 7, 8, FOUNDED]);
+        assert_eq!(towns_of(1), vec![5, 6, 7, 8, HRAFN, FOUNDED]);
         let mut e = Economy::new(0);
         for _ in 0..400 {
             e.day += 1;
@@ -2601,13 +3019,13 @@ mod tests {
         // nonsense is said, and does no harm
         for (k, v) in [
             ("make nowhere grain", "4"),
-            ("make town gold", "4"),
+            ("make town gems", "4"),
             ("make town grain", "-4"),
             ("make town grain", "NaN"),
             ("road town town", "0.1 1"),
             ("road town city", "9 9 9"),
             ("market town", "1 1 1 9 9 X"),
-            ("market market2", "7 1 1 9 9 X"),
+            ("market market2", "9 1 1 9 9 X"),
             ("what", "ever"),
         ] {
             let c = Changes::from([(k.to_string(), v.to_string())]);

@@ -740,9 +740,7 @@ impl Game {
         let mut rows = self.van_rows();
         rows.extend(self.cargo_rows());
         match a.first() {
-            None if rows.is_empty() => {
-                "none under way (they go by day, in the North, China and Velaquara)".into()
-            }
+            None if rows.is_empty() => "none under way here (they go by day)".into(),
             None => (rows.iter().enumerate())
                 .map(|(k, (_, what, (x, y)))| format!("{} {what} at {x:.0} {y:.0}", k + 1))
                 .collect::<Vec<_>>()

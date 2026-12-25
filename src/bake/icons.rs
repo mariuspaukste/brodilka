@@ -101,6 +101,9 @@ pub const ICONS: &[&str] = &[
     "starcloak",
     "hairflower",
     "emberspice",
+    "furs",
+    "amber",
+    "golddust",
     "gingerbread",
     "mask",
     "goblet",
@@ -1584,6 +1587,143 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0xf0d880ff,
                 Mat::Metal,
             );
+        }
+        "furs" => {
+            // three pelts one on another, a tail to each, and a cord
+            for (n, (c, lit)) in [
+                (0x6c6c78ffu32, 0xb8b8c4ffu32),
+                (0xa85424ff, 0xe89454ff),
+                (0xe0dcd4ff, 0xffffffff),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let y = 0.2 - n as f32 * 0.19;
+                m.seg((-0.3, y), (0.26, y - 0.02), 0.15, 0.13, c, Mat::Cloth);
+                for j in 0..5 {
+                    let x = -0.3 + j as f32 * 0.14;
+                    m.seg(
+                        (x, y + 0.06),
+                        (x + 0.05, y - 0.05),
+                        0.05,
+                        0.03,
+                        lit,
+                        Mat::Cloth,
+                    );
+                }
+                let x = [-0.4, 0.42, -0.38][n];
+                m.seg(
+                    (x * 0.85, y),
+                    (x * 1.12, y + 0.2),
+                    0.08,
+                    0.05,
+                    c,
+                    Mat::Cloth,
+                );
+                m.seg(
+                    (x * 1.1, y + 0.17),
+                    (x * 1.16, y + 0.26),
+                    0.055,
+                    0.025,
+                    lit,
+                    Mat::Cloth,
+                );
+            }
+            m.seg(
+                (0.0, -0.32),
+                (0.02, 0.34),
+                0.035,
+                0.035,
+                0xd8b060ff,
+                Mat::Matte,
+            );
+        }
+        "amber" => {
+            // a lump one can see into, and what got into it long ago
+            m.seg(
+                (-0.12, -0.1),
+                (0.14, 0.12),
+                0.33,
+                0.28,
+                0xc86c10ff,
+                Mat::Metal,
+            );
+            m.seg(
+                (-0.12, -0.12),
+                (0.08, 0.08),
+                0.25,
+                0.2,
+                0xf0a020ff,
+                Mat::Metal,
+            );
+            m.seg(
+                (-0.12, -0.16),
+                (0.0, -0.06),
+                0.15,
+                0.1,
+                0xffd060ff,
+                Mat::Metal,
+            );
+            m.seg(
+                (0.02, 0.04),
+                (0.13, 0.12),
+                0.05,
+                0.035,
+                0x3c1c08ff,
+                Mat::Matte,
+            );
+            for (x, y) in [(-0.05f32, 0.15f32), (0.05, 0.22), (0.17, 0.0), (0.24, 0.1)] {
+                m.seg((0.07, 0.08), (x, y), 0.018, 0.012, 0x3c1c08ff, Mat::Matte);
+            }
+        }
+        "golddust" => {
+            // a vulture's quill, stopped with wax, and what is in it
+            m.seg(
+                (-0.34, 0.36),
+                (0.12, -0.12),
+                0.1,
+                0.12,
+                0xf0e4c0ff,
+                Mat::Matte,
+            );
+            m.seg(
+                (-0.28, 0.3),
+                (0.04, -0.04),
+                0.07,
+                0.085,
+                0xf8c830ff,
+                Mat::Metal,
+            );
+            m.seg(
+                (0.14, -0.15),
+                (0.2, -0.2),
+                0.11,
+                0.09,
+                0x9c2c20ff,
+                Mat::Matte,
+            );
+            for j in 0..5 {
+                let t = j as f32 * 0.05;
+                m.seg(
+                    (0.2 + t, -0.2 - t),
+                    (0.4 + t * 0.6, -0.16 - t * 1.4),
+                    0.04,
+                    0.016,
+                    0x4c4038ff,
+                    Mat::Cloth,
+                );
+                m.seg(
+                    (0.2 + t, -0.2 - t),
+                    (0.17 + t * 1.4, -0.4 - t * 0.6),
+                    0.04,
+                    0.016,
+                    0x6c5c50ff,
+                    Mat::Cloth,
+                );
+            }
+            for (x, y) in [(-0.3f32, 0.1f32), (-0.4, 0.2), (-0.12, 0.36), (0.02, 0.32)] {
+                m.seg((x, y), (x, y), 0.04, 0.04, 0xf8c830ff, Mat::Metal);
+            }
         }
         "emberspice" => {
             // an open pouch, and a glowing heap spilling out of it

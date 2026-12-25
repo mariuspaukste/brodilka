@@ -11,7 +11,11 @@ pub const WAGON_WRECK: usize = 4;
 pub const OXCART: usize = 5;
 /// an elephant of the tropics under a merchant's load, four steps
 pub const TUSKER: usize = 9;
-const N_ROAD: usize = 13;
+/// a pack pony of Hrimland's under furs, four steps
+pub const PONY: usize = 13;
+/// a long-horned ox of Nyanza's under baskets, four steps
+pub const PACKOX: usize = 17;
+const N_ROAD: usize = 21;
 pub const ROAD_ANCHOR: (f32, f32) = (128.0, 188.0);
 
 const WOOD: u32 = 0x7a5230ff;
@@ -436,6 +440,143 @@ fn wreck() -> (P, Vec<BoxP>) {
     (p, b)
 }
 
+/// The ox itself, its shoulders at 1.6: how high its back is just now.
+fn ox(p: &mut P, s: f32) -> f32 {
+    let hide = 0xe4dccaff;
+    let dk = 0xb4a894ff;
+    let (x, bob) = (1.2f32, 0.02 * (s * TAU * 2.0).sin());
+    let z = 0.88 + bob;
+    pr(
+        p,
+        [x - 0.5, 0.0, z],
+        [x + 0.4, 0.0, z + 0.04],
+        0.27,
+        0.27,
+        hide,
+        Mat::Matte,
+    );
+    pr(
+        p,
+        [x + 0.3, 0.0, z + 0.24],
+        [x + 0.4, 0.0, z + 0.26],
+        0.13,
+        0.13,
+        hide,
+        Mat::Matte,
+    );
+    for (j, (dx, y)) in [
+        (0.36f32, 0.14f32),
+        (0.36, -0.14),
+        (-0.5, 0.15),
+        (-0.5, -0.15),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let a = (s + [0.0f32, 0.5, 0.75, 0.25][j]) * TAU;
+        let (fore, up) = (a.cos() * 0.15, (a.sin() * 0.1).max(0.0));
+        let knee = [x + dx + fore * 0.6 + 0.02, y, 0.42 + up * 0.7];
+        let hoof = [x + dx + fore, y, 0.07 + up];
+        pr(p, [x + dx, y, z - 0.12], knee, 0.12, 0.07, hide, Mat::Matte);
+        pr(p, knee, hoof, 0.06, 0.055, dk, Mat::Matte);
+        pr(
+            p,
+            hoof,
+            [hoof[0] + 0.03, y, hoof[2] - 0.03],
+            0.065,
+            0.07,
+            0x2a201aff,
+            Mat::Matte,
+        );
+    }
+    let nod = 0.03 * (s * TAU).cos();
+    pr(
+        p,
+        [x + 0.45, 0.0, z + 0.06],
+        [x + 0.82, 0.0, z + 0.14 + nod],
+        0.2,
+        0.14,
+        hide,
+        Mat::Matte,
+    );
+    pr(
+        p,
+        [x + 0.5, 0.0, z - 0.2],
+        [x + 0.7, 0.0, z - 0.02],
+        0.05,
+        0.08,
+        dk,
+        Mat::Matte,
+    );
+    let poll = [x + 0.86, 0.0, z + 0.2 + nod];
+    pr(
+        p,
+        poll,
+        [x + 1.12, 0.0, z - 0.04 + nod],
+        0.13,
+        0.085,
+        hide,
+        Mat::Matte,
+    );
+    pr(
+        p,
+        [x + 1.14, 0.0, z - 0.06 + nod],
+        [x + 1.16, 0.0, z - 0.07 + nod],
+        0.075,
+        0.07,
+        0x5a4a44ff,
+        Mat::Matte,
+    );
+    for q in [-1.0f32, 1.0] {
+        pr(
+            p,
+            [poll[0], q * 0.1, poll[2] + 0.08],
+            [poll[0] - 0.02, q * 0.34, poll[2] + 0.14],
+            0.036,
+            0.028,
+            0xd8c8a0ff,
+            Mat::Metal,
+        );
+        pr(
+            p,
+            [poll[0] - 0.02, q * 0.34, poll[2] + 0.14],
+            [poll[0] + 0.06, q * 0.4, poll[2] + 0.3],
+            0.028,
+            0.012,
+            0x3a2c22ff,
+            Mat::Metal,
+        );
+        pr(
+            p,
+            [poll[0] - 0.04, q * 0.12, poll[2]],
+            [poll[0] - 0.1, q * 0.28, poll[2] - 0.05],
+            0.045,
+            0.03,
+            dk,
+            Mat::Matte,
+        );
+        pr(
+            p,
+            [poll[0] + 0.1, q * 0.11, poll[2] - 0.03],
+            [poll[0] + 0.1, q * 0.11, poll[2] - 0.03],
+            0.02,
+            0.02,
+            0x100c0aff,
+            Mat::Metal,
+        );
+    }
+    pr(
+        p,
+        [x - 0.76, 0.0, z + 0.05],
+        [x - 0.84, 0.06 * (s * TAU).sin(), z - 0.42],
+        0.03,
+        0.02,
+        dk,
+        Mat::Matte,
+    );
+    z
+}
+
 /// A two-wheeled cart of the Via Ostiensis, solid wheels, jars in straw,
 /// and a white ox under the yoke.
 fn oxcart(k: usize) -> (P, Vec<BoxP>) {
@@ -574,137 +715,8 @@ fn oxcart(k: usize) -> (P, Vec<BoxP>) {
         WOOD_DK,
         Mat::Wood,
     );
-    let hide = 0xe4dccaff;
-    let dk = 0xb4a894ff;
-    let (x, bob) = (1.2f32, 0.02 * (s * TAU * 2.0).sin());
-    let z = 0.88 + bob;
-    pr(
-        &mut p,
-        [x - 0.5, 0.0, z],
-        [x + 0.4, 0.0, z + 0.04],
-        0.27,
-        0.27,
-        hide,
-        Mat::Matte,
-    );
-    pr(
-        &mut p,
-        [x + 0.3, 0.0, z + 0.24],
-        [x + 0.4, 0.0, z + 0.26],
-        0.13,
-        0.13,
-        hide,
-        Mat::Matte,
-    );
-    for (j, (dx, y)) in [
-        (0.36f32, 0.14f32),
-        (0.36, -0.14),
-        (-0.5, 0.15),
-        (-0.5, -0.15),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let a = (s + [0.0f32, 0.5, 0.75, 0.25][j]) * TAU;
-        let (fore, up) = (a.cos() * 0.15, (a.sin() * 0.1).max(0.0));
-        let knee = [x + dx + fore * 0.6 + 0.02, y, 0.42 + up * 0.7];
-        let hoof = [x + dx + fore, y, 0.07 + up];
-        pr(
-            &mut p,
-            [x + dx, y, z - 0.12],
-            knee,
-            0.12,
-            0.07,
-            hide,
-            Mat::Matte,
-        );
-        pr(&mut p, knee, hoof, 0.06, 0.055, dk, Mat::Matte);
-        pr(
-            &mut p,
-            hoof,
-            [hoof[0] + 0.03, y, hoof[2] - 0.03],
-            0.065,
-            0.07,
-            0x2a201aff,
-            Mat::Matte,
-        );
-    }
-    let nod = 0.03 * (s * TAU).cos();
-    pr(
-        &mut p,
-        [x + 0.45, 0.0, z + 0.06],
-        [x + 0.82, 0.0, z + 0.14 + nod],
-        0.2,
-        0.14,
-        hide,
-        Mat::Matte,
-    );
-    pr(
-        &mut p,
-        [x + 0.5, 0.0, z - 0.2],
-        [x + 0.7, 0.0, z - 0.02],
-        0.05,
-        0.08,
-        dk,
-        Mat::Matte,
-    );
-    let poll = [x + 0.86, 0.0, z + 0.2 + nod];
-    pr(
-        &mut p,
-        poll,
-        [x + 1.12, 0.0, z - 0.04 + nod],
-        0.13,
-        0.085,
-        hide,
-        Mat::Matte,
-    );
-    pr(
-        &mut p,
-        [x + 1.14, 0.0, z - 0.06 + nod],
-        [x + 1.16, 0.0, z - 0.07 + nod],
-        0.075,
-        0.07,
-        0x5a4a44ff,
-        Mat::Matte,
-    );
-    for q in [-1.0f32, 1.0] {
-        pr(
-            &mut p,
-            [poll[0], q * 0.1, poll[2] + 0.08],
-            [poll[0] - 0.02, q * 0.34, poll[2] + 0.14],
-            0.036,
-            0.028,
-            0xd8c8a0ff,
-            Mat::Metal,
-        );
-        pr(
-            &mut p,
-            [poll[0] - 0.02, q * 0.34, poll[2] + 0.14],
-            [poll[0] + 0.06, q * 0.4, poll[2] + 0.3],
-            0.028,
-            0.012,
-            0x3a2c22ff,
-            Mat::Metal,
-        );
-        pr(
-            &mut p,
-            [poll[0] - 0.04, q * 0.12, poll[2]],
-            [poll[0] - 0.1, q * 0.28, poll[2] - 0.05],
-            0.045,
-            0.03,
-            dk,
-            Mat::Matte,
-        );
-        pr(
-            &mut p,
-            [poll[0] + 0.1, q * 0.11, poll[2] - 0.03],
-            [poll[0] + 0.1, q * 0.11, poll[2] - 0.03],
-            0.02,
-            0.02,
-            0x100c0aff,
-            Mat::Metal,
-        );
-    }
+    let z = ox(&mut p, s);
+    let x = 1.2f32;
     pr(
         &mut p,
         [x + 0.56, -0.4, z + 0.27],
@@ -713,15 +725,6 @@ fn oxcart(k: usize) -> (P, Vec<BoxP>) {
         0.05,
         WOOD,
         Mat::Wood,
-    );
-    pr(
-        &mut p,
-        [x - 0.76, 0.0, z + 0.05],
-        [x - 0.84, 0.06 * (s * TAU).sin(), z - 0.42],
-        0.03,
-        0.02,
-        dk,
-        Mat::Matte,
     );
     (p, b)
 }
@@ -828,16 +831,277 @@ fn tusker(k: usize) -> (P, Vec<BoxP>) {
     (p, b)
 }
 
+/// Change what has been drawn since `from`: its size, its place, its colours.
+fn made_over(p: &mut P, size: f32, dx: f32, cols: &[(u32, u32)]) {
+    for q in p.iter_mut() {
+        for v in [&mut q.a, &mut q.b] {
+            *v = [v[0] * size + dx, v[1] * size, v[2] * size];
+        }
+        q.ra *= size;
+        q.rb *= size;
+        if let Some(c) = cols.iter().find(|c| c.0 == q.color) {
+            q.color = c.1;
+        }
+    }
+}
+
+/// A pony of Hrimland's: small, dun and shaggy, with its mane in its eyes;
+/// furs over its back, a red shield to each side, a chest behind.
+fn pony(k: usize) -> (P, Vec<BoxP>) {
+    let s = k as f32 / 4.0;
+    let mut p = vec![];
+    horse(&mut p, 0.0, s);
+    let (coat, dark, pale) = (0xb48a58ff, 0x3c2c20ff, 0xe4d4acff);
+    made_over(
+        &mut p,
+        0.86,
+        0.0,
+        &[(HORSE, coat), (HORSE_DK, dark), (0x8a2c20ff, 0x5c4430ff)],
+    );
+    let z = 0.79 + 0.017 * (s * TAU * 2.0).sin();
+    let nod = 0.026 * (s * TAU).cos();
+    // a mane that falls on both sides, and a fringe
+    for j in 0..14 {
+        let t = (j / 2) as f32 / 6.0;
+        let q = if j % 2 == 0 { -1.0 } else { 1.0 };
+        let top = [0.28 + 0.33 * t, 0.0, z + 0.24 + 0.33 * t + nod * t];
+        let c = if j % 4 < 2 { pale } else { dark };
+        pr(
+            &mut p,
+            top,
+            [top[0] - 0.05, q * 0.15, top[2] - 0.2],
+            0.05,
+            0.022,
+            c,
+            Mat::Matte,
+        );
+    }
+    for y in [-0.03f32, 0.03] {
+        pr(
+            &mut p,
+            [0.62, y, z + 0.52 + nod],
+            [0.76, y * 1.6, z + 0.38 + nod],
+            0.045,
+            0.02,
+            pale,
+            Mat::Matte,
+        );
+    }
+    // the feathers at its feet, and its belly
+    for j in 0..12 {
+        let x = -0.4 + j as f32 * 0.065;
+        pr(
+            &mut p,
+            [x, 0.08 * ((j % 3) as f32 - 1.0), z - 0.16],
+            [x - 0.02, 0.09 * ((j % 3) as f32 - 1.0), z - 0.27],
+            0.04,
+            0.015,
+            coat,
+            Mat::Matte,
+        );
+    }
+    // furs: grey, red, white, one over another, tails hanging
+    for (j, (x, c, lit)) in [
+        (-0.36f32, 0x8c8c94ffu32, 0xc4c4ccffu32),
+        (-0.2, 0xb4602cff, 0xe09050ff),
+        (-0.04, 0xe8e4dcff, 0xffffffff),
+        (0.11, 0x5c4434ff, 0x8c6c50ff),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let lift = 0.04 * (j % 2) as f32;
+        for i in -7..=7i32 {
+            let a = i as f32 * 0.2;
+            let q = [x, a.sin() * 0.3, z + 0.02 + lift + a.cos() * 0.3];
+            let c = if i % 3 == 0 { lit } else { c };
+            pr(&mut p, q, q, 0.085, 0.085, c, Mat::Cloth);
+        }
+        for q in [-1.0f32, 1.0] {
+            pr(
+                &mut p,
+                [x, q * 0.31, z + 0.02],
+                [x + 0.03, q * 0.35, z - 0.26],
+                0.05,
+                0.018,
+                lit,
+                Mat::Cloth,
+            );
+        }
+    }
+    // a roll on top, tied
+    pr(
+        &mut p,
+        [-0.42, 0.0, z + 0.44],
+        [0.16, 0.0, z + 0.44],
+        0.11,
+        0.11,
+        0x6c5444ff,
+        Mat::Cloth,
+    );
+    for x in [-0.28f32, 0.02] {
+        let v = arc(12, |t| {
+            let a = t * TAU;
+            [x, a.cos() * 0.12, z + 0.44 + a.sin() * 0.12]
+        });
+        chain(&mut p, &v, 0.018, 0xd8b868ff, Mat::Matte);
+    }
+    // the shields
+    for y in [-0.42f32, 0.42] {
+        for r in 0..5 {
+            let r = r as f32 * 0.045;
+            let v = arc(14, |t| {
+                let a = t * TAU;
+                [-0.12 + a.cos() * r, y, z - 0.02 + a.sin() * r]
+            });
+            let c = if (0.04..0.13).contains(&r) {
+                0xa83024ff
+            } else {
+                0xe0d4b8ff
+            };
+            chain(&mut p, &v, 0.028, c, Mat::Wood);
+        }
+        pr(
+            &mut p,
+            [-0.12, y * 1.02, z - 0.02],
+            [-0.12, y * 1.1, z - 0.02],
+            0.055,
+            0.035,
+            0xb0b4bcff,
+            Mat::Metal,
+        );
+    }
+    (p, vec![])
+}
+
+/// An ox of Nyanza's: white, brown at the neck, with horns as long as a
+/// man's arm, bent like a lyre; baskets on both sides, tusk-white salt and a
+/// striped cloth, and a small box that nobody mentions.
+fn packox(k: usize) -> (P, Vec<BoxP>) {
+    let s = k as f32 / 4.0;
+    let (mut p, mut b) = (vec![], vec![]);
+    let z = ox(&mut p, s);
+    // (its own horns are Rome's)
+    p.retain(|q| !matches!(q.color, 0xd8c8a0ff | 0x3a2c22ff));
+    made_over(
+        &mut p,
+        1.04,
+        -1.25,
+        &[(0xe4dccaff, 0xf0e8dcff), (0xb4a894ff, 0xb87848ff)],
+    );
+    let z = z * 1.04;
+    let nod = 0.03 * (s * TAU).cos();
+    // brown over the shoulder and along the neck
+    for (x, y, dz, r) in [
+        (0.32f32, 0.2f32, 0.1f32, 0.13f32),
+        (0.32, -0.2, 0.1, 0.13),
+        (0.5, 0.12, 0.14, 0.12),
+        (0.5, -0.12, 0.14, 0.12),
+        (-0.5, 0.2, 0.06, 0.12),
+        (-0.46, -0.2, 0.08, 0.13),
+    ] {
+        pr(
+            &mut p,
+            [x, y, z + dz],
+            [x + 0.05, y, z + dz - 0.08],
+            r,
+            r * 0.8,
+            0xb06c3cff,
+            Mat::Matte,
+        );
+    }
+    for q in [-1.0f32, 1.0] {
+        let v = arc(12, |t| {
+            [
+                0.88 - 0.1 * t,
+                q * (0.09 + 0.36 * (t * 2.5).sin()),
+                z + 0.3 + nod + 0.72 * t,
+            ]
+        });
+        for (j, w) in v.windows(2).enumerate() {
+            let r = 0.062 - 0.0042 * j as f32;
+            let c = if j > 8 { 0x4c3c30ff } else { 0xe8dcc0ff };
+            pr(&mut p, w[0], w[1], r, r - 0.004, c, Mat::Metal);
+        }
+    }
+    // a striped cloth
+    for i in 0..9 {
+        let x = -0.56 + i as f32 * 0.085;
+        for j in -5..=5i32 {
+            let a = j as f32 * 0.24;
+            let c = [0xc83c28ff, 0xf0b840ff, 0x20685cff][(i / 2) % 3];
+            let q = [x, a.sin() * 0.3, z + a.cos() * 0.3];
+            pr(&mut p, q, q, 0.06, 0.06, c, Mat::Cloth);
+        }
+    }
+    // baskets, woven
+    for y in [-0.46f32, 0.46] {
+        for x in [-0.42f32, 0.0] {
+            for i in 0..7 {
+                let t = i as f32 / 6.0;
+                let r = 0.12 + 0.075 * (t * 2.3).sin();
+                let v = arc(14, |u| {
+                    let a = u * TAU;
+                    [x + a.cos() * r, y + a.sin() * r * 0.8, z - 0.24 + t * 0.4]
+                });
+                let c = [0xc89850ff, 0xa87838ff, 0x7c3c24ff][[0, 1, 0, 2, 0, 1, 0][i]];
+                chain(&mut p, &v, 0.036, c, Mat::Matte);
+            }
+            let c = if x < -0.2 { 0xf4f0e8ff } else { 0xd8a848ff };
+            pr(
+                &mut p,
+                [x, y, z + 0.13],
+                [x, y, z + 0.2],
+                0.15,
+                0.09,
+                c,
+                Mat::Matte,
+            );
+        }
+    }
+    b.push(BoxP {
+        c: [-0.22, 0.0, z + 0.42],
+        h: [0.17, 0.12, 0.09],
+        yaw: 0.0,
+        color: 0x5c3420ff,
+        mat: Mat::Wood,
+    });
+    for x in [-0.32f32, -0.12] {
+        pr(
+            &mut p,
+            [x, -0.13, z + 0.42],
+            [x, 0.13, z + 0.42],
+            0.02,
+            0.02,
+            0xf0c850ff,
+            Mat::Metal,
+        );
+        pr(
+            &mut p,
+            [x, -0.12, z + 0.51],
+            [x, 0.12, z + 0.51],
+            0.018,
+            0.018,
+            0xf0c850ff,
+            Mat::Metal,
+        );
+    }
+    (p, b)
+}
+
 pub fn sheet() -> super::china::Sheet {
     super::china::Sheet::new(
         N_ROAD,
-        N_ROAD,
+        // (in rows: a sheet much wider than this some phones do not take)
+        super::COLS.min(N_ROAD),
         (GREAT_FW, GREAT_FH),
         ROAD_ANCHOR,
         |k| match k {
             WAGON_WRECK => wreck(),
             OXCART..=8 => oxcart(k - OXCART),
-            TUSKER.. => tusker(k - TUSKER),
+            TUSKER..=12 => tusker(k - TUSKER),
+            PONY..=16 => pony(k - PONY),
+            PACKOX.. => packox(k - PACKOX),
             _ => wagon(k),
         },
     )

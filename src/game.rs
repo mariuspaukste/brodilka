@@ -6486,8 +6486,17 @@ mod tests {
     fn a_walk_sets_off_and_comes_to_a_halt_gently() {
         let mut g = Game::new(1997);
         g.create("Stroller", false, 0, "warrior", [0, 0, 0]);
+        // (with nobody to walk round)
+        g.ents.truncate(1);
         let (sx, sy) = g.ents[0].tile();
-        assert!(g.walk_to(sx, sy + 4, 0));
+        // (straight on: round a corner the crow's way is shorter than the foot's)
+        assert!([(0, 1), (0, -1), (1, 0), (-1, 0)]
+            .into_iter()
+            .any(|(dx, dy)| {
+                g.walk_to(sx + dx * 4, sy + dy * 4, 0)
+                    && (g.ents[0].path.iter().enumerate())
+                        .all(|(k, p)| *p == (sx + dx * (k as i32 + 1), sy + dy * (k as i32 + 1)))
+            }));
         let mut speeds = vec![];
         let mut t = 0.0;
         while !g.ents[0].path.is_empty() && t < 10.0 {

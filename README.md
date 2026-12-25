@@ -1299,6 +1299,26 @@ and the corn, Greyhallow the iron and the salt.
   little it wants of them. Nothing brings them but a traveller through a
   moongate.
 
+**And so have the far lands.** Six more towns, and four goods that nobody
+else makes: **emberspice** and **gold**, **furs** and **amber**.
+
+- **Hrafnvik** in Hrimland trades with the North, through the moongate by
+  Greyhallow: furs and amber come one way on pack ponies, corn, iron and salt
+  go the other. Snow drifts over the gate, and some winters the traps are empty.
+- **Zafaran**, **Milh** and **Hajar** in the Burning Sea send one another
+  emberspice, salt, and glass and iron, by camel. Now and then there is a worm
+  asleep across the road, or raiders at the wells; or a great blow, and
+  emberspice for the asking.
+- **Dzimba** and **Samaki** in Nyanza have gold and corn, and want salt: it
+  goes from Milh to Hajar, through the moongate, and round the lake on
+  long-horned oxen, and is three times the price when it gets there. It is lions
+  that lie in wait.
+- These four sell for three times their price and more in China, Rome and the
+  North, and nothing brings them there but a traveller.
+
+A save from before them has its towns, markets and caravans as they were
+(`economy::kept_as`): the new towns join in as in a quiet year.
+
 **A caravan of one's own** (`src/game/vans.rs`). Any provisioner of a town
 that trades has *Thy caravan* at the foot of the shop's window: beasts and a
 carter for 500 gold, three at the most. Pick a town, fill it with what is in

@@ -1067,6 +1067,37 @@ static ITEMS_DEF: &[ItemDef] = &[
         plural: "pinches of emberspice",
         ..B
     },
+    // what the far lands trade (`economy.rs`)
+    ItemDef {
+        id: "furs",
+        name: "bundle of furs",
+        k: K::Resource,
+        price: 60,
+        stack: true,
+        icon: "🦊",
+        plural: "bundles of furs",
+        ..B
+    },
+    ItemDef {
+        id: "amber",
+        name: "piece of amber",
+        k: K::Resource,
+        price: 45,
+        stack: true,
+        icon: "🟡",
+        plural: "pieces of amber",
+        ..B
+    },
+    ItemDef {
+        id: "golddust",
+        name: "quill of gold dust",
+        k: K::Resource,
+        price: 90,
+        stack: true,
+        icon: "🪶",
+        plural: "quills of gold dust",
+        ..B
+    },
     ItemDef {
         id: "starglass",
         name: "shard of starglass",

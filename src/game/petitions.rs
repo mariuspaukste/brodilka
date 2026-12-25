@@ -434,7 +434,11 @@ impl Game {
 
 impl Sites {
     pub(super) fn line(&self) -> String {
-        let mut s = format!("{},{}", self.town, self.other);
+        let mut s = format!(
+            "{},{}",
+            economy::kept_as(self.town),
+            economy::kept_as(self.other)
+        );
         for (x, y) in self.at {
             s.push_str(&format!(",{x},{y}"));
         }
@@ -451,12 +455,14 @@ impl Sites {
         for (p, q) in at.iter_mut().zip(xy.chunks(2)) {
             *p = (q[0], q[1]);
         }
-        let ok = (FOUNDED as i32..TOWNS as i32).contains(t)
-            && (0..TOWNS as i32).contains(o)
+        let kept = |t: i32| economy::kept_town(t.max(0) as usize);
+        let (t, o) = (kept(*t), kept(*o));
+        let ok = (FOUNDED..TOWNS).contains(&t)
+            && (0..TOWNS).contains(&o)
             && at.iter().all(|p| inb(p.0, p.1));
         ok.then_some(Sites {
-            town: *t as usize,
-            other: *o as usize,
+            town: t,
+            other: o,
             at,
         })
     }

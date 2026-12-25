@@ -16,7 +16,7 @@ pub const N_TOWNS: usize = 18;
 /// Maidenburg's (`world/magd.rs`), as the map has it
 pub const T_RIDER: usize = T_TOWNS + 14;
 /// which look each of the `economy::LANDS` has
-pub const LOOKS: [usize; 6] = [0, 0, 1, 2, 3, 4];
+pub const LOOKS: [usize; 9] = [0, 0, 1, 2, 3, 4, 1, 3, 2];
 pub const TOWN_NAMES: [&str; N_TOWNS] = [
     "Tea pavilion",
     "Market cross",

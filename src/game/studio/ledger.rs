@@ -7,7 +7,7 @@ use super::*;
 use crate::economy::{self, Book, Changes, FOUNDED, GOODS, KINDS, TOWNS, TOWN_WORDS};
 
 /// the quarter (`QUARTERS`) a town founded in each of the `LANDS` is built as
-const BUILT_AS: [usize; 6] = [3, 7, 0, 6, 6, 2];
+const BUILT_AS: [usize; 9] = [3, 7, 0, 6, 6, 2, 8, 9, 10];
 /// The walls houses have in one of the `LANDS`.
 pub(in crate::game) fn walls_of(land: usize) -> &'static [u8] {
     QUARTERS[BUILT_AS[land]].1
@@ -558,7 +558,7 @@ mod tests {
 
     #[test]
     fn a_town_can_be_founded_in_every_land() {
-        for land in [0, 2, 3, 4, 5] {
+        for land in [0, 2, 3, 4, 5, 6, 7, 8] {
             let mut g = open();
             let (mut tried, mut well) = (0, 0);
             let mut at: Vec<(i32, i32)> = (16..W - 16)

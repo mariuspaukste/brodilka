@@ -1429,7 +1429,7 @@ mod tests {
         let (p, bad) = Plan::parse(
             "plan 1\nrow 5 5 1.2.3\nrow 99999 1 2.0.0.1.0.0.0\nrow 4 238 2.0.0.1.0.0.0*9\n\
              house 1 1 999 4 1 6 0\nfloor 1.1\nfolk npc:999 1 1 0\nart 1 2 2 0 solid x\npx zzzz\nhm\n\
-             trade make town gold = 5\ntrade",
+             trade make town gems = 5\ntrade",
         );
         assert_eq!(bad.len(), 10, "{bad:?}");
         assert!(p.houses.is_empty() && p.folk.is_empty() && p.art.is_empty());

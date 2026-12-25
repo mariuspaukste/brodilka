@@ -1213,6 +1213,11 @@ impl Game {
                                 _ if economy::region_of(town) == 1 => {
                                     "By road, there and back in a day. There are wolves about."
                                 }
+                                _ if economy::land_of(town) == economy::NYANZA
+                                    && economy::land_of(to) == economy::NYANZA =>
+                                {
+                                    "By road, there and back in a day. There are lions about."
+                                }
                                 _ => "By road, there and back in a day. There are bandits about.",
                             }
                             .into(),

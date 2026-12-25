@@ -3,13 +3,17 @@
 //! are any.
 use super::china::*;
 use super::empires::{EMP_END, EMP_Y0, ROMA as ROMA_AT};
+use super::erg::{ERG_END, ERG_Y0, HAJAR as HAJAR_AT, MILH as MILH_AT, ZAFARAN as ZAFARAN_AT};
+use super::norse::{HRAFNVIK, NOR_END, NOR_Y0};
+use super::nyanza::{DZIMBA as DZIMBA_AT, NYA_END, NYA_Y0, SAMAKI as SAMAKI_AT};
 use super::ostia::OSTIA as OSTIA_AT;
 use super::south::{KANAK as KANAK_AT, SURYA as SURYA_AT};
 use super::vela::{VELA_END, VELA_Y0};
 use super::*;
 use crate::economy::{
-    book, land_of, there, towns_of, DESERT, DUSKHOLD, FOUNDED, KANAK, LANDS, OSTIA, PORT, ROMA,
-    SHABWA, SURYA, TOWN, TOWNS, VELA, VILLAGE,
+    book, land_of, there, towns_of, DESERT, DUSKHOLD, DZIMBA, ERG, FOUNDED, GATED, HAJAR, HRAFN,
+    HRIM, KANAK, LANDS, MILH, NYANZA, OSTIA, PORT, ROMA, SAMAKI, SHABWA, SURYA, TOWN, TOWNS, VELA,
+    VILLAGE, ZAFARAN,
 };
 
 /// in Velaquara, the quay by the harbour, and where its ships lie
@@ -57,6 +61,9 @@ impl Map {
             realms::R_TROPICS => Some(3),
             realms::R_DESERT => Some(DESERT),
             realms::R_ROME => Some(5),
+            realms::R_NORSE => Some(HRIM),
+            realms::R_ERG => Some(ERG),
+            realms::R_NYANZA => Some(NYANZA),
             _ => None,
         }
     }
@@ -77,6 +84,12 @@ impl Map {
             SHABWA => r(self.shabwa),
             ROMA => ROMA_AT,
             OSTIA => OSTIA_AT,
+            HRAFN => HRAFNVIK,
+            ZAFARAN => ZAFARAN_AT,
+            MILH => MILH_AT,
+            HAJAR => HAJAR_AT,
+            DZIMBA => DZIMBA_AT,
+            SAMAKI => SAMAKI_AT,
             FOUNDED.. => (book().found[t - FOUNDED].as_ref()).map_or((0, 0, 1, 1), |m| m.rect),
             _ => r(self.hold),
         }
@@ -106,24 +119,27 @@ impl Map {
             2 => (0, 200),
             3 => (205, 340),
             DESERT => (326, LAND_H),
+            HRIM => (NOR_Y0, NOR_END),
+            ERG => (ERG_Y0, ERG_END),
+            NYANZA => (NYA_Y0, NYA_END),
             _ => (EMP_Y0, EMP_END),
         };
-        // (to the desert and back it is through the moongate)
-        let dry = |t: usize| land_of(t) == DESERT;
-        if dry(from) != dry(to) {
+        // (to the desert and back, to Hrimland and to Nyanza it is through
+        // the moongate)
+        let (la, lb) = (land_of(from), land_of(to));
+        if GATED.contains(&(la.min(lb), la.max(lb))) {
             let pair = self.gates.chunks(2).find_map(|g| {
                 let (p, q) = (*g.first()?, *g.get(1)?);
-                let r = (self.realm(p.0, p.1), self.realm(q.0, q.1));
-                match r {
-                    (realms::R_TROPICS, realms::R_DESERT) => Some((p, q)),
-                    (realms::R_DESERT, realms::R_TROPICS) => Some((q, p)),
-                    _ => None,
+                let r = (self.trade_land(p.0, p.1)?, self.trade_land(q.0, q.1)?);
+                if r == (la, lb) {
+                    Some((p, q))
+                } else {
+                    (r == (lb, la)).then_some((q, p))
                 }
             });
-            let Some((wet, sand)) = pair else {
+            let Some((go, come)) = pair else {
                 return vec![];
             };
-            let (go, come) = if dry(to) { (wet, sand) } else { (sand, wet) };
             let mut w = self.way_between(band(from), a, go, false);
             let on = self.way_between(band(to), come, b, false);
             if w.is_empty() || on.is_empty() {
@@ -320,6 +336,31 @@ mod tests {
                 }
             }
             assert_eq!(m.trade_region(120, 1140), Some(0));
+        }
+    }
+
+    #[test]
+    fn salt_goes_one_way_over_the_burning_sea_and_gold_the_other() {
+        for seed in [1, 42, 1997, 640] {
+            let m = generate(seed);
+            for (a, b, gates) in [
+                (TOWN, HRAFN, 1),
+                (ZAFARAN, MILH, 0),
+                (ZAFARAN, HAJAR, 0),
+                (MILH, HAJAR, 0),
+                (HAJAR, DZIMBA, 1),
+                (DZIMBA, SAMAKI, 0),
+            ] {
+                let w = m.goods_way(a, b, false);
+                assert!((25..420).contains(&w.len()), "{seed} {a} {b}: {}", w.len());
+                for (t, end) in [(a, w[0]), (b, w[w.len() - 1])] {
+                    assert_eq!(m.trade_town(end.0, end.1), Some(t), "{seed} {end:?}");
+                }
+                let far = (w.windows(2))
+                    .filter(|p| (p[0].0 - p[1].0).abs().max((p[0].1 - p[1].1).abs()) > 1)
+                    .count();
+                assert_eq!(far, gates, "{seed} {a} {b}");
+            }
         }
     }
 

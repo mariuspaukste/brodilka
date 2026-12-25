@@ -11,8 +11,8 @@
 //! from the economy's own list; nothing of them is saved.
 use super::*;
 use crate::economy::{
-    name, region_of, Key, Trouble, DUSKHOLD, FLOOD, HURRICANE, KANAK, KARAK, KINDS, OSTIA, ROMA,
-    SHABWA, SNOW, STORMS, SURYA, TOWN, VELA, VILLAGE,
+    name, region_of, Key, Trouble, DUSKHOLD, DZIMBA, FLOOD, HAJAR, HRAFN, HURRICANE, KANAK, KARAK,
+    KINDS, MILH, OSTIA, ROMA, SAMAKI, SHABWA, SNOW, STORMS, SURYA, TOWN, VELA, VILLAGE, ZAFARAN,
 };
 use crate::sim::DAY;
 
@@ -143,12 +143,22 @@ impl Game {
             let to = match a {
                 2 => 0,
                 TOWN => VILLAGE,
-                VILLAGE | KARAK => TOWN,
+                VILLAGE | KARAK | HRAFN => TOWN,
                 DUSKHOLD => KARAK,
                 SURYA => KANAK,
                 KANAK | SHABWA => SURYA,
                 ROMA => OSTIA,
                 OSTIA => ROMA,
+                ZAFARAN => MILH,
+                MILH | SAMAKI => {
+                    if a == MILH {
+                        HAJAR
+                    } else {
+                        DZIMBA
+                    }
+                }
+                HAJAR => MILH,
+                DZIMBA => SAMAKI,
                 _ => 2,
             };
             *self.goods_road((a, to, 0)).first()?
@@ -188,13 +198,24 @@ impl Game {
         // (a barricade is across the road, whichever way that goes)
         let turned = dir.0.abs() < dir.1.abs();
         if KINDS[key.0].camp {
-            let who = if key.1 >= SURYA {
-                ["Bhawani", "Thakur Singh", "Kalua", "Phulmati"][key.1 + key.2 & 3].to_string()
-            } else if key.1 >= TOWN {
-                ["Black Hob", "Meg Thorn", "Long Wat", "Redcap Nan"][key.1 + key.2 & 3].to_string()
-            } else {
-                let captain = ["Fang", "Huang", "Zhu", "Lin"][key.1 + key.2 & 3];
-                format!("Rebel captain {captain}")
+            let k = key.1 + key.2 & 3;
+            let (who, man, m) = match region_of(key.1) {
+                0 => {
+                    let captain = ["Fang", "Huang", "Zhu", "Lin"][k];
+                    (format!("Rebel captain {captain}"), "a rebel", "bandit")
+                }
+                1 => {
+                    let who = ["Black Hob", "Meg Thorn", "Long Wat", "Redcap Nan"][k];
+                    (who.to_string(), "an outlaw", "bandit")
+                }
+                2 => {
+                    let who = ["Bhawani", "Thakur Singh", "Kalua", "Phulmati"][k];
+                    (who.to_string(), "a dacoit", "dacoit")
+                }
+                _ => {
+                    let who = ["Aghilas", "Tin Hinan", "Bakka", "Uncle Amastan"][k];
+                    (who.to_string(), "a raider", "nomad")
+                }
             };
             let near = |g: &mut Game, r: (i32, i32)| g.free_near(spot, r.0, r.1).unwrap_or(spot);
             let at = near(self, (1, 2));
@@ -202,21 +223,8 @@ impl Game {
             put(self, "a barricade", EK::Npc(V_FOLK), spot, 500, turned);
             for _ in 0..3 {
                 let at = near(self, (1, 3));
-                let m = mon_idx(if key.1 >= SURYA { "dacoit" } else { "bandit" });
-                put(
-                    self,
-                    if key.1 >= SURYA {
-                        "a dacoit"
-                    } else if key.1 >= TOWN {
-                        "an outlaw"
-                    } else {
-                        "a rebel"
-                    },
-                    EK::Mon(m),
-                    at,
-                    MONS[m].hp,
-                    false,
-                );
+                let m = mon_idx(m);
+                put(self, man, EK::Mon(m), at, MONS[m].hp, false);
             }
         } else {
             let man = [
@@ -234,6 +242,12 @@ impl Game {
                 "Shaykh Umar",
                 "Aedile Cornelia",
                 "Harbourmaster Varro",
+                "Sigrid Two-Ledgers",
+                "Lady Yasmin of the Wells",
+                "Haddu the salt-reeve",
+                "Old Anir",
+                "Chief Steward Tapiwa",
+                "Mama Asha",
             ][key.1];
             put(
                 self,
@@ -329,7 +343,13 @@ impl Game {
         if KINDS[p.key.0].camp {
             return Some((
                 vec![
-                    if a >= TOWN {
+                    if region_of(a) == 3 {
+                        format!(
+                            "\"No camels from {} to {}. These were our wells before they were anybody's road.\"",
+                            name(a),
+                            name(b)
+                        )
+                    } else if a >= TOWN {
                         format!(
                             "\"No wagons from {} to {}. The Shadow had our farms, and the lords sent us nothing.\"",
                             name(a),
@@ -441,7 +461,9 @@ impl Game {
                         "monsoon" => (sky::Weather::Rain, [t.key.1, t.key.1]),
                         "cyclone" => (sky::Weather::Storm, [t.key.1, t.key.2]),
                         // (the sand in the air: one sees as far as in a fog)
-                        "sandstorm" => (sky::Weather::Fog, [SHABWA, SHABWA]),
+                        "sandstorm" if t.key.2 == SHABWA => (sky::Weather::Fog, [SHABWA, SHABWA]),
+                        "sandstorm" => (sky::Weather::Fog, [t.key.1, t.key.2]),
+                        "drifts" => (sky::Weather::Snow, [t.key.2, t.key.2]),
                         _ => return None,
                     },
                 };

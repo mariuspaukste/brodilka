@@ -24,7 +24,7 @@ pub const PRICE: i64 = 500;
 pub const ROOM: f32 = 8.0;
 /// what is traded by the load, and the share of a town's own price that it
 /// brings in there, and is had for by the load (`Game::load_cost`)
-const BULK: [&str; 15] = [
+const BULK: [&str; 19] = [
     "bread",
     "tea",
     "silk",
@@ -40,6 +40,10 @@ const BULK: [&str; 15] = [
     "frankincense",
     "oliveoil",
     "amphora",
+    "emberspice",
+    "furs",
+    "amber",
+    "golddust",
 ];
 const SHARE: f32 = 0.95;
 /// the carter's wage for a journey, and a guard's
@@ -137,7 +141,7 @@ impl Van {
         let trip = self.trip.as_ref().map_or(String::new(), |t| {
             format!(
                 "{},{},{:.0},{:.0},{}",
-                t.to,
+                economy::kept_as(t.to),
                 t.back as u8,
                 t.start,
                 t.dur,
@@ -147,8 +151,8 @@ impl Van {
         format!(
             "{};{};{};{};{};{};{trip}",
             self.id,
-            self.town,
-            self.to,
+            economy::kept_as(self.town),
+            economy::kept_as(self.to),
             self.guard as u8,
             self.last,
             load.join(",")
@@ -159,7 +163,9 @@ impl Van {
         let [id, town, to, guard, last, load, trip] = v[..] else {
             return None;
         };
-        let town_of = |s: &str| s.parse().ok().filter(|&t: &usize| economy::there(t));
+        let town_of = |s: &str| {
+            (s.parse().ok().map(economy::kept_town)).filter(|&t: &usize| economy::there(t))
+        };
         let load = (load.split(','))
             .filter_map(|l| {
                 let (id, n) = l.split_once(':')?;
@@ -482,11 +488,7 @@ impl Game {
             risk: None,
             ..t
         });
-        let who = if region_of(t.to) == 1 {
-            "Wolves fell"
-        } else {
-            "Bandits fell"
-        };
+        let who = format!("{} fell", cargo::robbers((v.town, t.to, 0)).1);
         self.touch_ui();
         self.news(
             format!(
@@ -514,7 +516,6 @@ impl Game {
                 };
                 let icon = match (region_of(v.town), v.leg()) {
                     (_, Some((a, b))) if by_water(a, b) => "⛵",
-                    (1, _) => "🐴",
                     (_, Some((a, b))) => cargo::way_icon((a, b, 0)),
                     _ => "🐪",
                 };

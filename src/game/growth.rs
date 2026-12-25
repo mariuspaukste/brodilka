@@ -558,12 +558,19 @@ impl Game {
                     up,
                     ..
                 } = l;
+                let town = economy::kept_as(*town);
                 format!("{town},{x},{y},{w},{h},{style},{up}")
             })
-            .chain(
-                (self.growth.works.iter())
-                    .map(|w| format!("{},{},{},{},{}", w.town, w.what, w.x, w.y, w.wide)),
-            )
+            .chain((self.growth.works.iter()).map(|w| {
+                format!(
+                    "{},{},{},{},{}",
+                    economy::kept_as(w.town),
+                    w.what,
+                    w.x,
+                    w.y,
+                    w.wide
+                )
+            }))
             .chain(self.growth.sites.iter().map(|s| s.line()))
             .collect()
     }
@@ -611,7 +618,9 @@ impl Game {
                 self.growth.sites.extend(super::petitions::Sites::parse(&v));
                 continue;
             }
+            let kept = |t: i32| economy::kept_town(t.max(0) as usize) as i32;
             if let [t, what, x, y, wide] = v[..] {
+                let t = kept(t);
                 let known = (FOUNDED as i32..TOWNS as i32).contains(&t)
                     && economy::there(t as usize)
                     && (0..2).contains(&what)
@@ -643,7 +652,7 @@ impl Game {
                 continue;
             };
             let l = Lot {
-                town: t.clamp(0, TOWNS as i32) as usize,
+                town: kept(t) as usize,
                 x,
                 y,
                 w,
