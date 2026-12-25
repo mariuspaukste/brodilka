@@ -1308,6 +1308,16 @@ and the corn, Greyhallow the iron and the salt.
   little it wants of them. Nothing brings them but a traveller through a
   moongate.
 
+**Every town has a council**, which sits once in five days and settles what the
+town will do till the next time: guards on the roads (a third of the robbers), a
+full granary, new fields, money lent to the workshops, open table for everybody,
+higher tolls at the gate or none. They say so in the street, and `economy council`
+in the console says what each has settled on. What it settles on is drawn by lot,
+weighted by how the town stands. A **decision server** (`server/`, a small
+Cloudflare Worker with a decision model) may do the weighing instead, if one is
+set up: see `server/README.md`, and `mind` in the console. Nothing waits for it,
+and when it is away or its free day is used up the dice take over.
+
 **And so have the far lands.** Six more towns, and four goods that nobody
 else makes: **emberspice** and **gold**, **furs** and **amber**.
 

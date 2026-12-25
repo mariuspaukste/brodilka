@@ -1,0 +1,48 @@
+# The decision server
+
+A small Cloudflare Worker that lets a decision model (Clef-flash, on Workers AI)
+choose what the town councils of Brodilka do. **The game does not need it**:
+without it, or when it is slow, away, or has used up the day's free allowance,
+the councils go by the game's own arithmetic and dice.
+
+## Put it online, from a browser
+
+1. Make a free account at <https://dash.cloudflare.com>, or sign in.
+2. Go to **Workers & Pages**, make a new one, and choose to **import a repository**.
+   Let Cloudflare see `brodilka` on GitHub, and pick it.
+3. Set the **root directory** to `server`. Leave the build command empty; the
+   deploy command is `npx wrangler deploy`. The name is `brodilka-mind`.
+4. Deploy. Its address is like `https://brodilka-mind.<your-name>.workers.dev`.
+   Opened in a browser it says `"ok": true`.
+
+From then on it is put online again by itself with each change to the repository.
+
+## Join the game to it
+
+In the game's console (the `~` key, or Help → Console):
+
+    mind https://brodilka-mind.<your-name>.workers.dev
+
+This is for the one device, to try it. For everybody, put the same address in
+`MIND_AT` in `web/main.js`. `mind` alone says how it is doing, `mind off` stops
+asking, and `economy council` says what each council has settled on, and whether
+by the server or the dice.
+
+## What it costs
+
+On Cloudflare's **free** plan it cannot cost anything: when the day's allowance
+is gone the model stops answering till midnight UTC, and the games throw dice.
+On a **paid** plan there is no such stop, and what is over the allowance is
+billed.
+
+## What is sent
+
+How the towns stand (their names, money, bread, troubles), and nothing about
+the player. Nothing is kept here. Cloudflare sees the player's address, as any
+web server does.
+
+## Tests
+
+    node --test
+
+They use a stand-in for the model; nothing is sent anywhere.

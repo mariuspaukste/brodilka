@@ -1,0 +1,23 @@
+# The decision server (see README.md here). Put online with `npx wrangler deploy`
+# in this folder, or from Cloudflare's page by joining it to this repository.
+name = "brodilka-mind"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+[ai]
+binding = "AI"
+
+[vars]
+# the pages that may ask it
+ORIGINS = "https://mariuspaukste.github.io"
+# clef-flash is quick and cheap; clef thinks harder, at six times the cost
+MODEL = "clef-flash"
+
+# one address, so many questions a minute (a game asks once in some minutes)
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+[observability]
+enabled = true

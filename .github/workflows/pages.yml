@@ -32,6 +32,9 @@ jobs:
           node-version: 22
       - name: Smoke-test the wasm
         run: node tools/smoke.mjs target/wasm32-unknown-unknown/release/brodilka.wasm
+      - name: Test the decision server
+        run: node --test
+        working-directory: server
       - name: Assemble site
         run: |
           mkdir -p dist

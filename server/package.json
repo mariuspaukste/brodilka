@@ -1,0 +1,6 @@
+{
+  "name": "brodilka-mind",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

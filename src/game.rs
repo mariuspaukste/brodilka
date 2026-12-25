@@ -4895,6 +4895,8 @@ impl Game {
                                     let e = &self.sim.economy;
                                     own = e.troubles.iter().filter_map(|x| x.said_in(t)).collect();
                                     own.extend(e.purse_talk(t).map(String::from));
+                                    // (and what their council is about: `economy/council.rs`)
+                                    own.extend(e.council_said(t).map(String::from));
                                 }
                             }
                             if self.reciting(id) {

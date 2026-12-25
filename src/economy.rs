@@ -48,6 +48,9 @@
 
 use crate::data::ItemDef;
 
+pub mod council;
+use council::{Odds, Seat};
+
 pub const GOODS: usize = 25;
 /// the towns of the world as it is made, and with room for those founded in
 /// the studio (`FOUNDED` on)
@@ -1940,6 +1943,12 @@ pub struct Economy {
     /// how strong the dark powers of the North are, 0 to 1 (`sim.rs`: not
     /// kept here): the stronger, the more goes wrong there
     pub war: f32,
+    /// what each town's council has settled on (`economy/council.rs`); the
+    /// decision server's word for its next sitting, and the last day asked for
+    /// (neither is kept)
+    pub seats: [Seat; TOWNS],
+    pub advice: [Option<(i64, Odds)>; TOWNS],
+    pub asked: i64,
 }
 
 /// All that must be made for `d` to be left over: x = A x + d, the using up
@@ -1981,6 +1990,9 @@ impl Economy {
             seed: 0,
             paid: 0.0,
             war: 0.5,
+            seats: [Seat::NONE; TOWNS],
+            advice: [None; TOWNS],
+            asked: 0,
         };
         // (a world begins in quiet times)
         while e.day < day {
@@ -2037,6 +2049,9 @@ impl Economy {
         for l in &mut self.road {
             l.sent -= on;
         }
+        for s in &mut self.seats {
+            s.until = s.until.saturating_sub(on);
+        }
         out
     }
 
@@ -2077,7 +2092,9 @@ impl Economy {
                 out.extend(self.begin(key, days).map(|s| (n, s)));
             }
         }
+        out.extend(self.sit());
         out.extend(self.step());
+        self.sat();
         out.extend(self.fare());
         out
     }
@@ -2259,7 +2276,11 @@ impl Economy {
             } else {
                 (1.6 / dear).min(1.0).powi(2) * (0.75 + 0.25 * self.wealth(t)).clamp(0.6, 1.3)
             };
-            b.want[t][g] * self.towns[t].people * self.times(t, g, |k| k.asks) * buy
+            b.want[t][g]
+                * self.towns[t].people
+                * self.times(t, g, |k| k.asks)
+                * self.asked_more(t, g)
+                * buy
                 + SHIPS[g] * ships
         })
     }
@@ -2442,7 +2463,10 @@ impl Economy {
     /// that are there. (Fewer hands on the same fields: each brings in more.)
     fn most(&self, t: usize, g: usize) -> f32 {
         let p = self.towns[t].people;
-        book().cap[t][g] * if g == GRAIN { p.sqrt() } else { p } * self.times(t, g, |k| k.makes)
+        book().cap[t][g]
+            * if g == GRAIN { p.sqrt() } else { p }
+            * self.times(t, g, |k| k.makes)
+            * self.made_more(t, g)
     }
 
     /// How scarce good `g` is in town `t`: 1 with the store it likes.
@@ -2463,7 +2487,7 @@ impl Economy {
                 let mut best: Vec<(usize, f32)> = (0..TOWNS)
                     .filter(|&to| to != from && !self.closed(from, to))
                     .map(|to| {
-                        let freight = b.road[from][to].0 / WORK[g];
+                        let freight = b.road[from][to].0 / WORK[g] * self.toll(from, to);
                         (to, self.towns[to].price[g] - here - freight)
                     })
                     .filter(|b| b.1 > 0.0)
@@ -2479,7 +2503,9 @@ impl Economy {
                         .filter(|l| l.to == to && l.good == g)
                         .map(|l| l.n)
                         .sum();
-                    let lack = 1.2 * STORE_DAYS * usual(to)[g] - self.towns[to].store[g] - coming;
+                    let lack = 1.2 * STORE_DAYS * self.laid_by(to, g) * usual(to)[g]
+                        - self.towns[to].store[g]
+                        - coming;
                     // (bread is always to be had on credit)
                     let trust = if g == GRAIN { 1.0 } else { self.credit(to) };
                     let n = (spare * 0.35).min(lack * (gain * 2.0).min(1.0)) * trust;
@@ -2782,7 +2808,7 @@ impl Economy {
             })
             .collect();
         format!(
-            "{}|{}|{}|{shut}|{}|{}|{}",
+            "{}|{}|{}|{shut}|{}|{}|{}|{}",
             self.day,
             towns.join(";"),
             road.join(";"),
@@ -2791,7 +2817,8 @@ impl Economy {
             (self.growth.iter())
                 .map(|g| format!("{},{:.2},{}", g.size, g.luck, g.room))
                 .collect::<Vec<_>>()
-                .join(";")
+                .join(";"),
+            self.seats_kept()
         )
     }
     pub fn load(s: &str) -> Option<Economy> {
@@ -2924,6 +2951,10 @@ impl Economy {
             seed,
             paid: 0.0,
             war: 0.5,
+            // (earlier saves knew no councils)
+            seats: Self::seats_from(p.next().unwrap_or(""), day),
+            advice: [None; TOWNS],
+            asked: 0,
         })
     }
 }

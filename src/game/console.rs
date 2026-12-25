@@ -46,6 +46,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("clear", "", "clear the console"),
     ("fps", "", "show or hide the frame rate"),
     ("canvas", "[gpu|memory]", "where the world is painted"),
+    ("mind", "[on|off|address]", "the decision server the councils ask: whether it answers, and where it is"),
     ("where", "", "where you stand: tile, realm, ground"),
     ("tp", "<x> <y> | <place> | gate <n>", "go somewhere at once"),
     ("places", "[filter]", "list the named places tp knows"),
@@ -96,8 +97,8 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ),
     (
         "economy",
-        "[town] | shut|open <town> | purse <town> <%> | run <days> | trouble [what] [town] [days] | calm",
-        "the books of the towns in this part of the world: prices, stores, what was made; shut or open a town's roads; run the markets ahead; bring on a drought, flood, rebels and so on, or end them all",
+        "[town] | council | shut|open <town> | purse <town> <%> | run <days> | trouble [what] [town] [days] | calm",
+        "the books of the towns in this part of the world: prices, stores, what was made; what their councils have settled on; shut or open a town's roads; run the markets ahead; bring on a drought, flood, rebels and so on, or end them all",
     ),
     (
         "caravans",
@@ -778,6 +779,7 @@ impl Game {
         let e = &mut self.sim.economy;
         match a.first() {
             None => e.books(|t| region_of(t) == here),
+            Some(&"council" | &"councils") => e.councils(|t| region_of(t) == here),
             Some(&w @ ("shut" | "open")) => match town(a.get(1)) {
                 Some(t) => {
                     e.shut[t] = w == "shut";

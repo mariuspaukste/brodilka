@@ -446,7 +446,8 @@ impl Game {
         let trip = own.and_then(|id| self.van(id)).and_then(|v| v.trip.clone());
         let ambush = match &trip {
             Some(t) => t.risk,
-            None => (lot(way, 2) < self.road_risk(way)).then(|| 0.25 + 0.5 * lot(way, 3)),
+            None => (lot(way, 2) < self.road_risk(way) * self.sim.economy.watched(way.0, way.1))
+                .then(|| 0.25 + 0.5 * lot(way, 3)),
         };
         let ambush = ambush
             .map(|a| road.len() as f32 * a)

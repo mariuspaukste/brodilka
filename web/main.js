@@ -991,6 +991,57 @@ async function usePack() {
   document.querySelector('.create h1').textContent = packInfo.name;
   document.querySelector('.create .sub').textContent = packInfo.subtitle;
 }
+// ------------------------------------------------------------ decision server
+// The councils of the towns may ask a decision server what to settle on
+// (`server/`, `src/economy/council.rs`). It is asked a game day ahead, some
+// minutes, so the game never waits for it; and when it does not answer, or its
+// day's allowance is used up, it is left alone for a while and the councils
+// throw dice, as they do when there is none.
+const MIND_AT = ''; // where it is, for everybody: '' for none
+const MIND_KEY = 'brodilka.mind'; // this device's own: an address, or 'off'
+const mind = { until: 0, wait: 0, busy: false, told: 0, last: '' };
+const mindAt = () => { const v = lsGet(MIND_KEY); return v === 'off' ? '' : v || MIND_AT; };
+async function mindTick() {
+  const at = mindAt();
+  if (!at || !ex || !created || mind.busy || document.hidden || Date.now() < mind.until) return;
+  const n = ex.council_ask();
+  if (!n) return;
+  const body = outStr(n);
+  mind.busy = true;
+  let until = 0;
+  try {
+    // (as plain text: a browser need not ask leave first)
+    const r = await fetch(at, { method: 'POST', body, headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', signal: AbortSignal.timeout(20000) });
+    const a = await r.json();
+    if (!a.ok) { until = Math.min(+a.until || 0, Date.now() + 864e5); throw new Error(a.why || r.status); }
+    const rows = Object.entries(a.towns || {}).map(([t, o]) => `${t}:${Object.entries(o).map(([m, v]) => `${m}=${v}`).join(',')}`);
+    if (rows.length) mind.told += ex.council_hear(writeIn([a.day, ...rows].join(';').slice(0, 9000)));
+    [mind.wait, mind.last] = [0, ''];
+  } catch (e) {
+    mind.last = String(e && e.message || e);
+    mind.wait = Math.min(Math.max(10, mind.wait * 2), 120); // minutes: 10, 20, 40, …
+    mind.until = until > Date.now() ? until : Date.now() + mind.wait * 60e3;
+  } finally { mind.busy = false; }
+}
+setInterval(mindTick, 5000);
+function mindSays() {
+  const at = mindAt();
+  if (!at) return `mind off: the councils throw dice (mind <address of a decision server>${MIND_AT ? ' | mind on' : ''})`;
+  const rest = mind.until > Date.now();
+  return `mind on · ${at} · ${rest ? `resting until ${new Date(mind.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (${mind.last}); the councils throw dice` : 'ready'} · ${mind.told} councils advised (mind off | on | <address>)`;
+}
+function mindSet(v) {
+  if (v === 'off') lsSet(MIND_KEY, 'off');
+  else if (v === 'on') { if (lsGet(MIND_KEY) === 'off') lsDel(MIND_KEY); }
+  else {
+    let u = null;
+    try { u = new URL(/^https?:/.test(v) ? v : 'https://' + v); } catch (_) { /* not an address */ }
+    if (!u || (u.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname))) return '! mind on | off | https://…';
+    lsSet(MIND_KEY, u.href);
+  }
+  Object.assign(mind, { until: 0, wait: 0, last: '' });
+  return mindSays();
+}
 // ------------------------------------------------------------------ see-through
 // The circle of transparency about the player (`src/render/see.rs`): its size
 // (off, small, medium, large) and how much shows through inside it are kept
@@ -2047,6 +2098,7 @@ function conRun(line) {
     conPrint(`seethrough ${SEE_NAMES[see.size]} ${see.show}% (seethrough off | small | medium | large, and how much shows inside it, 0-90%)`);
     return;
   }
+  if (w === 'mind') { const v = line.split(/\s+/)[1]; conPrint(v ? mindSet(v) : mindSays()); return; }
   if (w === 'fpscap') {
     const v = line.split(/\s+/)[1];
     if (v !== undefined) {

@@ -601,6 +601,22 @@ pub extern "C" fn pack_info() -> usize {
 pub extern "C" fn studio_load(len: usize, mine: u32) -> usize {
     out(game::studio::hand_plan(&pack_text(len), mine != 0))
 }
+/// What the decision server is to be asked for the councils that sit
+/// tomorrow (`economy/council.rs`), in OUT: 0 when there is nothing to ask.
+#[no_mangle]
+pub extern "C" fn council_ask() -> usize {
+    let g = g();
+    if !g.created {
+        return 0;
+    }
+    g.sim.economy.ask().map_or(0, out)
+}
+/// Its answer (in the input buffer): how many councils it is for.
+#[no_mangle]
+pub extern "C" fn council_hear(len: usize) -> usize {
+    let s = input(len);
+    g().sim.economy.hear(&s)
+}
 /// The month and the day it is where the player sits (`game/fetes.rs`).
 #[no_mangle]
 pub extern "C" fn today(month: u32, day: u32) {
