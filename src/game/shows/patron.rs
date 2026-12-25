@@ -68,6 +68,8 @@ fn word(name: &str) -> &'static str {
         "Evenna" => "I hold up the sky. Then my arms ache, and it is night: so that is why.",
         "Corisande" => "There is a star missing from my left sleeve. If thou shouldst look up, and there is one too many, say nothing.",
         "Liswyn" => "I am the youngest. They still tell people that I am only three hundred.",
+        "Pippa" => "It is much easier without the pails.",
+        "Old Linnet" => "They lift; I say oh. At my age one is glad of a speaking part.",
         _ => "They dance; I count; and nobody ever throws a flower at the drum.",
     }
 }
@@ -95,7 +97,8 @@ impl Game {
                 What::Star,
             ];
             let h = house.iter().position(|w| *w == s.what)?;
-            (m < 4).then_some((k, h, t))
+            // (or the fourth of the elves', who came last)
+            (m < 4 || m == t.places.len()).then_some((k, h, t))
         })
     }
     /// The act that is on, or that they are changing for.

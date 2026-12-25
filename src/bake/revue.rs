@@ -192,11 +192,20 @@ const HALL: [Dress; 6] = [
 pub fn sheet(of: usize) -> Sheet {
     let at = (PROP_FW, PROP_FH);
     if of == 2 {
-        return Sheet::new(moonhall::TROUPE * FIGURES, COLS, at, PROP_ANCHOR, |k| {
-            let mut p = vec![];
-            moonhall::dancer(&mut p, k / FIGURES, k % FIGURES);
-            grown(p)
-        });
+        return Sheet::new(
+            moonhall::WITH_FOURTH * FIGURES,
+            COLS,
+            at,
+            PROP_ANCHOR,
+            |k| {
+                let mut p = vec![];
+                match (k / FIGURES).checked_sub(moonhall::TROUPE) {
+                    None => moonhall::dancer(&mut p, k / FIGURES, k % FIGURES),
+                    Some(n) => moonhall::fourth(&mut p, n == 1, k % FIGURES),
+                }
+                grown(p)
+            },
+        );
     }
     if of == 1 {
         let n = DANCERS + HALL.len();

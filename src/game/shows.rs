@@ -229,6 +229,9 @@ const MIRRORS: Troupe = Troupe {
     ],
     ..TEMPLE
 };
+/// Where the fourth dancer's place is, at Sivaine's left hand: empty, until
+/// somebody has been told of it (*The Fourth Was Laughing*).
+const FOURTH: (f32, f32) = (196.0, 208.8);
 const STAR: Troupe = Troupe {
     stage: (197, 209),
     floor: crate::bake::P_MOON + 6,
@@ -254,9 +257,9 @@ const STAR: Troupe = Troupe {
         "I came in for a moment, out of the rain. It was another king, then.",
     ],
     places: [
-        (195.0, 208.8, 1.0),
-        (197.0, 208.8, 1.0),
-        (199.0, 208.8, 1.0),
+        (194.0, 208.8, 1.0),
+        (198.0, 208.8, 1.0),
+        (200.0, 208.8, 1.0),
         (192.0, 210.0, 1.0),
         (202.0, 210.0, 1.0),
         (192.0, 212.0, -1.0),
@@ -344,6 +347,56 @@ impl Show {
 }
 
 impl Game {
+    /// Who has the fourth part in the elves' dance, if anybody: the girl or
+    /// her grandmother, and their picture's number.
+    fn fourth_due(&self) -> Option<(&'static str, usize)> {
+        match self.tale_ending("The Fourth Was Laughing")?.as_str() {
+            "pippa" => Some(("Pippa", 6)),
+            "come" => Some(("Old Linnet", 7)),
+            _ => None,
+        }
+    }
+    /// And who is up there now.
+    pub(super) fn fourth_on(&self) -> Option<&'static str> {
+        let s = self.shows.iter().find(|s| s.what == What::Star)?;
+        (s.cast.len() > STAR.places.len()).then(|| self.fourth_due().map(|f| f.0))?
+    }
+    /// She comes up, once it is her part; and does as the others do.
+    fn fourth_tick(&mut self, k: usize, act: Option<usize>) {
+        let n = STAR.places.len();
+        let due = self.fourth_due();
+        // (another ending, from the console, and it is another's part)
+        if let Some(i) = self.shows[k].cast.get(n).and_then(|c| self.alive(c.0)) {
+            if due.is_none_or(|d| d.0 != self.ents[i].name) {
+                let id = self.ents[i].id;
+                self.shows[k].cast.truncate(n);
+                self.despawn(&[id]);
+                self.tales_away();
+            }
+        }
+        if let (Some((name, _)), true) = (due, self.shows[k].cast.len() == n) {
+            let id = self.nid();
+            let (x, y) = FOURTH;
+            let mut e = Ent::new(
+                id,
+                EK::Npc(V_FOLK),
+                name.into(),
+                x as i32,
+                y.round() as i32,
+                400,
+            );
+            (e.x, e.y) = (x, y);
+            e.dir8 = dir8_of(0.0, 1.0);
+            (e.anim.vdir, e.anim.face, e.anim.back) = (e.dir8, -1.0, false);
+            self.ents.push(e);
+            self.shows[k].cast.push((id, 0.0, 0.0, None));
+            self.tales_away();
+        }
+        if let (Some((_, who)), Some(c)) = (due, self.shows[k].cast.get_mut(n)) {
+            // (her own steps: the fifth of them in `render/studio.rs`)
+            c.3 = Some(6 << 8 | act.map_or(255, |_| 4 << 4 | who));
+        }
+    }
     pub fn in_show(&self, id: u32) -> bool {
         (self.shows.iter()).any(|s| s.cast.iter().any(|c| c.0 == id))
             || (self.fair.as_ref()).is_some_and(|f| f.cast.iter().any(|c| c.0 == id))
@@ -440,6 +493,7 @@ impl Game {
                     .collect();
                 self.despawn(&ids);
                 self.shows.clear();
+                self.tales_away();
             }
             return;
         }
@@ -510,6 +564,7 @@ impl Game {
         if shown && (!on || !same || away > UNSEEN) {
             let ids: Vec<u32> = self.shows[k].cast.drain(..).map(|c| c.0).collect();
             self.despawn(&ids);
+            self.tales_away();
             return;
         }
         if !shown && on && same && away < SEEN {
@@ -760,6 +815,15 @@ impl Game {
             }
         }
         self.tale_told(k, beat);
+        if self.shows[k].what == What::Star {
+            self.fourth_tick(k, act);
+            // (it is part of it, now)
+            let up = act.is_some() && beat % 24 == 7 && self.fourth_on() == Some("Old Linnet");
+            if let Some(i) = who(self, 0).filter(|&i| up && near(self, i)) {
+                let i = self.alive(self.shows[k].cast[10].0).unwrap_or(i);
+                self.ents[i].talk("Oh!", 0xffd0e0ff);
+            }
+        }
         // (they do fall; nobody has ever found out from where)
         let (px, py) = self.ents[0].tile();
         let within = self.map.building_at(px, py) == self.map.building_at(t.stage.0, t.stage.1);

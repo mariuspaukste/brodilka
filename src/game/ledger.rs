@@ -18,7 +18,7 @@ pub struct About {
 /// and its picture, if it has one.
 #[derive(Clone, Debug)]
 pub struct End {
-    key: String,
+    pub key: String,
     name: String,
     plate: Option<String>,
 }

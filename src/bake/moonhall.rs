@@ -427,6 +427,228 @@ pub(super) fn dancer(p: &mut P, who: usize, k: usize) {
     }
 }
 
+/// how many there are with the fourth, who is a girl or her grandmother
+pub(super) const WITH_FOURTH: usize = TROUPE + 2;
+/// The fourth (*The Fourth Was Laughing*, `web/studio/plan.txt`), `old` or
+/// not, in the eight figures of her own part, two to a beat: a hand given, a
+/// turn, under an arm, and up. No elf: a blue frock, an apron, round ears.
+pub(super) fn fourth(p: &mut P, old: bool, k: usize) {
+    const FROCK: u32 = 0x4870a8ff;
+    const LIT: u32 = 0x7ca4d8ff;
+    const LINEN: u32 = 0xf4f0e4ff;
+    const BOOT: u32 = 0x5c3818ff;
+    let (skin, hair) = if old {
+        (0xe0b090ff, 0xf0ece4ff)
+    } else {
+        (0xe8b48cff, 0x7c4c24ff)
+    };
+    let z = 0.28;
+    let (beat, half) = (k / 2, k % 2);
+    // how high she gets, and how low; both less than they were
+    let (up, down) = if old { (0.1, 0.07) } else { (0.34, 0.2) };
+    let (rise, turn, lean) = match (beat, half) {
+        (0, 0) => (0.0, 0.0, 0.04),
+        (0, _) => (0.03, 0.0, -0.02),
+        (1, 0) => (0.03, 0.25, 0.0),
+        (1, _) => (0.03, 0.6, 0.0),
+        (2, 0) => (-down, 0.0, 0.12),
+        (2, _) => (-down * 0.8, 0.0, -0.12),
+        (_, 0) => (up, 0.0, 0.0),
+        _ => (up * 0.6, 0.0, 0.0),
+    };
+    // (she was never as tall as they are)
+    let low = -0.1;
+    let pel = [0.0, 0.0, z + 0.86 + low + rise];
+    let chest = [0.02, lean, pel[2] + 0.31];
+    let head = [0.05, lean * 1.5, chest[2] + 0.35];
+    // ---- her legs, and her boots
+    for s in [-1.0f32, 1.0] {
+        let top = [0.0, s * 0.07, pel[2] - 0.06];
+        let (knee, foot) = match beat {
+            // (one of the two leaves the ground behind)
+            3 if s > 0.0 => ([-0.1, 0.16, pel[2] - 0.34], [-0.36, 0.24, pel[2] - 0.5]),
+            3 => ([0.1, -0.12, pel[2] - 0.36], [0.02, -0.14, pel[2] - 0.7]),
+            1 if s > 0.0 => ([0.18, 0.08, pel[2] - 0.3], [0.04, 0.03, pel[2] - 0.52]),
+            2 => ([0.16, s * 0.18, z + 0.36], [0.0, s * 0.17, z + 0.06]),
+            _ => ([0.03, s * 0.08, z + 0.4], [0.0, s * 0.08, z + 0.06]),
+        };
+        pr(p, top, knee, 0.075, 0.055, skin, Mat::Matte);
+        pr(p, knee, foot, 0.058, 0.046, BOOT, Mat::Matte);
+        pr(
+            p,
+            foot,
+            [foot[0] + 0.11, foot[1], foot[2] - 0.02],
+            0.05,
+            0.04,
+            BOOT,
+            Mat::Matte,
+        );
+    }
+    // ---- the frock, out in the turn and up in the leap; the apron on it
+    let wide = [0.24, 0.42, 0.28, 0.4][beat];
+    let long = [0.5, 0.42, 0.42, 0.36][beat];
+    let n = 16;
+    for j in 0..n {
+        let a = j as f32 / n as f32 * TAU;
+        let at = |t: f32| {
+            let r = 0.1 + (wide - 0.1) * t;
+            [
+                a.cos() * r,
+                a.sin() * r * 1.1 - lean * 0.8 * t,
+                pel[2] + 0.06 - long * t,
+            ]
+        };
+        let front = a.cos() > 0.62;
+        let c = if front {
+            LINEN
+        } else {
+            [FROCK, LIT, FROCK, FROCK][j % 4]
+        };
+        pr(p, at(0.0), at(0.5), 0.04, 0.06, c, Mat::Cloth);
+        pr(p, at(0.5), at(1.0), 0.06, 0.075, c, Mat::Cloth);
+        ball(
+            p,
+            at(1.02),
+            0.04,
+            if front { FROCK } else { LINEN },
+            Mat::Cloth,
+        );
+    }
+    pr(
+        p,
+        [0.0, 0.0, pel[2] + 0.06],
+        chest,
+        0.1,
+        0.12,
+        FROCK,
+        Mat::Cloth,
+    );
+    pr(
+        p,
+        [0.09, 0.0, pel[2] + 0.1],
+        [0.1, lean, chest[2]],
+        0.05,
+        0.06,
+        LINEN,
+        Mat::Cloth,
+    );
+    // (an oak-tree, with a hole in it)
+    ball(p, [0.16, lean, chest[2]], 0.03, 0x409048ff, Mat::Cloth);
+    pr(
+        p,
+        [0.0, lean - 0.1, chest[2] + 0.1],
+        [0.0, lean + 0.1, chest[2] + 0.1],
+        0.06,
+        0.06,
+        FROCK,
+        Mat::Cloth,
+    );
+    pr(
+        p,
+        [0.03, lean, chest[2] + 0.16],
+        head,
+        0.038,
+        0.038,
+        skin,
+        Mat::Matte,
+    );
+    // ---- arms
+    for s in [-1.0f32, 1.0] {
+        let o = [0.0, lean + s * 0.13, chest[2] + 0.1];
+        let at = |x: f32, y: f32, u: f32| [x, lean + s * y, o[2] + u];
+        let (el, ha) = match (beat, half) {
+            // her right hand to whoever holds one out to it
+            (0, _) if s < 0.0 => (
+                at(0.06, 0.32, 0.02),
+                at(0.08, 0.56, 0.06 + 0.05 * half as f32),
+            ),
+            (0, _) => (at(0.03, 0.26, 0.2), at(0.04, 0.2, 0.44)),
+            (1, _) => (at(0.03, 0.25, 0.22), at(0.04, 0.06, 0.46)),
+            (2, _) => (at(0.08, 0.3, -0.08), at(0.12, 0.5, -0.12 - 0.1 * s * lean)),
+            _ => (at(0.02, 0.28, 0.2), at(0.05, 0.46, 0.44)),
+        };
+        let m = [0, 1, 2].map(|i| o[i] + (el[i] - o[i]) * 0.6);
+        pr(p, o, m, 0.058, 0.05, FROCK, Mat::Cloth);
+        ball(p, m, 0.05, LINEN, Mat::Cloth);
+        pr(p, m, el, 0.04, 0.034, skin, Mat::Matte);
+        pr(p, el, ha, 0.034, 0.026, skin, Mat::Matte);
+        ball(p, ha, 0.036, skin, Mat::Matte);
+    }
+    // ---- her face, laughing; the ears, that are round
+    ball(p, head, 0.1, skin, Mat::Matte);
+    ball(
+        p,
+        [head[0] - 0.035, head[1], head[2] + 0.03],
+        0.108,
+        hair,
+        Mat::Hair,
+    );
+    for s in [-1.0f32, 1.0] {
+        ball(
+            p,
+            [head[0] + 0.005, head[1] + s * 0.1, head[2] - 0.01],
+            0.03,
+            skin,
+            Mat::Matte,
+        );
+        let e = [head[0] + 0.092, head[1] + s * 0.038, head[2] + 0.012];
+        pr(
+            p,
+            e,
+            [e[0] - 0.006, e[1] + s * 0.018, e[2] - 0.004],
+            0.012,
+            0.008,
+            0x281818ff,
+            Mat::Detail,
+        );
+        ball(
+            p,
+            [head[0] + 0.08, head[1] + s * 0.056, head[2] - 0.03],
+            0.02,
+            0xf09c84ff,
+            Mat::Detail,
+        );
+    }
+    pr(
+        p,
+        [head[0] + 0.094, head[1] - 0.026, head[2] - 0.046],
+        [head[0] + 0.094, head[1] + 0.026, head[2] - 0.046],
+        0.016,
+        0.016,
+        0xfcf4e4ff,
+        Mat::Detail,
+    );
+    if old {
+        ball(
+            p,
+            [head[0] - 0.09, head[1], head[2] + 0.12],
+            0.07,
+            hair,
+            Mat::Hair,
+        );
+    } else {
+        // two plaits, that go wherever she has just been
+        for s in [-1.0f32, 1.0] {
+            let fly = if beat == 1 || beat == 3 { 0.3 } else { 0.1 };
+            let v = arc(5, |t| {
+                [
+                    head[0] - 0.08 - fly * t,
+                    head[1] + s * (0.08 + 0.1 * t),
+                    head[2] - (0.42 - fly) * t,
+                ]
+            });
+            chain(p, &v, 0.042, 0.026, hair, Mat::Hair);
+            ball(p, v[5], 0.034, LIT, Mat::Cloth);
+        }
+    }
+    let (sn, cs) = (turn * TAU).sin_cos();
+    for q in p {
+        for v in [&mut q.a, &mut q.b] {
+            (v[0], v[1]) = (v[0] * cs - v[1] * sn, v[0] * sn + v[1] * cs);
+        }
+    }
+}
+
 /// One of them in silver, `size` of life, her feet at `at`.
 fn silver(p: &mut P, who: usize, k: usize, size: f32, at: V3) {
     let mut q = vec![];

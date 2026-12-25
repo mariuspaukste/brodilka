@@ -192,18 +192,40 @@ impl Game {
                 // the dance of the house; then what the temples' dancers
                 // are asked for: slow as a river, quick as a thief, and a
                 // peacock, who stops to be looked at (`shows/patron.rs`)
-                const DANCE: [(f32, [u8; 16]); 4] = [
+                const DANCE: [(f32, [u8; 16]); 5] = [
                     (3.2, [0, 1, 2, 3, 0, 1, 2, 3, 5, 4, 7, 6, 5, 4, 7, 6]),
                     (2.0, [0, 0, 1, 1, 2, 2, 3, 3, 7, 7, 6, 6, 5, 5, 4, 4]),
                     (4.4, [4, 5, 4, 5, 0, 1, 0, 1, 6, 7, 6, 7, 2, 3, 2, 3]),
                     (2.6, [6, 6, 7, 7, 6, 6, 7, 7, 0, 1, 2, 3, 3, 2, 1, 0]),
+                    // the fourth's own: a hand, a turn, under, and up
+                    (3.2, [0, 1, 0, 1, 2, 3, 2, 3, 4, 4, 5, 5, 6, 6, 6, 7]),
                 ];
                 let (fast, steps) = DANCE[(k >> 4 & 7) % DANCE.len()];
                 let f = steps[(t * fast) as usize % 16] as usize;
                 let (ax, ay) = bake::PROP_ANCHOR;
                 let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);
+                // (the fourth goes up, on the last beat; her grandmother less)
+                let beat = (t * fast) % 16.0;
+                let up = match k & 15 {
+                    n @ (6 | 7) if k >> 8 == 6 && beat > 12.0 => {
+                        let high = if n == 6 { 17.0 } else { 5.0 };
+                        ((beat - 12.0) / 4.0 * std::f32::consts::PI).sin() * high * z
+                    }
+                    _ => 0.0,
+                };
                 let k = (k & 15) * bake::revue::FIGURES + f;
-                c.sprite(id, k, fw, fh, ax, ay, sx, sy, z, (e.anim.face < 0.0) as u32);
+                c.sprite(
+                    id,
+                    k,
+                    fw,
+                    fh,
+                    ax,
+                    ay,
+                    sx,
+                    sy - up,
+                    z,
+                    (e.anim.face < 0.0) as u32,
+                );
             }
             return;
         }

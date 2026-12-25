@@ -2680,6 +2680,33 @@ fn the_fourth_was_laughing_is_played() {
             assert!(say(&mut g, what).len() > 30, "{who}");
             bye(&mut g);
         }
+        // at dusk she is upon the stage; and not in her seat as well
+        g.time = ((g.time / crate::sim::DAY).floor() + 1.5) * crate::sim::DAY;
+        stand(&mut g, 197, 211);
+        run(&mut g, 3.0);
+        let two = |g: &Game, who: &str| {
+            let of = |e: &&Ent| e.name == who && !g.tales.away.contains(&e.id);
+            g.ents
+                .iter()
+                .filter(of)
+                .map(|e| (e.y < 209.5, e.id))
+                .collect::<Vec<_>>()
+        };
+        match seat {
+            Some((who, _)) => {
+                let v = two(&g, who);
+                assert!(v.len() == 1 && v[0].0, "{who}: {v:?}");
+                let pic = g.show_prop(v[0].1).unwrap();
+                assert!(pic >> 8 == 6 && matches!(pic & 255, 70 | 71 | 255), "{pic}");
+                assert!(g.dance_talk(v[0].1).is_some());
+                stand(&mut g, 100, 90);
+                assert_eq!(two(&g, who).len(), 1);
+                assert!(!two(&g, who)[0].0, "back in her seat");
+            }
+            None => assert_eq!(g.shows.iter().map(|s| s.cast.len()).max(), Some(10)),
+        }
+        // (before they begin, she is in the Hall like anybody else)
+        g.time = (g.time / crate::sim::DAY).floor() * crate::sim::DAY + crate::sim::DAY * 1.08;
         // whoever has come is there, and again when the game is taken up
         if let Some((who, at)) = seat {
             let there = |g: &mut Game| {
@@ -2703,6 +2730,18 @@ fn the_fourth_was_laughing_is_played() {
         }
         well(&g);
     }
+    // and one can see what comes of it without playing it
+    let mut g = shipped(640);
+    assert!(g
+        .console("quest end the fourth was laughing never")
+        .contains("pippa"));
+    let r = g.console("quest end the fourth was laughing pippa");
+    assert!(r.contains("has ended"), "{r}");
+    g.time = (g.time / crate::sim::DAY).floor() * crate::sim::DAY + crate::sim::DAY * 1.5;
+    stand(&mut g, 197, 211);
+    run(&mut g, 3.0);
+    assert!(g.shows.iter().any(|s| s.cast.len() == 11));
+    well(&g);
     use crate::bake::plates::{known, plate};
     for p in [
         "steps:h-u-",

@@ -1575,7 +1575,7 @@ impl Game {
     // ------------------------------------------------------------ a quest's creatures
 
     /// Find again who is out of sight.
-    fn tales_away(&mut self) {
+    pub(super) fn tales_away(&mut self) {
         let names: Vec<String> = (self.tales.list.iter())
             .filter_map(|t| self.tales.kept.get(&t.id))
             .flat_map(|k| k.away.iter().cloned())
@@ -1584,6 +1584,10 @@ impl Game {
             .filter_map(|n| self.person(n))
             .map(|i| self.ents[i].id)
             .collect();
+        // (and who is upon the stage is not also in the third row)
+        if let Some(i) = self.fourth_on().and_then(|n| self.person(n)) {
+            self.tales.away.push(self.ents[i].id);
+        }
     }
 
     // ------------------------------------------------------------ what a quest builds
@@ -1872,6 +1876,20 @@ impl Game {
         let t = &self.tales;
         let mut l = t.list.iter().filter(|q| q.title.to_lowercase() == title);
         l.any(|q| t.kept.get(&q.id).is_some_and(|k| k.done))
+    }
+    /// How the quest of this title ended, by what its script calls it.
+    pub(super) fn tale_ending(&self, title: &str) -> Option<String> {
+        let q = (self.tales.list.iter()).find(|q| q.title.eq_ignore_ascii_case(title))?;
+        let k = self.tales.kept.get(&q.id).filter(|k| k.done)?;
+        let vals = if q.lua.is_some() {
+            self.tale_vals(q)
+        } else {
+            k.vals.clone()
+        };
+        vals.into_iter().find_map(|v| match v {
+            (n, Plain::Str(s)) if n == "ending" => Some(s.to_string()),
+            _ => None,
+        })
     }
     /// The quests seen to the end, the latest first: which, and their titles.
     pub(super) fn tales_done(&self) -> Vec<(u16, String)> {
@@ -2363,7 +2381,36 @@ impl Game {
                     None => "! no such quest".into(),
                 }
             }
-            Some(o) => format!("! quest [log|reset [title]|stage <title> <n>], not '{o}'"),
+            Some("end") => {
+                // as if it had ended so (but for what is given, and built)
+                let Some(k) = (a.len() > 2)
+                    .then(|| find(self, &a[1..a.len() - 1]))
+                    .flatten()
+                else {
+                    return "! quest end <title> <which ending>".into();
+                };
+                let (id, title) = (self.tales.list[k].id, self.tales.list[k].title.clone());
+                let ends: Vec<String> = (self.tales.list[k].about.ends.iter())
+                    .map(|e| e.key.clone())
+                    .collect();
+                let how = a[a.len() - 1].to_lowercase();
+                if !ends.contains(&how) {
+                    return format!("! {title} ends as: {}", ends.join(", "));
+                }
+                self.tales_keep();
+                let kept = self.tales.kept.entry(id).or_default();
+                (kept.begun, kept.done, kept.mark) = (true, true, None);
+                kept.vals.retain(|v| v.0 != "ending" && v.0 != "how");
+                for n in ["ending", "how"] {
+                    kept.vals.push((n.into(), Plain::Str(how.as_str().into())));
+                }
+                self.tales.list.clear();
+                self.tales.stale = true;
+                format!("{title} has ended, as '{how}'")
+            }
+            Some(o) => format!(
+                "! quest [log|reset [title]|stage <title> <n>|end <title> <ending>], not '{o}'"
+            ),
         }
     }
 

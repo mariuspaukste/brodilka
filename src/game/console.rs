@@ -143,7 +143,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("seed", "", "the world's seed"),
     (
         "quest",
-        "[log|reset [title]|stage <title> <n>]",
+        "[log|reset [title]|stage <title> <n>|end <title> <ending>]",
         "the quests made in the studio: how each stands, what they printed, begin them again",
     ),
     ("lua", "<code>", "run a line of Lua as a quest would"),
@@ -970,7 +970,7 @@ impl Game {
             ("studio" | "build", 1) => ["off", "info", "export", "import", "reset"]
                 .map(String::from)
                 .to_vec(),
-            ("quest" | "quests", 1) => ["log", "reset", "stage"].map(String::from).to_vec(),
+            ("quest" | "quests", 1) => ["log", "reset", "stage", "end"].map(String::from).to_vec(),
             ("house", 1) => ["build", "go"].map(String::from).to_vec(),
             ("help", 1) => COMMANDS.iter().map(|c| c.0.to_string()).collect(),
             ("tp" | "goto" | "teleport" | "places", _) => {

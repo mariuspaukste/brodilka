@@ -362,7 +362,7 @@ closes it. `help` lists everything; `help <command>` explains one.
 | `caravans [n\|ambush]` | the caravans, wagons and boats of this part of the world: list them, go to one, set bandits (or wolves) on the nearest |
 | `bloodmoon` | tonight the moon rises red (toggle) |
 | `carriage [phaeton\|traction\|course]` | a steam carriage of your own set down beside you (in Velaquara); `course` sets the Proving Ground out again |
-| `quest` · `quest log` · `quest stage <title> <n>` · `quest reset [title]` | the studio's quests: how each stands, what went wrong, set or begin again |
+| `quest` · `quest log` · `quest stage <title> <n>` · `quest end <title> <ending>` · `quest reset [title]` | the studio's quests: how each stands, what went wrong, set, end (to see what comes of it) or begin again |
 | `lua <code>` | run a line of Lua as a quest would |
 | `studio` · `studio export` · `studio import` · `studio reset` · `studio info` | the build studio: see below |
 | `seethrough <off\|small\|medium\|large> [n%]` | the circle of transparency about you: its size, and how much of what stands in front shows inside it (default medium, 30%) |
@@ -515,7 +515,7 @@ Tower*, at Dzimba in Nyanza, where six birds are to be turned each to what it
 watches; *The Trial of the Lion*, there too, before a court of beasts, of one who
 says that he did it; *The Fourth Was Laughing*, at the Hall of the Evening Star
 in Amberwood, of a dance for three with a place kept in it, whose steps are to
-be got from what the others do about it;
+be got from what the others do about it, and who may come and dance them;
 and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The journal's second tab lists them all (`src/game/ledger.rs`): those under
