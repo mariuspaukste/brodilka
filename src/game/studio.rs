@@ -466,6 +466,11 @@ pub fn catalog() -> &'static [Thing] {
                 ("Sphinx", stood(P_ERG + 23)),
                 ("Obelisk", stood(P_ERG + 24)),
                 ("Great scales", stood(P_ERG + 25)),
+                ("Money-changer's table", stood(P_ERG + 26)),
+                ("Bales and chests", stood(P_ERG + 27)),
+                ("Empty stall", stood(P_ERG + 28)),
+                ("Mat and bowl", hung(P_ERG + 29)),
+                ("Board of debts", stood(P_ERG + 30)),
                 ("Worm, rearing", stood(P_ERG + 2)),
                 ("Starfish", plant(P_STARFISH)),
                 (

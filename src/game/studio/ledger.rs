@@ -400,13 +400,15 @@ impl Game {
                     .collect();
                 let (x, y) = self.map.city_mid(t);
                 format!(
-                    "{{\"t\":{t},\"word\":{},\"name\":{},\"land\":{},\"new\":{},\"grown\":{},\"x\":{x},\"y\":{y},\"people\":{},\"hands\":{},\"goods\":[{}],\"roads\":[{}],\"bad\":[{}]}}",
+                    "{{\"t\":{t},\"word\":{},\"name\":{},\"land\":{},\"new\":{},\"grown\":{},\"x\":{x},\"y\":{y},\"people\":{},\"gold\":{},\"purse\":{},\"hands\":{},\"goods\":[{}],\"roads\":[{}],\"bad\":[{}]}}",
                     esc(w),
                     esc(&cap(&economy::name(t))),
                     economy::land_of(t),
                     t >= FOUNDED,
                     (t.checked_sub(FOUNDED)).map_or(0, |k| e.growth[k].size),
                     (me.people * 100.0).round(),
+                    me.gold.round(),
+                    (e.wealth(t) * 100.0).round(),
                     r2(b.hands[t]),
                     goods.join(","),
                     roads.join(","),

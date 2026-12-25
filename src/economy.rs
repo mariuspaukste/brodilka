@@ -24,9 +24,19 @@
 //! on a road. What is made, what is asked for and which ways are open change
 //! while it lasts, and the rest follows.
 //!
+//! **Money** goes the other way to the goods. Whoever a load comes in to pays
+//! for it, whoever sent it is paid, and what is lost on the road nobody pays
+//! for. A town with a full purse (`Town::gold` over `par`) buys more and all
+//! is a little dearer there, so that goods come and the money goes out again;
+//! one with an empty purse buys less, sells cheaper, and is paid for it; one
+//! deep in debt has no credit for anything but bread. So no town drains the
+//! rest for good (Hume's old answer to that); and a great city that eats more
+//! than it makes lives on the rents of the others (`Town::rent`). Which are
+//! rich and which
+//! are poor just now is to be seen in the streets (`game/purse.rs`).
+//!
 //! It is plain numbers, kept in the save; the only chance in it is what goes
-//! wrong and when, drawn from the world's seed. The
-//! towns do not yet pay one another: who owes whom is not reckoned.
+//! wrong and when, drawn from the world's seed.
 
 use crate::data::ItemDef;
 
@@ -638,6 +648,10 @@ pub struct Book {
     pub found: [Option<Found>; TOWNS - FOUNDED],
     /// what goes through each town on an ordinary day (reckoned from the rest)
     usual: [Goods; TOWNS],
+    /// what one of each good is worth at the cost of making it, in gold
+    value: Goods,
+    /// and the gold a town has by it when it is neither rich nor poor
+    par: [f32; TOWNS],
 }
 /// The words a plan uses for the towns and the goods.
 pub const GOOD_WORDS: [&str; GOODS] = [
@@ -709,11 +723,18 @@ impl Book {
             every: TROUBLE_EVERY,
             found: std::array::from_fn(|_| None),
             usual: [[0.0; GOODS]; TOWNS],
+            value: [0.0; GOODS],
+            par: [0.0; TOWNS],
         };
         b.reckon();
         b
     }
     fn reckon(&mut self) {
+        self.value = std::array::from_fn(|g| {
+            let mut one = [0.0; GOODS];
+            one[g] = 1.0;
+            worth(&one)
+        });
         for t in 0..TOWNS {
             self.usual[t] = std::array::from_fn(|i| {
                 let into: f32 = (0..GOODS).map(|g| 0.65 * self.cap[t][g] * USES[g][i]).sum();
@@ -725,7 +746,13 @@ impl Book {
                 };
                 self.want[t][i] + ships + into + 0.3 * self.cap[t][i]
             });
+            let day: f32 = (0..GOODS).map(|g| self.usual[t][g] * self.value[g]).sum();
+            self.par[t] = (PAR_DAYS * day).max(1000.0);
         }
+    }
+    /// The gold town `t` has by it when it is neither rich nor poor.
+    pub fn par(&self, t: usize) -> f32 {
+        self.par[t]
     }
     /// With the studio's changes; and those that make no sense.
     pub fn with(changes: &Changes) -> (Book, Vec<String>) {
@@ -840,6 +867,21 @@ pub fn open_book(changes: &Changes) -> Vec<String> {
 
 /// a town likes so many days' use of everything in its store
 const STORE_DAYS: f32 = 8.0;
+/// It is neither rich nor poor with so many days' trade in its purse; may owe
+/// so much of that before it has no more credit; and so much of what it is
+/// over or short each day is buried under floors, or dug up.
+const PAR_DAYS: f32 = 6.0;
+const CREDIT: f32 = 0.5;
+const HOARDED: f32 = 0.015;
+/// What a town takes in by trade, one year with another, most of it owes in
+/// rents and dues to whoever is short; reckoned over so many days.
+const RENTS: f32 = 0.85;
+const RENT_DAYS: f32 = 100.0;
+/// A town is rich with so many times its usual gold, and poor with so little.
+pub const RICH: f32 = 1.6;
+pub const POOR: f32 = 0.4;
+/// what comes back of a hundred gold lent to a town
+pub const BACK: f32 = 1.1;
 /// the least and the most scarcity does to a price
 pub const LOW: f32 = 0.4;
 pub const HIGH: f32 = 3.0;
@@ -862,6 +904,12 @@ pub struct Town {
     pub short: Goods,
     /// how much of the town is there: 1 when none have left it
     pub people: f32,
+    /// what is in its purse, in gold; below 0, what it owes the others
+    pub gold: f32,
+    /// what it pays in rents each day (or lives on, below 0)
+    pub rent: f32,
+    /// and what it owes the player
+    pub owed: f32,
 }
 impl Town {
     /// Town `t` in an ordinary year.
@@ -872,6 +920,9 @@ impl Town {
             made: [0.0; GOODS],
             short: [0.0; GOODS],
             people: 1.0,
+            gold: book().par[t],
+            rent: 0.0,
+            owed: 0.0,
         }
     }
 }
@@ -1392,7 +1443,7 @@ pub const KINDS: [Kind; 34] = [
         at: &[(ROMA, ROMA)],
         days: (7, 12),
         makes: &[],
-        asks: &[(WINE, 3.0), (GRAIN, 1.3), (INCENSE, 2.5), (OIL, 1.6)],
+        asks: &[(WINE, 3.5), (GRAIN, 1.3), (INCENSE, 2.5), (OIL, 1.6)],
         leaves: &[],
         roads: Roads::Open,
         comes: "The Emperor gives games at {t}. All the land is coming, and all of it is thirsty.",
@@ -1611,6 +1662,9 @@ pub struct Economy {
     /// how the founded towns have fared
     pub growth: [Growth; TOWNS - FOUNDED],
     pub seed: u32,
+    /// gold paid back to the player, to be put in the bank (not kept here:
+    /// `game/purse.rs` takes it the same moment)
+    pub paid: f32,
     /// how strong the dark powers of the North are, 0 to 1 (`sim.rs`: not
     /// kept here): the stronger, the more goes wrong there
     pub war: f32,
@@ -1653,6 +1707,7 @@ impl Economy {
             troubles: vec![],
             growth: [Growth::NONE; TOWNS - FOUNDED],
             seed: 0,
+            paid: 0.0,
             war: 0.5,
         };
         // (a world begins in quiet times)
@@ -1853,23 +1908,84 @@ impl Economy {
             .product()
     }
 
-    /// What town `t` asks for today.
-    fn wants(&self, t: usize) -> Goods {
-        let ships = if t != 3 || self.shut[3] {
+    /// How many times the ordinary the ships of farther lands ask for today.
+    fn ships(&self) -> f32 {
+        if self.shut[PORT] {
             0.0
         } else if fleet(self.day) {
             FLEET_ASKS
         } else {
             1.0
-        };
+        }
+    }
+    /// How full a town's purse is: 1 as a rule, below 0 when it owes.
+    pub fn wealth(&self, t: usize) -> f32 {
+        self.towns[t].gold / book().par[t]
+    }
+    /// Where there is money all is a little dearer, and where there is none
+    /// a little cheaper.
+    fn level(&self, t: usize) -> f32 {
+        (1.0 + 0.045 * (self.wealth(t) - 1.0)).clamp(0.92, 1.1)
+    }
+    /// What part of what it would buy a town may have on credit.
+    fn credit(&self, t: usize) -> f32 {
+        (1.0 + self.wealth(t) / CREDIT).clamp(0.0, 1.0)
+    }
+    /// The purses at the end of a day: what is put by and what is dug up,
+    /// what is paid back to the player, and what there is to tell of it.
+    fn purses(&mut self, was: &[Town; TOWNS]) -> Vec<Told> {
+        let b = book();
+        let mut out = vec![];
+        for t in (0..TOWNS).filter(|&t| there(t)) {
+            let (par, w) = (b.par[t], &mut self.towns[t]);
+            w.rent += (w.gold - was[t].gold - w.rent) / RENT_DAYS;
+            w.gold += (par - w.gold) * HOARDED - RENTS * w.rent;
+            w.gold = w.gold.clamp(-CREDIT * 1.4 * par, 8.0 * par);
+            // (once it is on its feet: a tenth of what it has, till all is paid)
+            if w.owed > 0.0 && w.gold > 0.5 * par {
+                let pay = w.owed.min((0.02 * w.gold).max(100.0)).round().max(1.0);
+                w.gold -= pay;
+                w.owed = (w.owed - pay).max(0.0);
+                self.paid += pay;
+                if w.owed < 1.0 {
+                    w.owed = 0.0;
+                    out.push((
+                        region_of(t),
+                        format!("{} has paid thee back all it owed.", cap(&name(t))),
+                    ));
+                }
+            }
+        }
+        out
+    }
+    /// What is said in the street of a town's purse, when there is anything to
+    /// say.
+    pub fn purse_talk(&self, t: usize) -> Option<&'static str> {
+        match self.wealth(t) {
+            w if w >= RICH => Some("We have never had such a year. My neighbour has gilded his gate; and it is not even a good gate."),
+            w if w < 0.0 => Some("The town owes money to everybody. They have started to count the candles."),
+            w if w < POOR => Some("Purses are thin. One buys half an onion, these days, and goes back for the other half."),
+            _ => None,
+        }
+    }
+    /// The player lends a town so much: it will pay back `BACK` times that.
+    pub fn lend(&mut self, t: usize, n: f32) {
+        self.towns[t].gold += n;
+        self.towns[t].owed += (n * BACK).round();
+    }
+
+    /// What town `t` asks for today.
+    fn wants(&self, t: usize) -> Goods {
+        let ships = if t == PORT { self.ships() } else { 0.0 };
         let b = book();
         std::array::from_fn(|g| {
-            // (what is very dear people do without, but for bread)
+            // (what is very dear people do without, but for bread; and they buy
+            // more or less by what is in the purse)
             let dear = self.towns[t].price[g] / b.cost[t][g];
             let buy = if g == GRAIN {
                 1.0
             } else {
-                (1.6 / dear).min(1.0).powi(2)
+                (1.6 / dear).min(1.0).powi(2) * (0.75 + 0.25 * self.wealth(t)).clamp(0.6, 1.3)
             };
             b.want[t][g] * self.towns[t].people * self.times(t, g, |k| k.asks) * buy
                 + SHIPS[g] * ships
@@ -1899,6 +2015,13 @@ impl Economy {
             l.days = l.days.saturating_sub(1);
             if l.days == 0 {
                 towns[l.to].store[l.good] += l.n;
+                // (paid for at the door, half way between the two prices)
+                let (p, q) = (towns[l.from].price[l.good], towns[l.to].price[l.good]);
+                let pay = l.n * b.value[l.good] * (p + q) / 2.0;
+                if l.from != l.to {
+                    towns[l.to].gold -= pay;
+                    towns[l.from].gold += pay;
+                }
             }
             l.days > 0
         });
@@ -2005,6 +2128,7 @@ impl Economy {
             s.made = go;
         }
         // 4. consume, and leave, or come back
+        let ships = self.ships();
         for (t, w) in want.iter().enumerate() {
             let full = self.full(t);
             let s = &mut self.towns[t];
@@ -2014,6 +2138,11 @@ impl Economy {
                 let got = (s.store[g] * sold).min(w[g]);
                 s.store[g] -= got;
                 s.short[g] = if w[g] > 0.0 { 1.0 - got / w[g] } else { 0.0 };
+                // (the ships of farther lands pay in silver)
+                if t == PORT && ships > 0.0 {
+                    let theirs = got * (SHIPS[g] * ships / w[g].max(1e-6)).min(1.0);
+                    s.gold += theirs * s.price[g] * b.value[g];
+                }
             }
             let hungry = s.short[GRAIN];
             s.people = if hungry > 0.05 {
@@ -2025,12 +2154,14 @@ impl Economy {
         // 5. price
         for t in 0..TOWNS {
             for g in 0..GOODS {
-                let to = b.cost[t][g] * self.scarcity(t, g);
+                let to = (self.scarcity(t, g) * self.level(t)).clamp(LOW, HIGH) * b.cost[t][g];
                 self.towns[t].price[g] += (to - self.towns[t].price[g]) * 0.35;
             }
         }
         self.send();
-        self.news(&was)
+        let mut out = self.purses(&was);
+        out.extend(self.news(&was));
+        out
     }
 
     /// The most of good `g` that town `t` makes in a day, with the people
@@ -2075,7 +2206,9 @@ impl Economy {
                         .map(|l| l.n)
                         .sum();
                     let lack = 1.2 * STORE_DAYS * usual(to)[g] - self.towns[to].store[g] - coming;
-                    let n = (spare * 0.35).min(lack * (gain * 2.0).min(1.0));
+                    // (bread is always to be had on credit)
+                    let trust = if g == GRAIN { 1.0 } else { self.credit(to) };
+                    let n = (spare * 0.35).min(lack * (gain * 2.0).min(1.0)) * trust;
                     if n > 0.05 {
                         self.towns[from].store[g] -= n;
                         self.road.push(Load {
@@ -2121,6 +2254,23 @@ impl Economy {
                         ),
                     ));
                 }
+            }
+            let (p, q) = (a.gold / bk.par[t], b.gold / bk.par[t]);
+            if p < RICH && q >= RICH {
+                out.push((
+                    n,
+                    format!("There is money in {name}: they are gilding things."),
+                ));
+            } else if p >= 0.0 && q < 0.0 {
+                out.push((
+                    n,
+                    format!(
+                        "{} is in debt, and its shops are putting up shutters.",
+                        cap(&name)
+                    ),
+                ));
+            } else if p < 0.0 && q >= 0.0 {
+                out.push((n, format!("{} is out of debt.", cap(&name))));
             }
             if a.people >= 0.85 && b.people < 0.85 {
                 out.push((
@@ -2218,6 +2368,8 @@ impl Economy {
         let (store, price) = moved(t, g, self.towns[t].store[g], p, n);
         self.towns[t].store[g] = store;
         self.towns[t].price[g] = price;
+        // (and the gold for it goes in at one door and out at the other)
+        self.towns[t].gold -= n * book().value[g] * (p + price) / 2.0;
         (p + price) / 2.0
     }
 
@@ -2242,6 +2394,12 @@ impl Economy {
         if self.towns[t].people < 0.85 {
             s.push_str(" Half the street is gone for want of bread.");
         }
+        s.push_str(match self.wealth(t) {
+            w if w >= RICH => " There is money about: nobody asks what a thing costs.",
+            w if w < 0.0 => " The town is in debt to all its neighbours.",
+            w if w < POOR => " Purses are thin.",
+            _ => "",
+        });
         for w in self.troubles.iter().filter_map(|x| x.said_in(t)) {
             s.push(' ');
             s.push_str(&w);
@@ -2274,9 +2432,16 @@ impl Economy {
         for t in (0..TOWNS).filter(|&t| there(t) && of(t)) {
             let w = &self.towns[t];
             s.push_str(&format!(
-                "{} · people {:.0}%{}\n",
+                "{} · people {:.0}% · {:.0} gold ({:.0}%){}{}\n",
                 cap(&name(t)),
                 w.people * 100.0,
+                w.gold,
+                self.wealth(t) * 100.0,
+                if w.owed > 0.0 {
+                    format!(" · owes thee {:.0}", w.owed)
+                } else {
+                    String::new()
+                },
                 if self.shut[t] { " · roads shut" } else { "" }
             ));
             for g in (0..GOODS).filter(|&g| deals(t, g)) {
@@ -2306,12 +2471,15 @@ impl Economy {
             .map(|k| {
                 let t = &self.towns[kept_town(k)];
                 format!(
-                    "{}/{}/{}/{}/{:.4}",
+                    "{}/{}/{}/{}/{:.4}/{:.0}/{:.0}/{:.0}",
                     row(&t.store),
                     row(&t.price),
                     row(&t.made),
                     row(&t.short),
-                    t.people
+                    t.people,
+                    t.gold,
+                    t.owed,
+                    t.rent
                 )
             })
             .collect();
@@ -2372,7 +2540,13 @@ impl Economy {
             out[..v.len()].copy_from_slice(&v);
             Some(out)
         };
-        let mut towns: Vec<Town> = (p.next()?.split(';'))
+        let gold = |s: Option<&str>, or: f32| match s {
+            None => Some(or),
+            Some(s) => (s.parse::<f32>().ok()).filter(|v| v.is_finite() && v.abs() < 1e8),
+        };
+        let rows = p.next()?;
+        let moneyed = rows.split(';').next()?.split('/').count() > 5;
+        let mut towns: Vec<Town> = (rows.split(';'))
             .enumerate()
             .take(TOWNS)
             .map(|(k, t)| {
@@ -2384,11 +2558,24 @@ impl Economy {
                     made: row(f.next()?, 0.0, 1e6, was.made)?,
                     short: row(f.next()?, 0.0, 1.0, was.short)?,
                     people: f.next()?.parse::<f32>().ok()?.clamp(0.25, 2.0),
+                    // (the first saves knew no money)
+                    gold: gold(f.next(), was.gold)?,
+                    owed: gold(f.next(), 0.0)?.max(0.0),
+                    rent: gold(f.next(), 0.0)?,
                 })
             })
             .collect::<Option<_>>()?;
         if towns.len() < 4 {
             return None;
+        }
+        // (a save from before there was money: each has what it would have
+        // had by now, and pays the rents it would)
+        if !moneyed {
+            let settled = Economy::new(0);
+            for (k, t) in towns.iter_mut().enumerate() {
+                let was = &settled.towns[kept_town(k)];
+                (t.gold, t.rent) = (was.gold, was.rent);
+            }
         }
         towns.extend((towns.len()..TOWNS).map(|k| Town::quiet(kept_town(k))));
         let mut towns: Vec<Town> = (0..TOWNS).map(|t| towns[kept_as(t)].clone()).collect();
@@ -2461,6 +2648,7 @@ impl Economy {
             troubles,
             growth,
             seed,
+            paid: 0.0,
             war: 0.5,
         })
     }
@@ -2954,6 +3142,8 @@ mod tests {
                 for r in &mut v[..4] {
                     *r = r.split(',').take(15).collect::<Vec<_>>().join(",");
                 }
+                // (nor was there any money)
+                v.truncate(5);
                 v.join("/")
             })
             .collect::<Vec<_>>()
@@ -2978,8 +3168,56 @@ mod tests {
                 }
             }
             assert!(f.towns[t].store[GRAIN] > 0.0 && f.towns[t].price[GRAIN] > 0.0);
+            assert!(f.wealth(t) > -0.5 && f.towns[t].owed == 0.0);
         }
         open_book(&Changes::new());
+    }
+
+    #[test]
+    fn money_goes_where_the_goods_came_from_and_nobody_is_ruined() {
+        for seed in [1, 640, 1997] {
+            let mut e = Economy::new(0);
+            e.seed = seed;
+            let (mut rich, mut owing) = ([0; TOWNS], [0; TOWNS]);
+            let n = 8000;
+            for _ in 0..n {
+                e.day += 1;
+                e.turn();
+                for t in 0..FOUNDED {
+                    let w = e.wealth(t);
+                    assert!((-0.71..8.01).contains(&w), "{}", e.table(Some(t)));
+                    rich[t] += (w >= RICH) as i32;
+                    owing[t] += (w < 0.0) as i32;
+                }
+            }
+            println!("{seed}: rich {rich:?} owing {owing:?}");
+            // there is always something to see somewhere, and none is always so
+            assert!(rich.iter().sum::<i32>() > n / 2);
+            assert!(rich.iter().chain(&owing).all(|&d| d < n * 7 / 10));
+        }
+        // a load is paid for when it comes in, and not before
+        let mut e = Economy::new(0);
+        e.road.clear();
+        let load = Load {
+            from: 2,
+            sent: e.day,
+            to: 0,
+            good: PORCELAIN,
+            n: 5.0,
+            days: 1,
+        };
+        let mut f = e.clone();
+        e.road.push(load);
+        for x in [&mut e, &mut f] {
+            x.day += 1;
+            x.step();
+        }
+        assert!(e.towns[2].gold > f.towns[2].gold + 500.0);
+        assert!(e.towns[0].gold < f.towns[0].gold - 500.0);
+        // and buying in a town puts gold in its purse
+        let was = e.towns[1].gold;
+        e.trade(1, SILK, -4.0);
+        assert!(e.towns[1].gold > was);
     }
 
     #[test]

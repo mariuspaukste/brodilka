@@ -96,7 +96,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ),
     (
         "economy",
-        "[town] | shut|open <town> | run <days> | trouble [what] [town] [days] | calm",
+        "[town] | shut|open <town> | purse <town> <%> | run <days> | trouble [what] [town] [days] | calm",
         "the books of the towns in this part of the world: prices, stores, what was made; shut or open a town's roads; run the markets ahead; bring on a drought, flood, rebels and so on, or end them all",
     ),
     (
@@ -785,6 +785,17 @@ impl Game {
                 }
                 None => format!("! {w} which town?"),
             },
+            // (in hundredths of what it would have when neither rich nor poor)
+            Some(&"purse") => {
+                match (town(a.get(1)), a.get(2).and_then(|n| n.parse::<f32>().ok())) {
+                    (Some(t), Some(n)) if n.is_finite() => {
+                        let par = crate::economy::book().par(t);
+                        e.towns[t].gold = par * (n / 100.0).clamp(-0.7, 8.0);
+                        format!("{} has {:.0} gold", name(t), e.towns[t].gold)
+                    }
+                    _ => "! economy purse <town> <percent of the usual, or below 0 in debt>".into(),
+                }
+            }
             Some(&"calm") => {
                 e.troubles.clear();
                 "all is well".into()

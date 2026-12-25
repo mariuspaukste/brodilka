@@ -272,7 +272,10 @@ impl Game {
     }
     /// The boat under someone: its picture (`bake/china.rs`).
     pub fn cargo_boat(&self, id: u32) -> Option<usize> {
-        if let Some(k) = self.post_prop(id).or_else(|| self.show_prop(id)) {
+        if let Some(k) = (self.post_prop(id))
+            .or_else(|| self.show_prop(id))
+            .or_else(|| self.street_prop(id))
+        {
             return Some(k);
         }
         let c = self.convoy_of(id)?;
@@ -938,6 +941,9 @@ impl Game {
     /// What the master of a caravan or a boat says, and what may be asked.
     pub fn cargo_talk(&self, id: u32) -> Option<(Vec<String>, Vec<(String, String)>)> {
         if let Some(t) = self.post_talk(id) {
+            return Some(t);
+        }
+        if let Some(t) = self.street_talk(id) {
             return Some(t);
         }
         if let Some(t) = self.ferry_talk(id) {

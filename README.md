@@ -1344,8 +1344,26 @@ The Chronicle and the console's `caravans` say where they are.
 What the towns do not make (magic, herbs, potions) still goes by the state of
 trade on the roads, as told in the Chronicle.
 
-Not in it yet: money between the towns, and the elves, whose shops keep to
-their old prices.
+**Money** goes the other way to the goods (`economy::Town::gold`). A load is
+paid for when it comes in, half way between the two towns' prices, and what is
+lost on the road nobody pays for. A town with a full purse buys more and is a
+little dearer; one with an empty purse buys less and sells cheaper; one deep in
+debt has no credit for anything but bread. So the money finds its way back, and
+the great cities, that eat more than they make, live on the others' rents. What
+the player buys and sells goes through the same purses.
+
+It is to be seen in the streets (`src/game/purse.rs`). In a **rich** town a
+money-changer has set up his table, who knows where else there is gold to be
+had, and there are bales and chests in the way. In a **poor** one there are an
+empty stall, somebody with a bowl, and the steward by the board of the town's
+debts: one may **lend** the town 500, 2,000 or 10,000 gold, and it comes back to
+the bank a little at a time, with a tenth over, once the town has it. The
+head of a shop's window says how the town stands, and so do its people and
+the studio's *Trade*. In the console, `economy purse roma -30` puts Rome in debt
+by three tenths of what it usually has, and `economy purse roma 250` makes it
+rich.
+
+Not in it yet: the elves, whose shops keep to their old prices.
 
 Its people go in long robes crossed at the breast and sashed, the men's
 hair up in a knot with a pin through it, the field hands in blue cotton

@@ -647,6 +647,406 @@ pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
                 Mat::Metal,
             );
         }
+        // a money-changer's table: a green cloth, coin in heaps, small scales
+        26 => {
+            bx(b, [0.0, 0.0, 0.62], [0.36, 0.72, 0.04], 0.0, 0x7a5230ff, W);
+            for (x, y) in [
+                (-0.28f32, -0.62f32),
+                (0.28, -0.62),
+                (-0.28, 0.62),
+                (0.28, 0.62),
+            ] {
+                pr(p, [x, y, 0.0], [x, y, 0.6], 0.045, 0.045, POLE, W);
+            }
+            bx(
+                b,
+                [0.0, 0.0, 0.67],
+                [0.4, 0.76, 0.015],
+                0.0,
+                0x20604cff,
+                Mat::Cloth,
+            );
+            bx(
+                b,
+                [0.4, 0.0, 0.52],
+                [0.012, 0.76, 0.15],
+                0.0,
+                0x2c7c60ff,
+                Mat::Cloth,
+            );
+            for j in 0..9 {
+                let y = -0.68 + j as f32 * 0.17;
+                ball(p, [0.41, y, 0.36], 0.035, 0xe8b848ff, Mat::Metal);
+            }
+            for j in 0..11 {
+                let f = j as f32;
+                let (x, y) = (
+                    -0.2 + (f * 0.73).fract() * 0.5,
+                    -0.6 + (f * 0.381).fract() * 0.72,
+                );
+                let tall = 0.05 + (f * 0.27).fract() * 0.17;
+                let c = if j % 4 == 0 { 0xd8dce4ff } else { 0xf0c040ff };
+                pr(
+                    p,
+                    [x, y, 0.69],
+                    [x, y, 0.69 + tall],
+                    0.06,
+                    0.06,
+                    c,
+                    Mat::Metal,
+                );
+            }
+            let (x, y) = (-0.05f32, 0.46f32);
+            pr(
+                p,
+                [x, y, 0.68],
+                [x, y, 1.2],
+                0.03,
+                0.025,
+                0xb08c40ff,
+                Mat::Metal,
+            );
+            pr(
+                p,
+                [x, y - 0.24, 1.16],
+                [x, y + 0.24, 1.22],
+                0.02,
+                0.02,
+                0xd8a83cff,
+                Mat::Metal,
+            );
+            for (dy, z) in [(-0.24f32, 1.16f32), (0.24, 1.22)] {
+                pr(
+                    p,
+                    [x, y + dy, z],
+                    [x, y + dy, z - 0.26],
+                    0.008,
+                    0.008,
+                    0xb08c40ff,
+                    M,
+                );
+                pr(
+                    p,
+                    [x, y + dy, z - 0.26],
+                    [x, y + dy, z - 0.29],
+                    0.11,
+                    0.08,
+                    0xe0b448ff,
+                    Mat::Metal,
+                );
+            }
+            bx(
+                b,
+                [-0.3, -0.2, 0.17],
+                [0.16, 0.24, 0.16],
+                0.0,
+                0x5c3420ff,
+                W,
+            );
+            pr(
+                p,
+                [-0.14, -0.2, 0.2],
+                [-0.13, -0.2, 0.2],
+                0.05,
+                0.05,
+                0xe8b848ff,
+                Mat::Metal,
+            );
+        }
+        // more than there was room for: bales, chests, a carpet, a gilt jar
+        27 => {
+            for (x, y, z, c) in [
+                (-0.3f32, -0.4f32, 0.24f32, 0xd8ccb0ffu32),
+                (-0.3, 0.16, 0.24, 0xc8b48cff),
+                (-0.32, -0.12, 0.7, 0xe4dac0ff),
+            ] {
+                bx(b, [x, y, z], [0.26, 0.25, 0.22], 0.0, c, Mat::Cloth);
+                for d in [-0.12f32, 0.12] {
+                    pr(
+                        p,
+                        [x + 0.27, y + d, z - 0.22],
+                        [x + 0.27, y + d, z + 0.22],
+                        0.02,
+                        0.02,
+                        0x7a5a34ff,
+                        M,
+                    );
+                    pr(
+                        p,
+                        [x + 0.27, y + d, z + 0.23],
+                        [x - 0.27, y + d, z + 0.23],
+                        0.02,
+                        0.02,
+                        0x7a5a34ff,
+                        M,
+                    );
+                }
+            }
+            // a chest with its lid up, and what is in it
+            bx(b, [0.3, -0.3, 0.17], [0.2, 0.3, 0.16], 0.0, 0x7c4424ff, W);
+            bx(b, [0.12, -0.3, 0.52], [0.05, 0.31, 0.2], 0.0, 0x8c5430ff, W);
+            for y in [-0.52f32, -0.08] {
+                pr(
+                    p,
+                    [0.51, y, 0.02],
+                    [0.51, y, 0.34],
+                    0.025,
+                    0.025,
+                    0xc8a040ff,
+                    Mat::Metal,
+                );
+            }
+            for j in 0..12 {
+                let f = j as f32;
+                let q = [
+                    0.2 + (f * 0.73).fract() * 0.24,
+                    -0.54 + (f * 0.381).fract() * 0.48,
+                    0.34 + (f * 0.7).fract() * 0.08,
+                ];
+                ball(
+                    p,
+                    q,
+                    0.055,
+                    [0xf8c840ff, 0xe8a830ff, 0xf0e8e0ff][j % 3],
+                    Mat::Metal,
+                );
+            }
+            // a carpet, rolled and leaning
+            pr(
+                p,
+                [0.34, 0.5, 0.08],
+                [-0.26, 0.56, 1.16],
+                0.12,
+                0.12,
+                0xa83024ff,
+                Mat::Cloth,
+            );
+            for t in [0.08f32, 0.3, 0.7, 0.92] {
+                let q = [0.34 - 0.6 * t, 0.5 + 0.06 * t, 0.08 + 1.08 * t];
+                pr(
+                    p,
+                    q,
+                    [q[0] - 0.02, q[1], q[2] + 0.036],
+                    0.132,
+                    0.132,
+                    0xe8b848ff,
+                    Mat::Cloth,
+                );
+            }
+            for j in 0..7 {
+                let t = j as f32 / 6.0;
+                ball(
+                    p,
+                    [0.42, 0.2, 0.08 + t * 0.44],
+                    0.06 + 0.1 * (t * 2.6).sin(),
+                    0x2c6c80ff,
+                    Mat::Metal,
+                );
+            }
+            pr(
+                p,
+                [0.42, 0.2, 0.56],
+                [0.42, 0.2, 0.6],
+                0.09,
+                0.1,
+                0xe8b848ff,
+                Mat::Metal,
+            );
+        }
+        // a stall with nothing on it: a torn awning, a broken leg, a cobweb
+        28 => {
+            for (x, y, top) in [
+                (-0.4f32, -0.8f32, 1.5f32),
+                (-0.4, 0.8, 1.42),
+                (0.4, -0.8, 1.2),
+            ] {
+                pr(p, [x, y, 0.0], [x, y, top], 0.045, 0.04, POLE, W);
+            }
+            pr(p, [0.42, 0.8, 0.0], [0.56, 0.72, 0.6], 0.045, 0.04, POLE, W);
+            for j in 0..4 {
+                let x = -0.3 + j as f32 * 0.2;
+                if j != 2 {
+                    pr(
+                        p,
+                        [x, -0.82, 0.62],
+                        [x, 0.8, 0.5],
+                        0.07,
+                        0.07,
+                        [0x8a7458ff, 0x786448ff][j % 2],
+                        W,
+                    );
+                }
+            }
+            // the awning, faded, in rags
+            for j in 0..9 {
+                let y = -0.84 + j as f32 * 0.21;
+                let c = [0xb08c74ff, 0xd0c0a4ff][j % 2];
+                let far = [0.5f32, 0.34, 0.52, 0.1, 0.44, 0.5, -0.1, 0.2, 0.02][j];
+                let z = |x: f32| 1.5 - (x + 0.44) * 0.36 - y.max(0.0) * 0.12;
+                pr(
+                    p,
+                    [-0.44, y, z(-0.44)],
+                    [far, y, z(far)],
+                    0.085,
+                    0.07,
+                    c,
+                    Mat::Cloth,
+                );
+                if j % 3 != 1 {
+                    pr(
+                        p,
+                        [far, y, z(far)],
+                        [far + 0.05, y + 0.03, z(far) - 0.24],
+                        0.05,
+                        0.015,
+                        c,
+                        Mat::Cloth,
+                    );
+                }
+            }
+            bx(b, [0.1, 0.3, 0.1], [0.17, 0.2, 0.1], 0.5, 0x6c5a40ff, W);
+            pr(
+                p,
+                [-0.34, -0.78, 1.3],
+                [-0.1, -0.78, 0.66],
+                0.008,
+                0.008,
+                0xe0e0e0ff,
+                M,
+            );
+            pr(
+                p,
+                [-0.34, -0.78, 1.0],
+                [0.1, -0.78, 0.66],
+                0.008,
+                0.008,
+                0xe0e0e0ff,
+                M,
+            );
+        }
+        // a mat, a bowl, three coins and a crutch
+        29 => {
+            for j in 0..9 {
+                let y = -0.44 + j as f32 * 0.11;
+                pr(
+                    p,
+                    [-0.34, y, 0.02],
+                    [0.34, y, 0.02],
+                    0.05,
+                    0.05,
+                    [0xa88850ff, 0x8c6c3cff, 0xb89860ff][j % 3],
+                    M,
+                );
+            }
+            for j in 0..6 {
+                let y = -0.4 + j as f32 * 0.16;
+                pr(
+                    p,
+                    [0.36, y, 0.02],
+                    [0.46, y + 0.02, 0.01],
+                    0.02,
+                    0.01,
+                    0x8c6c3cff,
+                    M,
+                );
+            }
+            let rim = arc(14, |t| {
+                [
+                    0.12 + (t * TAU).cos() * 0.15,
+                    0.1 + (t * TAU).sin() * 0.15,
+                    0.2,
+                ]
+            });
+            chain(p, &rim, 0.03, 0.03, 0x7c5434ff, W);
+            pr(
+                p,
+                [0.12, 0.1, 0.08],
+                [0.12, 0.1, 0.16],
+                0.08,
+                0.14,
+                0x6a4428ff,
+                W,
+            );
+            for (x, y) in [(0.1f32, 0.06f32), (0.16, 0.13), (0.06, 0.15)] {
+                ball(p, [x, y, 0.22], 0.035, 0xe8b848ff, Mat::Metal);
+            }
+            pr(
+                p,
+                [-0.3, -0.5, 0.08],
+                [0.3, -0.62, 0.08],
+                0.028,
+                0.028,
+                POLE,
+                W,
+            );
+            pr(
+                p,
+                [-0.36, -0.62, 0.08],
+                [-0.28, -0.38, 0.08],
+                0.035,
+                0.035,
+                POLE,
+                W,
+            );
+        }
+        // a board with all that is owed nailed on it, one over another
+        30 => {
+            for y in [-0.6f32, 0.6] {
+                pr(p, [0.0, y, 0.0], [0.0, y, 1.66], 0.055, 0.05, POLE, W);
+            }
+            for j in 0..5 {
+                let z = 0.66 + j as f32 * 0.19;
+                bx(
+                    b,
+                    [0.03, 0.0, z],
+                    [0.03, 0.68, 0.09],
+                    0.0,
+                    [0x7c5c3cff, 0x8a6844ff][j % 2],
+                    W,
+                );
+            }
+            for q in [-1.0f32, 1.0] {
+                pr(
+                    p,
+                    [0.04, 0.0, 1.8],
+                    [0.04, q * 0.78, 1.62],
+                    0.07,
+                    0.06,
+                    0x5c4430ff,
+                    W,
+                );
+            }
+            for j in 0..13 {
+                let f = j as f32;
+                let y = -0.5 + (f * 0.381).fract();
+                let z = 0.72 + (f * 0.73).fract() * 0.68;
+                let x = 0.075 + j as f32 * 0.003;
+                let c = [0xf0e8d0ff, 0xe4d8b8ff, 0xf8f0dcff, 0xe8c8b0ff][j % 4];
+                bx(b, [x, y, z], [0.006, 0.1, 0.13], 0.0, c, M);
+                for k in 0..3 {
+                    let l = z + 0.07 - k as f32 * 0.05;
+                    pr(
+                        p,
+                        [x + 0.01, y - 0.06, l],
+                        [x + 0.01, y + 0.02 + k as f32 * 0.015, l],
+                        0.008,
+                        0.008,
+                        0x4c4038ff,
+                        M,
+                    );
+                }
+                ball(p, [x + 0.015, y, z + 0.12], 0.016, 0x50545cff, Mat::Metal);
+                if j % 5 == 1 {
+                    ball(
+                        p,
+                        [x + 0.015, y + 0.05, z - 0.09],
+                        0.032,
+                        0xc02c24ff,
+                        Mat::Metal,
+                    );
+                }
+            }
+        }
         // for weighing hearts: a feather in the one pan, and nothing yet in
         // the other
         25 => {

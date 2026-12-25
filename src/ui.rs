@@ -1683,6 +1683,10 @@ impl Game {
                 let what = arg(1).to_string();
                 self.trouble_cmd(&what, num(2) as u32);
             }
+            "purse" => {
+                let what = arg(1).to_string();
+                self.purse_cmd(&what, num(2) as u32, num(3));
+            }
             "st" => self.studio_cmd(cmd.get(3..).unwrap_or("")),
             "create" => {
                 // create:name:f|m:hair:template[:s1:s2:s3]

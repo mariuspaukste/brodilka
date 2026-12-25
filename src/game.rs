@@ -49,6 +49,7 @@ pub mod peddler;
 mod petitions;
 pub mod pets;
 pub mod poison;
+pub mod purse;
 pub mod quake;
 pub mod quests;
 pub mod rebuild;
@@ -1034,6 +1035,8 @@ pub struct Game {
     pub convoys: Vec<cargo::Convoy>,
     /// rebels on the roads, relief officers in the towns (`game/troubles.rs`)
     pub posts: Vec<troubles::Post>,
+    /// what is to be seen of a rich or a poor town (`game/purse.rs`)
+    pub street: purse::Street,
     /// what goes on in the streets of Rome, the tropics and the desert
     pub shows: Vec<shows::Show>,
     /// what the town has put on for one (`decked.rs`)
@@ -1322,6 +1325,7 @@ impl Game {
             travels: vec![],
             convoys: vec![],
             posts: vec![],
+            street: Default::default(),
             shows: vec![],
             decked: None,
             fair: None,
@@ -2104,6 +2108,10 @@ impl Game {
             }
             // (and rebels at their barricade, until it comes to blows)
             if !self.posts.is_empty() && self.post_of(self.ents[i].id).is_some() {
+                continue;
+            }
+            // (nor does the money-changer leave his table)
+            if !self.street.ents.is_empty() && self.in_street(self.ents[i].id) {
                 continue;
             }
             if (!self.shows.is_empty() || self.fair.is_some()) && self.in_show(self.ents[i].id) {
@@ -3774,6 +3782,7 @@ impl Game {
         self.cargo_tick(dt);
         self.vans_tick();
         self.troubles_tick();
+        self.purse_tick(dt);
         self.shows_tick(dt);
         self.deep_tick(dt);
         self.dolgrim_tick(dt);
@@ -4881,6 +4890,7 @@ impl Game {
                                 if let Some(t) = self.map.trade_town(x, y) {
                                     let e = &self.sim.economy;
                                     own = e.troubles.iter().filter_map(|x| x.said_in(t)).collect();
+                                    own.extend(e.purse_talk(t).map(String::from));
                                 }
                             }
                             if self.reciting(id) {
@@ -5980,7 +5990,7 @@ impl Game {
                 EK::Npc(v) => {
                     self.cancel_activity();
                     self.hail_convoy(id);
-                    let whom = self.post_voice(id);
+                    let whom = self.street_voice(self.post_voice(id));
                     let (x, y) = self.ents[i].tile();
                     if self.ents[i].dist(self.ents[0].x, self.ents[0].y) <= 3.0 {
                         self.ents[0].path.truncate(1);
