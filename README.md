@@ -126,7 +126,14 @@ canvas and renders the windows ("gumps") from JSON; all game logic is in Rust.
   town is **Hrafnvik**: turf longhouses with crossed dragon gables, the
   jarl's mead hall, piers and a shipyard. Sail there from the jetty on the
   North's northern shore (a night and a day, 40 gp), or go by moongate
-  (`world/norse.rs`, `game/ferry.rs`; console: `tp hrafnvik`).
+  (`world/norse.rs`, `game/ferry.rs`; console: `tp hrafnvik`). Over the fell
+  and at the fjord's mouth is **Skarvik** (`tp skarvik`): red fishing houses on
+  a whaling quay, the rest of the village on the cliff behind it with a puffin
+  on every ledge, a tipping light, and whales out in the bay. Where the western
+  road ends are **the Howes** (`tp the howes`): ships laid out in standing
+  stones, thorns full of ravens, and a mound one can go into, where the old
+  jarl sits in his longship and his household walks. By night a blue light
+  stands wherever there is gold (`world/skarvik.rs`, `bake/skar.rs`).
 - **The Burning Sea**, the deep of the desert, by caravan from Shabwa's
   east gate (40 gp) or by moongate: the domed spice city of **Zafaran**,
   **Milh** built of salt, **Hajar** under its red cliffs, the pyramids of
@@ -1307,6 +1314,11 @@ else makes: **emberspice** and **gold**, **furs** and **amber**.
 - **Hrafnvik** in Hrimland trades with the North, through the moongate by
   Greyhallow: furs and amber come one way on pack ponies, corn, iron and salt
   go the other. Snow drifts over the gate, and some winters the traps are empty.
+- **Skarvik** boils **whale oil**, and sends it over the fell to Hrafnvik by
+  sledge, a reindeer before each; from there it goes to every lamp in the North,
+  the dwarves' mines among them, for the mythril cannot be got in the dark. The
+  whales may stay away, or eleven come ashore in a night, or the fell road be
+  lost in the snow.
 - **Zafaran**, **Milh** and **Hajar** in the Burning Sea send one another
   emberspice, salt, and glass and iron, by camel. Now and then there is a worm
   asleep across the road, or raiders at the wells; or a great blow, and

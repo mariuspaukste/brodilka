@@ -12,7 +12,7 @@
 use super::*;
 use crate::economy::{
     name, region_of, Key, Trouble, DUSKHOLD, DZIMBA, FLOOD, HAJAR, HAVEN, HRAFN, HURRICANE, KANAK,
-    KARAK, KINDS, MILH, OSTIA, ROMA, SAMAKI, SHABWA, SNOW, STORMS, SURYA, TOWN, VALE, VELA,
+    KARAK, KINDS, MILH, OSTIA, ROMA, SAMAKI, SHABWA, SKARV, SNOW, STORMS, SURYA, TOWN, VALE, VELA,
     VILLAGE, WOOD, ZAFARAN,
 };
 use crate::sim::DAY;
@@ -146,6 +146,7 @@ impl Game {
                 TOWN => VILLAGE,
                 VILLAGE | KARAK | HRAFN | VALE | WOOD => TOWN,
                 HAVEN => WOOD,
+                SKARV => HRAFN,
                 DUSKHOLD => KARAK,
                 SURYA => KANAK,
                 KANAK | SHABWA => SURYA,
@@ -253,6 +254,7 @@ impl Game {
                 "Ilvar the patient",
                 "Rowan-in-the-Leaves",
                 "Shipmistress Elowyn",
+                "Boatswain Gro",
             ][key.1];
             put(
                 self,

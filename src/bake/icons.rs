@@ -104,6 +104,7 @@ pub const ICONS: &[&str] = &[
     "moonsilver",
     "dwarfclock",
     "furs",
+    "whaleoil",
     "amber",
     "golddust",
     "gingerbread",
@@ -1738,6 +1739,41 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0.035,
                 0xd8b060ff,
                 Mat::Matte,
+            );
+        }
+        "whaleoil" => {
+            // a cask of it, and one drop on its way
+            for j in 0..7 {
+                let v = -0.36 + j as f32 * 0.12;
+                let w = 0.2 + 0.08 * ((j as f32 + 0.5) / 7.0 * std::f32::consts::PI).sin();
+                let c = [0x8a6038ff, 0x7a5230ff][j % 2];
+                m.seg((-w * 0.6, v), (w * 0.6, v), 0.15, 0.15, c, Mat::Wood);
+            }
+            for v in [-0.24f32, 0.24] {
+                m.seg3(
+                    [-0.2, -v, 0.17],
+                    [0.2, -v, 0.17],
+                    0.035,
+                    0.035,
+                    0x5c6470ff,
+                    Mat::Metal,
+                );
+            }
+            m.seg3(
+                [0.0, 0.06, 0.2],
+                [0.0, 0.06, 0.3],
+                0.045,
+                0.04,
+                0xd8a838ff,
+                Mat::Metal,
+            );
+            m.seg3(
+                [0.0, 0.22, 0.3],
+                [0.0, 0.12, 0.3],
+                0.055,
+                0.012,
+                0xf4d070ff,
+                Mat::Glow,
             );
         }
         "amber" => {

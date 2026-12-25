@@ -28,7 +28,16 @@ impl Game {
             return;
         };
         let k = if along_x { x - b.x } else { y - b.y + 1 };
-        let k = bake::P_NORSE + if k % 3 == 1 { 8 } else { 9 };
+        let k = match (b.style & 0x7f == WALL_RORBU, k % 3 == 1) {
+            // (a window in every third length of a red house)
+            (true, window) => {
+                if window && self.lamps_lit() {
+                    lights.push((fx, fy - 20.0 * z, 70.0, 0xffb860ff));
+                }
+                bake::P_SKAR + 13 + window as usize
+            }
+            (_, shields) => bake::P_NORSE + if shields { 8 } else { 9 },
+        };
         let (ax, ay) = bake::PROP_ANCHOR;
         c.outline(0, 0.0);
         c.sprite(
@@ -49,7 +58,8 @@ impl Game {
     /// under snow the most of the year; at each gable the boards run on past
     /// the peak, crossed, with beasts' heads; smoke from the middle of it.
     pub(super) fn longhouse_roof(&self, c: &mut Canvas, b: &Building, z: f32) -> bool {
-        if b.style & 0x7f != WALL_LONGHOUSE {
+        let red = b.style & 0x7f == WALL_RORBU;
+        if !red && b.style & 0x7f != WALL_LONGHOUSE {
             return false;
         }
         let ink = self.pix.max(z);
@@ -70,7 +80,7 @@ impl Game {
             let y = if back { y0 } else { y1 };
             sp(x0 + (x1 - x0) * u, y + (ym - y) * f, top(u) * f.powf(0.9))
         };
-        let wood = 0x5a3c24ff;
+        let wood = if red { 0x9c3424ff } else { 0x5a3c24ff };
         let gable = |c: &mut Canvas, x: f32, light: f32, front: bool| {
             let (gy0, gy1) = (b.y as f32 - 0.5, (b.y + b.h - 1) as f32 + 0.5);
             let peak = top(0.0);
@@ -203,7 +213,21 @@ impl Game {
             }
         }
         gable(c, x1 - 0.2, 0.95, true);
-        barge(c, x1, 1.0);
+        // (a fisherman has white boards there, and no dragons)
+        let edge = |c: &mut Canvas, x: f32, light: f32| {
+            for y in [y0, y1] {
+                let (a, q) = (sp(x, y, 0.0), sp(x, ym, top(0.0) + 1.0));
+                for (w, col) in [(4.6, INK), (2.8, shade(0xf0ece0ff, light))] {
+                    c.stroke(col, w * ink);
+                    c.line(a.0, a.1, q.0, q.1);
+                }
+            }
+        };
+        if red {
+            edge(c, x1, 1.0);
+        } else {
+            barge(c, x1, 1.0);
+        }
         // the ridge
         for (w, col) in [
             (4.4f32, 0x3a2818ff_u32),
@@ -218,7 +242,11 @@ impl Game {
                 p = q;
             }
         }
-        barge(c, x0, 0.7);
+        if red {
+            edge(c, x0, 0.7);
+        } else {
+            barge(c, x0, 0.7);
+        }
         // the smoke-hole, and the smoke going up from the fire below it
         let (hx, hy) = sp((x0 + x1) / 2.0, ym + 0.25, rise - 1.0);
         c.fill(0x1c1410ff);
@@ -235,6 +263,254 @@ impl Game {
             );
         }
         true
+    }
+
+    /// The great howe: a hill that somebody made, a ring of stones about its
+    /// foot, and in its side a door.
+    pub(super) fn howe_roof(&self, c: &mut Canvas, b: &Building, z: f32) -> bool {
+        if b.style & 0x7f != WALL_HOWE {
+            return false;
+        }
+        let ink = self.pix.max(z);
+        let floor = self.map.level(b.x + 1, b.y + 1) as f32 * LH * z;
+        let snow = self.season_at(b.x, b.y) == Some(3);
+        let (cx, cy) = (
+            b.x as f32 + (b.w - 1) as f32 / 2.0,
+            b.y as f32 + (b.h - 1) as f32 / 2.0,
+        );
+        let (mx, my) = self.to_screen(cx, cy);
+        let r = b.w as f32 / 2.0 + 0.8;
+        let (ax, _) = self.to_screen(cx + r, cy - r);
+        // (a round of so many tiles, as wide on the screen as that)
+        let wide = (ax - mx) / std::f32::consts::SQRT_2;
+        let high = 118.0 * z;
+        let (turf, dark) = if snow {
+            (0xe6eef8ff_u32, 0x8ca4c4ff_u32)
+        } else {
+            (0x64824aff, 0x3c5230ff)
+        };
+        // (what is within is square, and the hill is round)
+        let (c0, c1) = (
+            (b.x as f32 - 0.5, b.y as f32 - 0.5),
+            ((b.x + b.w) as f32 - 0.5, (b.y + b.h) as f32 - 0.5),
+        );
+        for (x, y, u, v) in [
+            (c0.0, c0.1, 1.0f32, 1.0f32),
+            (c1.0, c0.1, -1.0, 1.0),
+            (c1.0, c1.1, -1.0, -1.0),
+            (c0.0, c1.1, 1.0, -1.0),
+        ] {
+            let at = |x: f32, y: f32| {
+                let (p, q) = self.to_screen(x, y);
+                (p, q - floor)
+            };
+            self.pat(c, self.grass_tex(b.x, b.y), floor);
+            c.poly(&[at(x, y), at(x + u * 3.2, y), at(x, y + v * 3.2)]);
+        }
+        // the stones at its foot, those behind first
+        let stones = |c: &mut Canvas, front: bool| {
+            for j in 0..34 {
+                let a = j as f32 / 34.0 * std::f32::consts::TAU;
+                if (a.sin() > 0.0) != front {
+                    continue;
+                }
+                let (x, y) = (
+                    mx + a.cos() * wide * 1.02,
+                    my - floor + a.sin() * wide * 0.51,
+                );
+                let s = (6.0 + 3.0 * h2(j, b.x, 5)) * z;
+                c.outline(INK, ink);
+                c.fill(shade(0x787e88ff, 0.72 + 0.4 * h2(j, b.y, 6)));
+                c.ell(x, y - s * 0.4, s, s * 0.8);
+                c.outline(0, 0.0);
+                if snow {
+                    c.fill(0xf4f8ffff);
+                    c.ell(x, y - s * 0.9, s * 0.8, s * 0.36);
+                }
+            }
+        };
+        stones(c, false);
+        let n = 36;
+        for i in 0..n {
+            let t = i as f32 / (n - 1) as f32;
+            let k = (1.0 - t * t).sqrt().max(0.1);
+            let y = my - floor - high * t;
+            if i == 0 {
+                c.outline(INK, ink);
+            }
+            // (darker low down, and where it turns from the light)
+            let f = 0.74 + 0.34 * t.powf(0.6);
+            c.fill(mix(dark, turf, f * 0.5));
+            c.ell(mx, y, wide * k, wide * 0.5 * k);
+            c.outline(0, 0.0);
+            for (d, g) in [(0.05f32, 0.68f32), (0.11, 0.85), (0.17, 1.0)] {
+                c.fill(mix(dark, turf, (f * g).min(1.0)));
+                c.ell(
+                    mx - wide * k * d,
+                    y - wide * 0.1 * k * d,
+                    wide * k * (1.0 - d),
+                    wide * 0.5 * k * (1.0 - d),
+                );
+            }
+            c.outline(0, 0.0);
+        }
+        // drifts, tufts, and where sheep have been
+        for j in 0..70 {
+            let (u, v) = (h2(j, b.x, 31) * std::f32::consts::TAU, h2(j, b.y, 32));
+            let t = v * 0.92;
+            let k = (1.0 - t * t).sqrt() * 0.94;
+            if u.sin() < -0.2 && t < 0.6 {
+                continue;
+            }
+            let (x, y) = (
+                mx + u.cos() * wide * k,
+                my - floor - high * t + u.sin() * wide * 0.5 * k,
+            );
+            let bare = snow && t < 0.4 && j % 3 == 0;
+            let col = match (snow, bare) {
+                (_, true) => 0x6c7c50ff,
+                (true, _) => [0xffffffff, 0xb8c8e0ff][j as usize % 2],
+                _ => [0x7c9c5aff, 0x46603aff][j as usize % 2],
+            };
+            c.fill(with_a(col, 0.55));
+            let s = 4.0 + 7.0 * h2(j, b.x, 33);
+            c.ell(x, y, s * z, s * 0.4 * z);
+        }
+        stones(c, true);
+        // the door, and a stone on the very top
+        if let Some(id) = self.sprites.props {
+            let (ax, ay) = bake::PROP_ANCHOR;
+            let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);
+            let mut put = |k: usize, (x, y): (f32, f32), size: f32, flip: u32| {
+                c.sprite(id, bake::P_SKAR + k, fw, fh, ax, ay, x, y, size * z, flip);
+            };
+            put(15, (mx, my - floor - high), 1.0, 0);
+            let mid = b.x as f32 + b.w as f32 / 2.0 - 0.5;
+            let (x, y) = self.to_screen(mid, cy + r - 0.55);
+            put(18, (x, y - floor), 1.5, 1);
+        }
+        true
+    }
+
+    /// Skarvik's things that burn, and what is out in its bay. True if this
+    /// was all there is to draw.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn skar_prop(
+        &self,
+        c: &mut Canvas,
+        k: usize,
+        x: i32,
+        y: i32,
+        sx: f32,
+        sy: f32,
+        flip: u32,
+        z: f32,
+        t: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) -> bool {
+        let own = (x * 5 + y * 11) as f32;
+        let flick = 0.88 + 0.12 * (t * 9.0 + own).sin() * (t * 5.3 + own * 2.0).cos();
+        match k {
+            // the pot: the fire under it, and a smoke one can smell from here
+            0 => {
+                lights.push((sx, sy - 8.0 * z, 130.0 * flick, 0xff9040ff));
+                c.outline(0, 0.0);
+                for j in 0..7 {
+                    let u = (t * 0.12 + j as f32 / 7.0 + own * 0.37).fract();
+                    let r = 6.0 + u * 20.0;
+                    c.haze(
+                        sx + ((u * 4.0 + own).sin() * 5.0 + u * 22.0) * z,
+                        sy - (28.0 + u * 74.0) * z,
+                        r * z,
+                        r * 0.8 * z,
+                        with_a(0x5c5450ff, 0.4 * (1.0 - u) * (u * 5.0).min(1.0)),
+                    );
+                }
+                false
+            }
+            // the light on the cliff
+            8 => {
+                let (dx, up) = (if flip != 0 { -16.0 } else { 16.0 }, 72.0);
+                c.outline(0, 0.0);
+                c.alpha(0.5 * flick);
+                c.glow(sx - dx * z, sy - up * z, 26.0 * z, 0xffa040ff);
+                c.alpha(1.0);
+                lights.push((sx - dx * z, sy - up * z, 260.0 * flick, 0xffa850ff));
+                false
+            }
+            // where there is gold, there is a light, and it does not hold still
+            21 => {
+                let up = 3.0 * (t * 1.3 + own).sin();
+                let night = self.lamps_lit() || self.map.building_at(x, y).is_some();
+                if !night {
+                    return true;
+                }
+                c.outline(0, 0.0);
+                c.alpha(0.4 * flick);
+                c.glow(sx, sy - (22.0 + up) * z, 17.0 * z, 0x50c8e8ff);
+                c.alpha(0.8);
+                if let Some(id) = self.sprites.props {
+                    let (ax, ay) = bake::PROP_ANCHOR;
+                    let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);
+                    let k = bake::P_SKAR + k;
+                    c.sprite(id, k, fw, fh, ax, ay, sx, sy - up * z, z, flip);
+                }
+                c.alpha(1.0);
+                lights.push((sx, sy - 20.0 * z, 80.0 * flick, 0x58c0e0ff));
+                true
+            }
+            // a whale: up, a breath, over; its tail; and nothing for a while
+            24 | 25 => {
+                let u = (t / 34.0 + own * 0.137).fract() * 34.0;
+                let (what, from, long) = match u {
+                    ..6.0 => (24, 0.0, 6.0),
+                    7.0..10.0 => (25, 7.0, 3.0),
+                    _ => return true,
+                };
+                let f = ((u - from) / long).clamp(0.0, 1.0);
+                let rise = (f * std::f32::consts::PI).sin();
+                c.outline(0, 0.0);
+                for j in 0..3 {
+                    let r = (18.0 + j as f32 * 9.0) * (0.6 + 0.5 * f) * z;
+                    c.haze(sx, sy, r, r * 0.42, with_a(0xe0f0ffff, 0.22 * rise));
+                }
+                if let Some(id) = self.sprites.props {
+                    let (ax, ay) = bake::PROP_ANCHOR;
+                    let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);
+                    c.alpha((rise * 1.6).min(1.0));
+                    let k = bake::P_SKAR + what;
+                    c.sprite(
+                        id,
+                        k,
+                        fw,
+                        fh,
+                        ax,
+                        ay,
+                        sx,
+                        sy + 5.0 * (1.0 - rise) * z,
+                        z,
+                        flip,
+                    );
+                    c.alpha(1.0);
+                }
+                if what == 24 && (0.2..0.62).contains(&f) {
+                    let g = (f - 0.2) / 0.42;
+                    for j in 0..7 {
+                        let v = j as f32 / 6.0;
+                        let r = (2.0 + 7.0 * v) * (0.6 + g * 0.8) * z;
+                        c.haze(
+                            sx + ((own + j as f32).sin() * 5.0 * v + g * 8.0 * v) * z,
+                            sy - (12.0 + 34.0 * v * (g * 2.4).min(1.0)) * z,
+                            r,
+                            r,
+                            with_a(0xf4faffff, 0.6 * (1.0 - g) * (1.0 - 0.5 * v)),
+                        );
+                    }
+                }
+                true
+            }
+            _ => false,
+        }
     }
 
     /// Those of Hrimland's things that burn or steam. True if this was all

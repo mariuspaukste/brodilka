@@ -332,6 +332,12 @@ impl Game {
             bake::P_LANTERN => k = bake::P_LANTERN_OUT,
             bake::P_VLAMP => k = bake::P_VLAMP_OUT,
             bake::P_LAMP => k = bake::P_LAMP_OUT,
+            // Skarvik's: a pot on the boil, the light on the cliff, a whale
+            _ if (bake::P_SKAR..bake::P_SKAR + bake::N_SKAR).contains(&k) => {
+                if self.skar_prop(c, k - bake::P_SKAR, x, y, sx, sy, flip, z, t, lights) {
+                    return;
+                }
+            }
             // Hrimland's: a fire-basket, a long fire, steam (`render/norse.rs`)
             _ if (bake::P_NORSE..bake::P_NORSE + bake::N_NORSE).contains(&k) => {
                 if self.norse_prop(c, k - bake::P_NORSE, x, y, sx, sy, z, t, lights) {
@@ -879,6 +885,8 @@ impl Game {
             WALL_SALT => (0xffffff30, 0xf0f4f8ff),
             WALL_REDROCK => (0xa8442870, 0xa04c30ff),
             WALL_LONGHOUSE => (0x5a3c2480, 0x5c7a40ff),
+            WALL_RORBU => (0xa0382890, 0x5c7a40ff),
+            WALL_HOWE => (0x40485060, 0x90a894ff),
             WALL_TOWERHOUSE => (0x9a643850, 0xb08a60ff),
             WALL_VILLA => (0xf0a87880, 0xb0502cff),
             WALL_SHOP => (0x58b0a880, 0xb0502cff),

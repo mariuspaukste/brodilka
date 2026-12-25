@@ -364,6 +364,10 @@ pub const WALL_REDROCK: u8 = 45;
 pub const WALL_THATCH: u8 = 46;
 /// the elves' house of dancers: white wood and blue glass (`bake/moonhall.rs`)
 pub const WALL_MOONHALL: u8 = 47;
+/// a fisherman's house of red boards, and a great burial mound
+/// (`world/skarvik.rs`)
+pub const WALL_RORBU: u8 = 48;
+pub const WALL_HOWE: u8 = 49;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)
@@ -2433,6 +2437,7 @@ mod ostia;
 pub mod plan;
 mod realms;
 mod rooms;
+pub mod skarvik;
 mod south;
 pub mod stairs;
 mod tomb;

@@ -1605,7 +1605,7 @@ pub fn painting_of(k: usize) -> Option<usize> {
         P_REVUE..P_STAGE => Some(k - P_REVUE),
         256..=258 => Some(k - P_REVUE2 + 4),
         P_REVUE3..P_BOLSTER => Some(k - P_REVUE3 + 7),
-        P_REVUE4..N_PROPS => Some(k - P_REVUE4 + 10),
+        P_REVUE4..P_SKAR => Some(k - P_REVUE4 + 10),
         _ => None,
     }
 }

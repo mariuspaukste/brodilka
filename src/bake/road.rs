@@ -17,7 +17,9 @@ pub const PONY: usize = 13;
 pub const PACKOX: usize = 17;
 /// a white stag of the elves', a lantern on it, four steps
 pub const STAG: usize = 21;
-const N_ROAD: usize = 25;
+/// a sledge of Hrimland's, a reindeer before it, four steps
+pub const SLEDGE: usize = 25;
+const N_ROAD: usize = 29;
 pub const ROAD_ANCHOR: (f32, f32) = (128.0, 188.0);
 
 const WOOD: u32 = 0x7a5230ff;
@@ -1244,6 +1246,142 @@ fn stag(k: usize) -> (P, Vec<BoxP>) {
     (p, vec![])
 }
 
+/// A reindeer in a collar of bells, and casks behind it on a sledge.
+fn sledge(k: usize) -> (P, Vec<BoxP>) {
+    let s = k as f32 / 4.0;
+    let mut p = vec![];
+    horse(&mut p, 0.0, s);
+    p.retain(|q| !(q.color == HORSE_DK && (q.a[0] > 0.25 && q.a[2] > 1.1 || q.a[0] < -0.6)));
+    made_over(
+        &mut p,
+        0.84,
+        0.0,
+        &[
+            (HORSE, 0x94806cff),
+            (HORSE_DK, 0x5c4c40ff),
+            (0x8a2c20ff, 0xb83c30ff),
+        ],
+    );
+    let z = 0.773 + 0.017 * (s * TAU * 2.0).sin();
+    let nod = 0.025 * (s * TAU).cos();
+    for j in 0..9 {
+        let a = -1.2 + j as f32 * 0.3;
+        pr(
+            &mut p,
+            [0.38, a.sin() * 0.14, z + 0.12],
+            [0.4, a.sin() * 0.2, z - 0.18],
+            0.08,
+            0.02,
+            0xe8e4dcff,
+            Mat::Matte,
+        );
+        ball_at(
+            &mut p,
+            [0.3, a.sin() * 0.24, z + 0.02 + a.cos() * 0.22],
+            0.03,
+            0xe0b040ff,
+        );
+    }
+    let poll = [0.61, 0.0, z + 0.47 + nod];
+    for q in [-1.0f32, 1.0] {
+        let beam = |t: f32| {
+            [
+                poll[0] - 0.3 * (t * 2.2).sin() + 0.26 * t,
+                q * (0.05 + 0.26 * (t * 1.7).sin()),
+                poll[2] + 0.04 + 0.62 * t,
+            ]
+        };
+        chain(&mut p, &arc(9, beam), 0.03, 0xc8b090ff, Mat::Bone);
+        for (t, dx, up) in [
+            (0.1f32, 0.24f32, 0.08f32),
+            (0.5, -0.16, 0.1),
+            (0.8, 0.18, 0.12),
+        ] {
+            let a = beam(t);
+            pr(
+                &mut p,
+                a,
+                [a[0] + dx, a[1] + q * 0.06, a[2] + up],
+                0.024,
+                0.01,
+                0xd8c8a8ff,
+                Mat::Bone,
+            );
+        }
+    }
+    // the traces, the runners, the bed, and what is on it
+    for y in [-0.3f32, 0.3] {
+        pr(
+            &mut p,
+            [0.3, y * 0.8, z - 0.06],
+            [-0.86, y, 0.24],
+            0.016,
+            0.016,
+            WOOD_DK,
+            Mat::Matte,
+        );
+        let v = arc(10, |t| {
+            let u = (t * 3.4 - 2.6).max(0.0);
+            [-2.1 + 1.24 * t, y * 1.1, 0.05 + 0.34 * u * u]
+        });
+        chain(&mut p, &v, 0.035, WOOD, Mat::Wood);
+        for x in [-1.9f32, -1.5, -1.1] {
+            pr(
+                &mut p,
+                [x, y * 1.1, 0.05],
+                [x, y, 0.24],
+                0.03,
+                0.03,
+                WOOD_DK,
+                Mat::Wood,
+            );
+        }
+    }
+    let mut b = vec![];
+    slab(&mut b, [-1.5, 0.0, 0.26], [0.58, 0.34, 0.03], WOOD);
+    for (j, (x, y, up)) in [
+        (-1.86f32, -0.16f32, 0.29f32),
+        (-1.86, 0.17, 0.29),
+        (-1.48, -0.16, 0.29),
+        (-1.48, 0.17, 0.29),
+        (-1.12, 0.0, 0.29),
+        (-1.68, 0.0, 0.62),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for q in 0..4 {
+            let r = 0.13 + 0.025 * ((q as f32 + 0.5) / 4.0 * std::f32::consts::PI).sin();
+            let zz = up + q as f32 * 0.09;
+            let c = [0x8a6038ff, 0x7a5230ff][(q + j) % 2];
+            pr(&mut p, [x, y, zz], [x, y, zz + 0.09], r, r, c, Mat::Wood);
+        }
+        for zz in [up + 0.02, up + 0.26] {
+            let v = arc(14, |t| {
+                [x + (t * TAU).cos() * 0.15, y + (t * TAU).sin() * 0.15, zz]
+            });
+            chain(&mut p, &v, 0.016, IRON, Mat::Metal);
+        }
+        ball_at(
+            &mut p,
+            [x, y, up + 0.4],
+            0.1,
+            [0xa87c4cff, 0xb88c58ff][j % 2],
+        );
+    }
+    for x in [-1.76f32, -1.3] {
+        let v = arc(8, |t| {
+            let a = t * std::f32::consts::PI;
+            [x, a.cos() * 0.36, 0.28 + a.sin() * 0.62]
+        });
+        chain(&mut p, &v, 0.016, 0xc8b084ff, Mat::Matte);
+    }
+    (p, b)
+}
+fn ball_at(p: &mut P, c: V3, r: f32, color: u32) {
+    pr(p, c, c, r, r, color, Mat::Metal);
+}
+
 pub fn sheet() -> super::china::Sheet {
     super::china::Sheet::new(
         N_ROAD,
@@ -1257,7 +1395,8 @@ pub fn sheet() -> super::china::Sheet {
             TUSKER..=12 => tusker(k - TUSKER),
             PONY..=16 => pony(k - PONY),
             PACKOX..=20 => packox(k - PACKOX),
-            STAG.. => stag(k - STAG),
+            STAG..=24 => stag(k - STAG),
+            SLEDGE.. => sledge(k - SLEDGE),
             _ => wagon(k),
         },
     )

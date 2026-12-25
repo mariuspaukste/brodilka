@@ -43,7 +43,8 @@ use south::southern;
 /// The texture of a wall in this style.
 fn wall_tex(style: u8) -> u32 {
     match style {
-        2 | WALL_LONGHOUSE => TEX_WOODWALL,
+        2 | WALL_LONGHOUSE | WALL_RORBU => TEX_WOODWALL,
+        WALL_HOWE => TEX_ASHLAR,
         WALL_BEEHIVE | WALL_THATCH => TEX_PLASTER,
         WALL_SALT => TEX_ASHLAR,
         WALL_REDROCK => TEX_SANDSTONE,
@@ -860,6 +861,10 @@ impl Game {
         if t == T_DIRT && self.map.obj(x, y) == O_CROP {
             return TEX_FIELD;
         }
+        // (nobody laid a floor in a howe)
+        if t == T_FLOOR && self.map.in_howes(x, y) {
+            return TEX_HAMADA;
+        }
         match (t, self.season_at(x, y)) {
             (T_GRASS, Some(_)) => return self.grass_tex(x, y),
             (T_DIRT, Some(3)) => return TEX_SNOWDIRT,
@@ -1496,7 +1501,7 @@ impl Game {
 
     fn rug(&self, c: &mut Canvas, b: &crate::world::Building, z: f32) {
         let (ix0, iy0, ix1, iy1) = (b.x + 1, b.y + 1, b.x + b.w - 2, b.y + b.h - 2);
-        if ix1 - ix0 < 2 || iy1 - iy0 < 2 || b.style == 4 {
+        if ix1 - ix0 < 2 || iy1 - iy0 < 2 || matches!(b.style, 4 | WALL_HOWE) {
             return;
         }
         // no rug across a wall that splits the room, nor under a bear skin
@@ -2515,6 +2520,24 @@ impl Game {
                 let d = &MONS[m];
                 let mut l = Look::human(d.color, d.color, d.color);
                 match d.id {
+                    // one of the old jarl's: blue, bloated, in what he was
+                    // buried in
+                    "draugr" => {
+                        l.zombie = true;
+                        l.weapon = Weapon::Axe;
+                        l.body = [0x5a4438ff, 0x3c4a5cff, 0x5c5a50ff][e.look as usize % 3];
+                        l.metal_body = e.look % 2 == 0;
+                        l.legs = 0x3a342eff;
+                        l.boots = 0x2c2620ff;
+                        l.furs = 0x4c4844ff;
+                        l.helm = if e.look % 3 != 0 { 0x6c6a5cff } else { 0 };
+                        l.hair = 0xb8b8a8ff;
+                        l.beard = 0xb8b8a8ff;
+                        l.long_hair = true;
+                        l.shield = [0x6c2c28ff, 0x2c4860ff][e.look as usize / 3 % 2];
+                        l.eyes = 0x68e0f0ff;
+                        l.bulk = 18;
+                    }
                     "skeleton" => {
                         l.skeleton = true;
                         l.weapon = Weapon::Sword;
@@ -6334,6 +6357,7 @@ impl Game {
             || self.china_roof(c, b, z, 1.0)
             || self.vela_roof(c, b, z, 1.0)
             || self.longhouse_roof(c, b, z)
+            || self.howe_roof(c, b, z)
             || self.beehive_roof(c, b, z)
             || self.thatch_roof(c, b, z);
         // one put down from the cache tells where it lies
@@ -8092,6 +8116,8 @@ fn wall_h(style: u8) -> f32 {
         WALL_TEMPLE => 1.1,
         WALL_MANDAPA | WALL_MOONHALL => 1.5,
         WALL_LONGHOUSE => 0.8,
+        WALL_RORBU => 1.04,
+        WALL_HOWE => 0.7,
         WALL_BEEHIVE => 0.85,
         WALL_THATCH => 0.72,
         WALL_SALT => 1.05,

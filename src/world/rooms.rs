@@ -352,6 +352,8 @@ impl Map {
                     | WALL_MANDAPA
                     | WALL_MOONHALL
                     | WALL_LONGHOUSE
+                    | WALL_RORBU
+                    | WALL_HOWE
                     | 4
             )
         {

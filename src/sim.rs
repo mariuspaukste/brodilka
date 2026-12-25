@@ -69,7 +69,7 @@ const KEEP: usize = 12;
 /// The site a monster belongs to.
 pub fn site_of(mon_id: &str) -> usize {
     match mon_id {
-        "skeleton" | "zombie" | "lich" => 0,
+        "skeleton" | "zombie" | "lich" | "draugr" => 0,
         "orc" | "orclord" | "orcarcher" => 1,
         "troll" | "ettin" => 2,
         "dragon" => 3,

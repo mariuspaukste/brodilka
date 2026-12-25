@@ -480,6 +480,8 @@ mod tests {
         g.pix = 4.0 / 3.0;
         g.apply_zoom();
         g.create("R", false, 0, "warrior", [0, 0, 0]);
+        // (nobody else about: whoever walks behind it is a cut of their own)
+        g.ents.truncate(1);
         (g.ents[0].x, g.ents[0].y) = (80.0, 79.0);
         g.snap_camera();
         for _ in 0..12 {

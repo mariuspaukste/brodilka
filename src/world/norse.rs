@@ -13,6 +13,9 @@
 //! - the road goes on north about the head of the fjord to the western woods,
 //!   and east along the arm to the high country.
 //!
+//! - and beyond the arm of the fjord **Skarvik**, under its cliff, and at the
+//!   end of the western road the **Howes** (`skarvik.rs`).
+//!
 //! There are two ways there: a moongate (from the North's far coast, up on
 //! the snow above the town), and the longship that lies at a jetty on the
 //! North's northern shore and crosses in two nights (`game/ferry.rs`).
@@ -79,7 +82,10 @@ impl Map {
         let mut elev = vec![0f32; N];
         self.norse_ground(&mut elev, seed, &mut rng);
         self.hrafnvik(&mut elev, &mut rng);
+        self.skarvik(&mut elev, &mut rng);
+        self.howes(&mut elev);
         self.norse_roads();
+        self.skarvik_road();
         self.terrace(&elev, china::CH_END, NOR_END);
         let (tx, ty, tw, th) = HRAFNVIK;
         for y in ty - 3..ty + th + 3 {
@@ -88,6 +94,8 @@ impl Map {
                 self.ramp[idx(x, y)] = false;
             }
         }
+        self.skarvik_cliff();
+        self.howes_level();
         self.terrace_finish(china::CH_END, NOR_END);
         self.norse_wild(&mut rng, seed);
         self.thin_walls_from(first);
@@ -97,6 +105,7 @@ impl Map {
         }
         let green = (tx + HALL.0 + 8, ty + 16);
         self.join_reach_rows(&[green], china::CH_END, NOR_END);
+        self.howes_dead();
         // the gate: from the North's far coast, to the snow above the town
         let a = self.gate_spot((206, 40), R_NORTH);
         self.clear_ring(a);
@@ -121,6 +130,7 @@ impl Map {
         self.pois.push(("Ravenfjord", 110, 1250));
         self.pois
             .push(("Hot Springs", SPRINGS[0].0, SPRINGS[0].1 + 2));
+        self.skarvik_places();
     }
 
     fn norse_ground(&mut self, elev: &mut [f32], seed: u32, rng: &mut Rng) {
@@ -214,7 +224,7 @@ impl Map {
     }
 
     /// Set down picture `k` of the land's own.
-    fn n_put(&mut self, x: i32, y: i32, k: usize, turn: bool) {
+    pub(super) fn n_put(&mut self, x: i32, y: i32, k: usize, turn: bool) {
         let i = idx(x, y);
         let all = P_NORSE + k - 256;
         self.o[i] = if soft(k) { O_PROP_SOFT } else { O_PROP };
@@ -222,7 +232,7 @@ impl Map {
         self.res[i] = all as u8;
     }
     /// ...if there is nothing on the ground there.
-    fn n_try(&mut self, x: i32, y: i32, k: usize, turn: bool) {
+    pub(super) fn n_try(&mut self, x: i32, y: i32, k: usize, turn: bool) {
         let i = idx(x, y);
         if self.o[i] == O_NONE
             && !self.road[i]
@@ -241,7 +251,7 @@ impl Map {
             self.n_put(x, y, k, turn);
         }
     }
-    fn n_pier(&mut self, x0: i32, y0: i32, x1: i32, y1: i32) {
+    pub(super) fn n_pier(&mut self, x0: i32, y0: i32, x1: i32, y1: i32) {
         for y in y0..=y1 {
             for x in x0..=x1 {
                 let i = idx(x, y);
@@ -253,7 +263,7 @@ impl Map {
             }
         }
     }
-    fn n_road(&mut self, x0: i32, y0: i32, x1: i32, y1: i32) {
+    pub(super) fn n_road(&mut self, x0: i32, y0: i32, x1: i32, y1: i32) {
         for y in y0.min(y1)..=y0.max(y1) {
             for x in x0.min(x1)..=x0.max(x1) {
                 let i = idx(x, y);
@@ -595,7 +605,11 @@ impl Map {
         for y in NOR_Y0..NOR_END - 1 {
             for x in 1..W - 1 {
                 let i = idx(x, y);
-                if self.t[i] != T_WATER || self.o[i] != O_NONE || self.in_hrafnvik(x, y) {
+                if self.t[i] != T_WATER
+                    || self.o[i] != O_NONE
+                    || self.in_hrafnvik(x, y)
+                    || self.in_skarvik(x, y)
+                {
                     continue;
                 }
                 let r = hash(x, y, seed ^ 0x1ce);

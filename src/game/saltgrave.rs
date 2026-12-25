@@ -272,6 +272,13 @@ impl Game {
             self.ents[i].running = level >= 3 && pd > 6.0;
             if let Some(s) = self.greedy_step(i, px, py, false) {
                 self.ents[i].path.push(s);
+            } else if self.rng.chance(dt) {
+                // a house in the way: round it (looked for once a second or so)
+                let (x, y) = self.ents[i].tile();
+                if let Some(mut way) = self.map.find_path(x, y, tx, ty, keep as i32) {
+                    way.truncate(8);
+                    self.ents[i].path = way;
+                }
             }
             return true;
         }

@@ -6210,7 +6210,7 @@ pub fn blood_color(e: &Ent) -> u32 {
     match e.mon().map(|m| m.id) {
         Some("slime") => 0x4a8a2aff,
         Some("spider") => 0x5a7a2aff,
-        Some("skeleton") | Some("lich") => 0x9a9480ff,
+        Some("skeleton") | Some("lich") | Some("draugr") => 0x9a9480ff,
         Some("zombie") => 0x3a3a1aff,
         // sap
         Some("walkingtree") => 0x7a5a1aff,

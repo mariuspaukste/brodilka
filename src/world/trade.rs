@@ -7,13 +7,14 @@ use super::erg::{ERG_END, ERG_Y0, HAJAR as HAJAR_AT, MILH as MILH_AT, ZAFARAN as
 use super::norse::{HRAFNVIK, NOR_END, NOR_Y0};
 use super::nyanza::{DZIMBA as DZIMBA_AT, NYA_END, NYA_Y0, SAMAKI as SAMAKI_AT};
 use super::ostia::OSTIA as OSTIA_AT;
+use super::skarvik::SKARVIK;
 use super::south::{KANAK as KANAK_AT, SURYA as SURYA_AT};
 use super::vela::{VELA_END, VELA_Y0};
 use super::*;
 use crate::economy::{
     book, land_of, there, towns_of, DESERT, DUSKHOLD, DZIMBA, ELVES, ERG, FOUNDED, GATED, HAJAR,
-    HAVEN, HRAFN, HRIM, KANAK, LANDS, MILH, NYANZA, OSTIA, PORT, ROMA, SAMAKI, SHABWA, SURYA, TOWN,
-    TOWNS, VALE, VELA, VILLAGE, ZAFARAN,
+    HAVEN, HRAFN, HRIM, KANAK, LANDS, MILH, NYANZA, OSTIA, PORT, ROMA, SAMAKI, SHABWA, SKARV,
+    SURYA, TOWN, TOWNS, VALE, VELA, VILLAGE, ZAFARAN,
 };
 
 /// in Velaquara, the quay by the harbour, and where its ships lie
@@ -86,6 +87,7 @@ impl Map {
             ROMA => ROMA_AT,
             OSTIA => OSTIA_AT,
             HRAFN => HRAFNVIK,
+            SKARV => SKARVIK,
             ZAFARAN => ZAFARAN_AT,
             MILH => MILH_AT,
             HAJAR => HAJAR_AT,
@@ -348,6 +350,7 @@ mod tests {
             let m = generate(seed);
             for (a, b, gates) in [
                 (TOWN, HRAFN, 1),
+                (HRAFN, SKARV, 0),
                 (TOWN, VALE, 0),
                 (TOWN, WOOD, 0),
                 (VALE, HAVEN, 0),

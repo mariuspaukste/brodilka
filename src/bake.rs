@@ -31,6 +31,7 @@ pub mod revue;
 pub mod road;
 mod rooms;
 mod shore;
+mod skar;
 pub mod towns;
 pub mod treefolk;
 mod trees;
@@ -4296,7 +4297,16 @@ pub const N_ERG: usize = 32;
 /// willow where there is no moon; four paintings, and the third put right
 pub const P_MOON: usize = 389; // eighteen
 pub const P_REVUE4: usize = P_MOON + 13;
-pub const N_PROPS: usize = 407;
+/// Skarvik and the Howes (`bake/skar.rs`): a pot for boiling fat, casks,
+/// harpoons on a rail; a whale in lengths (tail, middle, head); a small boat,
+/// turned over and afloat; the tipping light; birds on a rock and off it; a
+/// hoist; a skin in a frame; a red wall, and one with a window; stones of a
+/// stone ship (two); a little howe, the door of the great one; a thorn with
+/// ravens; a skull on a pole; a light over gold; a bed in a ship, what lies
+/// about it; a whale far out, its back and its tail
+pub const P_SKAR: usize = 407;
+pub const N_SKAR: usize = 26;
+pub const N_PROPS: usize = P_SKAR + N_SKAR;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4366,6 +4376,7 @@ fn prop(kind: usize) -> Figure {
         || revue::build(kind, &mut p, &mut b)
         || mandapa::build(kind, &mut p, &mut b)
         || moonhall::build(kind, &mut p, &mut b)
+        || skar::build(kind, &mut p, &mut b)
         || fetes::build(kind, &mut p, &mut b)
         || decked::build(kind, &mut p, &mut b)
         || norse::build(kind, &mut p, &mut b)

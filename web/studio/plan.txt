@@ -7272,3 +7272,10 @@ lua   if stage() == 4 then told() return end
 lua   say(stage() == 3 and "\"Three,\" says Aunt Mirewen. She has seen that one of thy feet is wet. \"What did she,\" says Aunt Mirewen; and stops; and goes and looks for something in a cupboard."
 lua     or "\"Three,\" says Aunt Mirewen. She has set out four cushions.")
 lua end)
+# Skarvik, at the mouth of Hrimland's fjord, and the Howes, where its western
+# road ends (`world/skarvik.rs`): some of those one may meet there.
+folk npc:6 142 1269 0 | Harpooner Gro | 6 142 1269 | He was old, and he was tired, and he looked at me. I said thank you. One does. | Forty feet of him, and we use it all but the breath. | They come into the bay to look at us. I have wondered, now and then, which of us is the slip. | $face 3 | $dress 3c4c5c c8b084
+folk npc:6 147 1269 0 | Old Skarde at the pots | 6 147 1269 | Slowly. It wants to be SLOW. If it spits, it is telling thee something. | There is not a lamp in the North that I have not stirred. | I cannot smell it. I have not smelt anything since I was nineteen. My wife says that it has been the making of us. | $face 5 | $dress 5c4030 988870
+folk npc:3 152 1267 0 | Nils, who counts them | 6 152 1267 | Four thousand and eleven. No: that one is a stone. | They all look the same, but for Harald. | Harald looks the same too. But he KNOWS that he is Harald. | $face 6 | $size 72 | $dress b84030 e8e0d0
+folk npc:6 153 1278 0 | Thurid of the light | 6 153 1278 | One lets it down, and feeds it, and puts it up. It is a good deal like a child. | There is one boat that has not come in. It has been a few years. I have the coals; so. | $face 4 | $dress 40506c d8c8a0
+folk npc:6 49 1230 0 | Vigdis, who sits with them | 6 49 1230 | They are not wicked. They are only not used to it yet. | Where there is a blue light, there is gold. And where there is gold, there is somebody who has not finished with it. | I read them the news. They like to hear that prices are up. | The old jarl is in the big one. He was buried with his ship, his horse, his dog and his opinions. | $face 5 | $dress 2c3440 b0b8c8

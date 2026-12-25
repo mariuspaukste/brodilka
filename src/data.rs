@@ -1110,6 +1110,16 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "whaleoil",
+        name: "cask of whale oil",
+        k: K::Resource,
+        price: 38,
+        stack: true,
+        icon: "🛢️",
+        plural: "casks of whale oil",
+        ..B
+    },
+    ItemDef {
         id: "golddust",
         name: "quill of gold dust",
         k: K::Resource,
@@ -2932,6 +2942,22 @@ static MONS_DEF: &[MonDef] = &[
         color: 0x2c2a2eff,
         karma: 30,
         ar: 5,
+        ..MB
+    },
+    MonDef {
+        id: "draugr",
+        name: "a draugr",
+        hp: 72,
+        dmg: (6, 13),
+        skill: 62,
+        speed: 2.4,
+        mv: 2.5,
+        gold: (45, 95),
+        fame: 110,
+        karma: -80,
+        ar: 14,
+        size: 1.04,
+        color: 0x7890a4ff,
         ..MB
     },
 ];

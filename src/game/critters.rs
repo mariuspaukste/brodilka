@@ -710,7 +710,9 @@ mod tests {
             .copied()
             .find(|&i| {
                 let (x, y) = g.ents[i].tile();
-                g.map.in_town(x, y) && g.ents[i].anim.air == 0.0
+                let (px, py) = (g.ents[i].x, g.ents[i].y);
+                let flock = flock.iter().filter(|&&j| g.ents[j].dist(px, py) < 2.0);
+                g.map.in_town(x, y) && g.ents[i].anim.air == 0.0 && flock.count() > 1
             })
             .expect("no pigeon in town");
         let (x, y) = (g.ents[p].x, g.ents[p].y);

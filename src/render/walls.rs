@@ -103,6 +103,10 @@ impl Game {
             return;
         };
         let b = &self.map.buildings[bi];
+        // (from without, a howe is a hill: its walls are under it)
+        if style == WALL_HOWE && !faded && matches!(side, Side::S | Side::E) {
+            return;
+        }
         let storeys = self.wall_storeys(x, y);
         let hgt = STOREY_PX * z * wall_h(style) * storeys as f32;
         let (sx, sy) = self.scr_h(x as f32, y as f32, self.map.surface(x, y));
@@ -404,6 +408,8 @@ impl Game {
                 && style != WALL_MANDAPA
                 && style != WALL_MOONHALL
                 && style != WALL_LONGHOUSE
+                && style != WALL_RORBU
+                && style != WALL_HOWE
                 && style != 4
                 && style != WALL_TOWERHOUSE
                 && style != WALL_GOTHIC
@@ -477,7 +483,7 @@ impl Game {
                 }
             }
         }
-        if style == WALL_LONGHOUSE && !inner && !faded {
+        if matches!(style, WALL_LONGHOUSE | WALL_RORBU) && !inner && !faded {
             let (ox, oy) = if along_x { (x, y + 1) } else { (x + 1, y) };
             if self.map.tile(ox, oy) != T_FLOOR {
                 let (u, v) = if along_x { (0.0, 0.5) } else { (0.5, 0.0) };

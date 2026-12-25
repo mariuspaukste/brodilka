@@ -30,6 +30,9 @@
 //! furs and amber; camels in the Burning Sea, with emberspice and slabs of
 //! salt; and long-horned oxen in Nyanza, with gold.
 //!
+//! Skarvik sends its oil over the fell to Hrafnvik on sledges, a reindeer
+//! before each.
+//!
 //! The elves send theirs by white stags, a lantern on each, and nothing in
 //! the woods has ever touched one.
 //!
@@ -39,6 +42,7 @@
 use super::*;
 use crate::economy::{
     self, land_of, over_sea, region_of, Way, DESERT, ELVES, GOOD_NAMES, HRAFN, NYANZA, OSTIA, PORT,
+    SKARV,
 };
 use crate::sim::DAY;
 
@@ -91,6 +95,7 @@ const SPOILS: [&str; economy::GOODS] = [
     "mythril",
     "moonsilver",
     "dwarfclock",
+    "whaleoil",
 ];
 
 /// What is left of a wagon.
@@ -149,11 +154,14 @@ enum Beast {
     PackOx,
     /// to the elves, and from them
     Stag,
+    /// over the fell from Skarvik
+    Sledge,
 }
 fn beast(w: Way) -> Beast {
     match region_of(w.0) {
         0 => Beast::Camel,
         1 if land_of(w.0) == ELVES || land_of(w.1) == ELVES => Beast::Stag,
+        1 if w.0.max(w.1) == SKARV => Beast::Sledge,
         1 if w.0.max(w.1) == HRAFN => Beast::Pony,
         1 => Beast::Wagon,
         3 if land_of(w.0) == NYANZA && land_of(w.1) == NYANZA => Beast::PackOx,
@@ -174,6 +182,7 @@ impl Beast {
             Beast::Pony => (2.4, "a pack pony"),
             Beast::PackOx => (2.5, "a pack ox"),
             Beast::Stag => (2.4, "a white stag"),
+            Beast::Sledge => (4.0, "a reindeer and sledge"),
         }
     }
     fn word(self) -> (&'static str, &'static str) {
@@ -185,6 +194,7 @@ impl Beast {
             Beast::Pony => ("🐎", "Ponies"),
             Beast::PackOx => ("🐂", "Oxen"),
             Beast::Stag => ("🦌", "White stags"),
+            Beast::Sledge => ("🛷", "Sledges"),
         }
     }
 }
@@ -302,6 +312,7 @@ impl Game {
                 Beast::Pony => crate::bake::road::PONY,
                 Beast::PackOx => crate::bake::road::PACKOX,
                 Beast::Stag => crate::bake::road::STAG,
+                Beast::Sledge => crate::bake::road::SLEDGE,
                 Beast::Camel => return None,
             };
             return matches!(self.ents[i].k, EK::Mon(_)).then_some(2 << 8 | k);
@@ -627,6 +638,7 @@ impl Game {
         let who = match (water, way.0.max(way.1) == PORT) {
             _ if beast(way) == Beast::Stag => format!("{} the wayfarer", pick(ELF)),
             _ if beast(way) == Beast::Pony => format!("{} the packman", pick(NORSE)),
+            _ if beast(way) == Beast::Sledge => format!("{} the sledger", pick(NORSE)),
             _ if north(way) => format!("{} the carter", pick(CARTERS)),
             _ if beast(way) == Beast::PackOx => format!("{} the drover", pick(LAKE)),
             _ if region_of(way.0) == 3 => format!("Caravan master {}", pick(ERG)),
@@ -1428,6 +1440,7 @@ mod tests {
         use crate::economy::{DZIMBA, HAJAR, HRAFN, MILH, SAMAKI};
         for (from, to, pic, foe) in [
             (HRAFN, TOWN, Some(crate::bake::road::PONY), "wolf"),
+            (SKARV, HRAFN, Some(crate::bake::road::SLEDGE), "wolf"),
             (MILH, HAJAR, None, "nomad"),
             (HAJAR, DZIMBA, None, "nomad"),
             (SAMAKI, DZIMBA, Some(crate::bake::road::PACKOX), "lion"),

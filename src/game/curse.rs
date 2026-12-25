@@ -22,7 +22,14 @@ pub const CURSE_KNOWN: u8 = 2;
 /// seconds between the curse's draughts
 const DRINK_T: f32 = 25.0;
 
-const UNDEAD: [&str; 5] = ["skeleton", "zombie", "lich", "voidwraith", "saltfolk"];
+const UNDEAD: [&str; 6] = [
+    "draugr",
+    "skeleton",
+    "zombie",
+    "lich",
+    "voidwraith",
+    "saltfolk",
+];
 
 impl Game {
     /// A magic piece found: perhaps cursed (more likely off the dead).
