@@ -414,6 +414,7 @@ pub fn catalog() -> &'static [Thing] {
                 ("Painting: the evening star", hung(P_REVUE4 + 1)),
                 ("Painting: three upon the water", hung(P_REVUE4 + 2)),
                 ("Painting: Mirewen", hung(P_REVUE4 + 3)),
+                ("Painting: four upon the water", hung(P_REVUE4 + 4)),
                 ("Empty pedestal", stood(P_EMPTY)),
                 ("Stone dancer, with a lamp", stood(P_EMPTY + 1)),
                 ("Stone lady, sitting", stood(P_EMPTY + 2)),

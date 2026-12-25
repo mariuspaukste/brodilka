@@ -1030,6 +1030,8 @@ struct Paint {
     lit: u32,
     hair: u32,
     metal: u32,
+    /// no elf, and properly dressed
+    frock: bool,
 }
 /// What there is of her at `q`.
 fn painted(q: V2, o: V2, w: &Pose, c: &Paint) -> Option<u32> {
@@ -1051,12 +1053,14 @@ fn painted(q: V2, o: V2, w: &Pose, c: &Paint) -> Option<u32> {
         return Some(c.metal);
     }
     let ear = ((q.0 - hx + 0.045) / -0.075).clamp(0.0, 1.0);
-    if by(
-        q,
-        (hx - 0.045, hy),
-        (hx - 0.12, hy + 0.055),
-        0.016 * (1.0 - ear * 0.7),
-    ) {
+    if !c.frock
+        && by(
+            q,
+            (hx - 0.045, hy),
+            (hx - 0.12, hy + 0.055),
+            0.016 * (1.0 - ear * 0.7),
+        )
+    {
         return Some(c.skin);
     }
     if ((q.0 - hx - 0.004) / 0.046).hypot((q.1 - hy) / 0.058) < 1.0 {
@@ -1100,6 +1104,9 @@ fn painted(q: V2, o: V2, w: &Pose, c: &Paint) -> Option<u32> {
         return Some(c.metal);
     }
     if by(q, waist, chest, 0.043) || by(q, waist, (hip.0, hip.1 + 0.03), 0.046) {
+        if c.frock {
+            return Some(c.dress);
+        }
         return Some(light(waist));
     }
     None
@@ -1186,6 +1193,7 @@ pub(super) fn painting(k: usize, x: f32, y: f32) -> u32 {
                 lit: 0xffc8d8ff,
                 hair: 0xe8ecf8ff,
                 metal: 0xf0c858ff,
+                frock: false,
             };
             let o = (0.42, 0.5);
             if let Some(c) = petals(x + 0.01, y, 13.0)
@@ -1263,6 +1271,7 @@ pub(super) fn painting(k: usize, x: f32, y: f32) -> u32 {
                 lit: 0xa0bcffff,
                 hair: 0x141430ff,
                 metal: 0xe0ecffff,
+                frock: false,
             };
             let o = (0.39, 0.5);
             let s = (0.39, 1.02);
@@ -1321,8 +1330,8 @@ pub(super) fn painting(k: usize, x: f32, y: f32) -> u32 {
             mix(0x5870b8ff, 0x141c4cff, (m - 0.36) * 3.0)
         }
         // three of them upon the water, and three under it
-        2 => {
-            const C: [Paint; 3] = [
+        2 | 4 => {
+            const C: [Paint; 4] = [
                 Paint {
                     skin: 0xa87450ff,
                     shade: 0x785038ff,
@@ -1330,6 +1339,7 @@ pub(super) fn painting(k: usize, x: f32, y: f32) -> u32 {
                     lit: 0xffe088ff,
                     hair: 0x1c1826ff,
                     metal: 0xffe8a0ff,
+                    frock: false,
                 },
                 Paint {
                     skin: 0xf4d4bcff,
@@ -1338,6 +1348,7 @@ pub(super) fn painting(k: usize, x: f32, y: f32) -> u32 {
                     lit: 0xb0f0d0ff,
                     hair: 0xc05830ff,
                     metal: 0xf0f8ffff,
+                    frock: false,
                 },
                 Paint {
                     skin: 0xe8c4a8ff,
@@ -1346,6 +1357,17 @@ pub(super) fn painting(k: usize, x: f32, y: f32) -> u32 {
                     lit: 0xd0b0ffff,
                     hair: 0xe8ecf8ff,
                     metal: 0xf0f8ffff,
+                    frock: false,
+                },
+                // (the fourth: a blue frock, and hair that has gone white)
+                Paint {
+                    skin: 0xe8b890ff,
+                    shade: 0xb88464ff,
+                    dress: 0x4870a8ff,
+                    lit: 0xf0ece0ff,
+                    hair: 0xf4f0e8ff,
+                    metal: 0xf0ece0ff,
+                    frock: true,
                 },
             ];
             const SHORE: f32 = 0.36;
@@ -1361,16 +1383,29 @@ pub(super) fn painting(k: usize, x: f32, y: f32) -> u32 {
                 q
             };
             let sunk = |c: u32| if under { mix(c, 0x1c4078ff, 0.52) } else { c };
-            for (n, (ox, mirror)) in [(0.17f32, 1.0f32), (0.39, 1.0), (0.62, -1.0)]
-                .into_iter()
-                .enumerate()
-            {
+            const THREE: [(f32, f32, usize); 3] = [(0.17, 1.0, 0), (0.39, 1.0, 1), (0.62, -1.0, 2)];
+            const FOUR: [(f32, f32, usize); 4] = [
+                (0.12, 1.0, 0),
+                (0.31, 1.0, 1),
+                (0.49, 1.0, 3),
+                (0.67, -1.0, 2),
+            ];
+            // (she stands upon a barrel; and it is going down)
+            let sinks = |n: usize| if n == 3 { 0.075 } else { 0.0 };
+            if k == 4 && !under && (y - SHORE - 0.02) < 0.045 && (x - 0.49).abs() < 0.05 {
+                return if ((y - SHORE) * 60.0).sin() > 0.7 {
+                    0xa8b0bcff
+                } else {
+                    0x7c4c28ff
+                };
+            }
+            for &(ox, mirror, n) in if k == 4 { &FOUR[..] } else { &THREE[..] } {
                 let w = Pose {
                     size: 0.72,
-                    ..if n == 1 { RISE } else { LEAP }
+                    ..if n == 1 || n == 3 { RISE } else { LEAP }
                 };
                 let c = &C[n];
-                let o = (ox, 0.665 + 0.02 * (n == 1) as i32 as f32);
+                let o = (ox, 0.665 + 0.02 * (n == 1) as i32 as f32 - sinks(n));
                 let g = (ox + (u - ox) * mirror, v);
                 if let Some(c) = painted(g, o, &w, c) {
                     return sunk(c);

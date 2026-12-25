@@ -984,7 +984,7 @@ mod tests {
             g.win = Win::Painting(1);
             assert!(g.ui_json().contains("painting:1"));
             assert!(crate::bake::plates::plate("painting:3").is_some());
-            assert!(!crate::bake::plates::known("painting:14"));
+            assert!(!crate::bake::plates::known("painting:15"));
             // one act after another, each with its own people
             let mut acts = std::collections::BTreeSet::new();
             for _ in 0..1500 {

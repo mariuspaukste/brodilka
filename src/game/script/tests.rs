@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (30, 107));
+        assert_eq!((p.quests.len(), p.folk.len()), (31, 113));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -744,7 +744,16 @@ fn the_shipped_quests_stand_in_both_worlds() {
         for f in &p.folk {
             assert!(g.person(&f.info.name).is_some());
             // (within one or other of the houses of dancers)
-            if ["Tio Baltasar", "the Manager", "Chhotu", "Tamsil"].contains(&&*f.info.name) {
+            if [
+                "Tio Baltasar",
+                "the Manager",
+                "Chhotu",
+                "Tamsil",
+                "Ithwen who mends",
+                "Borin at the back",
+            ]
+            .contains(&&*f.info.name)
+            {
                 assert!(g.map.passable(f.x, f.y));
                 continue;
             }
@@ -2565,6 +2574,148 @@ fn the_one_who_stepped_down_is_found() {
         assert!(known(p) && plate(p).is_some(), "{p}");
     }
     assert!(!known("face:abd") && !known("face:ab"));
+}
+
+/// The Fourth Was Laughing: the four pieces in any order, the dance by
+/// night, and its three ends.
+#[test]
+fn the_fourth_was_laughing_is_played() {
+    use crate::bake::P_REVUE4;
+    for (seed, how, with, hung, seat) in [
+        (
+            640,
+            "kept thy place",
+            "the barrel",
+            4,
+            Some(("Old Linnet", (201, 212))),
+        ),
+        (
+            1997,
+            "shown Pippa",
+            "hardly changed",
+            2,
+            Some(("Pippa", (203, 210))),
+        ),
+        (640, "a moment yet", "only be a moment", 2, None),
+    ] {
+        let mut g = shipped(seed);
+        dusk(&mut g, false);
+        let wall = |g: &Game| g.map.cell(idx(190, 210)).res as usize + 256 - P_REVUE4;
+        assert_eq!(wall(&g), 2);
+        talk(&mut g, "Aunt Mirewen");
+        say(&mut g, "there were four");
+        say(&mut g, "somebody were to find her");
+        bye(&mut g);
+        let mut all = [
+            ("Tamsil", "fourth cup"),
+            ("Ithwen who mends", "mend most"),
+            ("Borin at the back", "until he wakes"),
+            ("Caelion the painter", "four of them"),
+        ];
+        if seed == 1997 {
+            all.reverse();
+        }
+        for (who, what) in all {
+            assert_eq!(g.tales.kept[&31].stage, 1);
+            talk(&mut g, who);
+            say(&mut g, what);
+            bye(&mut g);
+            if who == "Tamsil" {
+                watch(&mut g, &[]);
+            }
+        }
+        assert_eq!(g.tales.kept[&31].stage, 2);
+        // by day the lake is full of sky
+        talk(&mut g, "Caelion the painter");
+        assert!(say(&mut g, "the fourth part").contains("full of sky"));
+        say(&mut g, "wait here");
+        bye(&mut g);
+        run(&mut g, 0.5);
+        if g.in_scene() {
+            watch(&mut g, &[]);
+        }
+        assert!(g.clock_hour() >= 20.0 || g.clock_hour() < 5.0);
+        talk(&mut g, "Caelion the painter");
+        say(&mut g, "the fourth part");
+        bye(&mut g);
+        watch(
+            &mut g,
+            &[
+                "hand",
+                "hand",
+                "Leap",
+                "Turn",
+                "Once more",
+                "hand",
+                "Turn",
+                "under",
+                "Leap",
+                "How long",
+            ],
+        );
+        assert_eq!(g.tales.kept[&31].stage, 3);
+        talk(&mut g, "Old Linnet");
+        say(&mut g, "only be a moment");
+        bye(&mut g);
+        watch(&mut g, &["laughing at", how]);
+        talk(&mut g, "Old Linnet");
+        assert!(say(&mut g, "say to them").len() > 60);
+        bye(&mut g);
+        talk(&mut g, "Aunt Mirewen");
+        say(&mut g, "about Linnet");
+        bye(&mut g);
+        watch(&mut g, &[]);
+        let q = &g.tales.kept[&31];
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        assert_eq!(wall(&g), hung);
+        for (who, what) in [
+            ("Aunt Mirewen", "And the fourth"),
+            ("Tamsil", "Four cups"),
+            ("Ithwen who mends", "How are the dresses"),
+            ("Borin at the back", "Sit down by him"),
+            ("Caelion the painter", "What art thou painting"),
+            ("Pippa", "dancing"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 30, "{who}");
+            bye(&mut g);
+        }
+        // whoever has come is there, and again when the game is taken up
+        if let Some((who, at)) = seat {
+            let there = |g: &mut Game| {
+                stand(g, 197, 212);
+                run(g, 3.0);
+                let i = g.person(who).unwrap();
+                let (x, y) = g.ents[i].tile();
+                assert!(
+                    (x - at.0).abs() + (y - at.1).abs() <= 3,
+                    "{who} at {x}, {y}"
+                );
+            };
+            there(&mut g);
+            let save = g.save();
+            let mut h = shipped(seed);
+            assert!(h.load(&save));
+            run(&mut h, 0.3);
+            there(&mut h);
+            assert_eq!(wall(&h), hung);
+            well(&h);
+        }
+        well(&g);
+    }
+    use crate::bake::plates::{known, plate};
+    for p in [
+        "steps:h-u-",
+        "four cups",
+        "the fourth",
+        "the barrel",
+        "all four of them",
+        "the same laugh",
+        "by the brook",
+    ] {
+        assert!(known(p) && plate(p).is_some(), "{p}");
+    }
+    assert!(!known("steps:htu") && !known("steps:htux"));
 }
 
 /// The One With No Name On It: only when the tree is up; and its three ends.

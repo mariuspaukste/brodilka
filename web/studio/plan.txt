@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, twenty-two quests to play and to take apart (Quests, in the studio).
+# So far, thirty-one quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -6925,4 +6925,350 @@ lua
 lua every(0.6, function()
 lua   if keep.rest then keep.rest = keep.rest - 0.6 if keep.rest <= 0 then keep.rest = nil end return end
 lua   if not done() and stage() == 2 and keep.up and not keep.now and night() and near(COURT, 5) then trial() end
+lua end)
+# The Fourth Was Laughing, at the Hall of the Evening Star: written in Lua.
+# The dance is drawn from letters (`picture "steps:htul"`): what the fourth
+# does in each of four beats, a hand, a turn, under an arm, a leap, or - for
+# nobody knows.
+folk npc:12 203 209 0 | Ithwen who mends | 6 203 209 | Petals, by the hundred. They will sit down in them. | Hold still. No: that was not to thee. It was to the sleeve. | $face 3
+folk npc:12 196 219 0 | Caelion the painter | 6 196 219 | I have been doing this one bit of water since the thaw. Not this thaw. | Do not look at the picture. Look at what it is looking at. | $face 1
+folk npc:6 191 212 0 | Borin at the back | 6 191 212 | *is asleep* | *is asleep, but with great attention* | Zzz. Three. Zzz. | $face 1 | $size 78 | $dress 7c3420 c87830
+folk npc:6 38 82 0 | Old Linnet | 6 38 82 | They lay better if one sings. They lay best if one stops. | I was going to sit down, a while ago. I have been going to for some time. | $face 5 | $dress 4870a8 f0ece0
+folk npc:6 40 81 0 | Pippa | 6 40 81 | Gran says mind the brown one. She says it of every one of them. | *goes round the hen, on her toes, without seeming to notice it* | $face 6 | $dress 6c94c0 f0ece0
+folk npc:6 37 84 0 | Punctual | 6 37 84 | *regards thee, with first one eye, and then the other* | Tuk. | $as hen
+quest 31 The Fourth Was Laughing
+lua -- The Fourth Was Laughing: a dance for three, with a place in it for one more.
+lua about("Aunt Mirewen", "at the door of the Hall of the Evening Star, in Amberwood",
+lua   "The painter of 'Three upon the Water' says that there were four of them. Nobody else will say anything at all.",
+lua   "come=All four of them=all four of them", "pippa=The same laugh=the same laugh", "moment=A moment yet=by the brook")
+lua
+lua local mire    = person "Aunt Mirewen"
+lua local tamsil  = person "Tamsil"
+lua local ithwen  = person "Ithwen who mends"
+lua local caelion = person "Caelion the painter"
+lua local borin   = person "Borin at the back"
+lua local linnet  = person "Old Linnet"
+lua local pippa   = person "Pippa"
+lua
+lua local WALL = spot(190, 210)
+lua
+lua -- (where they are, once it is over)
+lua local function settled(how)
+lua   if how == "come" then linnet:go(spot(201, 212)) end
+lua   if how == "pippa" then pippa:go(spot(203, 210)) linnet:go(spot(192, 211)) end
+lua end
+lua if done() then settled(keep.ending) end
+lua
+lua local function known()
+lua   return (keep.hand and 1 or 0) + (keep.turn and 1 or 0) + (keep.under and 1 or 0) + (keep.leap and 1 or 0)
+lua end
+lua local function learnt(k, words)
+lua   keep[k] = true
+lua   if known() == 4 then
+lua     stage(2)
+lua     journal "The tea-girl, the mender, the painter and the dwarf have each a piece of the fourth dancer's part: somebody gives Sivaine a hand upon the first beat; Maruelle claps for a turn, as soon as Sivaine has let go; Ysolin lifts an arm just before the rest; and in the rest, which is the last, nobody is on the ground. Caelion's picture is in moonsilver, and so is some of the lake. Go to him on the causeway when it is dark, and dance it."
+lua     mark("Caelion the painter", caelion:spot())
+lua   else
+lua     journal(words .. " Who else is in that Hall every night, and has eyes? The girl with the tea; the one who mends the dresses; the painter, out on the causeway; and somebody asleep in the back row.")
+lua   end
+lua end
+lua local function asks(k) return stage() == 1 and not keep[k] end
+lua
+lua -- --------------------------------------------------------------- Tamsil
+lua tamsil:topic(function()
+lua   if done() then return "Four cups?" end
+lua   return asks "hand" and "Whose is the fourth cup?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "come" and "\"Four,\" says Tamsil. \"She drinks it HOT. In front of everybody. We have all begun to blow on ours, so as to look as if we were going to.\""
+lua       or keep.ending == "pippa" and "\"Five,\" says Tamsil. \"There is one for the lady at the back. She has it with the dwarf. He has asked me again about ale; and SHE said, why not? And I could not think of anything.\""
+lua       or "\"Four,\" says Tamsil. \"I still put a saucer over it. But I warm the cup, now. One never knows.\"")
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(tamsil:spot())
+lua     picture "four cups"
+lua     say "There are three dancers in an act, and four cups. Three of them steam. The fourth has a saucer on it, against the moths."
+lua     say "\"There are three of them,\" says Tamsil. She has seen thee count. She moves the saucer a very little to the left, so that it is straight. \"It is only a CUP,\" she says."
+lua     say "\"I put it down by Sivaine. She will have her left hand full. At the beginning, on the first beat of all, she holds out her left hand; and she shuts it, on nothing, as one does when somebody takes it. Then she lets go.\" Tamsil does it, over the tray. She has clearly done it before, when nobody was in. \"I have only been here for forty years,\" says Tamsil. \"I thought that it was the step.\""
+lua     picture() camera()
+lua     learnt("hand", "On the first beat, Sivaine takes hold of a hand that is not there.")
+lua   end)
+lua end)
+lua
+lua -- --------------------------------------------------------------- Ithwen
+lua ithwen:topic(function()
+lua   if done() then return "How are the dresses?" end
+lua   return asks "under" and "Three dancers; and what dost thou mend most?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "moment" and "\"I have let it out,\" says Ithwen. She has a blue frock over her arm, with an apron to it. \"A little here, and here. She has been a while.\" She holds it up to the light. \"I have put a pocket in. They like a pocket.\""
+lua       or "\"Four,\" says Ithwen, with her mouth full of pins, and the deepest satisfaction. \"FOUR. I had the buttons ready.\"")
+lua     return
+lua   end
+lua   say "\"There are three,\" says Ithwen, before thou hast asked. She has a sleeve in her lap. It has been mended under the arm; and the mend has been mended."
+lua   say "\"Ysolin. Always that one, always there. She puts it up, straight up, and looks down beneath it, and smiles; and I hear it go.\" She bites off the thread. \"One would think that she was holding up a branch, for somebody to go under.\""
+lua   say "\"When? Just before the rest. She lifts it on the one beat; and on the next, there is no drum.\" She looks at the hook behind her, where there are three dresses; and at the hook next to that. \"I do not mend that one,\" says Ithwen. \"There is no need. Nobody sits down in it.\""
+lua   learnt("under", "Just before the rest, Ysolin holds up her arm, as if for somebody to go under it.")
+lua end)
+lua
+lua -- ---------------------------------------------------------------- Borin
+lua borin:topic(function()
+lua   if done() then return "(Sit down by him)" end
+lua   return asks "leap" and "(Wait until he wakes)" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "pippa" and "\"Hush,\" says Borin. He is wide awake. So is the old lady. They have the same cushion. \"This is where the girl goes under.\""
+lua       or keep.ending == "come" and "\"I slept through it,\" says Borin. \"The whole of the four beats! There was somebody in the hole. I never slept so well in my life.\" He wipes his eyes. \"She came down like a sack of barley. It was perfect.\""
+lua       or "\"One,\" says Borin, with his eyes shut. \"Two. Three.\" He opens them; and looks at the place; and nods to it. \"Evening, lass,\" says Borin.")
+lua     return
+lua   end
+lua   say "He sleeps through the harp; and the bells; and a tray, which is dropped. And then the glass drum leaves out a beat. It is only the one. And he is sitting up, with both his eyes open, as if somebody had called him."
+lua   say "\"There,\" says Borin. \"That is what I come for. I am a miner. I can sleep through any noise that there is; but not through a HOLE.\""
+lua   say "\"One, two, three; and nothing. The fourth is empty. I asked that fellow with the drum. He says that one does not drum when both her feet are off the floor: there is nothing to drum. I said, WHOSE feet? They are all three of them standing there like candles!\" He pulls his beard. \"He said that there are three; and gave me a biscuit.\""
+lua   learnt("leap", "The last beat of the four has no drum in it: for then both her feet are off the floor.")
+lua end)
+lua
+lua -- -------------------------------------------------------------- Caelion
+lua local DOES = { "Take somebody's hand", "Leap", "Go under an arm", "Turn" }
+lua local AS   = { "h", "l", "u", "t" }
+lua local PART = { 1, 4, 3, 2 }
+lua local WRONG = {
+lua   "Somewhere in the reeds there is a small cough. Sivaine has got her hand out; and there is nobody on the end of it.",
+lua   "A clap; and nobody turning to it. One can hear how very odd it would sound. It sounds like that every night.",
+lua   "Ysolin's arm has gone up. Thou hast danced straight into it.",
+lua   "And there is the rest; and both of thy feet are on the ground, and going splash. It is quite loud.",
+lua }
+lua local function dancing()
+lua   scene(function()
+lua     camera(caelion:spot())
+lua     say "He puts down his brush. In the Hall somebody has opened a window. One can hear the glass drum, very small and clear, over the water."
+lua     say "\"There is a good deal of moonsilver in this lake,\" says Caelion. \"I rinse my brushes in it. It keeps what it is shown. It only wants to be reminded.\""
+lua     while true do
+lua       local s, bad = "", nil
+lua       picture "steps:----"
+lua       say "One. Two. Three. And the place where there is nothing. Thou stepst out on the wet stones, where the fourth would be."
+lua       for n = 1, 4 do
+lua         local k = choose(DOES)
+lua         s = s .. AS[k]
+lua         picture("steps:" .. s .. string.rep("-", 4 - n))
+lua         if n < 4 then sound "drum" else sound "splash" end
+lua         if k ~= PART[n] and not bad then bad = n end
+lua       end
+lua       if not bad then break end
+lua       say(WRONG[bad])
+lua       say "The lake shows thee thyself, with one leg in it. It does not seem to be reminded of anybody."
+lua       if choose("Once more, from the one", "Go and get dry") == 2 then
+lua         picture() camera()
+lua         return
+lua       end
+lua     end
+lua     say "A hand; and a turn, and somebody claps; and under an arm; and up."
+lua     say "And it is a long way up. And while thou art there, and there is no drum, and nothing has come down yet: somebody laughs."
+lua     picture "the fourth"
+lua     sound "glass"
+lua     say "She is in the water, where thou shouldst be. She is about sixteen. She has got a gap in her teeth; and she is laughing so hard at something, over there, by the bank, that she has had to shut both her eyes."
+lua     say "She has round ears."
+lua     caelion:say "Ah. Well. Now thou hast said it."
+lua     say "\"I did not,\" thou sayest. \"I only LOOKED.\""
+lua     say "\"She is called Linnet,\" says Caelion. \"She came through the wood after a hen. She stayed for a summer; and she had the fourth part, since she could not be got out of it. And one night, in the middle, a boy came to the door with a word from her mother. And she said, 'I shall only be a moment.'\" He looks at the end of his brush. \"So one does not speak of it. If one says that somebody is late, then she IS. We thought that we would just leave her the place.\""
+lua     local n = choose("How long ago was that?", "And nobody has gone to look?")
+lua     if n == 1 then
+lua       say "\"Oh,\" says Caelion. \"The other day.\" He counts. He uses his fingers; and then, looking a little less easy, the oars. \"Sixty-one years,\" he says. \"Is that long? For one of you?\""
+lua     else
+lua       say "\"One would not like to HURRY her,\" says Caelion. He sees thy face. \"It is only sixty-one years,\" he says. And then: \"Is that long? For one of you?\""
+lua     end
+lua     say "The rings are going out. The last thing that is left is her apron. There is an oak-tree stitched on it, with a hole in the middle; and a brook going under."
+lua     stage(3)
+lua     journal "The fourth dancer was a girl with round ears, called Linnet, who came after a hen, danced for one summer, and said that she would only be a moment. That was sixty-one years ago. There was a hollow oak and a brook on her apron: that is Hollowbrook, in the west, over the river from the Town. If there is anybody there who still laughs like that, she will be close on eighty."
+lua     mark("Hollowbrook", spot(38, 82))
+lua     picture() camera()
+lua   end)
+lua end
+lua caelion:topic(function()
+lua   if done() then return "What art thou painting?" end
+lua   if asks "turn" then return "There were four of them, in thy picture" end
+lua   if stage() == 2 then return "I know the fourth part" end
+lua   return stage() >= 3 and "Is thy sleeve wet?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "come" and "\"I have put her in,\" says Caelion. \"She stood over me. She said, more barrel.\""
+lua       or keep.ending == "pippa" and "\"I am leaving it as it is,\" says Caelion. \"Now that there are four, one can see who is not there. She comes out, and sits in the boat, and tells me what is the matter with my elbows.\""
+lua       or "\"The same bit of water,\" says Caelion. \"She said that she would be a moment. So I have begun upon the moment.\"")
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say "\"I am a painter,\" says Caelion. \"I put what there is. There were four of them. And then nobody would hang it. So there are three; and I wrote the other on the back.\""
+lua     say "\"No, no: I cannot speak of it. Ask me about Maruelle.\" He looks at thee hard. \"Ask me why Maruelle CLAPS. Sivaine lets go of a hand that is not there; and straight upon that, Maruelle claps. One claps for a turn. Everybody knows it. And nobody turns.\" He goes back to his bit of water. \"I have spoken of Maruelle,\" says Caelion, \"for the whole of this conversation.\""
+lua     learnt("turn", "As soon as Sivaine has let go, Maruelle claps, as one does for somebody turning.")
+lua     return
+lua   end
+lua   if stage() >= 3 then
+lua     say "\"It is DAMP,\" says Caelion, with dignity. \"There is always a good deal of water, in water.\""
+lua     return
+lua   end
+lua   if not night() then
+lua     say "\"Then dance it,\" says Caelion. \"There; where the stones are wet. But come when it is dark. One cannot see a thing in water by day: it is full of sky.\""
+lua     if choose("I will wait here for the dark", "I will come back") == 1 then
+lua       till(21)
+lua     end
+lua     return
+lua   end
+lua   dancing()
+lua end)
+lua
+lua -- --------------------------------------------------------------- Linnet
+lua linnet:topic(function()
+lua   if done() then return keep.ending == "moment" and "How is the moment?" or "How are thy knees?" end
+lua   if stage() == 4 then return "What was I to say to them?" end
+lua   return stage() == 3 and "Thou saidst that it would only be a moment" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "come" and "\"Dreadful,\" says Linnet. \"They lift me up; and I say, oh! and they say, was that part of it? And now it is. They ALL say oh.\""
+lua       or keep.ending == "pippa" and "\"I am much better at this end of it,\" says Linnet. \"I had no notion that it was so GOOD. One cannot see a thing, from up there. One is too busy.\""
+lua       or "\"Not over yet,\" says Linnet. Behind her a brown hen lifts up one foot; looks at it; and puts it down again on the beat.")
+lua     return
+lua   end
+lua   if stage() == 4 then
+lua     say(keep.how == "come" and "\"Tell them to put the kettle on,\" says Linnet. \"And that I am bringing my own knees.\""
+lua       or keep.how == "pippa" and "\"Tell them that it is Linnet,\" she says. \"It is no lie. It is her middle name. I shall come in at the back, with my hat on.\""
+lua       or "\"That I shall only be a moment,\" says Linnet. \"Say it just like that. They will know.\"")
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(linnet:spot())
+lua     say "She has a hen under one arm. She does not put it down. It is the hen that looks surprised."
+lua     linnet:say "Who said that? Who told thee that?"
+lua     say "And thou tellest her: about the cup, with the saucer on it; and Sivaine's hand; and the clap; and the arm that is held up. And that there is a beat with nothing in it, and it is the length of her."
+lua     say "\"No,\" says Linnet. \"No! They never. STILL?\""
+lua     linnet:say "My mother had the fever. And when she was over it, it was the harvest; and when that was in, there was Tom. I thought, I will go at Michaelmas. And then I had been gone for ten years. One cannot walk in, after ten years, on people who have not turned a hair. I thought: they will have got somebody. I thought that they would be polite."
+lua     say "The hen says something. She strokes it, the wrong way."
+lua     if choose("What wast thou laughing at?", "He painted thee, upon the water") == 1 then
+lua       say "\"In the picture?\" says Linnet."
+lua     else
+lua       say "\"UPON it?\" says Linnet."
+lua     end
+lua     picture "the barrel"
+lua     say "\"THEY stand on water,\" says Linnet. \"They weigh about as much as a moth. I go nine stone. I was standing on a BARREL. He would not paint that. He said that it was not in the spirit. And it was going down, and nobody would say so, since it was rude to notice; and he was sitting there, looking at me so earnestly, with his sleeve in the lake up to the elbow, telling me to think of something very far away.\""
+lua     say "And it begins somewhere about her apron-strings. One corner of her mouth goes; and then the hen has to be let go of; and there it is, with rather fewer teeth to it: the very same, with both her eyes shut."
+lua     picture()
+lua     say "It is a while before she can speak. She wipes her face on the oak-tree."
+lua     linnet:say "I could still do it, up to the leap. I do it, for the hens. What would they SAY, dost thou think? If I came in like this?"
+lua     say "Over by the brook her granddaughter is carrying two pails of water, on her toes; and has gone under a branch, and round a hen, and round again, with one arm out, and not spilt any. She has not the least idea that she is doing it."
+lua     local n = choose("They have kept thy place. Come and dance it", "Hast thou shown Pippa the steps?", "Thou couldst tell them that it will be a moment yet")
+lua     keep.how = n == 1 and "come" or n == 2 and "pippa" or "moment"
+lua     if n == 1 then
+lua       say "She looks at her hands; both sides of them. \"I shall want a chair,\" says Linnet, \"and somebody to stop me being silly about it.\" She has already taken off her apron. She puts it on again. \"No,\" she says. \"They will not know me, without that.\""
+lua     elseif n == 2 then
+lua       say "\"I never have,\" says Linnet. She watches; and her own foot has gone out, under the skirt. \"I never have,\" she says again, in quite another voice. \"PIPPA! Put down those pails. Give me thy left hand. No: as if somebody were going to TAKE it.\""
+lua     else
+lua       say "\"Is that not a dreadful thing to do to them?\" says Linnet. She considers it. \"They would be pleased,\" she says slowly. \"They would be so PLEASED. They have not been waiting, dost thou see: they have only been being polite. And I should know that it was there. One wants to have somewhere that one is going to.\" She picks up the hen. \"What time do they do it?\" says Linnet."
+lua     end
+lua     stage(4)
+lua     journal(n == 1 and "Linnet keeps hens at Hollowbrook, and is seventy-seven. She was standing on a barrel; and it was going down; and nobody liked to say so. She is coming back to dance her part. Go on before her, and tell Aunt Mirewen."
+lua       or n == 2 and "Linnet keeps hens at Hollowbrook, and is seventy-seven. Her granddaughter has been dancing the fourth part round the hens for years, and did not know what it was. Go on before them to the Hall, and tell Aunt Mirewen that Linnet is on her way: it is Pippa's middle name."
+lua       or "Linnet keeps hens at Hollowbrook, and is seventy-seven. Go to the Hall of the Evening Star, and tell Aunt Mirewen that she will only be a moment.")
+lua     mark("Aunt Mirewen", spot(199, 214))
+lua     camera()
+lua   end)
+lua end)
+lua
+lua pippa:topic(function()
+lua   if done() then return keep.ending == "pippa" and "How is the dancing?" or "Art thou dancing?" end
+lua   return stage() >= 3 and "What is that step?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "pippa" and "\"They call me Linnet,\" says Pippa. \"They say, how well thou hast kept. I said to Gran, ought I to tell them? And she said, oh, give it sixty years.\""
+lua       or "\"I am carrying WATER,\" says Pippa; and does it again.")
+lua     return
+lua   end
+lua   say "\"What step?\" says Pippa. She stops, with one arm out. \"One has to go round the hens,\" she says. \"Everybody does. Gran does it even when there are none.\""
+lua end)
+lua
+lua -- ------------------------------------------------------------- Mirewen
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 600) give("moonpetal", 4) give("starglass", 1) fame(350) karma(500)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua local function told()
+lua   scene(function()
+lua     camera(spot(197, 211))
+lua     if keep.how == "come" then
+lua       mire:say "She is WHAT?"
+lua       say "It goes through the Hall like a draught. Nobody says anything. But the harp has stopped in the middle of a bar; and somebody has moved a cushion; and Tamsil is suddenly to be seen doing something very quickly with a kettle."
+lua       fade(1) settled("come") wait(1)
+lua       fade(0, 2)
+lua       say "She comes in on thine arm, with her apron on, and stops inside the door. She is about half as tall as they are. They all look at her: at the white hair, and the hands, and the boots."
+lua       mire:say "There thou art. Thy tea has gone cold."
+lua       say "\"I was longer than I meant to be,\" says Linnet."
+lua       say "\"Wast thou?\" says Aunt Mirewen. And she takes her by both of those hands; and turns away, rather fast; and it seems that there is something the matter with one of the lamps."
+lua       sound "drum"
+lua       say "They do it slowly. Sivaine holds out her left hand, and somebody takes it; and one sees her feel that it is warm. There is a clap. It is a small, stiff, careful turn, and all of it is there. Ysolin lifts up her arm; and nobody needs to go very far down."
+lua       say "And there is the beat with no drum in it. Linnet looks at the floor. She looks up. \"I can't,\" she says, out loud. \"I go NINE STONE.\""
+lua       picture "all four of them"
+lua       sound "glass"
+lua       say "So they do it for her: all three. It is by a good way the longest rest that has ever been in that dance. Nobody drums. In the back row, for the first time in sixty-one years, Borin does not wake up."
+lua       say "And from up there, above all of their heads, with one boot gone, comes somebody laughing."
+lua       build("Painting: four upon the water", WALL)
+lua       finale("come", "There are four of them again, at the Hall of the Evening Star. It is slower than it was, and there is an 'oh!' in it. Caelion has painted in the fourth; and, since she stood over him, the barrel.")
+lua     elseif keep.how == "pippa" then
+lua       mire:say "Linnet? On her way? Now?"
+lua       say "\"One knew that she would only be a moment,\" says Aunt Mirewen to the Hall in general, with extreme calm; and walks into the door-post."
+lua       fade(1) settled("pippa") wait(1)
+lua       fade(0, 2)
+lua       say "And in she comes, in a blue frock, a little out of breath; about sixteen; with a gap in her teeth. There is an old lady behind her, in a hat, who says nothing to anybody, and goes and sits down at the back."
+lua       mire:say "Thou hast done something to thy hair."
+lua       say "\"Yes,\" says Pippa."
+lua       say "\"It is very becoming,\" says Aunt Mirewen. And that is all that anybody ever says about it. Sivaine holds out her hand."
+lua       picture "the same laugh"
+lua       sound "drum"
+lua       say "She has it all: the hand, and the turn, and under; and when the drum stops she goes up as if nobody had told her that one comes down. She has only ever done it with two pails of water."
+lua       say "\"Hm,\" says Borin, at the back. He looks at the girl on the stage. He looks at the old lady who has sat down next to him. She has got hold of his sleeve; and both her eyes are shut; and she is making no noise at all, and shaking the whole bench."
+lua       say "He is a miner. He knows a seam when he sees where it comes out. He finds her his other biscuit."
+lua       finale("pippa", "There are four of them again, at the Hall of the Evening Star. The elves say that Linnet was gone for a moment, and has hardly changed. There is an old lady in the back row, by the dwarf, who thinks that this is the funniest thing in the world.")
+lua     else
+lua       say "\"A moment,\" says Aunt Mirewen."
+lua       mire:say "She said so? She sent WORD?"
+lua       say "\"There is no hurry,\" says Aunt Mirewen. \"None whatever. We had not noticed.\" She puts a hand on the door-post; and stands for some time looking out at the lake, as one does who is thinking of nothing in particular. All of the lamps have got a good deal brighter."
+lua       say "Nobody speaks of it. But that night, when Sivaine holds out her hand, she looks at the place; and smiles at it. Ithwen has taken something down from the fourth hook, to see if it wants letting out."
+lua       fade(1) wait(1)
+lua       fade(0, 2)
+lua       picture "by the brook"
+lua       sound "lute"
+lua       say "And at Hollowbrook, at the time when that star comes out, an old woman puts down her pail. She gives somebody her hand. She turns; and she goes under an arm, as far as her back will let her. And then there is a beat with nothing in it."
+lua       say "She only goes up on her toes. But it is in the right place. A long way off, in the dark, over the river and the wood, there are three people standing very still, and listening for it."
+lua       finale("moment", "There are three dancers at the Hall of the Evening Star; and there is a fourth, who will only be a moment. She does her part at Hollowbrook, by the brook, when the star comes out. The hens have nearly got it.")
+lua     end
+lua   end)
+lua end
+lua
+lua mire:topic(function()
+lua   if done() then return "And the fourth?" end
+lua   if stage() == 0 then return "'Three upon the Water': but there were four" end
+lua   return stage() == 4 and "It is about Linnet" or "How many dancers are there?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "moment" and "\"She will only be a moment,\" says Aunt Mirewen. She says it out loud. It is the first time that anybody has; and she looks round, to see whether something will happen. Nothing does. \"There,\" says Aunt Mirewen."
+lua       or "\"What about her?\" says Aunt Mirewen. \"She is just there. She stepped out for a moment. People will make such a mystery of things.\"")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"There are three,\" says Aunt Mirewen."
+lua     say "It is written on the wall, under the picture: that there were four of them, and the fourth was laughing. Thou sayest so. She looks at thee; and then at the ceiling; and then she begins to straighten a cushion that was straight."
+lua     say "\"There are THREE,\" says Aunt Mirewen. \"One does not speak of it.\" Behind her they are dancing. Three of them; and they have left between them, on that whole wide floor, a place where nobody steps. The stone is worn, all round. There, it is as good as new. Somebody has been dusting it."
+lua     if choose("And if somebody were to find her?", "I beg thy pardon. Three") == 1 then
+lua       stage(1)
+lua       say "\"Then one would not have ASKED,\" says Aunt Mirewen, very low. \"One would know nothing about it.\" The cushion is now quite flat. \"I dare say that a person might talk to people,\" she says. \"I dare say that they would all of them tell him that there are three.\""
+lua       journal "There is a place kept in the elves' dance, where nobody steps; and nobody will speak of it. But a dance with a piece gone has still got the edges of the piece. Look for what the others do for somebody who is not there. Who is in the Hall every night, and has eyes? The girl with the tea; the one who mends the dresses; the painter, out on the causeway; and somebody asleep in the back row."
+lua     else
+lua       say "\"There,\" says Aunt Mirewen. \"That is nicely said.\" She does not look as if it were nice."
+lua     end
+lua     return
+lua   end
+lua   if stage() == 4 then told() return end
+lua   say(stage() == 3 and "\"Three,\" says Aunt Mirewen. She has seen that one of thy feet is wet. \"What did she,\" says Aunt Mirewen; and stops; and goes and looks for something in a cupboard."
+lua     or "\"Three,\" says Aunt Mirewen. She has set out four cushions.")
 lua end)

@@ -7,6 +7,7 @@ mod erg;
 mod fetes;
 mod norse;
 mod nyanza;
+mod star;
 
 pub const W: usize = 176;
 pub const H: usize = 104;
@@ -313,7 +314,13 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 60] = [
+const PLATES: [(&str, fn() -> Art); 66] = [
+    ("four cups", star::cups),
+    ("the fourth", star::fourth),
+    ("the barrel", star::barrel),
+    ("all four of them", star::lifted),
+    ("the same laugh", star::same_laugh),
+    ("by the brook", star::brook),
     ("the birds sing", nyanza::sing),
     ("room for one", nyanza::gap),
     ("the court", nyanza::court),
@@ -414,6 +421,10 @@ pub fn known(id: &str) -> bool {
             .parse::<usize>()
             .is_ok_and(|k| k < crate::game::fetes::FETES.len());
     }
+    // (the fourth part of a dance)
+    if let Some(s) = id.strip_prefix("steps:") {
+        return star::steps_of(s);
+    }
     // (the paintings of the Scarlet Parrot)
     if let Some(k) = id.strip_prefix("painting:") {
         return k
@@ -451,6 +462,9 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     }
     if let Some(f) = id.strip_prefix("face:").filter(|_| known(id)) {
         return Some(face(f.as_bytes()).done());
+    }
+    if let Some(s) = id.strip_prefix("steps:").filter(|_| known(id)) {
+        return Some(star::steps(s.as_bytes()).done());
     }
     if let Some(k) = id.strip_prefix("painting:") {
         let k = k

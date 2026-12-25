@@ -1636,7 +1636,7 @@ fn fan(q: V2, o: V2, long: f32, from: f32, to: f32, n: i32, c: [u32; 3]) -> Opti
 const WIDE: f32 = 0.78;
 const TALL: f32 = 1.14;
 /// What each of them is called, and who did them.
-pub const PAINTINGS: usize = 14;
+pub const PAINTINGS: usize = 15;
 pub const TITLES: [(&str, &str); PAINTINGS] = [
     (
         "Rosalva, at the Second Bell",
@@ -1693,6 +1693,10 @@ pub const TITLES: [(&str, &str); PAINTINGS] = [
     (
         "Mirewen, When She Was Young",
         "Egg and gold leaf. She was six hundred; and is a little vexed that people say how like her daughter she looks.",
+    ),
+    (
+        "Four upon the Water",
+        "Moonsilver, and sixty-one years. He has put in the barrel. He has also put in his own sleeve.",
     ),
 ];
 /// Painting `k` seen from close to: a page's worth, `w` by `h`, RGB, on the

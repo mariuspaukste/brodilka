@@ -1407,6 +1407,15 @@ impl Host for Hand<'_> {
                 self.g.tales.sent.insert(n, at);
                 self.g.ents[i].ai_t = 0.0;
                 self.g.ents[i].path.truncate(1);
+                // (from the other end of the land nobody waits for them to
+                // walk; nor is it seen, when all is dark)
+                let (x, y) = self.g.ents[i].tile();
+                let long = (x - at.0).abs().max((y - at.1).abs()) > 60;
+                let dark = self.g.in_scene() && self.g.scene_shade > 0.95;
+                if (long || dark) && self.g.ents[i].fl == 0 {
+                    self.g.ents[i].path.clear();
+                    self.g.set_at(i, at);
+                }
             }
             "_back" => {
                 let n = a.text(0)?.to_lowercase();
@@ -1545,6 +1554,11 @@ impl Game {
                 return false;
             }
         }
+        self.set_at(i, at);
+        false
+    }
+    /// Put them there, at once.
+    fn set_at(&mut self, i: usize, at: (i32, i32)) {
         let w = self.walker(i);
         let to = if self.map.passable_as(at.0, at.1, w) {
             Some(at)
@@ -1556,7 +1570,6 @@ impl Game {
             (e.x, e.y) = (x as f32, y as f32);
             e.anim.vz = self.map.surface(x, y);
         }
-        false
     }
 
     // ------------------------------------------------------------ a quest's creatures
