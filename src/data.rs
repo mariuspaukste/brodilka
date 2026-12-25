@@ -2960,6 +2960,41 @@ static MONS_DEF: &[MonDef] = &[
         color: 0x7890a4ff,
         ..MB
     },
+    // a witch's hut on hen's legs, and a witch going by overhead
+    // (`game/witches.rs`): both gentle, if left so
+    MonDef {
+        id: "henhut",
+        name: "a hut on hen's legs",
+        hp: 320,
+        dmg: (14, 26),
+        skill: 85,
+        speed: 2.6,
+        mv: 2.0,
+        passive: true,
+        fame: 150,
+        karma: 200,
+        size: 2.5,
+        color: 0x7c6e3eff,
+        ar: 32,
+        regen: 3,
+        drops: &["logs", "logs", "logs", "healpotion"],
+        ..MB
+    },
+    MonDef {
+        id: "broomwitch",
+        name: "somebody on a broom",
+        hp: 90,
+        dmg: (1, 2),
+        skill: 90,
+        speed: 3.0,
+        mv: 6.0,
+        passive: true,
+        karma: 100,
+        size: 1.0,
+        color: 0x3a2c48ff,
+        ar: 40,
+        ..MB
+    },
 ];
 
 /// The things of the deep: Cthulhu and what serves him. They belong to no
@@ -2984,6 +3019,8 @@ pub fn gentle_wild(id: &str) -> bool {
             | "seamwyrm"
             | "seaserpent"
             | "walkingtree"
+            | "henhut"
+            | "broomwitch"
     ) || crate::bake::wilds::row_of(id).is_some()
 }
 
@@ -3054,6 +3091,8 @@ pub const V_POWDER: usize = 26;
 /// lends its steam carriages to try and sells them (`world/course.rs`,
 /// `game/carriage.rs`)
 pub const V_ENGINE: usize = 27;
+/// a witch of the woods (`game/witches.rs`)
+pub const V_WITCH: usize = 28;
 
 /// What each kind of market stall sells, by its style.
 pub const STALL_WARES: [&[&str]; 6] = [
@@ -3770,6 +3809,20 @@ static VENDORS_DEF: &[VendorDef] = &[
             "Blow the whistle at the folk in the road. Most of them move.",
             "A hundred years of horses, and now this. The horses are glad of it.",
             "Fish her out of the canal? Aye, for a price. The lads hate the canal.",
+        ],
+    },
+    // the witches of the woods; what they say is their own (`game/witches.rs`)
+    VendorDef {
+        title: "the witch",
+        names: &["Baba Kostra", "Mother Sedge"],
+        sells: &["ns", "mr", "sa", "bm", "gravedust", "curepotion", "nightsight"],
+        buys: &[K::Gem, K::Reagent],
+        buys_ids: &["ivory"],
+        robe: 0x3c3048ff,
+        chatter: &[
+            "Something is about to boil over. It is either the pot or the weather.",
+            "Thou hast stood on a toadstool. Somebody lived there.",
+            "The cat has heard of thee.",
         ],
     },
 ];
@@ -4727,7 +4780,7 @@ pub const HAIR: [u32; 6] = [
 
 // ---------------------------------------------------------------- world packs
 /// Vendor ids as a world pack names them in `[vendor.<id>]`, by V_* index.
-pub const VENDOR_IDS: [&str; 28] = [
+pub const VENDOR_IDS: [&str; 29] = [
     "smith",
     "mage",
     "provisioner",
@@ -4756,6 +4809,7 @@ pub const VENDOR_IDS: [&str; 28] = [
     "mahout",
     "powdermaster",
     "enginemaster",
+    "witch",
 ];
 
 /// A game table built once from the engine's data and the active world pack

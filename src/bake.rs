@@ -39,6 +39,7 @@ mod tropic;
 mod vela;
 pub mod warm;
 pub mod wilds;
+mod witch;
 mod wonders;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -164,6 +165,16 @@ const CTHULHU_ANIMS: &[(Anim, usize)] = &[
 ];
 
 /// a walking tree: it never runs, and stands rather than takes a stance
+/// a hut on hen's legs: `Look` is its kneeling, from up to down
+const HUT_ANIMS: &[(Anim, usize)] = &[
+    (Idle, 2),
+    (Look, 5),
+    (Walk, 8),
+    (Attack, 4),
+    (Hit, 1),
+    (Die, 4),
+];
+const BROOM_ANIMS: &[(Anim, usize)] = &[(Idle, 2)];
 const TREE_ANIMS: &[(Anim, usize)] = &[(Idle, 2), (Walk, 8), (Attack, 5), (Hit, 2), (Die, 5)];
 
 /// a horse: grazing stands in for looking about, and it gallops
@@ -202,6 +213,8 @@ pub fn anims(look: &Look) -> &'static [(Anim, usize)] {
         Body::Bird => return BIRD_ANIMS,
         Body::Cthulhu | Body::Serpent => return CTHULHU_ANIMS,
         Body::Tree => return TREE_ANIMS,
+        Body::Hut if look.bulk == 1 => return BROOM_ANIMS,
+        Body::Hut => return HUT_ANIMS,
         Body::Elephant => return ELEPHANT_ANIMS,
         _ => {}
     }
@@ -314,6 +327,9 @@ pub enum Body {
     Tree,
     /// an elephant of the southern lowlands (`bake/elephant.rs`)
     Elephant,
+    /// a witch's hut on hen's legs; `bulk` 1, a witch on her broom
+    /// (`bake/witch.rs`)
+    Hut,
     /// a camel of the desert: long-legged, one hump, a long neck curving up
     Camel,
 }
@@ -504,6 +520,8 @@ impl Look {
             Body::Elephant => (2.15, 1.68),
             // as tall as an oak, its arms and crown reaching wide
             Body::Tree => (1.3, 1.15),
+            Body::Hut if self.bulk == 1 => (1.7, 1.1),
+            Body::Hut => (1.2, 1.25),
             // a mahout up on an elephant's neck
             _ if self.mount != 0 && self.on_elephant => (2.1, 1.88),
             _ if self.equine() => (1.8, 1.4),
@@ -1799,6 +1817,7 @@ fn figure_for(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
                 Body::Crab => deep::crab(look, a, f, n),
                 Body::Serpent => deep::serpent(look, a, f, n),
                 Body::Tree => treefolk::walking_tree(look, a, f, n),
+                Body::Hut => witch::hut(look, a, f, n),
                 _ => quad(look, a, f, n),
             }
         }
@@ -4306,7 +4325,13 @@ pub const P_REVUE4: usize = P_MOON + 13;
 /// about it; a whale far out, its back and its tail
 pub const P_SKAR: usize = 407;
 pub const N_SKAR: usize = 26;
-pub const N_PROPS: usize = P_SKAR + N_SKAR;
+/// The witches' (`bake/witch.rs`): a cauldron, a skull on a post, herbs on a
+/// rail, toadstools (great, and a ring of little ones), a broom, a mortar, an
+/// owl, a shelf of jars, a tree of charms, a nest with an egg in it, a wall of
+/// their cottage, and one with a window
+pub const P_WITCH: usize = P_SKAR + N_SKAR;
+pub const N_WITCH: usize = 13;
+pub const N_PROPS: usize = P_WITCH + N_WITCH;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4377,6 +4402,7 @@ fn prop(kind: usize) -> Figure {
         || mandapa::build(kind, &mut p, &mut b)
         || moonhall::build(kind, &mut p, &mut b)
         || skar::build(kind, &mut p, &mut b)
+        || witch::build(kind, &mut p, &mut b)
         || fetes::build(kind, &mut p, &mut b)
         || decked::build(kind, &mut p, &mut b)
         || norse::build(kind, &mut p, &mut b)

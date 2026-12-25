@@ -368,6 +368,9 @@ pub const WALL_MOONHALL: u8 = 47;
 /// (`world/skarvik.rs`)
 pub const WALL_RORBU: u8 = 48;
 pub const WALL_HOWE: u8 = 49;
+/// a witch's cottage: wattle and thatch, none of it straight
+/// (`world/witches.rs`)
+pub const WALL_CROOK: u8 = 50;
 /// great-tree style: the golden trees of the elven wood
 pub const GOLDEN: u8 = 1;
 /// fence style: a thick hedge (the village's ring)
@@ -690,6 +693,8 @@ pub struct Map {
     pub herds: Vec<(i32, i32)>,
     /// the old woods where the walking trees go about (`world/treefolk.rs`)
     pub old_woods: Vec<(i32, i32)>,
+    /// where the witches live (`world/witches.rs`)
+    pub haunts: Vec<witches::Haunt>,
     /// round towers with conical roofs, drawn whole rather than tile by
     /// tile: each one's corner and size (Gloamhold's, `world/castle.rs`)
     pub turrets: Vec<(i32, i32, i32)>,
@@ -2447,6 +2452,7 @@ pub mod under;
 pub mod vela;
 mod void;
 pub mod warm;
+pub mod witches;
 pub mod yard;
 pub use castle::{GLOAM, HATCH};
 pub use cemetery::HOLLOW;
@@ -2524,6 +2530,7 @@ pub fn generate(seed: u32) -> Map {
         groves: vec![],
         herds: vec![],
         old_woods: vec![],
+        haunts: vec![],
         turrets: vec![],
         spires: vec![],
         yard: Default::default(),
@@ -3140,6 +3147,8 @@ pub fn generate(seed: u32) -> Map {
     m.split_realms();
     // the old woods of the North, and the walking trees in them
     m.old_woods();
+    // and, well away from those, the witches
+    m.witches(seed);
     // and last, below it all, the Ethereal Void
     m.make_void(seed);
     m.realm_gates();

@@ -19,6 +19,7 @@ pub fn style_tint(style: u8) -> u32 {
         WALL_LONGHOUSE => 0x3a261860,
         WALL_RORBU => 0x8c302490,
         WALL_HOWE => 0x20242c90,
+        WALL_CROOK => 0x8c7c5490,
         WALL_BEEHIVE => 0xb8804890,
         WALL_THATCH => 0xa8603890,
         WALL_SALT => 0xf0f6fcb0,

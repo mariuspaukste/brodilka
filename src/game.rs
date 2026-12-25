@@ -88,6 +88,7 @@ pub mod troubles;
 pub mod vampire;
 pub mod vans;
 pub mod void;
+pub mod witches;
 pub mod worm;
 
 pub const C_SYS: u32 = 0xe8e0c8ff;
@@ -1055,6 +1056,9 @@ pub struct Game {
     pub goods_roads: std::collections::HashMap<(usize, usize), std::rc::Rc<Vec<(i32, i32)>>>,
     /// the mood of drowned Saltgrave toward the player
     pub salt: saltgrave::Salt,
+    /// the witches: whose hut kneels, who is out, who is a hen
+    /// (`game/witches.rs`)
+    pub coven: witches::Coven,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
     pub patrol: dolgrim::Patrol,
     /// seconds until the Shadow is worked out again
@@ -1338,6 +1342,7 @@ impl Game {
             lamps: vec![],
             goods_roads: Default::default(),
             salt: saltgrave::Salt::default(),
+            coven: witches::Coven::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
             gloom_view: 0.0,
@@ -1485,6 +1490,7 @@ impl Game {
             g.ents[i].dir8 = (k as u8 * 3) % 8;
             g.ents[i].anim.vdir = g.ents[i].dir8;
         }
+        g.raise_witches();
         g.lay_plans();
         g.build_minimap();
         g.snap_camera();
@@ -2059,6 +2065,7 @@ impl Game {
         self.curse_tick(dt);
         self.rot_tick(dt);
         self.peddler_tick();
+        self.coven_tick(dt);
         self.hunters_tick();
         self.vampire_tick(dt);
         self.sail_bounds();
@@ -2238,7 +2245,10 @@ impl Game {
                     (25.0 + self.rng.f() * 20.0) * self.sim.pace(site)
                 };
                 // a felled walking tree is long in being replaced
-                if MONS[self.spawners[si].mon].id == treefolk::TREE {
+                if matches!(
+                    MONS[self.spawners[si].mon].id,
+                    treefolk::TREE | witches::HUT
+                ) {
                     self.spawners[si].t *= 12.0;
                 }
                 let alive = self.ents.iter().filter(|e| e.spawner == si as i32).count();
@@ -2999,6 +3009,9 @@ impl Game {
     }
 
     fn player_swing(&mut self, ti: usize) {
+        if self.hen_cannot() {
+            return;
+        }
         let wd = self.pl.weapon_def();
         let wskill = wd.skill;
         let bow = wskill == ARCHERY;
@@ -4041,6 +4054,15 @@ impl Game {
             self.tree_tick(i, mi, dt);
             return;
         }
+        // a hut goes its own way, and she who flies over is flown
+        // (`game/witches.rs`)
+        if d.id == witches::HUT {
+            self.hut_tick(i, mi, dt);
+            return;
+        }
+        if d.id == witches::FLYER {
+            return;
+        }
         if d.id == "cthulhu" {
             self.cthulhu_tick(i, mi, dt);
             return;
@@ -4579,6 +4601,9 @@ impl Game {
             self.msg("Thou art a ghost and cannot cast spells.", C_WARN);
             return;
         }
+        if self.hen_cannot() {
+            return;
+        }
         if !self.pl.has_book() {
             self.msg("Thou hast no spellbook.", C_WARN);
             return;
@@ -4883,6 +4908,7 @@ impl Game {
                             if let Some((lines, _)) = (self.dance_talk(id))
                                 .or_else(|| self.lamp_talk(id))
                                 .or_else(|| self.fair_talk(id))
+                                .or_else(|| self.witch_talk(id))
                             {
                                 own = lines;
                             } else if let Some((lines, _)) = self.cargo_talk(id) {
@@ -5853,7 +5879,14 @@ impl Game {
             let rh = (19.0 * size + 8.0) * self.zoom;
             let (dx, dy) = ((sx - ex).abs(), (sy - cy).abs());
             if dx < rw && dy < rh {
-                let d = dx / rw + dy / rh + if i == 0 { 0.6 } else { 0.0 };
+                // (one's own feet give way to others; so does a hut that has
+                // knelt, to her who came out of it: `witches.rs`)
+                let yields = match i {
+                    0 => 0.6,
+                    _ if e.id == self.coven.hut => 1.2,
+                    _ => 0.0,
+                };
+                let d = dx / rw + dy / rh + yields;
                 if best.map(|b| d < b.1).unwrap_or(true) {
                     best = Some((i, d));
                 }
@@ -6029,6 +6062,10 @@ impl Game {
                 // a walking tree, at peace, talks (`game/treefolk.rs`)
                 EK::Mon(m) if MONS[m].id == treefolk::TREE && !self.pl.war && !self.pl.ghost => {
                     self.tree_hail(i);
+                }
+                // and a hut on hen's legs turns round, if one knows how to ask
+                EK::Mon(m) if MONS[m].id == witches::HUT && !self.pl.war && !self.pl.ghost => {
+                    self.hut_hail(i);
                 }
                 // Saltgrave's folk only mutter and turn away, until it turns
                 EK::Mon(m)

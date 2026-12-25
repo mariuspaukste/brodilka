@@ -311,7 +311,7 @@ impl Game {
     }
 
     /// Close with entity `j` and pound it.
-    fn tree_fight(&mut self, i: usize, j: usize) {
+    pub(super) fn tree_fight(&mut self, i: usize, j: usize) {
         let mi = match self.ents[i].k {
             EK::Mon(m) => m,
             _ => return,

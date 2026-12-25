@@ -354,6 +354,7 @@ impl Map {
                     | WALL_LONGHOUSE
                     | WALL_RORBU
                     | WALL_HOWE
+                    | WALL_CROOK
                     | 4
             )
         {

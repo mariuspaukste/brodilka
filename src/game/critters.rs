@@ -624,6 +624,10 @@ mod tests {
                 assert!(!all.is_empty(), "seed {seed}: no {id}");
                 for &i in &all {
                     let (x, y) = g.ents[i].tile();
+                    // (a witch has a cat, and some hens, out in the woods)
+                    if matches!(id, "cat" | "hen") && g.map.by_witch(x, y) {
+                        continue;
+                    }
                     assert!(
                         g.map.homely(x, y) && g.map.outdoors(x, y),
                         "{id} at {x},{y}"
@@ -685,6 +689,9 @@ mod tests {
             for id in ["cow", "pig", "cat", "hen", "monkey"] {
                 for i in of(&g, id) {
                     let (x, y) = g.ents[i].tile();
+                    if g.map.by_witch(x, y) {
+                        continue;
+                    }
                     assert!(g.map.outdoors(x, y), "seed {seed}: {id} indoors at {x},{y}");
                     assert!(g.map.homely(x, y), "seed {seed}: {id} strayed to {x},{y}");
                 }

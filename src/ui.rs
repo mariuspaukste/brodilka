@@ -947,6 +947,7 @@ impl Game {
                 if let Some((lines, asks)) = (self.dance_talk(id))
                     .or_else(|| self.lamp_talk(id))
                     .or_else(|| self.fair_talk(id))
+                    .or_else(|| self.witch_talk(id))
                 {
                     w.head = lines;
                     for (l, cmd) in asks {
@@ -1840,6 +1841,10 @@ impl Game {
             "fair" => {
                 let what = arg(2).to_string();
                 self.fair_cmd(num(1) as u32, &what)
+            }
+            "witch" => {
+                let what = arg(2).to_string();
+                self.witch_cmd(num(1) as u32, &what)
             }
             "feast" => {
                 let what = arg(2).to_string();

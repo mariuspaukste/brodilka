@@ -338,6 +338,10 @@ impl Game {
                     return;
                 }
             }
+            // the witches': a pot, eyes in a skull (`render/witches.rs`)
+            _ if (bake::P_WITCH..bake::P_WITCH + bake::N_WITCH).contains(&k) => {
+                self.witch_prop(c, k - bake::P_WITCH, x, y, sx, sy, z, t, lights);
+            }
             // Hrimland's: a fire-basket, a long fire, steam (`render/norse.rs`)
             _ if (bake::P_NORSE..bake::P_NORSE + bake::N_NORSE).contains(&k) => {
                 if self.norse_prop(c, k - bake::P_NORSE, x, y, sx, sy, z, t, lights) {
@@ -887,6 +891,7 @@ impl Game {
             WALL_LONGHOUSE => (0x5a3c2480, 0x5c7a40ff),
             WALL_RORBU => (0xa0382890, 0x5c7a40ff),
             WALL_HOWE => (0x40485060, 0x90a894ff),
+            WALL_CROOK => (0x8c7c5470, 0x7c6e3eff),
             WALL_TOWERHOUSE => (0x9a643850, 0xb08a60ff),
             WALL_VILLA => (0xf0a87880, 0xb0502cff),
             WALL_SHOP => (0x58b0a880, 0xb0502cff),

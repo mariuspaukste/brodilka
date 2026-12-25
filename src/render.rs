@@ -23,6 +23,9 @@ mod fetes;
 mod gothic;
 mod light;
 mod norse;
+mod witches;
+use witches::witch_dress;
+pub use witches::{flyer_look, hut_look};
 mod nyanza;
 mod rooms;
 mod see;
@@ -45,6 +48,7 @@ fn wall_tex(style: u8) -> u32 {
     match style {
         2 | WALL_LONGHOUSE | WALL_RORBU => TEX_WOODWALL,
         WALL_HOWE => TEX_ASHLAR,
+        WALL_CROOK => TEX_WOODWALL,
         WALL_BEEHIVE | WALL_THATCH => TEX_PLASTER,
         WALL_SALT => TEX_ASHLAR,
         WALL_REDROCK => TEX_SANDSTONE,
@@ -2064,6 +2068,7 @@ impl Game {
                         l.bulk = 26;
                         l.lantern = true;
                     }
+                    V_WITCH => witch_dress(&mut l, e.look),
                     V_CELLARER => {
                         l.female = e.name.starts_with("Sister");
                         l.long_hair = false;
@@ -2779,6 +2784,8 @@ impl Game {
                         let season = self.season_at(e.home.0, e.home.1);
                         return Some(walking_tree_look(e.look, season));
                     }
+                    "henhut" => return Some(hut_look()),
+                    "broomwitch" => return Some(flyer_look()),
                     "cthulhu" => return Some(Look::creature(bake::Body::Cthulhu, d.color, 220)),
                     "crab" => return Some(Look::creature(bake::Body::Crab, d.color, 140)),
                     "deeppriest" => {
@@ -3278,6 +3285,10 @@ impl Game {
             };
         }
         let is_player = e.k == EK::Player;
+        // a hut on its way down, or down
+        if e.id == self.coven.hut && e.id != 0 && e.path.is_empty() {
+            return (Anim::Look, self.coven.kneel * 0.999);
+        }
         // a load held up over the head (`game/carry.rs`)
         if is_player && self.pl.carry.is_some() {
             return (Anim::Cast, 0.3);
@@ -6209,6 +6220,18 @@ impl Game {
             {
                 lights.push((sx + 5.0 * z, sy - 10.0 * z, 85.0, 0xffb050ff));
             }
+            // the windows of a hut that is out by night
+            if self.lamps_lit() && !e.dead && crate::game::witches::names_a_hut(e) {
+                lights.push((sx, sy - 50.0 * z, 130.0, 0xffb850ff));
+            }
+            // and the lamp on a broom
+            if matches!(e.k, EK::Mon(m) if MONS[m].id == crate::game::witches::FLYER) {
+                c.outline(0, 0.0);
+                c.alpha(0.5);
+                c.glow(sx, sy - 34.0 * z, 30.0 * z, 0x8c70c0ff);
+                c.alpha(1.0);
+                lights.push((sx, sy - 30.0 * z, 120.0, 0xe0c8ffff));
+            }
             // the Bane of Dolgrim burns: a red light about it in the dark
             if matches!(e.k, EK::Mon(m) if MONS[m].id == "deepbane") && !e.dead {
                 let fl = 0.85 + (t * 9.0).sin() * 0.1 + (t * 21.0).sin() * 0.05;
@@ -6358,6 +6381,7 @@ impl Game {
             || self.vela_roof(c, b, z, 1.0)
             || self.longhouse_roof(c, b, z)
             || self.howe_roof(c, b, z)
+            || self.crooked_roof(c, b, z)
             || self.beehive_roof(c, b, z)
             || self.thatch_roof(c, b, z);
         // one put down from the cache tells where it lies
@@ -6913,6 +6937,15 @@ impl Game {
             }
         }
         if !afloat && self.draw_sprite(c, e, sx, sy, z) {
+            if crate::game::witches::names_a_hut(e) {
+                let down = 58.0
+                    * if e.id == self.coven.hut {
+                        self.coven.kneel
+                    } else {
+                        0.0
+                    };
+                self.hut_smoke(c, sx, sy + down * z, z, e.id);
+            }
             return;
         }
         let moving = !e.path.is_empty();
@@ -7087,7 +7120,7 @@ impl Game {
                     }
                     "crab" => self.slime(c, e, sx, sy, z * s, col, t),
                     "mongbat" | "starbat" => self.mongbat(c, e, sx, sy, z * s, col, t),
-                    "stalker" | "panda" | "elephant" => {
+                    "stalker" | "panda" | "elephant" | "henhut" | "broomwitch" => {
                         self.quad(c, e, sx, sy, z * s, col, "wolf", wk, t)
                     }
                     "slime" | "spider" | "scorpion" | "dunequeen" | "seaserpent" => {
@@ -8118,6 +8151,7 @@ fn wall_h(style: u8) -> f32 {
         WALL_LONGHOUSE => 0.8,
         WALL_RORBU => 1.04,
         WALL_HOWE => 0.7,
+        WALL_CROOK => 1.0,
         WALL_BEEHIVE => 0.85,
         WALL_THATCH => 0.72,
         WALL_SALT => 1.05,

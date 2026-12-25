@@ -77,7 +77,7 @@ pub struct Thing {
 }
 
 /// the walls a house may have
-pub const HOUSE_STYLES: [(u8, &str); 32] = [
+pub const HOUSE_STYLES: [(u8, &str); 33] = [
     (1, "Brick"),
     (2, "Log and board"),
     (3, "Plaster"),
@@ -100,6 +100,7 @@ pub const HOUSE_STYLES: [(u8, &str); 32] = [
     (WALL_LONGHOUSE, "Turf longhouse"),
     (WALL_RORBU, "Red fishing house"),
     (WALL_HOWE, "Great howe"),
+    (WALL_CROOK, "Witch's cottage"),
     (WALL_TOWERHOUSE, "Desert tower house"),
     (WALL_BEEHIVE, "Domed mud house"),
     (WALL_SALT, "Salt house"),
@@ -484,6 +485,17 @@ pub fn catalog() -> &'static [Thing] {
                 ("Ship's bed", stood(P_SKAR + 22)),
                 ("Grave goods", stood(P_SKAR + 23)),
                 ("Whale at sea", hung(P_SKAR + 24)),
+                ("Cauldron", stood(P_WITCH)),
+                ("Skull post", stood(P_WITCH + 1)),
+                ("Herbs drying", stood(P_WITCH + 2)),
+                ("Great toadstools", stood(P_WITCH + 3)),
+                ("Fairy ring", hung(P_WITCH + 4)),
+                ("Witch's broom", stood(P_WITCH + 5)),
+                ("Witch's mortar", stood(P_WITCH + 6)),
+                ("Owl on a stump", stood(P_WITCH + 7)),
+                ("Shelf of jars", stood(P_WITCH + 8)),
+                ("Tree of charms", stood(P_WITCH + 9)),
+                ("Great nest", stood(P_WITCH + 10)),
                 ("Spice, a little", hung(P_ERG + 6)),
                 ("Spice, a bed of it", hung(P_ERG + 7)),
                 ("Spices for sale", stood(P_ERG + 8)),
@@ -4349,6 +4361,7 @@ mod tests {
                             && g.map.building_at(a, b).is_none()
                             && !g.map.is_ramp(a, b)
                             && g.may_build(a, b).is_ok()
+                            && !g.map.by_witch(a, b)
                     })
             })
             .expect("a meadow")

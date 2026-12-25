@@ -836,6 +836,31 @@ Strike one and it fights you back, but trees forgive, slowly: walk well
 away and it lets the matter drop. Felling one costs karma and weakens no
 site of the wild, and it is a long while before another wakes in its wood.
 
+## The witches of the woods
+
+Six witches live deep in the woods of the North, and never in the same woods in
+two worlds (`src/game/witches.rs`, `src/world/witches.rs`, `src/bake/witch.rs`).
+Three keep a **cottage**: wattle and thatch, none of it straight, a pot on the
+boil in the yard and a skull on a post at either side of the way in. Three live
+in a **hut on hen's legs**, which struts about its clearing. Tap it at peace and
+it is asked, as is the custom, to turn its door: it kneels, and she comes out to
+see who it is. Walk away and she goes in, and it gets up. Strike it and it
+kicks; it lets the matter drop when one runs.
+
+A witch sells herbs and potions, and besides:
+
+- **reads the bones**, once a day, for nothing: how long until the red moon,
+  what troubles the towns, which way another of them lives;
+- **fills bottles out of the pot** for any two herbs and 12 gold. It is one
+  thing or another, and sometimes it is a hen;
+- **takes off a curse** for half of a healer's price, but keeps the virtue;
+- may be told that her house is ugly. For half a minute after that, one is a
+  hen, and can neither fight nor cast.
+
+By night, now and then, one of them goes over on her broom. In the console, `tp
+witch 1` to `6` goes to each, `witch hut` asks the hut near by, `witch talk`, `witch fly` and
+`witch hen` do what they say.
+
 ## The beasts of the streets
 
 The towns have their animals (`src/game/critters.rs`). Flocks of **pigeons**

@@ -46,9 +46,18 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("clear", "", "clear the console"),
     ("fps", "", "show or hide the frame rate"),
     ("canvas", "[gpu|memory]", "where the world is painted"),
+    (
+        "witch",
+        "[hut|talk|fly|hen]",
+        "ask the hut near by to kneel, talk to who is near, have a witch fly over, or be turned into a hen (tp witch <n> goes to one)",
+    ),
     ("mind", "[on|off|address]", "the decision server the councils ask: whether it answers, and where it is"),
     ("where", "", "where you stand: tile, realm, ground"),
-    ("tp", "<x> <y> | <place> | gate <n>", "go somewhere at once"),
+    (
+        "tp",
+        "<x> <y> | <place> | gate <n> | witch <n>",
+        "go somewhere at once",
+    ),
     ("places", "[filter]", "list the named places tp knows"),
     ("gates", "", "list the moongates"),
     (
@@ -252,6 +261,18 @@ impl Game {
                         Some((gx, gy)) => self.dev_tp(gx, gy),
                         None => "! no house yet (house build)".into(),
                     };
+                }
+                if a.first() == Some(&"witch") {
+                    // (three in cottages, three in huts, and never the same
+                    // woods in two worlds)
+                    let n = self.map.haunts.len();
+                    let k = num::<usize>(a.get(1)).unwrap_or(1).max(1) - 1;
+                    let Some(h) = self.map.haunts.get(k) else {
+                        return format!("! there are {n} witches (tp witch <1-{n}>)");
+                    };
+                    let (x, y) = (h.x + 2, h.y + 2);
+                    let (x, y) = self.map.nearest_open(x, y, 3).unwrap_or((x, y));
+                    return self.dev_tp(x, y);
                 }
                 if a.first() == Some(&"gate") {
                     let Some(k) = num::<usize>(a.get(1)) else {
@@ -728,6 +749,7 @@ impl Game {
             }
             "caravans" | "caravan" => self.caravan_console(a),
             "economy" | "market" => self.economy_console(a),
+            "witch" => self.witch_console(a),
             "seed" => format!("seed {}", self.seed),
             "studio" | "build" => self.studio_console(a),
             "quest" | "quests" => self.quest_console(a),

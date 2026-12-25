@@ -410,6 +410,7 @@ impl Game {
                 && style != WALL_LONGHOUSE
                 && style != WALL_RORBU
                 && style != WALL_HOWE
+                && style != WALL_CROOK
                 && style != 4
                 && style != WALL_TOWERHOUSE
                 && style != WALL_GOTHIC
@@ -483,7 +484,7 @@ impl Game {
                 }
             }
         }
-        if matches!(style, WALL_LONGHOUSE | WALL_RORBU) && !inner && !faded {
+        if matches!(style, WALL_LONGHOUSE | WALL_RORBU | WALL_CROOK) && !inner && !faded {
             let (ox, oy) = if along_x { (x, y + 1) } else { (x + 1, y) };
             if self.map.tile(ox, oy) != T_FLOOR {
                 let (u, v) = if along_x { (0.0, 0.5) } else { (0.5, 0.0) };

@@ -28,7 +28,15 @@ impl Game {
             return;
         };
         let k = if along_x { x - b.x } else { y - b.y + 1 };
+        let crook = b.style & 0x7f == WALL_CROOK;
         let k = match (b.style & 0x7f == WALL_RORBU, k % 3 == 1) {
+            // (a witch's, `render/witches.rs`: a round window in every third)
+            (_, window) if crook => {
+                if window && self.lamps_lit() {
+                    lights.push((fx, fy - 20.0 * z, 70.0, 0xffb860ff));
+                }
+                bake::P_WITCH + 11 + window as usize
+            }
             // (a window in every third length of a red house)
             (true, window) => {
                 if window && self.lamps_lit() {
