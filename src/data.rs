@@ -1067,6 +1067,27 @@ static ITEMS_DEF: &[ItemDef] = &[
         plural: "pinches of emberspice",
         ..B
     },
+    // what the elves and the dwarves alone can make (`economy.rs`)
+    ItemDef {
+        id: "moonsilver",
+        name: "bar of moonsilver",
+        k: K::Resource,
+        price: 170,
+        stack: true,
+        icon: "🌙",
+        plural: "bars of moonsilver",
+        ..B
+    },
+    ItemDef {
+        id: "dwarfclock",
+        name: "dwarf clock",
+        k: K::Resource,
+        price: 110,
+        stack: true,
+        icon: "🕰️",
+        plural: "dwarf clocks",
+        ..B
+    },
     // what the far lands trade (`economy.rs`)
     ItemDef {
         id: "furs",

@@ -30,12 +30,15 @@
 //! furs and amber; camels in the Burning Sea, with emberspice and slabs of
 //! salt; and long-horned oxen in Nyanza, with gold.
 //!
+//! The elves send theirs by white stags, a lantern on each, and nothing in
+//! the woods has ever touched one.
+//!
 //! Only in the part of the world the player is in: the rest of the time the goods go
 //! safe. Caravans are not saved, only what they carry (the economy's own
 //! line in the save), and take their places again from the hour.
 use super::*;
 use crate::economy::{
-    self, land_of, over_sea, region_of, Way, DESERT, GOOD_NAMES, HRAFN, NYANZA, OSTIA, PORT,
+    self, land_of, over_sea, region_of, Way, DESERT, ELVES, GOOD_NAMES, HRAFN, NYANZA, OSTIA, PORT,
 };
 use crate::sim::DAY;
 
@@ -83,6 +86,11 @@ const SPOILS: [&str; economy::GOODS] = [
     "furs",
     "amber",
     "golddust",
+    "moonpetal",
+    "starglass",
+    "mythril",
+    "moonsilver",
+    "dwarfclock",
 ];
 
 /// What is left of a wagon.
@@ -139,10 +147,13 @@ enum Beast {
     Pony,
     /// round the lake of Nyanza
     PackOx,
+    /// to the elves, and from them
+    Stag,
 }
 fn beast(w: Way) -> Beast {
     match region_of(w.0) {
         0 => Beast::Camel,
+        1 if land_of(w.0) == ELVES || land_of(w.1) == ELVES => Beast::Stag,
         1 if w.0.max(w.1) == HRAFN => Beast::Pony,
         1 => Beast::Wagon,
         3 if land_of(w.0) == NYANZA && land_of(w.1) == NYANZA => Beast::PackOx,
@@ -162,6 +173,7 @@ impl Beast {
             Beast::Camel => (LINE, "a laden camel"),
             Beast::Pony => (2.4, "a pack pony"),
             Beast::PackOx => (2.5, "a pack ox"),
+            Beast::Stag => (2.4, "a white stag"),
         }
     }
     fn word(self) -> (&'static str, &'static str) {
@@ -172,6 +184,7 @@ impl Beast {
             Beast::Camel => ("🐪", "Caravan"),
             Beast::Pony => ("🐎", "Ponies"),
             Beast::PackOx => ("🐂", "Oxen"),
+            Beast::Stag => ("🦌", "White stags"),
         }
     }
 }
@@ -288,6 +301,7 @@ impl Game {
                 Beast::Elephant => crate::bake::road::TUSKER,
                 Beast::Pony => crate::bake::road::PONY,
                 Beast::PackOx => crate::bake::road::PACKOX,
+                Beast::Stag => crate::bake::road::STAG,
                 Beast::Camel => return None,
             };
             return matches!(self.ents[i].k, EK::Mon(_)).then_some(2 << 8 | k);
@@ -340,6 +354,9 @@ impl Game {
         // three in ten have bandits before them; in the North it is wolves,
         // and as many as the wilds are restless
         let wilds = self.sim.sites[4].strength;
+        if beast(way) == Beast::Stag {
+            return 0.0;
+        }
         if beast(way) == Beast::OxCart {
             // (it is short, and the legion walks it)
             return 0.15;
@@ -602,9 +619,13 @@ impl Game {
         const DESERT: [&str; 6] = ["Salim", "Yusuf", "Hamda", "Rashid", "Nasir", "Zahra"];
         const NORSE: [&str; 6] = ["Ketil", "Gudrun", "Skeggi", "Thora", "Ulf", "Asny"];
         const ERG: [&str; 6] = ["Idris", "Tamimt", "Aghali", "Dassine", "Musa", "Fadma"];
+        const ELF: [&str; 6] = [
+            "Liriel", "Caladir", "Sorrel", "Ninafel", "Aurelin", "Thessaly",
+        ];
         const LAKE: [&str; 6] = ["Tendai", "Rufaro", "Baraka", "Nyasha", "Kito", "Zuri"];
         let pick = |v: [&'static str; 6]| v[(lot(way, 4) * 6.0) as usize % 6];
         let who = match (water, way.0.max(way.1) == PORT) {
+            _ if beast(way) == Beast::Stag => format!("{} the wayfarer", pick(ELF)),
             _ if beast(way) == Beast::Pony => format!("{} the packman", pick(NORSE)),
             _ if north(way) => format!("{} the carter", pick(CARTERS)),
             _ if beast(way) == Beast::PackOx => format!("{} the drover", pick(LAKE)),
@@ -633,7 +654,11 @@ impl Game {
         }
         if !water {
             line.push((
-                "a drover".into(),
+                if beast(way) == Beast::Stag {
+                    "a lantern-bearer".into()
+                } else {
+                    "a drover".into()
+                },
                 EK::Npc(V_FOLK),
                 0.6 + each * camels as f32 + LINE,
             ));
@@ -996,6 +1021,10 @@ impl Game {
             lines.push("\"The river does the walking.\"".into());
         } else if let Some(pay) = c.hired {
             lines.push(format!("\"Keep close. {pay} gold when we are in.\""));
+        } else if beast(c.way) == Beast::Stag {
+            lines.push(
+                "\"There is no danger. The wolves come out, and look at the lantern; and then they remember something that they had to do.\"".into(),
+            );
         } else if c.at < c.end() * 0.5 {
             let pay = self.guard_pay(c);
             lines.push(format!(
@@ -1074,6 +1103,7 @@ impl Game {
         };
         let c = &self.convoys[k];
         if c.water
+            || beast(c.way) == Beast::Stag
             || c.own.is_some()
             || c.over.is_some()
             || c.hired.is_some()
@@ -1486,5 +1516,47 @@ mod tests {
         // (the North has its own)
         assert!(!g.convoys.iter().any(|c| c.way.0 < TOWN));
         assert!(ids.iter().all(|&id| g.alive(id).is_none()));
+    }
+
+    #[test]
+    fn the_elves_have_their_own_beasts_and_fear_nothing() {
+        use crate::economy::{HAVEN, VALE, WOOD};
+        let mut g = china();
+        let town = g.map.town;
+        stand(&mut g, ((town.0 + town.2) / 2, (town.1 + town.3) / 2));
+        let mut seen = std::collections::BTreeSet::new();
+        for day in 3..12 {
+            g.time = DAY * (day as f32 + 0.01);
+            // (nobody has whistled at a swan)
+            g.sim.economy.troubles.clear();
+            for _ in 0..12 {
+                g.update(1.0 / 30.0);
+            }
+            for c in &g.convoys {
+                if [c.way.0, c.way.1]
+                    .iter()
+                    .any(|t| (VALE..=HAVEN).contains(t))
+                {
+                    assert!(beast(c.way) == Beast::Stag && !c.water);
+                    assert!(c.ambush.is_none() && c.road.len() > 25, "{:?}", c.way);
+                    seen.insert((c.way.0.min(c.way.1), c.way.0.max(c.way.1)));
+                }
+            }
+        }
+        let all = [(TOWN, VALE), (TOWN, WOOD), (VALE, HAVEN), (WOOD, HAVEN)];
+        assert_eq!(seen.into_iter().collect::<Vec<_>>(), all);
+        let k = (g.convoys.iter())
+            .position(|c| beast(c.way) == Beast::Stag)
+            .unwrap();
+        let (w, at) = (g.convoys[k].way, g.convoys[k].end() * 0.2);
+        g.time = g.convoys[k].leaves() + at / g.convoys[k].pace();
+        let p = g.convoys[k].road[at as usize];
+        stand(&mut g, p);
+        g.update(1.0 / 30.0);
+        let lead = of(&g, w).members[0].0;
+        let (lines, asks) = g.cargo_talk(lead).unwrap();
+        assert!(asks.is_empty(), "{lines:?} {asks:?}");
+        g.hire_on(lead);
+        assert!(of(&g, w).hired.is_none());
     }
 }

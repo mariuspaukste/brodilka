@@ -4049,6 +4049,14 @@ impl Map {
         self.building(bx, by, WALL_ELVEN, vendor);
     }
 
+    /// What the elves have to sell, set out for whoever comes.
+    fn elf_table(&mut self, x: i32, y: i32) {
+        let i = idx(x, y);
+        self.o[i] = O_PROP;
+        self.style[i] = PAGE_TWO;
+        self.res[i] = (crate::bake::P_ERG + 31 - 256) as u8;
+    }
+
     /// Clear ground for an elven town: grass, level, nothing standing.
     fn clear_flat(&mut self, elev: &mut [f32], x: i32, y: i32) {
         if !inb(x, y) {
@@ -4102,6 +4110,9 @@ impl Map {
         for (dx, dy) in [(-6, -1), (6, 2), (-2, 2), (10, -1)] {
             self.npcs.push((V_ELF, vx + dx, vy + dy));
         }
+        // (who has no hall for it: a table, under a silver awning)
+        self.npcs.push((V_PROV, vx + 3, vy + 2));
+        self.elf_table(vx + 4, vy + 2);
         self.npcs.push((V_GUARD, vx - 16, vy - 1));
         self.npcs.push((V_GUARD, vx + 16, vy + 2));
         self.elves.push((vx - 17, vy - 13, vx + 18, vy + 14));
@@ -4158,6 +4169,7 @@ impl Map {
         for (dx, dy) in [(-3, -4), (4, 4), (-4, 7), (9, 1)] {
             self.npcs.push((V_ELF, wx + dx, wy + dy));
         }
+        self.elf_table(wx - 4, wy + 1);
         self.npcs.push((V_GUARD, wx - 1, wy - 15));
         self.npcs.push((V_GUARD, wx + 2, wy - 15));
         self.elves.push((wx - 16, wy - 16, wx + 17, wy + 17));
@@ -4203,6 +4215,7 @@ impl Map {
         for (dx, dy) in [(5, 2), (12, 1), (3, -2), (-1, 6)] {
             self.npcs.push((V_ELF, hx + dx, hy + dy));
         }
+        self.elf_table(hx + 9, hy + 3);
         self.npcs.push((V_GUARD, hx + 1, hy - 10));
         self.elves.push((hx - 10, hy - 10, hx + 19, hy + 11));
         self.pois.push(("Elf haven", hx, hy));

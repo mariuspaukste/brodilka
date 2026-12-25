@@ -11,8 +11,9 @@
 //! from the economy's own list; nothing of them is saved.
 use super::*;
 use crate::economy::{
-    name, region_of, Key, Trouble, DUSKHOLD, DZIMBA, FLOOD, HAJAR, HRAFN, HURRICANE, KANAK, KARAK,
-    KINDS, MILH, OSTIA, ROMA, SAMAKI, SHABWA, SNOW, STORMS, SURYA, TOWN, VELA, VILLAGE, ZAFARAN,
+    name, region_of, Key, Trouble, DUSKHOLD, DZIMBA, FLOOD, HAJAR, HAVEN, HRAFN, HURRICANE, KANAK,
+    KARAK, KINDS, MILH, OSTIA, ROMA, SAMAKI, SHABWA, SNOW, STORMS, SURYA, TOWN, VALE, VELA,
+    VILLAGE, WOOD, ZAFARAN,
 };
 use crate::sim::DAY;
 
@@ -143,7 +144,8 @@ impl Game {
             let to = match a {
                 2 => 0,
                 TOWN => VILLAGE,
-                VILLAGE | KARAK | HRAFN => TOWN,
+                VILLAGE | KARAK | HRAFN | VALE | WOOD => TOWN,
+                HAVEN => WOOD,
                 DUSKHOLD => KARAK,
                 SURYA => KANAK,
                 KANAK | SHABWA => SURYA,
@@ -248,6 +250,9 @@ impl Game {
                 "Old Anir",
                 "Chief Steward Tapiwa",
                 "Mama Asha",
+                "Ilvar the patient",
+                "Rowan-in-the-Leaves",
+                "Shipmistress Elowyn",
             ][key.1];
             put(
                 self,

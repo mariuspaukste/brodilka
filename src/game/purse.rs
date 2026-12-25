@@ -174,7 +174,7 @@ impl Game {
             g.ents.push(e);
             g.street.ents.push((id, what));
         };
-        let own = |names: [&'static str; 9]| names[economy::land_of(t)];
+        let own = |names: [&'static str; 10]| names[economy::land_of(t)];
         let at = |k: usize| spots.get(k).copied();
         if rich {
             if let Some((x, y)) = at(0) {
@@ -189,6 +189,7 @@ impl Game {
                     "Hallbera Ring-hand",
                     "Uncle Mardoch",
                     "Baba Zuberi",
+                    "Ninniel Weighs-the-Rain",
                 ]);
                 put(self, Who::Changer, who, (x - 1, y));
             }
@@ -210,6 +211,7 @@ impl Game {
                     "Lawspeaker Hild",
                     "Qadi Yunan",
                     "Elder Mwanaisha",
+                    "Faelar, who was asked to",
                 ]);
                 put(self, Who::Steward, who, (x + 1, y));
             }

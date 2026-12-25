@@ -1363,7 +1363,25 @@ the studio's *Trade*. In the console, `economy purse roma -30` puts Rome in debt
 by three tenths of what it usually has, and `economy purse roma 250` makes it
 rich.
 
-Not in it yet: the elves, whose shops keep to their old prices.
+**The elves, and what the dwarves have to do with it.** Starfall Vale, Amberwood
+and Swanhaven are in it too, and there are five goods that come from nowhere
+but these and Karak Dhum: **moonpetals** (Amberwood), **starglass** (the Vale),
+**mythril** and **dwarf clocks** (the Hold), and **moonsilver**, which Swanhaven
+makes out of mythril and starglass. The dwarves cannot work it and the elves
+cannot dig, so each has to put up with the other, by way of Thornmere.
+
+- It goes on **white stags** with a lantern before them, that nothing on the
+  road will touch; so there is nobody to defend, and no pay for it either.
+- When the seam at the Hold gives out, or the smiths lay down their hammers for
+  want of ale, there is soon no moonsilver. The stars can hide, the petals all
+  come down at once, the elves stop to listen to something, or take offence at
+  Thornmere, where somebody has whistled at a swan.
+- **A song, a favour or a tale** will do instead of gold
+  (`src/game/elftrade.rs`): talk to whoever keeps the shop, by the pale table.
+  A lute or a drum, well played, gets moonpetals once a day in each town, and
+  starglass from 70 in Musicianship. They have a wish each day (a coconut, some
+  gingerbread, a mask) and give more for it than it costs. And for each quest
+  that one has seen the end of they give starglass, once, to hear it told.
 
 Its people go in long robes crossed at the breast and sashed, the men's
 hair up in a knot with a pin through it, the field hands in blue cotton

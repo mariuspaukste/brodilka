@@ -1346,7 +1346,7 @@ end)
 
     window.addEventListener('keydown', (e) => { if (on && e.code === 'Escape' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { close(); e.preventDefault(); } });
     // ---- the towns' trade (src/game/studio/ledger.rs)
-    const LANDS = ['China', 'Over the sea', 'The North', 'The tropics', 'The desert', 'Rome', 'Hrimland', 'The Burning Sea', 'Nyanza'];
+    const LANDS = ['China', 'Over the sea', 'The North', 'The tropics', 'The desert', 'Rome', 'Hrimland', 'The Burning Sea', 'Nyanza', 'The elves'];
     let goodsNew = [];
     function trade(t) {
       const b = JSON.parse(outStr(ex.studio_trade())), here = b.towns.find((o) => o.t === t);

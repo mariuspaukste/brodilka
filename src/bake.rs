@@ -4287,9 +4287,9 @@ pub const N_NORSE: usize = 32;
 /// in blocks, and a pillar of it; the front of a hall cut in the red rock;
 /// a carved worm; a worm's tooth set on end; rugs on a line; dyed cloth on
 /// poles; jars under an awning; a still for spice; a sphinx, an obelisk, a pair of scales
-pub const P_ERG: usize = 357; // thirty-one
-pub const N_ERG: usize = 31;
-pub const N_PROPS: usize = 388;
+pub const P_ERG: usize = 357; // thirty-two
+pub const N_ERG: usize = 32;
+pub const N_PROPS: usize = 389;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {

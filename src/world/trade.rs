@@ -11,9 +11,9 @@ use super::south::{KANAK as KANAK_AT, SURYA as SURYA_AT};
 use super::vela::{VELA_END, VELA_Y0};
 use super::*;
 use crate::economy::{
-    book, land_of, there, towns_of, DESERT, DUSKHOLD, DZIMBA, ERG, FOUNDED, GATED, HAJAR, HRAFN,
-    HRIM, KANAK, LANDS, MILH, NYANZA, OSTIA, PORT, ROMA, SAMAKI, SHABWA, SURYA, TOWN, TOWNS, VELA,
-    VILLAGE, ZAFARAN,
+    book, land_of, there, towns_of, DESERT, DUSKHOLD, DZIMBA, ELVES, ERG, FOUNDED, GATED, HAJAR,
+    HAVEN, HRAFN, HRIM, KANAK, LANDS, MILH, NYANZA, OSTIA, PORT, ROMA, SAMAKI, SHABWA, SURYA, TOWN,
+    TOWNS, VALE, VELA, VILLAGE, ZAFARAN,
 };
 
 /// in Velaquara, the quay by the harbour, and where its ships lie
@@ -57,6 +57,7 @@ impl Map {
         }
         match self.realm(x, y) {
             _ if !inb(x, y) => None,
+            _ if self.in_elf(x, y) => Some(ELVES),
             realms::R_NORTH => Some(2),
             realms::R_TROPICS => Some(3),
             realms::R_DESERT => Some(DESERT),
@@ -90,6 +91,7 @@ impl Map {
             HAJAR => HAJAR_AT,
             DZIMBA => DZIMBA_AT,
             SAMAKI => SAMAKI_AT,
+            VALE..=HAVEN => self.elves.get(t - VALE).map_or((0, 0, 1, 1), |&e| r(e)),
             FOUNDED.. => (book().found[t - FOUNDED].as_ref()).map_or((0, 0, 1, 1), |m| m.rect),
             _ => r(self.hold),
         }
@@ -116,7 +118,8 @@ impl Map {
         let (a, b) = (self.city_mid(from), self.city_mid(to));
         let band = |t: usize| match land_of(t) {
             0 | 1 => (CH_Y0, CH_Y1),
-            2 => (0, 200),
+            // (the elves' wood is the last of it)
+            2 | ELVES => (0, 218),
             3 => (205, 340),
             DESERT => (326, LAND_H),
             HRIM => (NOR_Y0, NOR_END),
@@ -317,7 +320,7 @@ impl Map {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::economy::KARAK;
+    use crate::economy::{KARAK, WOOD};
 
     #[test]
     fn wagons_go_between_the_towns_of_the_north() {
@@ -345,6 +348,10 @@ mod tests {
             let m = generate(seed);
             for (a, b, gates) in [
                 (TOWN, HRAFN, 1),
+                (TOWN, VALE, 0),
+                (TOWN, WOOD, 0),
+                (VALE, HAVEN, 0),
+                (WOOD, HAVEN, 0),
                 (ZAFARAN, MILH, 0),
                 (ZAFARAN, HAJAR, 0),
                 (MILH, HAJAR, 0),

@@ -2,7 +2,7 @@
 //! tents, the glass, the salt and the red rock.
 use super::china::{arc, ball, bx, chain, pr, B, P};
 use super::*;
-use std::f32::consts::TAU;
+use std::f32::consts::{PI, TAU};
 
 const M: Mat = Mat::Matte;
 const W: Mat = Mat::Wood;
@@ -1045,6 +1045,110 @@ pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
                         Mat::Metal,
                     );
                 }
+            }
+        }
+        // an elven table: a silver awning on curved poles, starglass that has
+        // its own light, moonpetals in a bowl, a bar of moonsilver
+        31 => {
+            for y in [-0.62f32, 0.62] {
+                let v = arc(9, |t| [-0.26 - 0.1 * (t * 3.0).sin(), y, t * 1.62]);
+                chain(p, &v, 0.035, 0.03, 0xe8ecf4ff, Mat::Metal);
+                let v = arc(6, |t| {
+                    [-0.27 + 0.62 * t, y, 1.62 + 0.1 * (t * PI).sin() - 0.12 * t]
+                });
+                chain(p, &v, 0.03, 0.022, 0xe8ecf4ff, Mat::Metal);
+                let c = [0.38, y, 1.36];
+                pr(p, [0.35, y, 1.5], c, 0.01, 0.01, 0xc8d0e0ff, Mat::Metal);
+                ball(p, c, 0.07, 0xc8e8ffff, G);
+            }
+            for j in 0..11 {
+                let y = -0.65 + j as f32 * 0.13;
+                let sag = 0.05 * (1.0 - (y / 0.65).powi(2));
+                let c = [0xb8c8e8ff, 0xd8e0f4ff, 0x98b0d8ff][j % 3];
+                let v = arc(7, |t| {
+                    [
+                        -0.3 + 0.72 * t,
+                        y,
+                        1.66 + 0.1 * (t * PI).sin() - 0.12 * t - sag,
+                    ]
+                });
+                chain(p, &v, 0.075, 0.07, c, Mat::Cloth);
+                pr(
+                    p,
+                    [0.42, y, 1.53 - sag],
+                    [0.45, y, 1.42 - sag],
+                    0.045,
+                    0.012,
+                    c,
+                    Mat::Cloth,
+                );
+            }
+            // the board, on legs like roots
+            bx(b, [0.0, 0.0, 0.62], [0.3, 0.6, 0.035], 0.0, 0xd8d0c0ff, W);
+            for (x, y) in [(-0.2f32, -0.46f32), (0.2, -0.46), (-0.2, 0.46), (0.2, 0.46)] {
+                let v = arc(6, |t| {
+                    [
+                        x * (1.3 - 0.5 * (t * 2.6).sin()),
+                        y * (1.12 - 0.14 * (t * 2.6).sin()),
+                        t * 0.6,
+                    ]
+                });
+                chain(p, &v, 0.05, 0.035, 0xb8a888ff, W);
+            }
+            for (j, (x, y)) in [
+                (-0.08f32, -0.42f32),
+                (0.12, -0.26),
+                (-0.12, -0.14),
+                (0.14, -0.46),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let h = 0.16 + 0.05 * (j % 3) as f32;
+                pr(
+                    p,
+                    [x, y, 0.66],
+                    [x + 0.02, y, 0.66 + h],
+                    0.06,
+                    0.012,
+                    [0x88c8f8ff, 0xc0e8ffff, 0xa0b0ffff][j % 3],
+                    G,
+                );
+            }
+            pr(
+                p,
+                [0.04, 0.14, 0.66],
+                [0.04, 0.14, 0.74],
+                0.08,
+                0.15,
+                0xc8d0dcff,
+                Mat::Metal,
+            );
+            for j in 0..9 {
+                let a = j as f32 * 2.4;
+                let r = 0.03 + 0.011 * j as f32;
+                ball(
+                    p,
+                    [0.04 + a.cos() * r, 0.14 + a.sin() * r, 0.79],
+                    0.04,
+                    [0xf4e8ffff, 0xd8c8ffff][j % 2],
+                    M,
+                );
+            }
+            for (x, y, z) in [
+                (0.0f32, 0.42f32, 0.69f32),
+                (0.13, 0.44, 0.69),
+                (0.06, 0.43, 0.76),
+            ] {
+                pr(
+                    p,
+                    [x, y - 0.09, z],
+                    [x, y + 0.09, z],
+                    0.04,
+                    0.04,
+                    0xc8dcffff,
+                    Mat::Metal,
+                );
             }
         }
         // for weighing hearts: a feather in the one pan, and nothing yet in

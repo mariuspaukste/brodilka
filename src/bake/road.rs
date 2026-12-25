@@ -15,7 +15,9 @@ pub const TUSKER: usize = 9;
 pub const PONY: usize = 13;
 /// a long-horned ox of Nyanza's under baskets, four steps
 pub const PACKOX: usize = 17;
-const N_ROAD: usize = 21;
+/// a white stag of the elves', a lantern on it, four steps
+pub const STAG: usize = 21;
+const N_ROAD: usize = 25;
 pub const ROAD_ANCHOR: (f32, f32) = (128.0, 188.0);
 
 const WOOD: u32 = 0x7a5230ff;
@@ -1089,6 +1091,159 @@ fn packox(k: usize) -> (P, Vec<BoxP>) {
     (p, b)
 }
 
+/// A stag of the elves': white, with antlers like a winter tree that has been
+/// gilded; two silk-wrapped packs, small bells, and a star in a lantern.
+fn stag(k: usize) -> (P, Vec<BoxP>) {
+    let s = k as f32 / 4.0;
+    let mut p = vec![];
+    horse(&mut p, 0.0, s);
+    // (no mane to speak of, nor a horse's tail)
+    let (white, shade) = (0xf4f4f8ff, 0xc4c8d8ff);
+    p.retain(|q| !(q.color == HORSE_DK && (q.a[0] > 0.25 && q.a[2] > 1.1 || q.a[0] < -0.6)));
+    made_over(
+        &mut p,
+        0.96,
+        0.0,
+        &[(HORSE, white), (HORSE_DK, shade), (0x8a2c20ff, 0xc8d4ecff)],
+    );
+    let z = 0.883 + 0.019 * (s * TAU * 2.0).sin();
+    let nod = 0.029 * (s * TAU).cos();
+    // the ruff, and a scut
+    for j in 0..9 {
+        let a = -1.2 + j as f32 * 0.3;
+        pr(
+            &mut p,
+            [0.42, a.sin() * 0.15, z + 0.12],
+            [0.44, a.sin() * 0.2, z - 0.16],
+            0.07,
+            0.02,
+            white,
+            Mat::Matte,
+        );
+    }
+    pr(
+        &mut p,
+        [-0.64, 0.0, z + 0.12],
+        [-0.72, 0.0, z + 0.0],
+        0.07,
+        0.03,
+        white,
+        Mat::Matte,
+    );
+    // the antlers
+    let poll = [0.69, 0.0, z + 0.54 + nod];
+    for q in [-1.0f32, 1.0] {
+        let beam = |t: f32| {
+            [
+                poll[0] - 0.24 * (t * 2.4).sin() + 0.12 * t,
+                q * (0.05 + 0.34 * (t * 1.9).sin()),
+                poll[2] + 0.06 + 0.72 * t,
+            ]
+        };
+        let v = arc(10, beam);
+        for (j, w) in v.windows(2).enumerate() {
+            let r = 0.04 - 0.0026 * j as f32;
+            pr(&mut p, w[0], w[1], r, r, 0xe8c868ff, Mat::Metal);
+        }
+        for (t, dx, dy, up) in [
+            (0.08f32, 0.24f32, 0.02f32, 0.12f32),
+            (0.34, 0.24, 0.1, 0.16),
+            (0.62, 0.2, 0.14, 0.16),
+            (0.84, -0.12, 0.12, 0.16),
+        ] {
+            let a = beam(t);
+            let b = [a[0] + dx * 0.7, a[1] + q * dy * 0.6, a[2] + up * 0.4];
+            pr(&mut p, a, b, 0.028, 0.022, 0xe8c868ff, Mat::Metal);
+            let c = [a[0] + dx, a[1] + q * dy, a[2] + up];
+            pr(&mut p, b, c, 0.022, 0.008, 0xf8ecc0ff, Mat::Metal);
+        }
+        for t in [0.5f32, 0.95] {
+            let a = beam(t);
+            let c = [a[0], a[1], a[2] - 0.1];
+            pr(&mut p, c, c, 0.025, 0.025, 0xc8e8ffff, Mat::Glow);
+        }
+    }
+    // a cloth of blue, its hem of stars; the packs, in grey silk
+    for i in 0..8 {
+        let x = -0.42 + i as f32 * 0.085;
+        for j in -6..=6i32 {
+            let a = j as f32 * 0.22;
+            let c = if j.abs() == 6 {
+                0xe8ecf8ff
+            } else if (i as i32 * 3 + j) % 5 == 0 {
+                0xd8e4ffff
+            } else {
+                0x34549cff
+            };
+            let q = [x, a.sin() * 0.27, z + 0.01 + a.cos() * 0.27];
+            pr(&mut p, q, q, 0.055, 0.055, c, Mat::Cloth);
+        }
+    }
+    for y in [-0.4f32, 0.4] {
+        pr(
+            &mut p,
+            [-0.34, y, z - 0.02],
+            [0.06, y, z - 0.02],
+            0.16,
+            0.16,
+            0xa8b8c8ff,
+            Mat::Cloth,
+        );
+        for x in [-0.28f32, -0.02] {
+            let v = arc(12, |t| {
+                let a = t * TAU;
+                [x, y + a.cos() * 0.165, z - 0.02 + a.sin() * 0.165]
+            });
+            chain(&mut p, &v, 0.016, 0xf0f4ffff, Mat::Metal);
+        }
+        for j in 0..4 {
+            let x = -0.4 + j as f32 * 0.17;
+            pr(
+                &mut p,
+                [x, y * 1.02, z - 0.2],
+                [x, y * 1.02, z - 0.24],
+                0.025,
+                0.03,
+                0xe8c868ff,
+                Mat::Metal,
+            );
+        }
+    }
+    // the lantern, on a silver crook
+    let v = arc(9, |t| {
+        [
+            -0.36 + 0.14 * (t * 3.0).sin(),
+            0.0,
+            z + 0.24 + 0.62 * t - 0.12 * (t * t),
+        ]
+    });
+    chain(&mut p, &v, 0.022, 0xe0e8f4ff, Mat::Metal);
+    let l = [-0.2, 0.0, z + 0.56];
+    pr(&mut p, v[9], l, 0.012, 0.012, 0xe0e8f4ff, Mat::Metal);
+    pr(
+        &mut p,
+        l,
+        [l[0], 0.0, l[2] - 0.12],
+        0.09,
+        0.06,
+        0xd8f0ffff,
+        Mat::Glow,
+    );
+    for j in 0..4 {
+        let a = j as f32 * TAU / 4.0 + 0.4;
+        pr(
+            &mut p,
+            [l[0] + a.cos() * 0.1, a.sin() * 0.1, l[2] + 0.05],
+            [l[0] + a.cos() * 0.08, a.sin() * 0.08, l[2] - 0.18],
+            0.012,
+            0.012,
+            0xb8c4d8ff,
+            Mat::Metal,
+        );
+    }
+    (p, vec![])
+}
+
 pub fn sheet() -> super::china::Sheet {
     super::china::Sheet::new(
         N_ROAD,
@@ -1101,7 +1256,8 @@ pub fn sheet() -> super::china::Sheet {
             OXCART..=8 => oxcart(k - OXCART),
             TUSKER..=12 => tusker(k - TUSKER),
             PONY..=16 => pony(k - PONY),
-            PACKOX.. => packox(k - PACKOX),
+            PACKOX..=20 => packox(k - PACKOX),
+            STAG.. => stag(k - STAG),
             _ => wagon(k),
         },
     )

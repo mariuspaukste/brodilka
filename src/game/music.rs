@@ -15,7 +15,7 @@ pub const TIPS_T: f32 = 90.0;
 
 impl Game {
     /// The player's instrument, if they carry one.
-    fn instrument(&self) -> Option<&'static str> {
+    pub(super) fn instrument(&self) -> Option<&'static str> {
         ["lute", "drum"]
             .into_iter()
             .find(|i| self.pl.count(item_idx(i)) > 0)

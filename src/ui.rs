@@ -979,6 +979,11 @@ impl Game {
                 for (l, cmd) in asks {
                     w.foot(&l, &cmd);
                 }
+                let (lines, asks) = self.elf_talk(i);
+                w.head.extend(lines);
+                for (l, cmd) in asks {
+                    w.foot(&l, &cmd);
+                }
                 for (l, cmd) in self.tale_topics(i) {
                     w.foot(&l, &cmd);
                 }
@@ -1682,6 +1687,10 @@ impl Game {
             "trouble" => {
                 let what = arg(1).to_string();
                 self.trouble_cmd(&what, num(2) as u32);
+            }
+            "elf" => {
+                let what = arg(1).to_string();
+                self.elf_cmd(&what, num(2) as u32, num(3) as u16);
             }
             "purse" => {
                 let what = arg(1).to_string();

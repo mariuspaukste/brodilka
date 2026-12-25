@@ -1860,6 +1860,18 @@ impl Game {
         let mut l = t.list.iter().filter(|q| q.title.to_lowercase() == title);
         l.any(|q| t.kept.get(&q.id).is_some_and(|k| k.done))
     }
+    /// The quests seen to the end, the latest first: which, and their titles.
+    pub(super) fn tales_done(&self) -> Vec<(u16, String)> {
+        let t = &self.tales;
+        (t.list.iter().rev())
+            .filter(|q| t.kept.get(&q.id).is_some_and(|k| k.done))
+            .map(|q| (q.id, q.title.clone()))
+            .collect()
+    }
+    #[cfg(test)]
+    pub(super) fn tale_ended(&mut self, id: u16) {
+        self.tales.kept.entry(id).or_default().done = true;
+    }
     /// What scripts have put in `keep`, to be saved.
     fn tale_vals(&self, t: &Tale) -> Vec<(String, Plain)> {
         let Some(l) = &t.lua else {

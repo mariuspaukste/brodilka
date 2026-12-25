@@ -66,6 +66,7 @@ impl Game {
         for v in &pl.vans {
             kv("van", v.save());
         }
+        kv("elves", pl.elves.save());
         kv("karma", pl.karma.to_string());
         kv("fame", pl.fame.to_string());
         kv("kills", pl.kills.to_string());
@@ -292,6 +293,7 @@ impl Game {
                         pl.vans.extend(vans::Van::load_line(v));
                     }
                 }
+                "elves" => pl.elves = crate::game::elftrade::Elves::load_line(v),
                 "quests" => quests = Some(quests::Quests::load_line(v)),
                 "pets" => pets = v.to_string(),
                 "uchest" => uchest = v.split(',').filter_map(|x| x.parse().ok()).collect(),

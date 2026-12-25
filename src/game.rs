@@ -27,6 +27,7 @@ pub mod dice;
 pub mod dolgrim;
 pub mod douse;
 pub mod elephant;
+pub mod elftrade;
 pub mod graves;
 mod growth;
 pub mod hiding;
@@ -687,6 +688,8 @@ pub struct Pl {
     pub bank_gold: i64,
     /// the player's own caravans (`game/vans.rs`)
     pub vans: Vec<vans::Van>,
+    /// what the elves have had of the player (`game/elftrade.rs`)
+    pub elves: elftrade::Elves,
     pub pack: Vec<Item>,
     pub bank: Vec<Item>,
     pub weapon: Option<Item>,
@@ -815,6 +818,7 @@ impl Pl {
             gold: 0,
             bank_gold: 0,
             vans: vec![],
+            elves: Default::default(),
             pack: vec![],
             bank: vec![],
             weapon: None,

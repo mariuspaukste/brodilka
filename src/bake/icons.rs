@@ -101,6 +101,8 @@ pub const ICONS: &[&str] = &[
     "starcloak",
     "hairflower",
     "emberspice",
+    "moonsilver",
+    "dwarfclock",
     "furs",
     "amber",
     "golddust",
@@ -1588,6 +1590,106 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 Mat::Metal,
             );
         }
+        "moonsilver" => {
+            // two bars, crossed, and a star on the upper
+            m.seg(
+                (-0.34, -0.26),
+                (0.34, -0.1),
+                0.13,
+                0.13,
+                0x8098c8ff,
+                Mat::Metal,
+            );
+            m.seg3(
+                [-0.32, 0.0, 0.1],
+                [0.32, -0.2, 0.1],
+                0.14,
+                0.14,
+                0xc8dcffff,
+                Mat::Metal,
+            );
+            for j in 0..4 {
+                let a = j as f32 * std::f32::consts::PI / 4.0;
+                let r = if j % 2 == 0 { 0.26 } else { 0.13 };
+                let (c, s) = (a.cos() * r, a.sin() * r);
+                m.seg3(
+                    [0.12 - c, 0.22 - s, 0.4],
+                    [0.12 + c, 0.22 + s, 0.4],
+                    0.028,
+                    0.028,
+                    0xf4fbffff,
+                    Mat::Glow,
+                );
+            }
+        }
+        "dwarfclock" => {
+            // an iron-bound case with a gable, a pale face, two weights on chains
+            m.slab((0.0, 0.0, 0.0), 0.27, 0.27, 0.1, 0x6c4c30ff, Mat::Wood);
+            for q in [-1.0f32, 1.0] {
+                m.seg3(
+                    [0.0, 0.46, 0.1],
+                    [q * 0.36, 0.26, 0.1],
+                    0.055,
+                    0.055,
+                    0x8088a0ff,
+                    Mat::Metal,
+                );
+                m.seg3(
+                    [q * 0.27, 0.26, 0.12],
+                    [q * 0.27, -0.27, 0.12],
+                    0.035,
+                    0.035,
+                    0x8088a0ff,
+                    Mat::Metal,
+                );
+                let low = if q < 0.0 { -0.4 } else { -0.34 };
+                m.seg3(
+                    [q * 0.1, -0.26, 0.1],
+                    [q * 0.1, low + 0.06, 0.1],
+                    0.018,
+                    0.018,
+                    0xe8c060ff,
+                    Mat::Metal,
+                );
+                m.seg3(
+                    [q * 0.1, low + 0.05, 0.1],
+                    [q * 0.1, low - 0.03, 0.1],
+                    0.06,
+                    0.035,
+                    0xb88438ff,
+                    Mat::Metal,
+                );
+            }
+            for j in 0..24 {
+                let a = j as f32 * std::f32::consts::TAU / 24.0;
+                m.seg3(
+                    [0.0, 0.0, 0.14],
+                    [a.cos() * 0.19, a.sin() * 0.19, 0.14],
+                    0.04,
+                    0.04,
+                    0xf4e8c8ff,
+                    Mat::Matte,
+                );
+                let v = [a.cos() * 0.225, a.sin() * 0.225, 0.17];
+                m.seg3(v, v, 0.035, 0.035, 0xe8c060ff, Mat::Metal);
+            }
+            m.seg3(
+                [0.0, 0.0, 0.24],
+                [0.0, 0.14, 0.24],
+                0.022,
+                0.018,
+                0x2c201cff,
+                Mat::Matte,
+            );
+            m.seg3(
+                [0.0, 0.0, 0.24],
+                [0.1, -0.05, 0.24],
+                0.024,
+                0.02,
+                0x2c201cff,
+                Mat::Matte,
+            );
+        }
         "furs" => {
             // three pelts one on another, a tail to each, and a cord
             for (n, (c, lit)) in [
@@ -1673,7 +1775,14 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 Mat::Matte,
             );
             for (x, y) in [(-0.05f32, 0.15f32), (0.05, 0.22), (0.17, 0.0), (0.24, 0.1)] {
-                m.seg((0.07, 0.08), (x, y), 0.018, 0.012, 0x3c1c08ff, Mat::Matte);
+                m.seg3(
+                    [0.07, -0.04, 0.4],
+                    [x, 0.04 - y, 0.4],
+                    0.018,
+                    0.012,
+                    0x3c1c08ff,
+                    Mat::Matte,
+                );
             }
         }
         "golddust" => {
