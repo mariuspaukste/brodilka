@@ -19,6 +19,9 @@ pub const POISONS: [(&str, f32, (i32, i32)); 4] = [
 impl Game {
     /// Poison `i` at `lvl` (a weaker poison does not displace a stronger).
     pub(crate) fn poison(&mut self, i: usize, lvl: u8) {
+        if self.is_child(self.ents[i].id) {
+            return;
+        }
         let lvl = lvl.clamp(1, 3);
         let e = &mut self.ents[i];
         if e.dead || e.combat.poison > lvl {

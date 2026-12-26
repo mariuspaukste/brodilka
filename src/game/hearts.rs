@@ -216,7 +216,7 @@ impl Game {
 
     /// Someone with a will of their own: not one of a scene, a show or a
     /// caravan, whose steps are set for them.
-    fn at_large(&self, i: usize) -> bool {
+    pub(super) fn at_large(&self, i: usize) -> bool {
         let e = &self.ents[i];
         matches!(e.k, EK::Npc(_))
             && !e.dead
@@ -304,9 +304,13 @@ impl Game {
     }
 
     fn take_fright(&mut self, i: usize, foe: u32) {
-        let Some(on) = self.move_of(i, DANGER) else {
+        let Some(mut on) = self.move_of(i, DANGER) else {
             return;
         };
+        // (children run)
+        if (1..76).contains(&self.ents[i].size) {
+            on = 0;
+        }
         let id = self.ents[i].id;
         // (whatever they were saying, they are not saying it now)
         self.ents[i].say.t = 0.0;
@@ -465,7 +469,7 @@ impl Game {
         let seen: Vec<usize> = (1..self.ents.len())
             .filter(|&i| {
                 let e = &self.ents[i];
-                matches!(e.k, EK::Npc(_)) && !e.dead && e.fl == fl && e.dist(x, y) < 9.0
+                matches!(e.k, EK::Npc(_)) && !e.dead && e.fl == fl && e.dist(x, y) < 13.0
             })
             .collect();
         let mut thanked = false;
@@ -625,8 +629,11 @@ impl Game {
             let l = "Canst thou do me a better price?".to_string();
             out.push((l, format!("heart:{id}:haggle")));
         }
-        let plain =
-            self.at_large(i) && matches!(self.ents[i].k, EK::Npc(V_FOLK | V_VILLAGER | V_GUARD));
+        // (nor is a child bought a drink)
+        let grown = !(1..76).contains(&self.ents[i].size);
+        let plain = grown
+            && self.at_large(i)
+            && matches!(self.ents[i].k, EK::Npc(V_FOLK | V_VILLAGER | V_GUARD));
         if plain && !shop && h.drink_day != day && !self.spurns(i) {
             let l = format!("Have a drink on me \u{b7} {DRINK} gp");
             out.push((l, format!("heart:{id}:drink")));

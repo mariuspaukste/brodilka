@@ -900,6 +900,23 @@ you think, and by whose word they go; `folk 70` sets it. A quest can ask it, and
 it: `p:regard()`, `p:think(15)`. A witch lets nothing go by herself: one begs her
 pardon.
 
+### In the streets
+
+Two of the town's people who have nothing to do will stop and have a word
+(`src/game/streets.rs`). What they say is so: what is dear in that market and what
+the council has decided, which of your quests is told and which giver is still
+waiting (and where), the weather, a red moon, the day's celebration, and what they
+think of you when you are standing near. When there is none of that, there is talk
+of that land's own.
+
+By day, in fair weather, two or three children play in the open near you: tag, a
+hoop, or a kite (a dragon in China, a parrot in the hot countries, a star among the
+elves). Speak to one and you may ask to join the tag. When the lamps are lit they are
+called in. Nothing can harm them (blow, blast, poison or fall),
+and they run from a fight.
+
+In the console: `streets talk`, `streets tag`, `streets hoop`, `streets kite`.
+
 ## The beasts of the streets
 
 The towns have their animals (`src/game/critters.rs`). Flocks of **pigeons**

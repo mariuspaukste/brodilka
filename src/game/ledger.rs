@@ -170,6 +170,31 @@ impl Game {
             _ => "the Void",
         }
     }
+    /// The quests of this part of the world that stand so: who began each, or
+    /// would, where, and what its end is called. (What is said of them in the
+    /// street: `streets.rs`.)
+    pub(in crate::game) fn quest_news(
+        &self,
+        realm: u8,
+        stands: Stands,
+    ) -> Vec<(String, String, Option<String>)> {
+        self.plan_tales()
+            .filter(|t| t.2 == stands && !t.0.about.from.is_empty())
+            .filter(|t| (self.giver_at(t.0)).is_some_and(|(x, y)| self.map.realm(x, y) == realm))
+            .map(|(t, k, _)| {
+                let vals = self.tale_vals(t);
+                let v = match (&t.lua, k) {
+                    (None, Some(k)) => &k.vals,
+                    _ => &vals,
+                };
+                let how = v.iter().find(|v| v.0 == "ending").map(|v| &v.1);
+                let end = (t.about.ends.iter())
+                    .find(|e| matches!(how, Some(Plain::Str(s)) if *s == e.key))
+                    .map(|e| e.name.clone());
+                (t.about.from.clone(), self.giver_place(t), end)
+            })
+            .collect()
+    }
     /// The list: the quests under way, those not begun, the nearest first,
     /// and those told. And how many are told, and endings found, of how many.
     pub(crate) fn ledger(&self) -> (Vec<Entry>, [usize; 4]) {

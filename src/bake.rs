@@ -1666,15 +1666,17 @@ fn build(look: &Look, q: &Pose) -> Vec<Prim> {
         .iter()
         .rposition(|pr| pr.a == chest && pr.b == neck_top && pr.color == look.skin)
     {
-        const HEAD: f32 = 1.24;
+        // (and a child's is larger still, for the size of the rest)
+        let child = look.role == 1 && look.scale < 70 && look.beard == 0;
+        let head = if child { 1.5 } else { 1.24 };
         for pr in &mut v[n + 1..] {
-            let grow = |x: V3| add(neck_top, mul(add(x, mul(neck_top, -1.0)), HEAD));
+            let grow = |x: V3| add(neck_top, mul(add(x, mul(neck_top, -1.0)), head));
             pr.a = grow(pr.a);
             pr.b = grow(pr.b);
-            pr.ra *= HEAD;
-            pr.rb *= HEAD;
+            pr.ra *= head;
+            pr.rb *= head;
             if let Some((c, r)) = pr.vol {
-                pr.vol = Some((grow(c), r * HEAD));
+                pr.vol = Some((grow(c), r * head));
             }
         }
     }

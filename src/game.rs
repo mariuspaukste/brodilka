@@ -83,6 +83,7 @@ pub mod shrine;
 pub mod sky;
 pub mod storeys;
 pub mod storm;
+pub mod streets;
 pub mod studio;
 pub mod travel;
 pub mod troubles;
@@ -1062,6 +1063,8 @@ pub struct Game {
     pub coven: witches::Coven,
     /// what the townsfolk make of the player (`game/hearts.rs`)
     pub hearts: hearts::Hearts,
+    /// what goes on in the streets (`game/streets.rs`)
+    pub streets: streets::Streets,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
     pub patrol: dolgrim::Patrol,
     /// seconds until the Shadow is worked out again
@@ -1347,6 +1350,7 @@ impl Game {
             salt: saltgrave::Salt::default(),
             coven: witches::Coven::default(),
             hearts: hearts::Hearts::default(),
+            streets: streets::Streets::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
             gloom_view: 0.0,
@@ -2071,6 +2075,7 @@ impl Game {
         self.peddler_tick();
         self.coven_tick(dt);
         self.hearts_tick(dt);
+        self.streets_tick(dt);
         self.hunters_tick();
         self.vampire_tick(dt);
         self.sail_bounds();
@@ -3224,6 +3229,9 @@ impl Game {
 
     /// Fall over, lie a moment, get back up (Pagan's fallBackwards + standUp).
     pub fn knock_down(&mut self, i: usize, t: f32) {
+        if self.is_child(self.ents[i].id) {
+            return;
+        }
         let e = &mut self.ents[i];
         e.down_t = t;
         e.down_total = t;
@@ -3372,6 +3380,10 @@ impl Game {
     /// Damage any entity by index.
     pub fn damage(&mut self, i: usize, dmg: i32, by_player: bool) {
         if self.ents[i].dead || self.ents[i].tame() != 0 || (i == 0 && self.in_scene()) {
+            return;
+        }
+        // (nothing in the realm harms a child: `streets.rs`)
+        if self.is_child(self.ents[i].id) {
             return;
         }
         if i == 0 {
@@ -3830,7 +3842,12 @@ impl Game {
         if self.tales.away.contains(&self.ents[i].id) {
             return;
         }
-        self.move_ent(i, 2.0, dt);
+        // (whoever runs, runs)
+        let pace = if self.ents[i].running { 3.7 } else { 2.0 };
+        self.move_ent(i, pace, dt);
+        if self.occupied_in_street(self.ents[i].id) {
+            return;
+        }
         // Gloamhold's folk stop and turn to watch whoever comes near, all
         // of them at once
         if matches!(v, V_ODDFOLK | V_CASTELLAN) && self.ents[i].fl == self.ents[0].fl {
@@ -3870,7 +3887,8 @@ impl Game {
             return;
         }
         let busy = self.ents[i].say.t > 0.0 || self.win == Win::Ctx(id);
-        if pd < 6.0 && !busy && self.rng.chance(chatty) {
+        // (nor do two others who are talking have to shout)
+        if pd < 6.0 && !busy && !self.hush() && self.rng.chance(chatty) {
             // the gossips pass on what has happened lately in the wider world
             let day = crate::sim::Sim::day(self.time);
             let pick = self.rng.next_u32();
@@ -4931,6 +4949,8 @@ impl Game {
                                 .or_else(|| self.witch_talk(id))
                             {
                                 own = lines;
+                            } else if let Some(l) = self.child_says(id) {
+                                own = vec![l.to_string()];
                             } else if let Some((lines, _)) = self.cargo_talk(id) {
                                 let all: Vec<&str> = lines.iter().map(|l| unquote(l)).collect();
                                 own = vec![all.join(" ")];

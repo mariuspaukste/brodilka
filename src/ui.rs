@@ -971,6 +971,14 @@ impl Game {
                     w.foot("Bye", "close");
                     return Some(w);
                 }
+                // a child at play (`game/streets.rs`)
+                if let Some(asks) = self.child_asks(id) {
+                    for (l, cmd) in asks {
+                        w.foot(&l, &cmd);
+                    }
+                    w.foot("Bye", "close");
+                    return Some(w);
+                }
                 // the master of a caravan talks of nothing else (`game/cargo.rs`)
                 if let Some((lines, asks)) = self.cargo_talk(id) {
                     w.head = lines;
@@ -1871,6 +1879,10 @@ impl Game {
             "fair" => {
                 let what = arg(2).to_string();
                 self.fair_cmd(num(1) as u32, &what)
+            }
+            "street" => {
+                let what = arg(1).to_string();
+                self.street_cmd(&what, num(2) as u32)
             }
             "heart" => {
                 let what = arg(2).to_string();

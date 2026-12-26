@@ -1317,6 +1317,11 @@ mod tests {
                 assert!(economy::worth(&g.sim.economy.cargo(w)) > 0.0);
             } else {
                 for _ in 0..30 * 62 {
+                    // (whoever else may come to help, they are not beaten)
+                    for id in g.convoys[k].foes.clone() {
+                        let i = g.alive(id).unwrap();
+                        g.ents[i].hp = g.ents[i].mhp;
+                    }
                     g.update(1.0 / 30.0);
                 }
                 assert_eq!(g.sim.economy.cargo(w), [0.0; economy::GOODS]);

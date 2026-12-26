@@ -35,6 +35,8 @@ mod dom;
 mod snow;
 mod south;
 mod stairs;
+mod streets;
+use streets::child_look;
 mod studio;
 mod terrace;
 mod twister;
@@ -1893,6 +1895,10 @@ impl Game {
             return None;
         }
         let mut l = self.own_look(e)?;
+        if self.is_child(e.id) {
+            let r = self.map.realm(e.home.0, e.home.1);
+            l = child_look(&l, e, !matches!(r, R_NORTH | R_NORSE | R_ROME | R_VELA));
+        }
         if e.size > 0 {
             l.scale = (l.scale as u32 * e.size as u32 / 100) as u16;
         }
@@ -1906,11 +1912,11 @@ impl Game {
             }
             return Some(l);
         }
-        if e.dress[0] != 0 {
+        if e.dress[0] != 0 && !self.is_child(e.id) {
             l.body = e.dress[0];
             l.robe = true;
         }
-        if e.dress[1] != 0 {
+        if e.dress[1] != 0 && !self.is_child(e.id) {
             l.hair = e.dress[1];
         }
         Some(l)
@@ -3937,6 +3943,12 @@ impl Game {
                 let _ = col;
                 c.stroke(with_a(col, 0.9), 2.0);
                 c.ell_s(sx, sy, 16.0 * z * size.max(0.7), 7.0 * z * size.max(0.7));
+            }
+            if let Some(p) = self
+                .plaything(e.id)
+                .filter(|p| p.0 == crate::game::streets::Play::Kite)
+            {
+                self.play_with(c, e, p, sx, sy, z, self.clock);
             }
             if e.say.t > 0.0 && !e.say.text.is_empty() {
                 let a = (e.say.t * 2.0).min(1.0);
@@ -6940,6 +6952,13 @@ impl Game {
             }
         }
         if !afloat && self.draw_sprite(c, e, sx, sy, z) {
+            // (a kite is above the roofs, and is drawn after them)
+            if let Some(p) = self
+                .plaything(e.id)
+                .filter(|p| p.0 != crate::game::streets::Play::Kite)
+            {
+                self.play_with(c, e, p, sx, sy, z, t);
+            }
             if crate::game::witches::names_a_hut(e) {
                 // (a small one has a small smoke)
                 let of = if e.size > 0 {
