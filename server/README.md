@@ -17,7 +17,7 @@ they go by the game's own arithmetic and dice.
 
 From then on it is put online again by itself with each change to the repository.
 If it was made another way it is not: join it to the repository under its
-**Settings → Build**, with the same root directory. The page at its address says
+**Settings → Builds → Connect** (branch `main`), with the same root directory. The page at its address says
 under `asks` what it can be asked; an old one does not say `folk`.
 
 ## Join the game to it
