@@ -1001,14 +1001,14 @@ async function usePack() {
 // page, so a copy run elsewhere does not ask it)
 const MIND_AT = location.hostname === 'mariuspaukste.github.io' ? 'https://brodilka.marius-paukshte.workers.dev/' : '';
 const MIND_KEY = 'brodilka.mind'; // this device's own: an address, or 'off'
-const mind = { until: 0, wait: 0, busy: false, council_hear: 0, hearts_hear: 0, last: '' };
+const mind = { until: 0, wait: 0, busy: false, folk: 0, council_hear: 0, hearts_hear: 0, last: '' };
 const mindAt = () => { const v = lsGet(MIND_KEY); return v === 'off' ? '' : v || MIND_AT; };
 async function mindTick() {
   const at = mindAt();
   if (!at || !ex || !created || mind.busy || document.hidden || Date.now() < mind.until) return;
   // (the councils first; then, now and then, the townsfolk near by)
   let n = ex.council_ask(), hear = 'council_hear';
-  if (!n && ex.hearts_ask) [n, hear] = [ex.hearts_ask(), 'hearts_hear'];
+  if (!n && ex.hearts_ask && Date.now() >= mind.folk) [n, hear] = [ex.hearts_ask(), 'hearts_hear'];
   if (!n) return;
   const body = outStr(n);
   mind.busy = true;
@@ -1017,6 +1017,9 @@ async function mindTick() {
     // (as plain text: a browser need not ask leave first)
     const r = await fetch(at, { method: 'POST', body, headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', signal: AbortSignal.timeout(20000) });
     const a = await r.json();
+    // (a server put online before there were questions about people: it still
+    // advises the councils)
+    if (hear === 'hearts_hear' && r.status === 400) { mind.folk = Date.now() + 36e5; return; }
     if (!a.ok) { until = Math.min(+a.until || 0, Date.now() + 864e5); throw new Error(a.why || r.status); }
     // (a person's comes as `71_danger`: which, and in what case)
     const rows = Object.entries(a.towns || a.folk || {}).map(([t, o]) => `${t.replace('_', ':')}:${Object.entries(o).map(([m, v]) => `${m}=${v}`).join(',')}`);
@@ -1033,7 +1036,7 @@ function mindSays() {
   const at = mindAt();
   if (!at) return `mind off: councils and townsfolk go by the dice (mind <address of a decision server>${MIND_AT ? ' | mind on' : ''})`;
   const rest = mind.until > Date.now();
-  return `mind on · ${at} · ${rest ? `resting until ${new Date(mind.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (${mind.last}); the dice decide` : 'ready'} · ${mind.council_hear} councils and ${mind.hearts_hear} people advised (mind off | on | <address>)`;
+  return `mind on · ${at} · ${rest ? `resting until ${new Date(mind.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (${mind.last}); the dice decide` : 'ready'} · ${mind.council_hear} councils and ${mind.hearts_hear} people advised${mind.folk > Date.now() ? ' (the server is an old one, and knows only of councils)' : ''} (mind off | on | <address>)`;
 }
 function mindSet(v) {
   if (v === 'off') lsSet(MIND_KEY, 'off');

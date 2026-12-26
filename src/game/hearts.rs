@@ -224,7 +224,9 @@ impl Game {
             && e.id != self.coven.out
             && !self.tales.away.contains(&e.id)
             && !(self.convoys.iter()).any(|c| c.members.iter().any(|m| m.0 == e.id))
-            // (bales, a barricade and a stall go by the same name)
+            && !self.in_show(e.id)
+            // (garlands, bales, a barricade and a stall go by the same name)
+            && !(self.fair.iter()).any(|f| f.cast.iter().any(|c| c.0 == e.id))
             && !self.street.ents.iter().any(|s| s.0 == e.id)
             && !self.posts.iter().any(|p| p.ents.contains(&e.id))
             && self.dance_talk(e.id).is_none()
@@ -1046,6 +1048,18 @@ mod tests {
             assert_eq!(has > had, mv == "gift");
             assert_eq!(g.regard(i) == 0, mv == "forgive");
         }
+    }
+
+    #[test]
+    fn a_garland_has_no_heart() {
+        let mut g = game();
+        g.console("festival midwinter");
+        run(&mut g, 1.0);
+        let f = g.fair.as_ref().expect("a fair");
+        let i = g
+            .find(f.cast.iter().find(|c| c.1.is_some()).unwrap().0)
+            .unwrap();
+        assert!(!g.at_large(i) && g.heart_asks(i).is_empty());
     }
 
     #[test]
