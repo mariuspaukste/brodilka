@@ -34,7 +34,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 63] = [
+const FUNCS: [&str; 66] = [
     "print",
     "say",
     "choose",
@@ -98,6 +98,9 @@ const FUNCS: [&str; 63] = [
     "picture",
     "eclipse",
     "about",
+    "_regard",
+    "_think",
+    "_hen",
 ];
 
 const PRELUDE: &str = r#"
@@ -124,6 +127,9 @@ function Person:face(a, b)
 end
 function Person:act(what) _act(self.name, what) end
 hero = setmetatable({name = "@"}, Person)
+function Person:regard() return _regard(self.name) end
+function Person:think(n) _think(self.name, n) end
+function Person:hen(yes) _hen(self.name, yes) end
 function Person:back() _back(self.name) end
 function Person:spot() return _at(self.name) end
 function Person:near(r) return near(self:spot(), r) end
@@ -1319,6 +1325,15 @@ impl Host for Hand<'_> {
             "_act" => {
                 let i = self.who(&a.text(0)?)?;
                 let what = a.text(1)?;
+                if matches!(&*what, "sit" | "rise") {
+                    // (a house on hen's legs: `witches.rs`)
+                    if !witches::names_a_hut(&self.g.ents[i]) {
+                        return Err("only a hut on hen's legs can sit or rise".into());
+                    }
+                    let id = self.g.ents[i].id;
+                    self.g.hut_seat(id, &*what == "sit");
+                    return Ok(Reply::Vals(out));
+                }
                 let e = &mut self.g.ents[i];
                 match &*what {
                     "strike" => e.anim.atk = 1.0,
@@ -1365,6 +1380,24 @@ impl Host for Hand<'_> {
             }
             // the orcs let the player by, unless struck
             "_truce" => self.g.truce = a.get(0).truthy(),
+            // what someone thinks of the player, -100 to 100 (`hearts.rs`)
+            "_regard" => {
+                let i = self.who(&a.text(0)?)?;
+                out = num(self.g.regard(i) as f64);
+            }
+            "_think" => {
+                let i = self.who(&a.text(0)?)?;
+                let n = a.int(1)?.clamp(-200, 200) as i32;
+                if i > 0 {
+                    self.g.regard_by(i, n);
+                }
+            }
+            "_hen" => {
+                if self.who(&a.text(0)?)? > 0 {
+                    return Err("only the player (hero) can be made a hen".into());
+                }
+                self.g.hen_for(a.get(1).truthy());
+            }
             "eclipse" => {
                 let secs = a.num(0)?.clamp(10.0, 120.0) as f32;
                 self.g.eclipse.1 = secs;
@@ -1449,7 +1482,7 @@ impl Host for Hand<'_> {
         }
         if !matches!(
             name,
-            "near" | "hour" | "fete" | "day" | "has" | "stage" | "begun" | "done"
+            "near" | "hour" | "fete" | "day" | "has" | "stage" | "begun" | "done" | "_regard"
         ) {
             self.g.touch_ui();
         }
@@ -2290,6 +2323,8 @@ impl Game {
     }
     /// A game loaded, or begun: what its quests had come to.
     pub fn tale_load(&mut self, lines: &[String]) {
+        // (how the houses sit is for the scripts to say again)
+        self.coven.seats.clear();
         self.quest_land_off();
         self.tales.seek = None;
         self.tales.away.clear();

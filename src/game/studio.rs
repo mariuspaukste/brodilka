@@ -496,6 +496,8 @@ pub fn catalog() -> &'static [Thing] {
                 ("Shelf of jars", stood(P_WITCH + 8)),
                 ("Tree of charms", stood(P_WITCH + 9)),
                 ("Great nest", stood(P_WITCH + 10)),
+                ("Nest with a lit egg", stood(P_WITCH + 13)),
+                ("Eggshell, as big as a barrel", stood(P_WITCH + 14)),
                 ("Spice, a little", hung(P_ERG + 6)),
                 ("Spice, a bed of it", hung(P_ERG + 7)),
                 ("Spices for sale", stood(P_ERG + 8)),

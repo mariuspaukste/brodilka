@@ -3286,8 +3286,11 @@ impl Game {
         }
         let is_player = e.k == EK::Player;
         // a hut on its way down, or down
-        if e.id == self.coven.hut && e.id != 0 && e.path.is_empty() {
-            return (Anim::Look, self.coven.kneel * 0.999);
+        if crate::game::witches::names_a_hut(e) && e.path.is_empty() {
+            let down = self.hut_down(e.id);
+            if down > 0.0 {
+                return (Anim::Look, down * 0.999);
+            }
         }
         // a load held up over the head (`game/carry.rs`)
         if is_player && self.pl.carry.is_some() {
@@ -6938,14 +6941,20 @@ impl Game {
         }
         if !afloat && self.draw_sprite(c, e, sx, sy, z) {
             if crate::game::witches::names_a_hut(e) {
-                let down = 58.0
-                    * if e.id == self.coven.hut {
-                        self.coven.kneel
-                    } else {
-                        0.0
-                    };
-                self.hut_smoke(c, sx, sy + down * z, z, e.id);
+                // (a small one has a small smoke)
+                let of = if e.size > 0 {
+                    e.size as f32 / 100.0
+                } else {
+                    1.0
+                };
+                let down = 58.0 * self.hut_down(e.id) * of;
+                self.hut_smoke(c, sx, sy + down * z, z * of, e.id);
             }
+            return;
+        }
+        // (its picture is not made yet: a dog or a house that is somebody in a
+        // quest is not a man in the meantime)
+        if e.guise.is_some() && matches!(e.k, EK::Npc(_)) {
             return;
         }
         let moving = !e.path.is_empty();

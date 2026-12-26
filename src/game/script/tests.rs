@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (31, 118));
+        assert_eq!((p.quests.len(), p.folk.len()), (32, 124));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -3340,7 +3340,12 @@ fn the_lion_is_tried() {
         run(&mut g, 4.0);
         // (they are seen as what they are)
         let i = g.person("the accused").unwrap();
-        assert!(g.wild_row(&g.ents[i]).is_some() && g.wild_lies(&g.ents[i]));
+        // (he gets up now and then, to turn round)
+        let lies = (0..100).any(|_| {
+            run(&mut g, 0.1);
+            g.wild_lies(&g.ents[i])
+        });
+        assert!(g.wild_row(&g.ents[i]).is_some() && lies);
         stand(&mut g, 190, 1538);
         watch(&mut g, &["let it stand"]);
         g.ents[0].x = 210.0;
@@ -3376,4 +3381,194 @@ fn the_lion_is_tried() {
         assert!(known(p) && plate(p).is_some(), "{p}");
     }
     assert!(!known("bird:7n") && !known("bird:1x"));
+}
+
+/// It Has Sat Down: three ways of coming home, by what she thinks of one.
+#[test]
+fn it_has_sat_down_is_played() {
+    use crate::bake::P_WITCH;
+    for (seed, manner, reeve, deny, with) in [
+        (
+            640,
+            "unwell",
+            "not going to tell",
+            "sit down by her",
+            "a peg next to that",
+        ),
+        (1997, "green back", "", "never anybody", "chain"),
+        (
+            640,
+            "off the grass",
+            "two until three",
+            "wanted to visit",
+            "somebody else's hen",
+        ),
+        (
+            1997,
+            "pardon",
+            "two until three",
+            "wanted to visit",
+            "chain",
+        ),
+    ] {
+        let mut g = shipped(seed);
+        let q = |g: &Game| g.tales.kept[&32].clone();
+        let nest = |g: &Game| g.map.cell(idx(37, 94)).res as usize + 256 - P_WITCH;
+        assert_eq!(nest(&g), 13);
+        let house = g.person("the house").unwrap();
+        let down = |g: &Game| g.hut_down(g.ents[house].id);
+        assert_eq!(down(&g), 1.0);
+        let chick = g.ents[g.person("the small house").unwrap()].id;
+        assert!(g.tales.away.contains(&chick));
+        talk(&mut g, "Reeve Stott");
+        say(&mut g, "house thine");
+        say(&mut g, "speak to her");
+        bye(&mut g);
+        talk(&mut g, "Baba Yelka");
+        assert!(g.ui_json().contains("About the house"));
+        say(&mut g, "About the house");
+        say(
+            &mut g,
+            if manner == "pardon" {
+                "off the grass"
+            } else {
+                manner
+            },
+        );
+        bye(&mut g);
+        talk(&mut g, "the house");
+        say(&mut g, "Look underneath");
+        bye(&mut g);
+        watch(&mut g, &[]);
+        assert_eq!(q(&g).stage, 2);
+        g.time = ((g.time / crate::sim::DAY).floor() + 0.5) * crate::sim::DAY;
+        for _ in 0..24 {
+            if (9.0..15.0).contains(&g.clock_hour()) {
+                break;
+            }
+            g.time += crate::sim::DAY / 24.0;
+        }
+        talk(&mut g, "the house");
+        say(&mut g, "Hold a lamp");
+        say(&mut g, "Wait here");
+        bye(&mut g);
+        watch(&mut g, &["small", "upside", "chimney", "no door"]);
+        assert_eq!(q(&g).stage, 3);
+        let mut all = [
+            ("Reeve Stott", "listen for"),
+            ("Wilkin", "quite quiet"),
+            ("Old Ned Tolley", "at night"),
+            ("the house", "ear to the wall"),
+        ];
+        if seed == 1997 {
+            all.reverse();
+        }
+        for (who, what) in all {
+            talk(&mut g, who);
+            say(&mut g, what);
+            bye(&mut g);
+            if who == "the house" {
+                watch(&mut g, &[]);
+            }
+        }
+        if !reeve.is_empty() {
+            let had = g.pl.gold;
+            talk(&mut g, "Reeve Stott");
+            say(&mut g, "not be long");
+            say(&mut g, reeve);
+            bye(&mut g);
+            assert_eq!(g.pl.gold > had, reeve.contains("two"));
+        }
+        if with.contains("peg") {
+            g.pl.add(Item::new(item_idx("bread"), 1));
+            for what in ["some bread", "always lived", "pay for that egg"] {
+                talk(&mut g, "Baba Yelka");
+                say(&mut g, what);
+                bye(&mut g);
+            }
+        }
+        talk(&mut g, "Baba Yelka");
+        say(&mut g, "never heard");
+        say(&mut g, "spoon");
+        say(&mut g, "coming in");
+        say(&mut g, deny);
+        bye(&mut g);
+        // (what she thinks is kept with the rest; and one may beg her pardon)
+        let yelka = |g: &Game| g.person("Baba Yelka").unwrap();
+        if manner == "pardon" {
+            assert!(g.regard(yelka(&g)) <= -20);
+            g.pl.gold = 500;
+            let id = g.ents[yelka(&g)].id;
+            for _ in 0..3 {
+                g.heart_cmd(id, "pardon");
+            }
+            assert!(g.regard(yelka(&g)) > -20);
+        }
+        talk(&mut g, "Baba Yelka");
+        say(&mut g, "to be done");
+        say(&mut g, "come back");
+        bye(&mut g);
+        // not before one has been away
+        talk(&mut g, "the house");
+        assert!(say(&mut g, "Come home").contains("not been anywhere"));
+        bye(&mut g);
+        // it is all there when the game is taken up again
+        let save = g.save();
+        let mut g = shipped(seed);
+        assert!(g.load(&save));
+        run(&mut g, 0.3);
+        assert_eq!((nest(&g), down(&g)), (13, 1.0));
+        stand(&mut g, 33, 82);
+        talk(&mut g, "the house");
+        say(&mut g, "Come home");
+        bye(&mut g);
+        watch(
+            &mut g,
+            if with.contains("peg") {
+                &["burglar"]
+            } else {
+                &[]
+            },
+        );
+        assert!(
+            q(&g).done && q(&g).journal.contains(with),
+            "{}",
+            q(&g).journal
+        );
+        assert!(!g.is_hen() && g.ents[0].guise.is_none());
+        run(&mut g, 2.0);
+        assert_eq!((nest(&g), down(&g)), (14, 0.0));
+        assert!(!g.tales.away.contains(&chick));
+        assert!(g.regard(yelka(&g)) > -20);
+        for (who, what) in [
+            ("Reeve Stott", "green looks well"),
+            ("Baba Yelka", "two of them"),
+            ("Wilkin", "small one"),
+            ("Old Ned Tolley", "sleep any better"),
+            ("the house", "under the eaves"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 30, "{who}");
+            bye(&mut g);
+        }
+        // the one that a hen hatched goes after her
+        if with.contains("hen") {
+            stand(&mut g, 36, 96);
+            run(&mut g, 14.0);
+            let c = g.person("the small house").unwrap();
+            assert!(g.ents[c].dist(36.0, 96.0) < 4.5, "{:?}", g.ents[c].tile());
+        }
+        // and so it is the next time, wherever one is
+        g.console("tp 120 790");
+        let save = g.save();
+        let mut h = shipped(seed);
+        assert!(h.load(&save));
+        run(&mut h, 0.3);
+        assert_eq!((nest(&h), h.hut_down(h.ents[house].id)), (14, 0.0));
+        assert!(!h.tales.away.contains(&chick));
+        well(&h);
+        well(&g);
+    }
+    use crate::bake::plates::known;
+    assert!(known("egg:cwb-") && known("egg:----") && !known("egg:wcbd") && !known("egg:cwb"));
 }

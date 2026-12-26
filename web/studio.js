@@ -1295,6 +1295,8 @@ end)
         ['give("gold", 50)   give("healpotion", 2)', 'Items by their name or id. A name the game does not know is a thing of the quest’s own: give "the locket".'],
         ['has("bread")   has("bread", 3)   take("bread", 3)', 'How many the player has (false for none); as many as that?; take them, true if there were enough.'],
         ['lay("the locket", spot(x, y))   on.found("the locket", function() … end)', 'Something to be found, that glints where it lies.'],
+        ['p:regard()   p:think(15)', 'What someone thinks of the player, -100 to 100, as the whole town keeps it; and have them think better or worse.'],
+        ['hero:hen(true)   hero:hen(false)', 'The player is a hen; and is not.'],
         ['fame(20)   karma(-50)   heal()   hurt(10)   skill("swords")', 'What becomes of the player, and how good they are at something.'],
       ]],
       ['Creatures', [
@@ -1318,7 +1320,7 @@ end)
         ['p:walk(place)   hero:walk(place)', 'Someone, or the player (hero), walks there. p stays until p:back().'],
         ['p:say "Words."   hero:say "Words."   say "Night falls."', 'Words below the view: someone’s, the player’s, or no one’s.'],
         ['p:hide()   p:show()', 'Out of sight, till shown again (not only in scenes).'],
-        ['p:face(hero)   p:act "strike"', 'Turns to someone or a place; acts: strike, hurt, fall.'],
+        ['p:face(hero)   p:act "strike"', 'Turns to someone or a place; acts: strike, hurt, fall. A house on hen’s legs can sit, and rise.'],
         ['fade(1)   fade(0, 3)   wait(2)   shake()', 'To black, and back in three seconds; a pause; the ground shakes.'],
         ['choose("Yes", "No")', 'Works in a scene too.'],
       ]],

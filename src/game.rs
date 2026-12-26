@@ -3939,6 +3939,10 @@ impl Game {
             self.shopper_tick(i, pd);
             return;
         }
+        // (a house that has sat down has sat down)
+        if self.hut_down(id) > 0.0 {
+            return;
+        }
         // wander a little around home (Velaquara's folk stroll further)
         let vela = self.map.realm(hx, hy) == R_VELA;
         let r = match v {

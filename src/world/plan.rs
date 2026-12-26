@@ -216,7 +216,7 @@ impl Info {
             } else if let Some(v) = l.strip_prefix("$as ") {
                 guise = MONS.iter().find(|m| m.id == v.trim())?.id.to_string();
             } else if let Some(v) = l.strip_prefix("$size ") {
-                size = v.trim().parse().ok().filter(|n| (40..=130).contains(n))?;
+                size = v.trim().parse().ok().filter(|n| (15..=130).contains(n))?;
             } else if let Some(v) = l.strip_prefix("$sells ") {
                 // (an item there is no more is left out)
                 let v = v.split(',').map(str::trim);

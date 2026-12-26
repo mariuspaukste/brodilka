@@ -4330,7 +4330,7 @@ pub const N_SKAR: usize = 26;
 /// owl, a shelf of jars, a tree of charms, a nest with an egg in it, a wall of
 /// their cottage, and one with a window
 pub const P_WITCH: usize = P_SKAR + N_SKAR;
-pub const N_WITCH: usize = 13;
+pub const N_WITCH: usize = 15;
 pub const N_PROPS: usize = P_WITCH + N_WITCH;
 
 /// flames licking up from `base`, varied by animation frame `f`

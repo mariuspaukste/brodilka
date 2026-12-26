@@ -484,7 +484,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Thirty-one come with the game (`web/studio/plan.txt`), to be played and to be taken
+Thirty-two come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -523,6 +523,8 @@ watches; *The Trial of the Lion*, there too, before a court of beasts, of one wh
 says that he did it; *The Fourth Was Laughing*, at the Hall of the Evening Star
 in Amberwood, of a dance for three with a place kept in it, whose steps are to
 be got from what the others do about it, and who may come and dance them;
+*It Has Sat Down*, at Hollowbrook, of a house on hen's legs that is broody, whose
+three ends go by what the witch who lives in it has come to think of the player;
 and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The journal's second tab lists them all (`src/game/ledger.rs`): those under
@@ -857,6 +859,9 @@ A witch sells herbs and potions, and besides:
 - may be told that her house is ugly. For half a minute after that, one is a
   hen, and can neither fight nor cast.
 
+A seventh, Baba Yelka, sits on a bucket at Hollowbrook with her back to a house
+that she says is not hers (the quest *It Has Sat Down*).
+
 By night, now and then, one of them goes over on her broom. In the console, `tp
 witch 1` to `6` goes to each, `witch hut` asks the hut near by, `witch talk`, `witch fly` and
 `witch hen` do what they say.
@@ -884,7 +889,9 @@ Which it is is a lot drawn on odds, from their trade, their courage and their
 regard for you, or from the decision server (`server/`), which is asked ahead
 about at most five people near you every two and a half minutes. Without its
 answer the game goes by its own odds. In the console `folk` says what those near
-you think, and by whose word they go; `folk 70` sets it.
+you think, and by whose word they go; `folk 70` sets it. A quest can ask it, and change
+it: `p:regard()`, `p:think(15)`. A witch lets nothing go by herself: one begs her
+pardon.
 
 ## The beasts of the streets
 

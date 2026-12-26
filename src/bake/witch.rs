@@ -1374,10 +1374,25 @@ fn nest(p: &mut P) {
         );
     }
     ring(p, [0.0, 0.0, 0.08], 0.28, 0.14, 0x8c7440ff, Mat::Hair);
+    great_egg(p, 0xe8dcc0ff, M);
+    for s in [-1.0f32, 1.0] {
+        pr(
+            p,
+            [0.3, s * 0.4, 0.2],
+            [0.42, s * 0.5, 0.34],
+            0.04,
+            0.012,
+            0x8a4a24ff,
+            Mat::Leaf,
+        );
+    }
+}
+/// An egg as big as a barrel, in its nest.
+fn great_egg(p: &mut P, col: u32, mat: Mat) {
     for k in 0..7 {
         let t = k as f32 / 6.0;
         let r = 0.34 * (t * PI * 0.9 + 0.2).sin().max(0.1) * (1.08 - 0.28 * t);
-        ball(p, [0.0, 0.03, 0.3 + t * 0.62], r, 0xe8dcc0ff, M);
+        ball(p, [0.0, 0.03, 0.3 + t * 0.62], r, col, mat);
     }
     for k in 0..9 {
         let a = -1.2 + k as f32 * 0.32;
@@ -1390,16 +1405,97 @@ fn nest(p: &mut P) {
             Mat::Detail,
         );
     }
-    for s in [-1.0f32, 1.0] {
+}
+/// What a house sits upon: fence-rails and half of a gate, and an egg that
+/// somebody has left a lamp in.
+fn rails(p: &mut P) {
+    for k in 0..15 {
+        let a = k as f32 * 0.42;
+        let r = 0.44 + 0.06 * h(k, 1);
+        let z = 0.05 + 0.16 * h(k, 2);
+        let d = 0.62 + 0.3 * h(k, 3);
         pr(
             p,
-            [0.3, s * 0.4, 0.2],
-            [0.42, s * 0.5, 0.34],
-            0.04,
-            0.012,
-            0x8a4a24ff,
-            Mat::Leaf,
+            [a.cos() * r, a.sin() * r, z],
+            [
+                (a + d).cos() * (r + 0.06),
+                (a + d).sin() * (r + 0.06),
+                z + 0.08,
+            ],
+            0.034,
+            0.03,
+            [0x7c6248ff, 0x68503aff, 0x94785aff][k % 3],
+            W,
         );
+    }
+    ring(p, [0.0, 0.0, 0.07], 0.28, 0.13, 0x9c8448ff, Mat::Hair);
+    for k in 0..12 {
+        let a = k as f32 * 0.53;
+        pr(
+            p,
+            [a.cos() * 0.34, a.sin() * 0.34, 0.14],
+            [
+                (a + 0.5).cos() * 0.52,
+                (a + 0.5).sin() * 0.52,
+                0.2 + 0.1 * h(k, 4),
+            ],
+            0.016,
+            0.008,
+            0xc8b060ff,
+            Mat::Hair,
+        );
+    }
+}
+fn lit_egg(p: &mut P) {
+    rails(p);
+    great_egg(p, 0xf0e0b8ff, M);
+    // the light within, where the shell is thin: a window's shape
+    for (y, z) in [
+        (-0.07f32, 0.62f32),
+        (0.07, 0.62),
+        (-0.07, 0.75),
+        (0.07, 0.75),
+    ] {
+        ball(p, [0.29, 0.03 + y, z], 0.055, 0xffc860ff, G);
+        ball(p, [0.03 - y, 0.32, z], 0.055, 0xffc860ff, G);
+    }
+}
+/// And when it is out: what is left standing, a round doorway in it, and the
+/// top, that went a little way off.
+fn shell(p: &mut P) {
+    rails(p);
+    let (pale, dark) = (0xeadcbcff, 0xc8b48cff);
+    for k in 0..9 {
+        let t = k as f32 / 8.0;
+        let r = 0.36 * (0.55 + t * 1.25).sin();
+        ring(p, [0.0, 0.03, 0.18 + t * 0.44], r, 0.045, pale, M);
+    }
+    // broken off in points
+    for k in 0..13 {
+        let a = k as f32 / 13.0 * TAU;
+        let up = 0.7 + 0.14 * h(k, 9);
+        let at = |r: f32, z: f32| [a.cos() * r, 0.03 + a.sin() * r, z];
+        pr(p, at(0.33, 0.6), at(0.31, up), 0.07, 0.012, pale, M);
+    }
+    ring(p, [0.0, 0.03, 0.56], 0.29, 0.03, dark, M);
+    // the way out, upon the side that one sees
+    for (k, (r, c)) in [(0.17f32, dark), (0.145, 0x34241aff)]
+        .into_iter()
+        .enumerate()
+    {
+        let d = 0.19 + k as f32 * 0.05;
+        ball(p, [d, 0.03 + d, 0.4], r, c, M);
+    }
+    // the top of it
+    for k in 0..5 {
+        let t = k as f32 / 4.0;
+        let r = 0.2 * (t * PI * 0.5).cos().max(0.12);
+        ring(p, [0.42, -0.42, 0.05 + t * 0.16], r, 0.045, pale, M);
+    }
+    ball(p, [0.42, -0.42, 0.2], 0.05, pale, M);
+    for k in 0..6 {
+        let a = 0.4 + k as f32 * 0.9;
+        ball(p, [a.cos() * 0.62, a.sin() * 0.6, 0.02], 0.04, pale, M);
     }
 }
 
@@ -1553,6 +1649,8 @@ pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
         8 => jars(p, b),
         9 => charmtree(p),
         10 => nest(p),
+        13 => lit_egg(p),
+        14 => shell(p),
         _ => wattle(p, b, k == 12),
     }
     true

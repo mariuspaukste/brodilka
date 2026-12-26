@@ -81,6 +81,15 @@ impl Game {
                 c.glow(sx, sy - 50.0 * z, 16.0 * z, 0xff8830ff);
                 c.alpha(1.0);
             }
+            // the egg: a light that goes about in it, and is dimmed now and then
+            13 => {
+                let beat = 0.75 + 0.25 * (t * 1.1 + own).sin();
+                lights.push((sx, sy - 26.0 * z, 110.0 * beat, 0xffc060ff));
+                c.outline(0, 0.0);
+                c.alpha(if self.lamps_lit() { 0.5 } else { 0.22 } * beat);
+                c.glow(sx, sy - 28.0 * z, 26.0 * z, 0xffb850ff);
+                c.alpha(1.0);
+            }
             8 | 9 if self.lamps_lit() => {
                 lights.push((sx, sy - 40.0 * z, 60.0 * flick, 0x70c0d8ff));
             }

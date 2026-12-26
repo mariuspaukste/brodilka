@@ -3,6 +3,7 @@
 //! the game's own colours with its own dither. One for each book, by its id.
 use std::f32::consts::{PI, TAU};
 
+mod brood;
 mod erg;
 mod fetes;
 mod norse;
@@ -314,7 +315,13 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 66] = [
+const PLATES: [(&str, fn() -> Art); 72] = [
+    ("under the house", brood::beneath),
+    ("what it says", brood::says),
+    ("is that thee", brood::home),
+    ("on the chain", brood::chain),
+    ("a hen upon an egg", brood::hen),
+    ("the small house", brood::small),
     ("four cups", star::cups),
     ("the fourth", star::fourth),
     ("the barrel", star::barrel),
@@ -421,6 +428,10 @@ pub fn known(id: &str) -> bool {
             .parse::<usize>()
             .is_ok_and(|k| k < crate::game::fetes::FETES.len());
     }
+    // (an egg held up to a lamp, and what is in it)
+    if let Some(s) = id.strip_prefix("egg:") {
+        return brood::egg_of(s);
+    }
     // (the fourth part of a dance)
     if let Some(s) = id.strip_prefix("steps:") {
         return star::steps_of(s);
@@ -462,6 +473,9 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     }
     if let Some(f) = id.strip_prefix("face:").filter(|_| known(id)) {
         return Some(face(f.as_bytes()).done());
+    }
+    if let Some(s) = id.strip_prefix("egg:").filter(|_| known(id)) {
+        return Some(brood::egg(s.as_bytes()).done());
     }
     if let Some(s) = id.strip_prefix("steps:").filter(|_| known(id)) {
         return Some(star::steps(s.as_bytes()).done());

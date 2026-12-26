@@ -105,6 +105,9 @@ pub struct Coven {
     pub kneel: f32,
     pub out: u32,
     pub hen: f32,
+    /// the huts that a quest has bidden sit, or rise: how far down each is,
+    /// and whether it is to be
+    pub(super) seats: Vec<(u32, f32, bool)>,
     fly_t: f32,
     pub flyer: u32,
     dir: (f32, f32),
@@ -113,12 +116,42 @@ pub struct Coven {
 }
 
 pub fn names_a_hut(i: &Ent) -> bool {
-    matches!(i.k, EK::Mon(m) if MONS[m].id == HUT)
+    match i.k {
+        EK::Mon(m) => MONS[m].id == HUT,
+        // (one that is somebody in a quest)
+        _ => i.guise.is_some_and(|m| MONS[m].id == HUT),
+    }
 }
 
 impl Game {
     pub fn is_hut(&self, i: usize) -> bool {
-        names_a_hut(&self.ents[i])
+        self.ents[i].guise.is_none() && names_a_hut(&self.ents[i])
+    }
+    /// How far down a hut is: 0 on its feet, 1 on the ground.
+    pub fn hut_down(&self, id: u32) -> f32 {
+        if id != 0 && id == self.coven.hut {
+            return self.coven.kneel;
+        }
+        (self.coven.seats.iter())
+            .find(|s| s.0 == id)
+            .map_or(0.0, |s| s.1)
+    }
+    /// A quest has it sit, or get up. (How it was to begin with is not seen
+    /// to come about.)
+    pub(super) fn hut_seat(&mut self, id: u32, down: bool) {
+        match self.coven.seats.iter_mut().find(|s| s.0 == id) {
+            Some(s) => s.2 = down,
+            None => (self.coven.seats).push((id, down as i32 as f32, down)),
+        }
+    }
+    /// A quest makes the player a hen for as long as it likes, or no longer.
+    pub(super) fn hen_for(&mut self, yes: bool) {
+        if yes {
+            self.to_hen();
+            self.coven.hen = 900.0;
+        } else if self.is_hen() {
+            self.unhen();
+        }
     }
     /// Has the player been turned into a hen?
     pub fn is_hen(&self) -> bool {
@@ -341,6 +374,10 @@ impl Game {
                 self.ents[0].talk(cry, 0xffffffff);
             }
         }
+        for s in &mut self.coven.seats {
+            let to = s.2 as i32 as f32;
+            s.1 += (to - s.1).clamp(-dt / KNEEL, dt / KNEEL);
+        }
         // whoever came out of a hut that is gone goes too
         if self.coven.hut != 0 && self.find(self.coven.hut).is_none_or(|i| self.ents[i].dead) {
             self.coven_shut();
@@ -441,9 +478,17 @@ impl Game {
         let sore = self.heart_asks(i);
         if sore.iter().any(|a| a.1.ends_with(":pardon")) {
             let says = "\"I remember thee. Cluck, cluck.\"".to_string();
-            return Some((vec![says], sore.into_iter().take(1).collect()));
+            let mut asks = self.tale_topics(i);
+            asks.extend(sore.into_iter().take(1));
+            return Some((vec![says], asks));
         }
-        let says = WHO[self.which_witch(i) % WHO.len()].1;
+        // (one whom a quest has brought has things of her own to say)
+        let says: Vec<String> = match self.info(i) {
+            Some(f) if !f.says.is_empty() => f.says.clone(),
+            _ => (WHO[self.which_witch(i) % WHO.len()].1.iter())
+                .map(|s| s.to_string())
+                .collect(),
+        };
         let n = (self.clock as usize / 6) % says.len();
         let mut asks = vec![];
         let mut ask = |l: String, w: &str| asks.push((l, format!("witch:{id}:{w}")));
@@ -463,6 +508,7 @@ impl Game {
         ask("What an ugly house!".into(), "rude");
         asks.insert(0, ("Buy".into(), format!("vendor:{id}:buy")));
         asks.insert(1, ("Sell".into(), format!("vendor:{id}:sell")));
+        asks.splice(0..0, self.tale_topics(i));
         Some((vec![format!("\"{}\"", says[n])], asks))
     }
 

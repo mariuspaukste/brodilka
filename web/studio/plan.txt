@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, thirty-one quests to play and to take apart (Quests, in the studio).
+# So far, thirty-two quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -7279,3 +7279,488 @@ folk npc:6 147 1269 0 | Old Skarde at the pots | 6 147 1269 | Slowly. It wants t
 folk npc:3 152 1267 0 | Nils, who counts them | 6 152 1267 | Four thousand and eleven. No: that one is a stone. | They all look the same, but for Harald. | Harald looks the same too. But he KNOWS that he is Harald. | $face 6 | $size 72 | $dress b84030 e8e0d0
 folk npc:6 153 1278 0 | Thurid of the light | 6 153 1278 | One lets it down, and feeds it, and puts it up. It is a good deal like a child. | There is one boat that has not come in. It has been a few years. I have the coals; so. | $face 4 | $dress 40506c d8c8a0
 folk npc:6 49 1230 0 | Vigdis, who sits with them | 6 49 1230 | They are not wicked. They are only not used to it yet. | Where there is a blue light, there is gold. And where there is gold, there is somebody who has not finished with it. | I read them the news. They like to hear that prices are up. | The old jarl is in the big one. He was buried with his ship, his horse, his dog and his opinions. | $face 5 | $dress 2c3440 b0b8c8
+# It Has Sat Down, at Hollowbrook: written in Lua. How it ends goes by what
+# Baba Yelka has come to think of the player (`yelka:regard()`), which is kept
+# with the rest of what the townsfolk think (`game/hearts.rs`).
+# (the green, trodden down, and the nest)
+row 92 34 2.0.0.1.0.120.12 2.0.0.1.0.155.12 2.0.0.1.0.52.12 2.0.0.1.0.202.12 2.0.0.1.0.245.12 2.0.0.1.0.79.12
+row 93 34 2.0.0.1.0.46.12 2.0.0.1.0.34.12 2.0.0.1.0.10.12 2.0.0.1.0.205.12 2.0.0.1.0.148.12 2.0.0.1.0.30.12
+row 94 34 2.0.0.1.0.113.12 2.0.0.1.0.184.12 2.0.0.1.0.141.12 2.109.4.1.0.88.190 2.0.0.1.0.54.12 2.0.0.1.0.134.12
+row 95 34 2.0.0.1.0.109.12 2.0.0.1.0.13.12 2.0.0.1.0.133.12 2.0.0.1.0.139.12 2.0.0.1.0.99.12 2.0.0.1.0.84.12
+folk npc:28 39 95 0 | Baba Yelka | 6 39 95 | I do not know whose it is. I never saw it before. | It is a free country, for sitting down in. | One pan of milk. That is all I ask. One pan, and a floor that stays where it is. | $dress 5c3428 dcd8d0
+folk npc:6 36 93 0 | the house | 6 36 93 | *bok* | *a shutter opens, and looks at thee, and shuts* | *it fluffs up its thatch* | $as henhut
+folk npc:6 38 96 0 | the small house | 6 38 96 | *?* | *a very small pan falls over* | *peep* | $as henhut | $size 22
+folk npc:6 33 91 0 | Reeve Stott | 6 33 91 | Geese! On Saturday! | It is all written down. It does not help. | $face 4 | $dress 4c5c3c 7a4c28
+folk npc:6 32 95 0 | Wilkin | 6 32 95 | Button! BUTTON! | *throws a handful of corn, and runs* | $face 6 | $size 70 | $dress b87830 c89050
+folk npc:6 30 93 0 | Old Ned Tolley | 6 30 93 | I have sat down myself. | It is a good bench. It wants somebody at the other end. | $face 8 | $dress 6c5c48 d8d0c4
+quest 32 It Has Sat Down
+lua -- It Has Sat Down: a house that is broody, and what it is sitting on.
+lua -- How it ends goes by what she who lives in it has come to think of one.
+lua about("Reeve Stott", "on the green at Hollowbrook, over the river from the Town",
+lua   "A house on hen's legs has come over the wall of Hollowbrook, and sat down on the green, and will not get up. The witch who lives in it would rather not discuss it.",
+lua   "home=Is that thee?=is that thee", "chain=On the chain=on the chain", "hen=A hen of one's own=a hen upon an egg")
+lua
+lua local reeve  = person "Reeve Stott"
+lua local yelka  = person "Baba Yelka"
+lua local house  = person "the house"
+lua local chick  = person "the small house"
+lua local wilkin = person "Wilkin"
+lua local ned    = person "Old Ned Tolley"
+lua
+lua local NEST = spot(37, 94)
+lua local AWAY = spot(33, 82)
+lua
+lua -- (how it stands, when the game is taken up again)
+lua if done() then
+lua   house:act "rise"
+lua   chick:show()
+lua   if near(NEST, 20) then build("Eggshell, as big as a barrel", NEST) end
+lua else
+lua   house:act "sit"
+lua   chick:hide()
+lua end
+lua every(4, function()
+lua   -- (what hatches goes after whoever was there)
+lua   if keep.ending == "hen" and near(spot(37, 90), 14) and not chick:near(2) then chick:go(player()) end
+lua end)
+lua
+lua -- What she thinks of one: never said, only seen. It is what it all goes by.
+lua local function warm(n) yelka:think(n) end
+lua
+lua -- --------------------------------------------------------- what it is told
+lua local function known()
+lua   return (keep.squeak and 1 or 0) + (keep.spoon and 1 or 0) + (keep.bed and 1 or 0) + (keep.wall and 1 or 0)
+lua end
+lua local function learnt(k)
+lua   keep[k] = true
+lua   if known() == 4 then
+lua     journal "Three people in Hollowbrook have told thee what they would listen for in their own houses: a door, and who is behind it; a spoon in a pot; and somebody getting into bed. And thou hast heard what the house on the green tells to its egg. One of the three is not in it. Tell Baba Yelka which."
+lua     mark("Baba Yelka", yelka:spot())
+lua   else
+lua     journal "The egg has a chimney, a window and a bed, and no door, so nothing can come out. A house learns to be a house by listening. Ask the reeve, the boy Wilkin and Old Ned Tolley what THEY would miss, if their houses were quiet; and put thine ear to the wall of the one on the green."
+lua   end
+lua end
+lua local function asks(k) return stage() == 3 and not keep[k] end
+lua
+lua -- ----------------------------------------------------------------- Stott
+lua reeve:topic(function()
+lua   if done() then return "The green looks well" end
+lua   if stage() == 0 then return "Is that house thine?" end
+lua   if asks "squeak" then return "What dost thou listen for, at home?" end
+lua   if stage() >= 2 and not keep.offer then return "It will not be long now" end
+lua   return "How is the market?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "home" and "\"There are TWO of them,\" says the reeve. He has his roll open. \"I have put the small one down as a shed. A shed pays nothing. She sent me a pie.\" He considers it. \"I have not eaten the pie,\" says the reeve. \"I have put it down as well.\""
+lua       or keep.ending == "chain" and "\"It knocks,\" says the reeve. \"It goes from door to door, of an evening, and knocks; and when one opens, it opens too, about so far, and looks at one. Nobody knows who is supposed to speak first.\""
+lua       or "\"I would rather not talk about it,\" says the reeve. \"I looked out of my window at sunrise. I saw what I saw.\" He looks at thy feet. \"They are back to boots, then,\" says the reeve.")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"Mine?\" says the reeve. \"MINE? I am reeve of this place. I have a house. It has a round door, like anybody's; and it is where I left it.\""
+lua     say "\"It came over the wall three weeks ago, on a Tuesday. It walked round the green twice, treading it down. And then it SAT. There is a market on Saturday! There are to be geese!\" He lowers his voice. \"There is an old woman goes with it. She sits there, on a bucket. I have written to her. She lit her pipe with it.\""
+lua     if choose("I will speak to her", "It is a fine large house") == 1 then
+lua       stage(1)
+lua       say "\"Would you?\" says the reeve. \"Would you! Say that it is nothing personal. Say that it is the geese.\" He thinks about it. \"There is gold in it,\" says the reeve, \"for whoever gets that green back.\""
+lua       say "\"And be civil,\" says the reeve. \"The miller was not civil. He has gone to stay with his sister. He flew part of the way.\""
+lua       journal "A house on hen's legs has sat down upon the green at Hollowbrook, and will not get up. The reeve wants it gone by Saturday, because of the geese. Speak to the old woman on the bucket: Baba Yelka. And be civil. It seems to matter."
+lua       mark("Baba Yelka", yelka:spot())
+lua     else
+lua       say "\"It is on my GREEN,\" says the reeve."
+lua     end
+lua     return
+lua   end
+lua   if asks "squeak" then
+lua     say "\"I?\" says the reeve. \"Nothing. I am a busy man.\""
+lua     say "He looks at his boots for a while."
+lua     say "\"My front door squeaks,\" says the reeve. \"I have a can of oil. I have had it for eleven years. My girl is a carter; she comes in at all hours. I lie there. And it squeaks; and I call out, is that thee? And she says no, it is a burglar.\" He clears his throat. \"I have not got round to it,\" says the reeve. \"The oil.\""
+lua     learnt "squeak"
+lua     return
+lua   end
+lua   if stage() >= 2 and not keep.offer then
+lua     keep.offer = true
+lua     say "\"No,\" says the reeve. \"About that.\" He takes thee by the sleeve, and walks thee round behind a hedge."
+lua     say "\"There is an EGG,\" says the reeve. \"The boy says so. Now: what comes out of a hen's egg is a hen. I ask thee, as a man of business, what comes out of that one?\" He holds up a finger. \"A HOUSE. For nothing. And whose green is it on? The parish's. I have four stout fellows and a cart. I only want to know at what hour the big one shuts its eyes.\" He has a purse in his hand. \"Two hundred,\" says the reeve. \"Down.\""
+lua     if choose("It sleeps from two until three (take 200 gold)", "I am not going to tell thee that") == 1 then
+lua       give("gold", 200)
+lua       keep.sold = true
+lua       warm(-60)
+lua       say "They come at two. There are four of them, and a cart, and a rope. The house does shut its eyes from two until three. It turns out that it does not shut its FEET."
+lua       sound "thud"
+lua       say "One of them comes down in the duck-pond; two in the hedge. The fourth has caught hold of the weathercock. The reeve pays them by the yard."
+lua       say "On her bucket, Baba Yelka has not even turned round. \"Two until three,\" says Baba Yelka, to her pipe. \"Now, who did I tell THAT to.\""
+lua     else
+lua       keep.straight = true
+lua       say "\"No,\" says the reeve; and he puts the purse away; and it seems to thee that he is a good deal relieved. \"No. Quite right. I should have had to put it down as something.\""
+lua     end
+lua     return
+lua   end
+lua   say "\"There are geese COMING,\" says the reeve. \"They have set out. One cannot send word to geese.\""
+lua end)
+lua
+lua -- ---------------------------------------------------------------- Wilkin
+lua wilkin:topic(function()
+lua   if done() then return "How is the small one?" end
+lua   if stage() == 0 then return "Art thou not afraid of it?" end
+lua   return asks "spoon" and "If thy house were quite quiet, what wouldst thou miss?" or "What art thou feeding it?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "hen" and "\"It thinks that thou art its MOTHER,\" says Wilkin, with bitter envy. \"I called it, and it only looked. It is always looking for thee. Canst thou not come more often?\" He kicks at the grass. \"I did find Button,\" says Wilkin. \"She was in the reeve's hat.\""
+lua       or keep.ending == "chain" and "\"It let me in,\" says Wilkin. \"I am the only one that fits. There is a bed in it, and a stove, and it is all about THIS big. And when I went out it said the thing. Through the gap. It said, was that thee?\""
+lua       or "\"I go in with my boots off,\" says Wilkin. \"I say, it is me! and it says, is that thee? and I say YES. We do it about forty times. It never gets tired of it.\"")
+lua     return
+lua   end
+lua   if asks "spoon" then
+lua     say "\"The spoon,\" says Wilkin at once. He does not have to think. \"She goes round the pot with it, and then she knocks it on the side. Twice. And then it is supper. I can hear that from the brook. I can hear it from UNDER the brook.\""
+lua     say "\"When she was poorly my aunt came and did it,\" says Wilkin. \"She knocks three times. I did not like to say.\""
+lua     learnt "spoon"
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"Of a HEN?\" says Wilkin. He is about eight. He has a pocket full of corn. \"It is only big,\" says Wilkin."
+lua     return
+lua   end
+lua   say "\"Corn,\" says Wilkin. \"It likes it. One must throw it and then RUN.\" He looks about in the grass. \"I had a hen of my own,\" says Wilkin. \"Button. She is brown. She went off when that one came. If thou seest her, say that I am not cross.\""
+lua end)
+lua
+lua -- ------------------------------------------------------------- Old Ned
+lua ned:topic(function()
+lua   if done() then return "Dost thou sleep any better?" end
+lua   return asks "bed" and "What does a house sound like, at night?" or "What dost thou make of it?"
+lua end, function()
+lua   if done() then
+lua     say "\"I leave the window open,\" says Old Ned. \"One can hear it get into bed, over there. It is a fair size. It takes some settling.\" He moves up a little on the bench, though there is nobody on it. \"I find that I drop off,\" says Old Ned."
+lua     return
+lua   end
+lua   if asks "bed" then
+lua     say "\"Like somebody getting into bed,\" says Old Ned."
+lua     say "\"First there is the one shoe. Then thou waitest. Then there is the other. And then the whole bed says OOF, and goes down on the one side; and thou rollest, a little.\" He holds out his hand flat, and tips it. \"Forty-four years I complained of it,\" says Old Ned. \"It is dreadful, how flat it is now.\""
+lua     learnt "bed"
+lua     return
+lua   end
+lua   say "\"It has sat down,\" says Old Ned. He has got a bench, and the sun, and a good view. \"I would let it. I have sat down myself.\""
+lua end)
+lua
+lua -- ----------------------------------------------------------- the house
+lua local PARTS = {
+lua   { "It is too small", "\"They ARE small,\" says Baba Yelka. \"One does not lay a finished house. Think of the hen.\"" },
+lua   { "It has no chimney", "\"What is that, then, with the smoke coming out?\" says Baba Yelka. \"It has had a chimney since the Friday.\"" },
+lua   { "It has no door", nil },
+lua   { "It is upside down", "She turns her head on one side. She turns it on the other. \"No,\" says Baba Yelka. \"That is thee, dearie. Thou art holding the lamp behind thy back.\"" },
+lua }
+lua local function candled()
+lua   scene(function()
+lua     camera(NEST)
+lua     say "One holds up the lamp on the far side, close to; and it goes red, and then gold, all the way through."
+lua     picture "egg:cwb-"
+lua     sound "glass"
+lua     say "There it is. It is curled round, with its chimney tucked under it. There is a wisp of smoke. There is a window, with a light in it; and in the window, very small, a bed with a patched quilt."
+lua     yelka:say "Look at that. LOOK at it. Three weeks it has been done. And it will not come out."
+lua     say "It moves. There is a small thump on the inside of the shell. It goes along the wall; and thumps again, lower down; and stops. It is just as one goes about in the dark, in somebody else's house, feeling for something."
+lua     local list = {}
+lua     for i, p in ipairs(PARTS) do list[i] = p[1] end
+lua     while true do
+lua       local k = choose(list)
+lua       if k == 3 then break end
+lua       say(PARTS[k][2])
+lua     end
+lua     yelka:say "It has no."
+lua     say "She takes the pipe out of her mouth. She looks at the chimney; and the window; and the bed. She goes all round it, with one finger."
+lua     yelka:say "It has no DOOR. How should it come OUT? The poor mite. It is a house with no door!"
+lua     say "The big one has opened a shutter; and closed it again; as one does who has been thinking so for some time, and was not asked."
+lua     say "\"But it has had everything,\" says Baba Yelka. \"They learn it by ear, in the shell. All day long that great lump tells it what a house IS. What have we left out?\""
+lua     stage(3)
+lua     journal "The egg has a chimney, a window and a bed, and no door, so nothing can come out. A house learns to be a house by listening. Ask the reeve, the boy Wilkin and Old Ned Tolley what THEY would miss, if their houses were quiet; and put thine ear to the wall of the one on the green."
+lua     unmark()
+lua     picture() camera()
+lua   end)
+lua end
+lua house:topic(function()
+lua   if done() then return "(Scratch it under the eaves)" end
+lua   if stage() == 1 then return "(Look underneath)" end
+lua   if stage() == 2 then return "(Hold a lamp to the egg)" end
+lua   if asks "wall" then return "(Put an ear to the wall)" end
+lua   if stage() == 5 then return "(Come home)" end
+lua   return "Little house, get up!"
+lua end, function()
+lua   if done() then
+lua     say "It shuts both of its shutters, and leans. One would not think that a house could lean so hard. Something falls off a shelf in it, and it does not care."
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     scene(function()
+lua       camera(house:spot())
+lua       say "It has its feet folded under it, and its thatch fluffed up. It looks straight in front of it. It is a house that has nothing whatever to hide."
+lua       picture "under the house"
+lua       sound "creak"
+lua       say "Thou liest down in the grass. There is a nest: of fence-rails, mostly, and half of a gate. And there is an egg in it, as big as a barrel."
+lua       say "It is speckled. It is warm. And it is lit, from inside, like a window that somebody has left a lamp in."
+lua       say "The eaves come down, slowly, until there is about an inch between them and the end of thy nose. \"*bok*,\" says the house."
+lua       yelka:say "Well! It let thee LOOK. It bit the miller's dog."
+lua       say "\"They are twenty-one days,\" says Baba Yelka. \"The same as a hen. It has been twenty-four. It is not that it will not get up, dearie. It is that it cannot make out what it has done wrong.\""
+lua       stage(2)
+lua       journal "The house on the green is broody. There is an egg under it, as big as a barrel, with a light in it; and it is three days late. One can see into an egg, if one holds a lamp behind it in the dark. Come back when it is night, and do so."
+lua       mark("The egg", NEST)
+lua       picture() camera()
+lua     end)
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     if not night() then
+lua       say "By day it is only an egg. It would want to be dark."
+lua       if choose("Wait here for the dark", "Come back later") == 1 then
+lua         till(21)
+lua         candled()
+lua       end
+lua       return
+lua     end
+lua     candled()
+lua     return
+lua   end
+lua   if asks "wall" then
+lua     scene(function()
+lua       camera(house:spot())
+lua       say "The logs are warm. There is moss on them. Thou puttest thine ear to it, just under the window; and somewhere a long way in, very low, somebody is telling somebody something."
+lua       picture "what it says"
+lua       sound "creak"
+lua       say "There is a spoon going round a pot. It is knocked on the side. There is a broom. There is a kettle lid. There is one shoe, and a long time, and another; and a bed says OOF."
+lua       say "And then it stops. And from under the eaves, very small: *thump*. And it begins again from the beginning: the spoon, and the broom, and the kettle; and one shoe."
+lua       say "It is everything that there is to hear in that house. It has left out nothing that it knows."
+lua       picture() camera()
+lua       learnt "wall"
+lua     end)
+lua     return
+lua   end
+lua   if stage() == 5 then
+lua     say "It has seen thee coming, all the way across the grass. It has both of its shutters open."
+lua     homecoming()
+lua     return
+lua   end
+lua   say "It pulls its thatch down over its eyes. It is not that it did not hear."
+lua end)
+lua
+lua -- ---------------------------------------------------------------- Yelka
+lua yelka:topic(function()
+lua   if done() then return "How are the two of them?" end
+lua   if stage() == 1 and not keep.met then return "About the house" end
+lua   if stage() == 2 then return "Is it three days late?" end
+lua   if stage() == 3 and known() == 4 then return "I know what it has never heard" end
+lua   if stage() == 3 then return "What hast thou told it?" end
+lua   if stage() == 4 then return "How is it to be done?" end
+lua   if stage() == 5 then return "Is it to be now?" end
+lua   return "Good day, grandmother"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "home" and "\"Into everything,\" says Baba Yelka. \"It got into the well. It has been in the church. It has sat on a goose.\" She does not move up on the step; she has already moved. \"Wipe thy feet,\" says Baba Yelka. \"There is soup. Thou art late.\""
+lua       or keep.ending == "chain" and "\"It is a careful little thing,\" says Baba Yelka. \"Civil. It lets one in as far as the mat.\" She smokes for a bit. \"I dare say it gets that from me,\" says Baba Yelka. \"One can get the chain off a door, they tell me. It wants a few evenings.\""
+lua       or "\"Follow thee about, does it?\" says Baba Yelka. She is trying very hard to look sorry. \"They go by the first voice. It was a very HANDSOME hen. Thou hadst a real gift.\"")
+lua     return
+lua   end
+lua   if stage() == 1 and not keep.met then
+lua     keep.met = true
+lua     say "She is sitting on a bucket, with her back to it. She has a pipe. \"I do not know whose it is,\" says Baba Yelka. \"I never saw it before.\""
+lua     say "Behind her the house puts out a foot; and pulls her shawl up at the back, where it had slipped."
+lua     local n = choose("Is it unwell, grandmother?", "The reeve wants his green back", "Get that thing off the grass, old woman")
+lua     if n == 1 then
+lua       warm(15)
+lua       say "She looks at thee sideways, for some time. \"Now, THAT,\" says Baba Yelka, \"is the first sensible thing that anybody has said to me since I got here.\""
+lua     elseif n == 2 then
+lua       say "\"I want my BED back,\" says Baba Yelka. \"It has got its chin on the door. Three weeks I have been under that cart.\""
+lua     else
+lua       warm(-25)
+lua       say "\"Old,\" says Baba Yelka. She taps out her pipe. She does not seem to mind at all. She looks at thy feet, and at the size of them, as one does who is choosing a pot."
+lua     end
+lua     say "\"It walked over the wall,\" says Baba Yelka. \"It never asked me. I had a pan of milk on. It looked at this place, and all those silly round doors with the smoke going up; and it went twice round the grass, and sat. It will not shift. It will not say why. It has never had a secret from me in its LIFE.\""
+lua     say "\"It is all on the one side, when it sits,\" says Baba Yelka. \"As if there were a stone in the bed. Thou hast young knees. Go and look underneath. Ask it nicely.\""
+lua     return
+lua   end
+lua   if stage() == 3 and known() == 4 then
+lua     local list = { "A spoon in a pot", "Somebody coming in at the door", "Somebody getting into bed" }
+lua     say "\"Well?\" says Baba Yelka."
+lua     while true do
+lua       local k = choose(list)
+lua       if k == 2 then break end
+lua       say(k == 1 and "\"It gets that three times a day,\" says Baba Yelka. \"And twice on Sundays, when I burn it.\""
+lua         or "\"It has had that every night of its life,\" says Baba Yelka. \"With both shoes.\"")
+lua     end
+lua     say "\"It hears me come in,\" says Baba Yelka. \"It hears me come in every day.\""
+lua     say "\"And what dost thou say, when thou dost?\""
+lua     say "She opens her mouth. The pipe has gone out."
+lua     local n = choose("There was never anybody to say it to", "Nobody has ever wanted to visit thee", "(Say nothing, and sit down by her)")
+lua     if n == 2 then
+lua       warm(-20)
+lua       say "\"No,\" says Baba Yelka. \"They have not.\" It is perfectly true; and she looks as people do when they have been told something true by somebody who was enjoying it."
+lua     else
+lua       warm(n == 1 and 12 or 18)
+lua       say "\"No,\" says Baba Yelka, after a time. \"It is a funny thing. One can live in a house for ninety years, and never notice that it has only ever been shut from the one side.\""
+lua     end
+lua     yelka:say "It thinks that a door is only where the draught comes from."
+lua     say "The house has gone very still. So has the egg."
+lua     stage(4)
+lua     journal "The egg has no door because the house has never heard anybody come home. Nobody ever has: there is only Baba Yelka, and she is always in. Somebody will have to do it. Ask her how."
+lua     return
+lua   end
+lua   if stage() == 4 then
+lua     say "\"Somebody goes out,\" says Baba Yelka. \"And then they come back. And whoever is in says, IS THAT THEE. It is not a spell. Any fool can do it. They do it all day long in there, with their round doors; and never think about it.\""
+lua     say "\"But it has got to be MEANT,\" says Baba Yelka. \"One cannot lie to a house. It is no use my saying it to anybody. It will hear what I think of them.\" She gives thee a look."
+lua     local r = yelka:regard()
+lua     say(r >= 40 and "It is not at all a bad look. She has had some practice at hiding it; but thou hast seen the house do the same."
+lua       or r <= -20 and "It goes right through thee, and comes out at the back; and there is something in it about feathers."
+lua       or "It is the look that one gives to a coin that is probably good.")
+lua     if choose("I will go, and come back", "Not just yet") == 1 then
+lua       stage(5)
+lua       keep.gone = nil
+lua       journal "Go away from the house, as far as the road through the middle of Hollowbrook; and then come home to it. And Baba Yelka is to say whether it is thee; and it has got to be meant."
+lua       mark("The road through Hollowbrook", AWAY)
+lua     else
+lua       say "\"No,\" says Baba Yelka. \"One likes to have made certain.\" She does not say of what. \"There is no bread in the house,\" says Baba Yelka to nobody in particular."
+lua     end
+lua     return
+lua   end
+lua   if stage() == 5 then
+lua     say(keep.gone and "\"Do not talk to ME,\" says Baba Yelka out of the corner of her mouth. \"I am indoors. I do not know that thou art here. Go up to the HOUSE.\""
+lua       or "\"Thou hast not gone YET,\" says Baba Yelka. \"One cannot come home if one has not been away.\"")
+lua     return
+lua   end
+lua   if stage() == 3 then
+lua     say "\"Everything!\" says Baba Yelka. \"I have not stopped. I have done the pots. I have done the sweeping. I have SUNG to it.\" The house shuts one shutter. \"It was only the once,\" says Baba Yelka."
+lua     return
+lua   end
+lua   say(stage() == 2 and "\"Three days,\" says Baba Yelka. \"I have not said it to the big one. Hold a lamp behind it, when it gets dark. One can see right through them. I would do it; but I find that I have not looked.\""
+lua     or keep.met and "\"UNDERNEATH,\" says Baba Yelka. \"I have not got the knees.\""
+lua     or "\"It is not mine,\" says Baba Yelka, before thou hast said anything.")
+lua end)
+lua -- small things, which nobody asks for
+lua yelka:topic(function()
+lua   return stage() >= 1 and not done() and not keep.bread and has "bread" and keep.met and "(Give her some bread)" or nil
+lua end, function()
+lua   if not take("bread", 1) then return end
+lua   keep.bread = true
+lua   warm(12)
+lua   say "She looks at it. She breaks it in two; and holds out half of it over her shoulder, without turning round. The door opens, on its own, about so far; and shuts; and the half is gone."
+lua   say "\"It gets nothing down while it is sitting,\" says Baba Yelka. \"It will not leave it. Not for a minute.\" She chews. \"The miller's wife said that I had come to steal the children,\" says Baba Yelka. \"I have not got anywhere to PUT them.\""
+lua end)
+lua yelka:topic(function()
+lua   return stage() >= 2 and not done() and not keep.alone and "Hast thou always lived in it?" or nil
+lua end, function()
+lua   keep.alone = true
+lua   warm(12)
+lua   say "\"I found it,\" says Baba Yelka. \"In a ditch. It was about the size of a hatbox. Somebody had trodden on it.\" She holds her hands apart. \"I had it in my apron, all that winter. I was in a very nice cottage. I had a POND.\""
+lua   say "\"And then it was the size of a hen-coop; and then one morning I woke, and I was in IT.\" She smokes. \"I never thought about who did the finding,\" says Baba Yelka."
+lua end)
+lua yelka:topic(function()
+lua   return keep.straight and not keep.told and not done() and "The reeve would pay for that egg" or nil
+lua end, function()
+lua   keep.told = true
+lua   warm(18)
+lua   say "\"I know he would,\" says Baba Yelka. \"I was behind the hedge.\""
+lua   say "She smokes for some time."
+lua   say "\"Two hundred, he said,\" says Baba Yelka. \"I have been called a good many things, dearie; but there is never anybody turned down two HUNDRED on it.\" And the house, which has not been listening, moves over a little on the grass, so that thou art out of the wind."
+lua end)
+lua
+lua on.reach(AWAY, 4, function()
+lua   if stage() == 5 and not keep.gone then
+lua     keep.gone = true
+lua     sound "bell"
+lua     tell "It is a small street, with lamps in it. Behind every one of those round doors somebody is waiting for somebody. That is far enough. Now go home."
+lua     journal "That is far enough. Now go home: it is the one with the legs. Walk up to the house, on the green."
+lua     mark("Home", house:spot())
+lua   end
+lua end)
+lua
+lua -- -------------------------------------------------------- the coming home
+lua local function over(how, gold, words)
+lua   keep.ending = how
+lua   give("gold", gold)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua local function hatched()
+lua   shake(1)
+lua   sound "glass"
+lua   build("Eggshell, as big as a barrel", NEST)
+lua   chick:show()
+lua   house:act "rise"
+lua end
+lua
+lua function homecoming()
+lua   if not keep.gone then
+lua     say "It looks at thee; and then past thee, at the road; and then at thee. Thou hast not been anywhere."
+lua     return
+lua   end
+lua   local r = yelka:regard()
+lua   scene(function()
+lua     camera(house:spot())
+lua     say "She has gone in. It has let her in: it has shuffled over by just as much as a door. It is quite dark inside. One can hear that somebody in there has stopped stirring something."
+lua     say "Thou comest over the grass. There is a step. Thou knockest the mud off thy boots on it, one, and then the other; as one does."
+lua     sound "creak"
+lua     if r >= 40 then
+lua       yelka:say "Is that thee?"
+lua       say "She did not mean to say it so loud. It was out before she had thought about it. It is just how the reeve says it."
+lua       picture "is that thee"
+lua       say(choose("It is me", "No, it is a burglar") == 1
+lua         and "\"It is me,\" thou sayest. \"Well, shut the DOOR!\" says Baba Yelka. \"Thou art letting the warm out!\""
+lua         or "\"No,\" thou sayest. \"It is a burglar.\" There is a silence; and then a sort of creak; and it is a moment before it can be told that it is not the house. \"Then wipe thy FEET,\" says Baba Yelka.")
+lua       say "And under the floor, something goes *click*."
+lua       picture "egg:cwbd"
+lua       sound "spell"
+lua       say "It is a latch. It goes up; and down; and up. And there is a line of light all down one side of the egg; and it opens. It is a round door. It is the only sort that it has ever seen."
+lua       hatched()
+lua       picture "the small house"
+lua       say "It falls over the sill. It gets up. It is about as high as thy knee, and its chimney is on crooked. It looks at the big one; and at her; and at thee, in the doorway, with thy boots in thy hand. \"*?*\" says the small house; and one hears, as plain as anything, what it is asking."
+lua       say "\"Yes,\" says Baba Yelka. She has got something in her eye. It is only the pipe. \"Yes, it is them. Now thou knowest. That is what it is FOR.\""
+lua       say "She has put out three bowls. Nobody has said anything about it."
+lua       yelka:think(30)
+lua       give("healpotion", 6) give("manapotion", 4) give("curepotion", 4)
+lua       fame(350) karma(500)
+lua       over("home", 600, "The small house has a round door, and it opens. There is a peg in Baba Yelka's house that has a hat on it, and a peg next to that. She says that it was always there. One is to wipe one's feet.")
+lua     elseif r > -20 then
+lua       yelka:say "Is that... Yes. Good evening. Is that thee?"
+lua       say "It is perfectly polite. It is how one says it to the man about the drains. One can hear her listening to it; and not thinking much of it."
+lua       say "\"It is me,\" thou sayest."
+lua       say "\"So it is,\" says Baba Yelka. There is a pause. Neither of you can think what comes next."
+lua       picture "on the chain"
+lua       sound "creak"
+lua       say "But it was said; and somebody did come. There is a *click*, under the floor. There is a line of light down the side of the egg. It opens: about so far; and there it stops. There is a small brass chain on it."
+lua       say "An eye looks out. It looks thee up, and it looks thee down. \"*?*\" says somebody, with great reserve."
+lua       yelka:say "Now, where did it get THAT from?"
+lua       say "She knows perfectly well. She goes rather red. And it turns out that one can get out past a chain, if one is only as high as somebody's knee, and breathes in."
+lua       hatched()
+lua       picture "the small house"
+lua       say "\"It will come off,\" says Baba Yelka. She is looking at the small house; and not at thee. \"They are only on because one is not sure. It is no disgrace.\" And then: \"Thou mightest look in again,\" says Baba Yelka. \"If thou art passing. So that it gets the practice.\""
+lua       yelka:think(15)
+lua       give("healpotion", 3) give("manapotion", 2)
+lua       fame(250) karma(300)
+lua       over("chain", 400, "The small house is out, and has a door; and the door has a chain on it. It heard somebody come home, and somebody be civil about it. Baba Yelka says that it wants a few more evenings; and one might look in, if one is passing.")
+lua     else
+lua       yelka:say "Oh. It is thee."
+lua       say "One could keep fish on it. The house winces. Under the floor something that had begun to go *click* thinks better of it."
+lua       say "\"I told thee,\" says Baba Yelka. \"One cannot lie to them. I have tried to think of one thing about thee that I would be glad to see come in at a door.\" She has come out on the step. She looks at thee; and she begins, slowly, to smile. \"And do you know,\" says Baba Yelka, \"I have THOUGHT of one.\""
+lua       sound "spell"
+lua       hero:hen(true)
+lua       say "Everything gets very tall."
+lua       yelka:say "There. NOW I could get quite fond of thee. Up! It has been on that egg for four weeks, and it wants its supper."
+lua       fade(1) wait(1)
+lua       say "It is a long night. It is a good deal warmer than thou wouldst have thought. About three, it moves; and thou findest that thou hast put a wing over it."
+lua       till(5)
+lua       fade(0, 2)
+lua       picture "a hen upon an egg"
+lua       sound "whistle"
+lua       say "And at sunrise there is somebody on the green, in his nightshirt, with no shoes on. He stops. He has seen something brown."
+lua       wilkin:say "BUTTON! Is that THEE? Is that thee? I looked EVERYWHERE!"
+lua       say "Nobody has ever been so glad to see thee in thy life. It goes through thee, and through the feathers, and through the shell. And underneath thee something goes *click*."
+lua       picture "egg:cwbd"
+lua       hatched()
+lua       say "It is a round door. It opens so hard that it knocks thee off."
+lua       hero:hen(false)
+lua       picture "the small house"
+lua       say "It looks at the first thing that it sees. The first thing that it sees has boots, and a worm. \"*?*\" says the small house; and its whole thatch stands up with joy."
+lua       say "\"Thou art not Button,\" says Wilkin."
+lua       say "Baba Yelka has had to sit down on the bucket. She is wiping her eyes with her shawl. \"Oh, dearie,\" says Baba Yelka. \"Oh, I take it back. I take it ALL back. I have not had such a night since I was a girl.\""
+lua       yelka:think(-yelka:regard() + 10)
+lua       give("healpotion", 2)
+lua       fame(200) karma(150)
+lua       over("hen", 300, "It was somebody else's hen that was wanted; but it was meant. The small house has a door that opens; and it goes by the first face that it saw. That was thine. It follows thee about the green. Baba Yelka has forgiven thee everything, and tells everybody.")
+lua     end
+lua   end)
+lua end

@@ -220,6 +220,8 @@ impl Game {
         let e = &self.ents[i];
         matches!(e.k, EK::Npc(_))
             && !e.dead
+            // (nor a dog, a horse or a house that a quest has made somebody)
+            && e.guise.is_none()
             && e.march == 0
             && e.id != self.coven.out
             && !self.tales.away.contains(&e.id)
@@ -489,6 +491,10 @@ impl Game {
     fn meet(&mut self, i: usize) {
         let (r, day) = (self.regard(i), Sim::day(self.time) + 1);
         if r.abs() < SHOWN || self.heart(i).met_day == day || self.win != Win::None {
+            return;
+        }
+        // (a witch lets nothing go by herself: one begs her pardon)
+        if self.ents[i].k == EK::Npc(V_WITCH) {
             return;
         }
         if self.ents[i].say.t > 0.0 || !self.at_large(i) {
