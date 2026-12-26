@@ -93,4 +93,49 @@ impl Game {
             );
         }
     }
+    /// A lamp of the round under way, and the light out of a door left open.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn watch_lamp(
+        &self,
+        c: &mut Canvas,
+        x: i32,
+        y: i32,
+        sx: f32,
+        sy: f32,
+        z: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
+        let Some(r) = &self.watch.round else { return };
+        if r.ajar == Some((x, y)) {
+            lights.push((sx, sy - 6.0 * z, 95.0, 0xffb050ff));
+        }
+        let Some(k) = r.posts.iter().position(|&p| p == (x, y)) else {
+            return;
+        };
+        let Some(pid) = self.sprites.props else {
+            return;
+        };
+        let lit = k < r.lit;
+        let (ax, ay) = bake::PROP_ANCHOR;
+        c.outline(0, 0.0);
+        c.sprite(
+            pid,
+            bake::P_POST + lit as usize,
+            bake::PROP_FW,
+            bake::PROP_FH,
+            ax,
+            ay,
+            sx,
+            sy,
+            z * 1.2,
+            0,
+        );
+        if lit {
+            lights.push((sx - 8.0 * z, sy - 42.0 * z, 150.0, 0xffb050ff));
+        } else if k == r.lit {
+            // (the next: a glimmer of the last of its oil)
+            let q = 0.5 + 0.5 * (self.clock * 3.0).sin();
+            lights.push((sx - 8.0 * z, sy - 42.0 * z, 40.0 + 14.0 * q, 0xd0a060ff));
+        }
+    }
 }

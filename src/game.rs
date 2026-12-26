@@ -92,6 +92,7 @@ pub mod troubles;
 pub mod vampire;
 pub mod vans;
 pub mod void;
+pub mod watch;
 pub mod witches;
 pub mod worm;
 
@@ -1071,6 +1072,8 @@ pub struct Game {
     pub rounds: rounds::Rounds,
     /// thieves in the night, and how far the player is in that trade
     pub thieves: thieves::Thieves,
+    /// the night watch, and the round under way
+    pub watch: watch::Watch,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
     pub patrol: dolgrim::Patrol,
     /// seconds until the Shadow is worked out again
@@ -1359,6 +1362,7 @@ impl Game {
             streets: streets::Streets::default(),
             rounds: Default::default(),
             thieves: Default::default(),
+            watch: Default::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
             gloom_view: 0.0,
@@ -2086,6 +2090,7 @@ impl Game {
         self.streets_tick(dt);
         self.rounds_tick();
         self.thieves_tick(dt);
+        self.watch_tick(dt);
         self.hunters_tick();
         self.vampire_tick(dt);
         self.sail_bounds();
@@ -3853,7 +3858,8 @@ impl Game {
             return;
         }
         // (thieves, and the watch after one, are moved by `thieves.rs`)
-        if self.is_thief(self.ents[i].id) || self.on_the_hue(self.ents[i].id) {
+        let id = self.ents[i].id;
+        if self.is_thief(id) || self.on_the_hue(id) || self.is_lost_soul(id) {
             return;
         }
         if self.sleeper_tick(i, dt) {
@@ -4979,6 +4985,8 @@ impl Game {
                             } else if let Some(l) = self.child_says(id) {
                                 own = vec![l.to_string()];
                             } else if let Some(l) = self.thief_says(id) {
+                                own = vec![l];
+                            } else if let Some(l) = self.lost_says(id) {
                                 own = vec![l];
                             } else if let Some((lines, _)) = self.cargo_talk(id) {
                                 let all: Vec<&str> = lines.iter().map(|l| unquote(l)).collect();

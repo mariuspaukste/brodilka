@@ -1149,6 +1149,7 @@ function drawRadar() {
     const k = dstr[0];
     const [x, y] = dstr.slice(1).split(',').map(Number);
     rctx.fillStyle = k === 'm' ? '#ff3a2a' : k === 'n' ? '#5aa0ff' : '#e8e0c0';
+    if (k === 'q') { rctx.fillStyle = '#ffd040'; rctx.fillRect(x - 1.1, y - 1.1, 2.6, 2.6); continue; }
     rctx.fillRect(x - 0.5, y - 0.5, 1.2, 1.2);
   }
   const cx = ex.corpse_x();
@@ -1226,7 +1227,7 @@ function drawBigMap() {
     if (!dstr) continue;
     const [x, y] = dstr.slice(1).split(',').map(Number);
     const [X, Y] = bmToScreen(x, y);
-    c.fillStyle = dstr[0] === 'm' ? '#ff3a2a' : dstr[0] === 'n' ? '#5aa0ff' : '#e8e0c0';
+    c.fillStyle = dstr[0] === 'q' ? '#ffd040' : dstr[0] === 'm' ? '#ff3a2a' : dstr[0] === 'n' ? '#5aa0ff' : '#e8e0c0';
     c.beginPath(); c.arc(X, Y, Math.max(1.5, bmS * 0.35) , 0, Math.PI * 2); c.fill();
   }
   // where the player is walking to, and their corpse

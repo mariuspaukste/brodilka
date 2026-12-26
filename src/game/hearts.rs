@@ -229,6 +229,7 @@ impl Game {
             && !self.in_show(e.id)
             && !self.abed(e.id)
             && !self.is_thief(e.id)
+            && !self.is_lost_soul(e.id)
             // (garlands, bales, a barricade and a stall go by the same name)
             && !(self.fair.iter()).any(|f| f.cast.iter().any(|c| c.0 == e.id))
             && !self.street.ents.iter().any(|s| s.0 == e.id)

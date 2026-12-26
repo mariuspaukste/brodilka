@@ -115,7 +115,7 @@ impl Game {
     pub(super) fn on_the_hue(&self, id: u32) -> bool {
         self.thieves.watch.contains(&id)
     }
-    fn small_hours(&self) -> bool {
+    pub(super) fn small_hours(&self) -> bool {
         let h = self.clock_hour();
         let t = if h < 12.0 { h + 24.0 } else { h };
         // (not under a red moon. Not even they)
@@ -164,7 +164,12 @@ impl Game {
         (!free.is_empty()).then(|| *self.rng.pick(&free))
     }
     /// Open ground out of doors, `near` to `far` tiles from there.
-    fn street_spot(&mut self, at: (i32, i32), near: i32, far: i32) -> Option<(i32, i32)> {
+    pub(super) fn street_spot(
+        &mut self,
+        at: (i32, i32),
+        near: i32,
+        far: i32,
+    ) -> Option<(i32, i32)> {
         for _ in 0..70 {
             let (dx, dy) = (self.rng.range(-far, far), self.rng.range(-far, far));
             let (x, y) = (at.0 + dx, at.1 + dy);
@@ -179,7 +184,7 @@ impl Game {
         }
         None
     }
-    fn a_thief(&mut self, name: &str, at: (i32, i32)) -> u32 {
+    pub(super) fn a_thief(&mut self, name: &str, at: (i32, i32)) -> u32 {
         let id = self.nid();
         let mut e = Ent::new(id, EK::Npc(V_FOLK), name.into(), at.0, at.1, 500);
         e.look = self.rng.next_u32();
@@ -192,7 +197,7 @@ impl Game {
             self.ents[i].talk(s, C_THIEF);
         }
     }
-    fn send_to(&mut self, id: u32, to: (i32, i32), near: i32) -> bool {
+    pub(super) fn send_to(&mut self, id: u32, to: (i32, i32), near: i32) -> bool {
         let Some(i) = self.find(id) else { return false };
         let (x, y) = self.ents[i].tile();
         let w = self.walker(i);
@@ -222,6 +227,8 @@ impl Game {
             && self.sleep.is_none()
             && !self.pl.ghost
             && self.ents[0].fl == 0
+            // (whoever walks a round meets one on the way: `watch.rs`)
+            && self.watch.round.is_none()
             && self.rng.chance(2.0 / EVERY)
         {
             self.prowl_begin();
@@ -343,6 +350,12 @@ impl Game {
                 }
             }
             Phase::Flee => {
+                if d < 14.0 && p.t < 38.5 && self.whistle(p.id) {
+                    // (he looks round: it is what whistles are for)
+                    self.ents[i].path.clear();
+                    self.ents[i].talk("What was THAT?", C_THIEF);
+                    p.think = 2.6;
+                }
                 if d > GONE || p.t <= 0.0 {
                     self.msg("Over a wall, and away. There is nobody there.", C_WARN);
                     self.away(p);
@@ -873,7 +886,7 @@ impl Game {
         } else {
             v.push(ask("Go home".into(), "back"));
         }
-        if !t.joined {
+        if !t.joined && !self.watch.joined {
             v.push(ask("Take me along next time".into(), "join"));
         }
         Some(v)
@@ -982,7 +995,7 @@ impl Game {
         let owner = (p.whose.first()).and_then(|n| self.ents.iter().position(|e| e.name == *n));
         match what {
             "guard" => {
-                let gold = 45 + p.sack / 3;
+                let gold = 45 + p.sack / 3 + self.watch_bounty();
                 self.pl.gold += gold;
                 self.pl.karma = (self.pl.karma + 150).min(15000);
                 self.pl.fame = (self.pl.fame + 40).min(15000);

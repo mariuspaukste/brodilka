@@ -340,6 +340,10 @@ pub extern "C" fn radar_dots() -> usize {
         };
         s.push_str(&format!("{}{:.1},{:.1};", k, e.x, e.y));
     }
+    // (what is to be come to, of a night: `game/watch.rs`)
+    for (x, y) in g.night_marks() {
+        s.push_str(&format!("q{x},{y};"));
+    }
     out(s)
 }
 

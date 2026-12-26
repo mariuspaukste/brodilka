@@ -960,6 +960,18 @@ moon not even thieves go out. The next day the town talks of it.
 In the console, by night: `thief`, `thief join`, `thief job`. Who Nobody is, is told
 in the quest *The First Thing He Stole*.
 
+### The night watch
+
+The other side of it (`src/game/watch.rs`). Any guard in a town takes one on, and so
+does Captain Ashlar at Duskhold; only not somebody of the thieves' trade. After the
+bell, about eleven, a guard gives one a round: five watch-lamps about the town that
+have gone out, to be lit one after another (the next is a gold dot on the radar). On
+the way there may be a door left open, somebody who cannot find his house, and a
+thief. The pay goes by how prompt one was, what one saw to, and how many rounds one
+has walked; a thief handed over is worth more to one of the watch. After three
+rounds there is a whistle, which stops a thief who runs for a moment. One round a
+night, and none under a red moon. In the console, by night: `watch`.
+
 ## The beasts of the streets
 
 The towns have their animals (`src/game/critters.rs`). Flocks of **pigeons**

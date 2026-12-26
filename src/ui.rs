@@ -1019,6 +1019,9 @@ impl Game {
                 for (l, cmd) in self.tale_topics(i) {
                     w.foot(&l, &cmd);
                 }
+                for (l, cmd) in self.watch_asks(i) {
+                    w.foot(&l, &cmd);
+                }
                 for (l, cmd) in self.heart_asks(i) {
                     w.foot(&l, &cmd);
                 }
@@ -1891,6 +1894,10 @@ impl Game {
             "street" => {
                 let what = arg(1).to_string();
                 self.street_cmd(&what, num(2) as u32)
+            }
+            "watch" => {
+                let what = arg(1).to_string();
+                self.watch_cmd(&what, num(2) as u32)
             }
             "thief" => {
                 let what = arg(1).to_string();

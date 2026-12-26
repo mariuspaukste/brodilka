@@ -3707,6 +3707,9 @@ impl Game {
                 let o = self.map.o[i];
                 if o == O_NONE {
                     self.clutter(c, x, y, sx, sy, tl, z);
+                    if self.watch.round.is_some() {
+                        self.watch_lamp(c, x, y, sx, sy, z, &mut lights);
+                    }
                     // the arches under Velaquara's bridges
                     if self.map.style[i] & crate::world::vela::VBRIDGE != 0
                         && tl == T_COBBLE

@@ -11,6 +11,10 @@ pub(super) fn build(kind: usize, p: &mut Vec<Prim>, b: &mut Vec<BoxP>) -> bool {
         roll(p, b, k);
         return true;
     }
+    if let Some(k) = kind.checked_sub(P_POST).filter(|&k| k < N_POST) {
+        post(p, b, k == 1);
+        return true;
+    }
     let Some(k) = kind.checked_sub(P_NIGHT).filter(|&k| k < N_NIGHT) else {
         return false;
     };
@@ -300,3 +304,78 @@ fn roll(p: &mut Vec<Prim>, b: &mut Vec<BoxP>, k: usize) {
 }
 const OAK_DARK: u32 = 0x5a3c22ff;
 const OAK_LIT: u32 = 0x8a6238ff;
+
+/// A watch-lamp: a crooked iron post in a stone, and a lantern on its hook.
+fn post(p: &mut Vec<Prim>, b: &mut Vec<BoxP>, lit: bool) {
+    const IRON: u32 = 0x3c3e48ff;
+    bx(
+        b,
+        [0.0, 0.0, 0.09],
+        [0.17, 0.17, 0.09],
+        0x7c7870ff,
+        Mat::Stone,
+    );
+    prim(
+        p,
+        [0.0, 0.0, 0.15],
+        [0.0, 0.0, 1.5],
+        0.035,
+        0.028,
+        IRON,
+        Mat::Metal,
+    );
+    let bend = [
+        [0.0, 0.0, 1.5],
+        [0.0, 0.08, 1.63],
+        [0.0, 0.21, 1.66],
+        [0.0, 0.3, 1.58],
+    ];
+    for w in bend.windows(2) {
+        prim(p, w[0], w[1], 0.026, 0.024, IRON, Mat::Metal);
+    }
+    prim(
+        p,
+        [0.0, 0.3, 1.58],
+        [0.0, 0.3, 1.49],
+        0.012,
+        0.012,
+        IRON,
+        Mat::Metal,
+    );
+    prim(
+        p,
+        [0.0, 0.3, 1.4],
+        [0.0, 0.3, 1.5],
+        0.12,
+        0.03,
+        IRON,
+        Mat::Metal,
+    );
+    bx(b, [0.0, 0.3, 1.14], [0.1, 0.1, 0.025], IRON, Mat::Metal);
+    let (glass, m) = if lit {
+        (0xffc458ff, Mat::Glow)
+    } else {
+        (0x4c5864ff, Mat::Matte)
+    };
+    bx(b, [0.0, 0.3, 1.28], [0.07, 0.07, 0.12], glass, m);
+    for (x, y) in [
+        (-0.085f32, 0.215f32),
+        (0.085, 0.215),
+        (-0.085, 0.385),
+        (0.085, 0.385),
+    ] {
+        prim(p, [x, y, 1.15], [x, y, 1.4], 0.012, 0.012, IRON, Mat::Metal);
+    }
+    // the ladder of the watch, two rungs of it
+    for z in [0.55f32, 0.85] {
+        prim(
+            p,
+            [0.0, -0.11, z],
+            [0.0, 0.11, z],
+            0.018,
+            0.018,
+            IRON,
+            Mat::Metal,
+        );
+    }
+}

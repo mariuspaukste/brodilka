@@ -4349,7 +4349,10 @@ pub const N_NIGHT: usize = 2;
 /// the Roll of Duskhold on its lectern; a rack of mended spoons
 pub const P_ROLL: usize = P_NIGHT + N_NIGHT;
 pub const N_ROLL: usize = 2;
-pub const N_PROPS: usize = P_ROLL + N_ROLL;
+/// a watch-lamp on its post: out, and lit
+pub const P_POST: usize = P_ROLL + N_ROLL;
+pub const N_POST: usize = 2;
+pub const N_PROPS: usize = P_POST + N_POST;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
