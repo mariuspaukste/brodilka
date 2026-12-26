@@ -501,6 +501,8 @@ impl Game {
                 "I said do not LOOK.",
             ]));
         }
+        // (of the night just gone: `thieves.rs`)
+        all.extend(self.thief_word());
         // what they have done, or might
         let here = self.map.realm(at.0, at.1);
         all.extend(self.word_of(here, Stands::Told));

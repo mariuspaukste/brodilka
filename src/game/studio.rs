@@ -493,6 +493,8 @@ pub fn catalog() -> &'static [Thing] {
                 ("Asleep on a mat, brown", stood(P_ABED + 5)),
                 ("Asleep on a mat, fair", stood(P_ABED + 6)),
                 ("Asleep on a mat, grey", stood(P_ABED + 7)),
+                ("Sack, full", stood(P_NIGHT)),
+                ("Dark lantern and rope", stood(P_NIGHT + 1)),
                 ("Cauldron", stood(P_WITCH)),
                 ("Skull post", stood(P_WITCH + 1)),
                 ("Herbs drying", stood(P_WITCH + 2)),

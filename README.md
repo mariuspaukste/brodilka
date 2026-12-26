@@ -935,6 +935,26 @@ stay up to let rooms. Whoever a plan or a quest has named keeps to their own day
 It is walked when you may see it, and otherwise simply so; none of it is saved. In
 the console `rounds` says who near by is up, at the inn or in bed, and when they go.
 
+### Thieves in the night
+
+When a town sleeps, somebody may come in from between the houses without a light,
+let themselves into one of them and come out with a sack (`src/game/thieves.rs`).
+Seen, they run: faster than you walk, slower than you run. Lay a hand on one and you
+have the say: call the guard (a reward, and karma), have the sack put back, take half
+and say nothing, or ask to be taken along.
+
+Who is of the trade finds **Nobody** about the town of a night, by a dark lantern. He
+has one house a night: a chalk mark before its door, and a strongbox inside, by the
+wall, to be opened with a lockpick. Every step in there may wake the sleepers:
+running most, walking less, hidden hardly at all, and Hiding helps. Woken, they
+shout, and the watch comes at a run. Get away, or out of sight; whoever is caught
+gives it all back, and a fine. The sack is sold to Nobody, or carried back to its
+owner, who will not ask. After three jobs, and seven, your steps are softer; the
+locks grow harder and the sacks fuller. Nobody is hurt in any of it, and under a red
+moon not even thieves go out. The next day the town talks of it.
+
+In the console, by night: `thief`, `thief join`, `thief job`.
+
 ## The beasts of the streets
 
 The towns have their animals (`src/game/critters.rs`). Flocks of **pigeons**

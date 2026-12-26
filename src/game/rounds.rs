@@ -173,7 +173,7 @@ impl Game {
 
     /// The tiles in building `b` where one may stand, and which can be come to
     /// from its door.
-    fn floor_of(&self, b: usize) -> Vec<(i32, i32)> {
+    pub(super) fn floor_of(&self, b: usize) -> Vec<(i32, i32)> {
         let q = &self.map.buildings[b];
         let mut to: Vec<(i32, i32)> = (q.y..q.y + q.h)
             .flat_map(|y| (q.x..q.x + q.w).map(move |x| (x, y)))
@@ -555,7 +555,11 @@ impl Game {
         }
         // one in four sleeps lightly
         let p = &self.ents[0];
+        let at_work = (self.thieves.job.as_ref())
+            .is_some_and(|j| self.map.building_at(x, y) == Some(j.house));
         if id % 4 == 0
+            // (there every step is weighed: `thieves.rs`)
+            && !at_work
             && !self.pl.hidden
             && p.dist(x as f32, y as f32) < 4.0
             && self.map.building_at(p.tile().0, p.tile().1) == self.map.building_at(x, y)

@@ -64,6 +64,7 @@ pub mod script;
 pub mod serpents;
 pub mod sfx;
 pub mod tailoring;
+pub mod thieves;
 pub mod tracking;
 pub mod treasure;
 pub mod treefolk;
@@ -1068,6 +1069,8 @@ pub struct Game {
     pub streets: streets::Streets,
     /// who of the townsfolk is in bed (`game/rounds.rs`)
     pub rounds: rounds::Rounds,
+    /// thieves in the night, and how far the player is in that trade
+    pub thieves: thieves::Thieves,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
     pub patrol: dolgrim::Patrol,
     /// seconds until the Shadow is worked out again
@@ -1355,6 +1358,7 @@ impl Game {
             hearts: hearts::Hearts::default(),
             streets: streets::Streets::default(),
             rounds: Default::default(),
+            thieves: Default::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
             gloom_view: 0.0,
@@ -2081,6 +2085,7 @@ impl Game {
         self.hearts_tick(dt);
         self.streets_tick(dt);
         self.rounds_tick();
+        self.thieves_tick(dt);
         self.hunters_tick();
         self.vampire_tick(dt);
         self.sail_bounds();
@@ -3847,6 +3852,10 @@ impl Game {
         if self.tales.away.contains(&self.ents[i].id) {
             return;
         }
+        // (thieves, and the watch after one, are moved by `thieves.rs`)
+        if self.is_thief(self.ents[i].id) || self.on_the_hue(self.ents[i].id) {
+            return;
+        }
         if self.sleeper_tick(i, dt) {
             return;
         }
@@ -4969,6 +4978,8 @@ impl Game {
                                 own = lines;
                             } else if let Some(l) = self.child_says(id) {
                                 own = vec![l.to_string()];
+                            } else if let Some(l) = self.thief_says(id) {
+                                own = vec![l];
                             } else if let Some((lines, _)) = self.cargo_talk(id) {
                                 let all: Vec<&str> = lines.iter().map(|l| unquote(l)).collect();
                                 own = vec![all.join(" ")];

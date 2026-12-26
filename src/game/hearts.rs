@@ -228,6 +228,7 @@ impl Game {
             && !(self.convoys.iter()).any(|c| c.members.iter().any(|m| m.0 == e.id))
             && !self.in_show(e.id)
             && !self.abed(e.id)
+            && !self.is_thief(e.id)
             // (garlands, bales, a barricade and a stall go by the same name)
             && !(self.fair.iter()).any(|f| f.cast.iter().any(|c| c.0 == e.id))
             && !self.street.ents.iter().any(|s| s.0 == e.id)
@@ -621,6 +622,10 @@ impl Game {
         let id = self.ents[i].id;
         let (h, r, day) = (self.heart(i), self.regard(i), Sim::day(self.time) + 1);
         let mut out = vec![];
+        if self.is_theirs(i) {
+            let l = "This is thine, I think".to_string();
+            out.push((l, format!("thief:return:{id}")));
+        }
         let shop = !self.wares(i).is_empty();
         if r <= -SHOWN {
             let l = format!("I ask thy pardon \u{b7} {PARDON} gp");

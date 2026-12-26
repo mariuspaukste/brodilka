@@ -971,6 +971,14 @@ impl Game {
                     w.foot("Bye", "close");
                     return Some(w);
                 }
+                // a thief, held or at home in the dark (`game/thieves.rs`)
+                if let Some(asks) = self.thief_asks(id) {
+                    for (l, cmd) in asks {
+                        w.foot(&l, &cmd);
+                    }
+                    w.foot("Bye", "close");
+                    return Some(w);
+                }
                 // a child at play (`game/streets.rs`)
                 if let Some(asks) = self.child_asks(id) {
                     for (l, cmd) in asks {
@@ -1883,6 +1891,10 @@ impl Game {
             "street" => {
                 let what = arg(1).to_string();
                 self.street_cmd(&what, num(2) as u32)
+            }
+            "thief" => {
+                let what = arg(1).to_string();
+                self.thief_cmd(&what, num(2) as u32)
             }
             "heart" => {
                 let what = arg(2).to_string();

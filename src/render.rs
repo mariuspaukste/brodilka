@@ -37,6 +37,7 @@ mod snow;
 mod south;
 mod stairs;
 mod streets;
+mod thieves;
 use streets::child_look;
 mod studio;
 mod terrace;
@@ -1900,6 +1901,9 @@ impl Game {
             let r = self.map.realm(e.home.0, e.home.1);
             l = child_look(&l, e, !matches!(r, R_NORTH | R_NORSE | R_ROME | R_VELA));
         }
+        if self.is_thief(e.id) {
+            l = thieves::thief_look(&l, self.thieves.nobody == Some(e.id));
+        }
         if e.size > 0 {
             l.scale = (l.scale as u32 * e.size as u32 / 100) as u16;
         }
@@ -3611,6 +3615,8 @@ impl Game {
                 c.ell(sx, sy, r * 0.5, r * 0.22);
             }
         }
+
+        self.chalk(c, z, t);
 
         // ---- shadows on the ground, and where the lights are (the smoke
         // is gathered again as the fires are drawn below)
@@ -6236,6 +6242,16 @@ impl Game {
             {
                 lights.push((sx + 5.0 * z, sy - 10.0 * z, 85.0, 0xffb050ff));
             }
+            // Nobody's lantern, open a finger's breadth; and as much of a thief
+            // as the eye makes out, once it is used to the dark
+            if self.is_thief(e.id) {
+                let nobody = self.thieves.nobody == Some(e.id);
+                lights.push(if nobody {
+                    (sx + 24.0 * z, sy, 78.0, 0xffb050ff)
+                } else {
+                    (sx, sy - 16.0 * z, 52.0, 0x7c8cb4ff)
+                });
+            }
             // the windows of a hut that is out by night
             if self.lamps_lit() && !e.dead && crate::game::witches::names_a_hut(e) {
                 lights.push((sx, sy - 50.0 * z, 130.0, 0xffb850ff));
@@ -6955,7 +6971,12 @@ impl Game {
         if e.k != EK::Player && self.abed(e.id) && self.asleep(c, e, sx, sy, z, t) {
             return;
         }
+        if !afloat {
+            self.sack_on(c, e, sx, sy, z, false);
+        }
         if !afloat && self.draw_sprite(c, e, sx, sy, z) {
+            self.sack_on(c, e, sx, sy, z, true);
+            self.by_nobody(c, e, sx, sy, z);
             // (a kite is above the roofs, and is drawn after them)
             if let Some(p) = self
                 .plaything(e.id)
