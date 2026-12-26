@@ -307,6 +307,47 @@ impl Game {
         let (_, (x, y)) = self.way_to(t).filter(|_| s == Stands::New)?;
         Some((t.title.clone(), x, y))
     }
+    /// A quest that has been told, to be told again, from the beginning: its
+    /// people go back to where they were and to what they thought, and what it
+    /// built is gone. The endings found stay found, and it pays nothing twice.
+    pub(crate) fn play_again(&mut self, id: u16) {
+        self.tales.sure = None;
+        let told = (self.plan_tales()).any(|t| t.0.id == id && t.2 == Stands::Told);
+        if !told || self.in_scene() {
+            return;
+        }
+        let was = self.tales.kept.get(&id).cloned().unwrap_or_default();
+        let sent: Vec<String> = self.tales.sent.keys().cloned().collect();
+        self.tales.forget(id);
+        let k = self.tales.kept.entry(id).or_default();
+        k.again = true;
+        self.tales_begin();
+        for n in &was.felt {
+            if let Some(i) = self.person(n) {
+                self.regard_by(i, -self.regard(i));
+            }
+        }
+        // (one with no day of their own does not find the way back alone)
+        for n in sent {
+            let Some(i) = self
+                .person(&n)
+                .filter(|_| !self.tales.sent.contains_key(&n))
+            else {
+                continue;
+            };
+            let (home, e) = (self.ents[i].home, &self.ents[i]);
+            if self.post(i).is_none() && e.dist(home.0 as f32, home.1 as f32) > 6.0 {
+                self.ents[i].path.clear();
+                self.set_at(i, home);
+            }
+        }
+        if let Some(t) = self.tales.at(id) {
+            let t = self.tales.list[t].title.clone();
+            self.msg(&format!("{t}: from the beginning."), C_GOOD);
+        }
+        self.sfx_me(sfx::S_BELL);
+        self.touch_ui();
+    }
     /// Mark where a quest begins, or do so no longer.
     pub(crate) fn seek(&mut self, id: u16) {
         if self.tales.seek == Some(id) {

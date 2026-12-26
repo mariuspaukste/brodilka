@@ -731,7 +731,22 @@ impl Game {
                     r.dim = name.is_none();
                     w.rows.push(r);
                 }
+                if l.stands == Stands::Told && self.tales.sure == Some(id) {
+                    w.rows.clear();
+                    w.plate = None;
+                    w.head = vec![
+                        "Play it again, from the beginning?".into(),
+                        "Everybody in it goes back to where they were, and what it changed in the world is as it was before.".into(),
+                        "The endings thou hast found stay found, and thou keepest what it gave thee. But its gold, fame and karma are not given twice.".into(),
+                    ];
+                    w.foot("Yes, from the beginning", &format!("again:{id}:yes"));
+                    w.foot("No, leave it", &format!("leaf:{id}"));
+                    return Some(w);
+                }
                 w.foot("All quests", "open:quests");
+                if l.stands == Stands::Told {
+                    w.foot("Play again", &format!("again:{id}"));
+                }
                 if l.stands == Stands::New {
                     let what = if l.sought { "Unmark" } else { "Show on map" };
                     w.foot(what, &format!("seek:{id}"));
@@ -1732,7 +1747,18 @@ impl Game {
             }
             "cal" => self.win = Win::Calendar((num(1) as i32).clamp(0, 11)),
             "fete" => self.win = Win::Fete(num(1) as usize),
-            "leaf" => self.win = Win::Quest(num(1) as u16),
+            "leaf" => {
+                self.tales.sure = None;
+                self.win = Win::Quest(num(1) as u16);
+            }
+            "again" => {
+                let id = num(1) as u16;
+                if arg(2) != "yes" {
+                    self.tales.sure = Some(id);
+                } else if self.tales.sure == Some(id) {
+                    self.play_again(id);
+                }
+            }
             "seek" => self.seek(num(1) as u16),
             // travel: walk to a tile picked on the big map
             "goto" => {

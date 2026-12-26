@@ -3691,3 +3691,126 @@ fn nobody_is_steering_is_played() {
     }
     assert!(!known("lights:71") && !known("lights:36") && !known("lights:3"));
 }
+
+/// Every quest, told to each of its ends, can be played again: nothing is
+/// left of the first time but the endings found; wherever one is.
+#[test]
+fn a_quest_that_is_told_can_be_played_again() {
+    let mut g = shipped(640);
+    let fresh = |g: &Game| {
+        let cells: Vec<Cell> = (0..N).map(|i| g.map.cell(i)).collect();
+        (cells, g.tales.away.len())
+    };
+    let was = fresh(&g);
+    let all: Vec<(u16, String, Vec<String>)> = (g.tales.list.iter())
+        .map(|t| {
+            let ends = t.about.ends.iter().map(|e| e.key.clone()).collect();
+            (t.id, t.title.clone(), ends)
+        })
+        .collect();
+    assert_eq!(all.len(), 33);
+    for (id, title, ends) in all {
+        for how in ends {
+            // (this is asked for twice, and of what is told only)
+            g.ui_cmd(&format!("leaf:{id}"));
+            assert!(!g.ui_json().contains("Play again"), "{title}");
+            g.play_again(id);
+            assert!(!g.tales.kept[&id].done);
+            g.console(&format!("quest end {title} {how}"));
+            run(&mut g, 0.2);
+            assert!(g.tales.kept[&id].done, "{title} {how}");
+            g.console(if id % 2 == 0 { "tp 60 676" } else { "tp 80 90" });
+            g.ui_cmd(&format!("leaf:{id}"));
+            g.ui_cmd(&format!("again:{id}:yes"));
+            assert!(g.tales.kept[&id].done, "it was not asked");
+            assert!(g.ui_json().contains("Play again"));
+            g.ui_cmd(&format!("again:{id}"));
+            assert!(g.ui_json().contains("from the beginning"));
+            g.ui_cmd(&format!("again:{id}:yes"));
+            let k = &g.tales.kept[&id];
+            assert!(!k.done && !k.begun && k.stage == 0 && k.again, "{title}");
+            run(&mut g, 0.2);
+            well(&g);
+            let now = fresh(&g);
+            assert_eq!(now.1, was.1, "{title} {how}: somebody is hidden");
+            for i in 0..N {
+                assert!(now.0[i] == was.0[i], "{title} {how}: tile {i}");
+            }
+        }
+    }
+}
+
+/// One played through, and through again to another end: paid for once.
+#[test]
+fn played_again_it_ends_otherwise_and_pays_nothing() {
+    let mut g = shipped(1997);
+    let round = |g: &mut Game, n: usize| {
+        dusk(g, false);
+        talk(g, "Reeve Stott");
+        say(g, "house thine");
+        say(g, "speak to her");
+        bye(g);
+        talk(g, "Baba Yelka");
+        say(g, "About the house");
+        say(g, ["green back", "off the grass"][n]);
+        bye(g);
+        talk(g, "the house");
+        say(g, "Look underneath");
+        bye(g);
+        watch(g, &[]);
+        talk(g, "the house");
+        say(g, "Hold a lamp");
+        say(g, "Wait here");
+        bye(g);
+        watch(g, &["no door"]);
+        for (who, what) in [
+            ("Reeve Stott", "listen for"),
+            ("Wilkin", "quite quiet"),
+            ("Old Ned Tolley", "at night"),
+            ("the house", "ear to the wall"),
+        ] {
+            talk(g, who);
+            say(g, what);
+            bye(g);
+        }
+        watch(g, &[]);
+        talk(g, "Baba Yelka");
+        say(g, "never heard");
+        say(g, "coming in");
+        say(g, ["never anybody", "wanted to visit"][n]);
+        bye(g);
+        talk(g, "Baba Yelka");
+        say(g, "to be done");
+        say(g, "come back");
+        bye(g);
+        stand(g, 33, 82);
+        talk(g, "the house");
+        say(g, "Come home");
+        bye(g);
+        watch(g, &[]);
+        assert!(g.tales.kept[&32].done);
+        g.tale_ending("It Has Sat Down").unwrap()
+    };
+    assert_eq!(round(&mut g, 0), "chain");
+    let nest = |g: &Game| g.map.cell(idx(37, 94)).res as usize + 256 - crate::bake::P_WITCH;
+    assert_eq!(nest(&g), 14);
+    let (gold, fame, karma) = (g.pl.gold, g.pl.fame, g.pl.karma);
+    assert!(gold > 0 && fame > 0);
+    g.ui_cmd("leaf:32");
+    g.ui_cmd("again:32");
+    g.ui_cmd("again:32:yes");
+    let yelka = g.person("Baba Yelka").unwrap();
+    assert_eq!(g.regard(yelka), 0);
+    assert_eq!(nest(&g), 13);
+    // (it is kept that this is not the first time)
+    let save = g.save();
+    let mut h = shipped(1997);
+    assert!(h.load(&save));
+    run(&mut h, 0.3);
+    assert!(h.tales.kept[&32].again && !h.tales.kept[&32].done);
+    assert_eq!(round(&mut h, 1), "hen");
+    assert_eq!((h.pl.gold, h.pl.fame, h.pl.karma), (gold, fame, karma));
+    let l = h.leaf(32).unwrap();
+    assert_eq!(l.ends.iter().filter(|e| e.0.is_some()).count(), 2);
+    well(&h);
+}

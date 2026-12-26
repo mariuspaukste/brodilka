@@ -229,6 +229,10 @@ struct Kept {
     away: Vec<String>,
     /// what it has built and cleared: tiles, as they are to be
     land: Vec<(usize, Cell)>,
+    /// it has been told before by this one, and is being played again
+    again: bool,
+    /// whose opinion of the player it has changed
+    felt: Vec<String>,
 }
 /// how many tiles one quest may change
 const LAND: usize = 800;
@@ -291,6 +295,9 @@ pub struct Tales {
     land: Vec<(usize, Cell)>,
     /// the quest whose beginning is marked on the map
     pub seek: Option<u16>,
+    /// the quest that the player is being asked about: is it to be played
+    /// again?
+    pub sure: Option<u16>,
 }
 
 impl Tales {
@@ -418,6 +425,12 @@ impl Kept {
         for n in &self.away {
             v.push(format!("a,{}", hex(n)));
         }
+        if self.again {
+            v.push("r".into());
+        }
+        for n in &self.felt {
+            v.push(format!("h,{}", hex(n)));
+        }
         for (n, x, y) in &self.lies {
             v.push(format!("l,{},{x},{y}", hex(n)));
         }
@@ -464,6 +477,8 @@ impl Kept {
                     }
                 }
                 "a" => k.away.push(text(1)),
+                "r" => k.again = true,
+                "h" => k.felt.push(text(1)),
                 "t" => k.things.push(text(1)),
                 "l" => k.lies.extend(at(2).map(|(x, y)| (text(1), x, y))),
                 "g" => {
@@ -950,6 +965,10 @@ impl Host for Hand<'_> {
             "give" => {
                 let (what, n) = (a.text(0)?, a.int_or(1, 1)?.clamp(0, 1_000_000));
                 if n == 0 {
+                } else if &*what == "gold" && self.kept().again {
+                    // (it was paid for when it was told the first time)
+                    self.g
+                        .msg("Thou hast had the gold for this already.", C_SYS);
                 } else if &*what == "gold" {
                     self.g.pl.gold += n;
                     self.g.sfx_me(sfx::S_COIN);
@@ -1015,11 +1034,15 @@ impl Host for Hand<'_> {
             }
             "fame" => {
                 let n = a.int(0)?.clamp(-15000, 15000) as i32;
-                self.g.pl.fame = (self.g.pl.fame + n).clamp(0, 15000);
+                if n < 0 || !self.kept().again {
+                    self.g.pl.fame = (self.g.pl.fame + n).clamp(0, 15000);
+                }
             }
             "karma" => {
                 let n = a.int(0)?.clamp(-15000, 15000) as i32;
-                self.g.pl.karma = (self.g.pl.karma + n).clamp(-15000, 15000);
+                if n < 0 || !self.kept().again {
+                    self.g.pl.karma = (self.g.pl.karma + n).clamp(-15000, 15000);
+                }
             }
             "tell" => {
                 let s = lua.show(self, &a.get(0))?;
@@ -1390,6 +1413,11 @@ impl Host for Hand<'_> {
                 let n = a.int(1)?.clamp(-200, 200) as i32;
                 if i > 0 {
                     self.g.regard_by(i, n);
+                    let who = self.g.ents[i].name.clone();
+                    let k = self.kept();
+                    if !k.felt.contains(&who) {
+                        k.felt.push(who);
+                    }
                 }
             }
             "_hen" => {

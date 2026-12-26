@@ -535,6 +535,10 @@ way, those not begun, the nearest first, and those told. Each has a page of its
 own, with who begins it, a star on the map for them or for the moongate on the
 way, and its endings. An ending has its name once somebody has found it; the
 browser remembers that for all the characters played in it.
+A quest that has been told has **Play again** on its page: it begins from the
+beginning, its people back where they were and thinking what they thought, and
+what it built gone. The endings found stay found; the gold, fame and karma are
+not given twice.
 The tests play them through (`src/game/script/tests.rs`).
 
 Three of these are set in places laid out in the same plan, to be gone to for
