@@ -173,7 +173,7 @@ pub struct Sheet {
     at: (f32, f32),
     f: fn(usize) -> (P, B),
     done: usize,
-    atlas: Atlas,
+    pub atlas: Atlas,
 }
 impl Sheet {
     pub(super) fn new(

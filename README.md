@@ -960,6 +960,32 @@ moon not even thieves go out. The next day the town talks of it.
 In the console, by night: `thief`, `thief join`, `thief job`. Who Nobody is, is told
 in the quest *The First Thing He Stole*.
 
+### The Bonemarch
+
+The land where the giants lay down, by a moongate in the north-east of the
+North (`tp bonemarch`, or `tp hargath`, `tp zhurr`, `tp ummat`, `tp the kiln`;
+`src/world/march.rs`). Grey hills with pines, wolves and bears; a red steppe
+with mammoths on it, and ribs that the road goes under; a black marsh.
+
+- **Hargath**, the hold of the Boar clan: longhouses in a ring of stakes, and
+  the **stone**. Old Durn minds it. Anyone may try to lift it (strength, and
+  how often one has tried), and whoever has had it over his head is shown the
+  **fury** (`src/game/fury.rs`): ten seconds in which one strikes half as fast
+  again and a third harder, and is struck harder too; then 45 seconds without.
+  FURY among the buttons of war, or V.
+- **Zhurr**, the red city, and the **Bowl** (`src/game/pit.rs`): Orla One-Ear
+  puts one in for twenty gold. Seven fights, each worse and worth more, the
+  last with the champion. Nobody is killed: whoever goes down is dragged out
+  by the heels. To walk out of the ring is to lose.
+- **The Jaw**, an inn at the crossroads, by a skull with a lamp in it.
+- **Ummat**, a ruin with steps as high as one's belt, stone wights, and one
+  who is still sitting there.
+- **The Kiln**, where Ishkeva the Potter makes men out of clay.
+
+One may begin as a **barbarian**, with a great axe, a mantle of fur, and the
+fury from the start. Console: `bowl [1-8]`, `fury`. Its things are in the
+studio's list (`src/bake/march.rs`), its beasts on the wilds' sheet.
+
 ### The night watch
 
 The other side of it (`src/game/watch.rs`). Any guard in a town takes one on, and so

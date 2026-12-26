@@ -2997,7 +2997,7 @@ pub fn good_of(d: &ItemDef) -> Option<(usize, f32)> {
         "oliveoil" => OIL,
         "amphora" | "wine" => WINE,
         "emberspice" => EMBER,
-        "furs" => FURS,
+        "furs" | "furmantle" => FURS,
         "amber" => AMBER,
         "golddust" => GOLD,
         "moonpetal" => PETAL,
@@ -3007,8 +3007,8 @@ pub fn good_of(d: &ItemDef) -> Option<(usize, f32)> {
         "dwarfclock" => CLOCKS,
         "whaleoil" => WHALE,
         "ingot" | "dagger" | "katana" | "broadsword" | "longsword" | "hatchet" | "mace"
-        | "warhammer" | "pickaxe" | "ringmail" | "chainmail" | "platemail" | "buckler"
-        | "heater" | "smithhammer" | "saw" | "scissors" | "lockpick" => IRON,
+        | "warhammer" | "greataxe" | "pickaxe" | "ringmail" | "chainmail" | "platemail"
+        | "buckler" | "heater" | "smithhammer" | "saw" | "scissors" | "lockpick" => IRON,
         f if f.starts_with("f_") => TIMBER,
         _ => return None,
     };

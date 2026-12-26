@@ -26,11 +26,13 @@ pub const MAGIC_WEAPONS: &[&str] = &[
     "mythrilsword",
     "mace",
     "warhammer",
+    "greataxe",
     "bow",
     "longbow",
 ];
 pub const MAGIC_ARMOUR: &[&str] = &[
     "leather",
+    "furmantle",
     "ringmail",
     "chainmail",
     "mythrilmail",

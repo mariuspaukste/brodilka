@@ -27,7 +27,7 @@ pub const VOID_N: usize = (W * VOID_Y1) as usize;
 pub const DEEP_END: i32 = 600;
 /// the whole map: the land, the Void, Dolgrim under the mountains, and the
 /// empires
-pub const H: i32 = 1664;
+pub const H: i32 = 1824;
 /// where the Void began before the desert pushed it south (old saves)
 pub const OLD_VOID_Y0: i32 = 360;
 pub const N: usize = (W * H) as usize;
@@ -2434,6 +2434,7 @@ mod farms;
 mod forts;
 pub mod house;
 mod magd;
+pub mod march;
 pub mod monastery;
 mod morvaine;
 pub mod norse;
@@ -3172,6 +3173,8 @@ pub fn generate(seed: u32) -> Map {
     m.nyanza(seed);
     // and what is inside the greatest pyramid (`world/tomb.rs`)
     m.tomb();
+    // and the land where the giants lay down (`world/march.rs`)
+    m.march(seed);
     m.rock_depths();
     m
 }

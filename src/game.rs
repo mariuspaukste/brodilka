@@ -77,7 +77,9 @@ pub mod decked;
 pub mod feast;
 pub mod ferry;
 pub mod fetes;
+pub mod fury;
 pub mod hearts;
+pub mod pit;
 pub mod saltgrave;
 pub mod shadow;
 pub mod shows;
@@ -1074,6 +1076,9 @@ pub struct Game {
     pub thieves: thieves::Thieves,
     /// the night watch, and the round under way
     pub watch: watch::Watch,
+    /// the Bowl at Zhurr, and the stone at Hargath
+    pub pit: pit::Pit,
+    pub fury: fury::Fury,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
     pub patrol: dolgrim::Patrol,
     /// seconds until the Shadow is worked out again
@@ -1363,6 +1368,8 @@ impl Game {
             rounds: Default::default(),
             thieves: Default::default(),
             watch: Default::default(),
+            pit: Default::default(),
+            fury: Default::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
             gloom_view: 0.0,
@@ -1598,6 +1605,19 @@ impl Game {
                 (_, O_TREE) => [98, 104, 48, 255],
                 _ => [158, 138, 72, 255],
             }
+        } else if self.map.in_march(x, y) && matches!(self.map.t[i], T_GRASS | T_DIRT) {
+            // grey hills, a red steppe, a black marsh
+            match (self.map.march_part(x, y), self.map.o[i], self.map.t[i]) {
+                (_, _, T_DIRT) => [148, 84, 58, 255],
+                (0, O_TREE, _) => [54, 74, 58, 255],
+                (0, ..) => {
+                    let k = 14 * self.map.level(x, y).min(4) as u8;
+                    [98 + k, 108 + k, 92 + k, 255]
+                }
+                (1, ..) => [166, 134, 78, 255],
+                (_, O_TREE, _) => [40, 48, 38, 255],
+                _ => [62, 72, 50, 255],
+            }
         } else {
             mini_color(&self.map, i)
         }
@@ -1782,6 +1802,12 @@ impl Game {
             pl.int_ = t.stats.2;
             items.extend_from_slice(t.items);
             pl.spells = t.spells;
+            // (they learn it at home)
+            self.fury = fury::Fury {
+                known: tmpl == "barbarian",
+                lifted: -1,
+                ..Default::default()
+            };
         } else {
             let vals = [500, 300, 200];
             for (k, &s) in custom.iter().enumerate() {
@@ -2091,6 +2117,8 @@ impl Game {
         self.rounds_tick();
         self.thieves_tick(dt);
         self.watch_tick(dt);
+        self.pit_tick(dt);
+        self.fury_tick(dt);
         self.hunters_tick();
         self.vampire_tick(dt);
         self.sail_bounds();
@@ -3053,7 +3081,11 @@ impl Game {
             }
             self.sfx_me(sfx::S_BOW);
         }
-        let delay = wd.speed * 140.0 / (self.pl.dex as f32 + 100.0);
+        let mut delay = wd.speed * 140.0 / (self.pl.dex as f32 + 100.0);
+        // (`fury.rs`)
+        if self.furious() {
+            delay /= 1.5;
+        }
         self.ents[0].combat.swing = delay;
         self.ents[0].anim.atk = 1.0;
         if !bow {
@@ -3102,6 +3134,9 @@ impl Game {
         dmg *= 1.0 + self.pl.str_ as f32 / 200.0;
         if exc {
             dmg *= 1.2;
+        }
+        if self.furious() && !bow {
+            dmg *= 1.35;
         }
         dmg *= 100.0 / (100.0 + mon.ar as f32 * 1.5);
         let dmg = dmg.round().max(1.0) as i32;
@@ -3405,6 +3440,10 @@ impl Game {
             self.damage_player(dmg);
             return;
         }
+        // (nor is one struck who lies in the sand of the Bowl: `pit.rs`)
+        if self.pit_down(i) {
+            return;
+        }
         let dmg = self.nemesis_hide(i, dmg);
         // a sleeping vampire, struck, wakes (`vampire.rs`)
         if by_player {
@@ -3430,6 +3469,9 @@ impl Game {
             // a killing blow is felt
             if by_player {
                 self.hitstop = self.hitstop.max(0.08);
+            }
+            if self.pit_yields(i) {
+                return;
             }
             self.kill_mon(i, by_player);
         } else if by_player
@@ -3465,6 +3507,9 @@ impl Game {
         dmg = (dmg as f32 * 100.0 / (100.0 + ar * 1.5))
             .round()
             .max(if dmg > 0 { 1.0 } else { 0.0 }) as i32;
+        if self.furious() {
+            dmg += dmg / 4;
+        }
         // being hit interrupts bandaging sometimes, and spells always
         if let Action::Cast { .. } = self.pl.action {
             if self.rng.chance(0.5) {
@@ -3672,6 +3717,10 @@ impl Game {
             p.hp = p.mhp;
             p.combat.poison = 0;
             self.hud_ver += 1;
+            return;
+        }
+        // nobody is killed in the Bowl (`pit.rs`)
+        if self.dragged_out() {
             return;
         }
         self.sfx_me(sfx::S_DEATH);
@@ -4954,6 +5003,17 @@ impl Game {
         self.touch_ui();
     }
 
+    /// What one of trade `v` has to say, whose post is at (hx, hy): what is
+    /// said in that land, or failing that what all of that trade say.
+    pub fn chatter_of(&self, v: usize, hx: i32, hy: i32) -> &'static [&'static str] {
+        if self.map.in_astra(hx, hy) && !star_folk(v).2.is_empty() {
+            return star_folk(v).2;
+        }
+        empire_folk(&self.map, v, hx, hy)
+            .map(|f| f.2)
+            .filter(|says| !says.is_empty())
+            .unwrap_or(VENDORS[v].chatter)
+    }
     // ------------------------------------------------------------ interaction
     pub fn arrive(&mut self, pend: Pending) {
         let (px, py) = (self.ents[0].x, self.ents[0].y);
@@ -4966,11 +5026,7 @@ impl Game {
                         let woken = self.wake(i);
                         if let EK::Npc(v) = self.ents[i].k {
                             let (hx, hy) = self.ents[i].home;
-                            let ch = if self.map.in_astra(hx, hy) && !star_folk(v).2.is_empty() {
-                                star_folk(v).2
-                            } else {
-                                VENDORS[v].chatter
-                            };
+                            let ch = self.chatter_of(v, hx, hy);
                             // a teller with a tale under way speaks of it
                             // (where to go, how many yet), not of the weather:
                             // the window's own words are not shown to the living
@@ -6137,7 +6193,7 @@ impl Game {
                                 "Close it. Close it close it close it.",
                             ])
                         } else {
-                            *self.rng.pick(VENDORS[v].chatter)
+                            *self.rng.pick(self.chatter_of(v, hx, hy))
                         };
                         self.ents[i].talk(line, 0xffffffff);
                     }
@@ -6336,6 +6392,8 @@ pub fn blood_color(e: &Ent) -> u32 {
         Some("zombie") => 0x3a3a1aff,
         // sap
         Some("walkingtree") => 0x7a5a1aff,
+        Some("claysoldier") => 0x9c5630ff,
+        Some("stonewight") | Some("bonehound") => 0x9a9480ff,
         _ => 0x6a0a08ff,
     }
 }
@@ -6366,6 +6424,7 @@ pub fn empire_folk(
         R_NORSE => norse_folk(v),
         R_ERG => erg_folk(v, m.erg_place(x, y)),
         R_NYANZA => nyanza_folk(v),
+        R_MARCH => march_folk(v, (x, y)),
         _ => return None,
     };
     (!f.0.is_empty()).then_some(f)
@@ -7020,9 +7079,14 @@ mod tests {
             assert!(h.load(&s));
             assert_eq!(h.pl.horse, g.pl.horse);
             assert!(!h.pl.riding && h.my_horse().is_some());
-            g.ui_cmd("ride");
-            for _ in 0..90 {
-                g.update(1.0 / 30.0);
+            // (it may step aside just as one gets there: once more, then)
+            for _ in 0..4 {
+                if !g.pl.riding {
+                    g.ui_cmd("ride");
+                }
+                for _ in 0..90 {
+                    g.update(1.0 / 30.0);
+                }
             }
             assert!(g.pl.riding);
             let mut h = Game::new(seed);
@@ -7540,7 +7604,7 @@ region = "dark"
     fn velaquara_lives_about_the_player_and_rests_beyond() {
         let mut g = Game::new(1997);
         g.create("Wanderer", false, 0, "warrior", [0, 0, 0]);
-        let n = g.map.gates.len() - 6;
+        let n = g.map.gates.len() - 8;
         let sq = g.map.gates[n - 3];
         assert_eq!(g.map.realm(sq.0, sq.1), R_VELA);
         g.ents[0].x = sq.0 as f32;

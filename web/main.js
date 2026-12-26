@@ -1442,6 +1442,9 @@ function renderHud(h) {
   $('peace').classList.toggle('hidden', !h.hide && !h.track && !h.sleep);
   $('bsleep').classList.toggle('hidden', !h.sleep);
   $('bhide').classList.toggle('hidden', !h.hide);
+  $('bfury').classList.toggle('hidden', !h.fury);
+  $('bfury').classList.toggle('on', h.fury === 2);
+  $('bfury').classList.toggle('spent', h.fury === 3);
   $('btrack').classList.toggle('hidden', !h.track);
   $('bblock').classList.toggle('on', h.blocking);
   $('bband').querySelector('small').textContent = h.band;
@@ -1992,6 +1995,7 @@ let blockHeld = false;
 function setBlock(on) { if (blockHeld === on) return; blockHeld = on; cmd(on ? 'block:1' : 'block:0'); }
 bblock.addEventListener('pointerdown', (e) => { e.preventDefault(); bblock.setPointerCapture(e.pointerId); setBlock(true); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => bblock.addEventListener(ev, () => setBlock(false)));
+$('bfury').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('fury'); });
 $('bkick').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('kick'); });
 $('bhide').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('hide'); });
 $('bsleep').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('sleep'); });
@@ -2033,6 +2037,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'Escape') cmd('escape');
   else if (k === 'Space') { e.preventDefault(); if (!e.repeat) setBlock(true); }
   else if (k === 'KeyF') cmd('kick');
+  else if (k === 'KeyV') cmd('fury');
   else if (k === 'KeyQ') cmd('jump');
   else if (k === 'KeyE') cmd('ride');
   else if (k === 'KeyX') cmd('hide');

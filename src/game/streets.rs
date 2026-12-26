@@ -278,6 +278,22 @@ const NYANZA: &[Talk] = &[
         "It left the buttons. It is an honest goat.",
     ],
 ];
+const MARCH: &[Talk] = &[
+    &["Who won?", "The bear.", "Again?", "It trains."],
+    &[
+        "I nearly lifted it, this morning.",
+        "How nearly?",
+        "I had my arms ROUND it.",
+    ],
+    &[
+        "Is that a hill, or a hip?",
+        "Do not say hip where it can hear.",
+    ],
+    &[
+        "He says that he is not afraid of anything.",
+        "Hast thou told him about the bill?",
+    ],
+];
 const ELVES: &[Talk] = &[
     &[
         "I saw a leaf fall.",
@@ -330,6 +346,7 @@ fn talk_of(m: &Map, (x, y): (i32, i32)) -> &'static [Talk] {
         R_NORSE => NORSE,
         R_ERG => ERG,
         R_NYANZA => NYANZA,
+        R_MARCH => MARCH,
         _ => ANY,
     }
 }
@@ -1075,10 +1092,18 @@ mod tests {
     fn two_stop_for_a_word_and_go_their_ways() {
         let mut g = game();
         let mut heard = 0;
-        for _ in 0..12 {
+        for k in 0..24 {
             run(&mut g, 2.0);
             g.streets.chat = None;
             if !g.chat_begin() {
+                // (nobody about here: where somebody else is, then)
+                let folk: Vec<(i32, i32)> = (g.ents.iter())
+                    .filter(|e| matches!(e.k, EK::Npc(V_FOLK)) && e.fl == 0)
+                    .map(|e| e.tile())
+                    .filter(|t| g.map.guarded(t.0, t.1) && t.1 < 200)
+                    .collect();
+                let t = folk[k * 7 % folk.len()];
+                g.dev_tp(t.0, t.1 + 1);
                 continue;
             }
             let c = g.streets.chat.as_ref().unwrap();

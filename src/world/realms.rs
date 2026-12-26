@@ -52,9 +52,11 @@ pub const R_ERG: u8 = 10;
 pub const R_NYANZA: u8 = 11;
 /// the inside of the greatest pyramid (`world/tomb.rs`)
 pub const R_TOMB: u8 = 12;
+/// the Bonemarch, where the giants lay down (`world/march.rs`)
+pub const R_MARCH: u8 = 13;
 
 /// what each realm is called in the journal and on the map
-pub const REALM_NAMES: [&str; 13] = [
+pub const REALM_NAMES: [&str; 14] = [
     "the North",
     "the Tropics",
     "the Desert",
@@ -68,6 +70,7 @@ pub const REALM_NAMES: [&str; 13] = [
     "the Burning Sea",
     "Nyanza",
     "the King's House",
+    "the Bonemarch",
 ];
 
 /// A moongate's name, after the realm it leads to.
@@ -82,6 +85,7 @@ pub fn gate_name(to: u8) -> &'static str {
         R_NORSE => "Moongate to Hrimland",
         R_ERG => "Moongate to the Burning Sea",
         R_NYANZA => "Moongate to Nyanza",
+        R_MARCH => "Moongate to the Bonemarch",
         _ => "Moongate to the Void",
     }
 }
@@ -108,7 +112,9 @@ const HUB_GATES: [(u8, (i32, i32), (i32, i32)); 2] = [
 impl Map {
     /// The realm (x, y) lies in.
     pub fn realm(&self, x: i32, y: i32) -> u8 {
-        if y >= nyanza::NYA_END {
+        if y >= tomb::TOMB_END {
+            R_MARCH
+        } else if y >= nyanza::NYA_END {
             R_TOMB
         } else if y >= erg::ERG_END {
             R_NYANZA
@@ -155,6 +161,7 @@ impl Map {
             R_ERG => (erg::ERG_Y0 - 2, erg::ERG_END),
             R_NYANZA => (nyanza::NYA_Y0 - 2, nyanza::NYA_END),
             R_TOMB => (nyanza::NYA_END, tomb::TOMB_END),
+            R_MARCH => (march::MAR_Y0 - 2, march::MAR_END),
             _ => (VOID_Y0, VOID_Y1),
         }
     }
@@ -332,7 +339,7 @@ mod tests {
         for seed in [1, 42, 1997, 7, 640] {
             let mut m = generate(seed);
             // (and after them the empires', `world/empires.rs`)
-            assert_eq!(m.gates.len(), 32, "seed {seed}");
+            assert_eq!(m.gates.len(), 34, "seed {seed}");
             // each gate stands in open ground in its own realm, and each
             // pair joins two realms
             let want = [

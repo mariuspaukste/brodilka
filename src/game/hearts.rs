@@ -257,6 +257,8 @@ impl Game {
             .filter(|e| !e.dead && e.fl == fl && e.pet == 0 && e.dist(px, py) < 16.0)
             .filter(|e| matches!(e.k, EK::Mon(m) if !MONS[m].passive && !MONS[m].domestic))
             .filter(|e| e.calm_t <= 0.0)
+            // (what is in the ring at Zhurr is there to be looked at)
+            .filter(|e| !self.in_bout(e.id))
             .map(|e| (e.id, e.x, e.y))
             .collect();
         let near: Vec<usize> = (1..self.ents.len())

@@ -648,7 +648,7 @@ mod tests {
     fn the_burning_sea_has_its_cities_and_its_peoples_all_to_be_walked_to() {
         for seed in [1, 42, 1997, 7, 640] {
             let mut m = generate(seed);
-            let n = m.gates.len() - 2;
+            let n = m.gates.len() - 4;
             let (a, b) = (m.gates[n - 2], m.gates[n - 1]);
             assert_eq!((m.realm(a.0, a.1), m.realm(b.0, b.1)), (R_DESERT, R_ERG));
             for d in m.doors.clone() {

@@ -51,6 +51,8 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "[hut|talk|fly|hen]",
         "ask the hut near by to kneel, talk to who is near, have a witch fly over, or be turned into a hen (tp witch <n> goes to one)",
     ),
+    ("bowl", "[1-8]", "into the ring at Zhurr, for that fight of the seven (8: as champion)"),
+    ("fury", "", "have lifted the stone at Hargath: the fury is thine"),
     ("watch", "", "by night: be of the watch, and begin a round of five lamps"),
     ("thief", "[join|job]", "by night: a thief comes to a house near by; or be of the trade, and have a house"),
     ("rounds", "", "who near by is up, at the inn or in bed, and when they go (try it with: time night)"),
@@ -764,6 +766,16 @@ impl Game {
             "rounds" => self.rounds_console(),
             "thief" => self.thieves_console(a),
             "watch" => self.watch_console(),
+            "bowl" => self.pit_console(a),
+            "fury" => {
+                self.fury = fury::Fury {
+                    known: true,
+                    lifted: -1,
+                    ..Default::default()
+                };
+                self.hud_ver += 1;
+                "the fury is thine: the V key, or its button when at war".into()
+            }
             "seed" => format!("seed {}", self.seed),
             "studio" | "build" => self.studio_console(a),
             "quest" | "quests" => self.quest_console(a),

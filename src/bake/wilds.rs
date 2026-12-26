@@ -9,7 +9,7 @@ use crate::render::shade;
 use std::f32::consts::{PI, TAU};
 
 /// the beasts, in the order of their rows
-pub const KINDS: [&str; 12] = [
+pub const KINDS: [&str; 18] = [
     "giraffe",
     "zebra",
     "impala",
@@ -22,6 +22,15 @@ pub const KINDS: [&str; 12] = [
     "buffalo",
     "tembo",
     "gorilla",
+    // (two rows that the things take up; they were there first, and what a
+    // builder has set down of them is saved by its number)
+    "",
+    "",
+    // the Bonemarch's
+    "marchbear",
+    "mammoth",
+    "bonehound",
+    "mireape",
 ];
 /// pictures to a beast: walking (four, and four from behind), head down (and
 /// from behind), lying (and from behind)
@@ -29,7 +38,7 @@ pub const POSES: usize = 12;
 pub const HEAD_DOWN: usize = 8;
 pub const LYING: usize = 10;
 /// the first of the things that are no beasts
-pub const V_THINGS: usize = KINDS.len() * POSES;
+pub const V_THINGS: usize = 12 * POSES;
 pub const V_STONES: usize = V_THINGS;
 pub const V_BIRD: usize = V_THINGS + 1;
 pub const V_DUGOUT: usize = V_THINGS + 2;
@@ -46,13 +55,20 @@ pub const V_GRANARY: usize = V_THINGS + 12;
 pub const V_TALLGRASS: usize = V_THINGS + 13;
 pub const V_LILIES: usize = V_THINGS + 14;
 pub const V_LOOM: usize = V_THINGS + 15;
-pub const N_WILDS: usize = V_THINGS + 16;
+pub const N_WILDS: usize = KINDS.len() * POSES;
 /// and the great ones, on a sheet of their own: a baobab, thorn trees (two),
 /// a tower of stone
 pub const VG_BAOBAB: usize = 0;
 pub const VG_ACACIA: usize = 1;
 pub const VG_TOWER: usize = 3;
-pub const N_WILDS_GREAT: usize = 4;
+/// the Bonemarch's (`bake/march.rs`): a rib over a road, bent the one way
+/// and the other; the skull at the Jaw; the one who sits in Ummat; the Kiln
+pub const VG_RIB: usize = 4;
+pub const VG_RIB2: usize = 5;
+pub const VG_JAW: usize = 6;
+pub const VG_SITTER: usize = 7;
+pub const VG_KILN: usize = 8;
+pub const N_WILDS_GREAT: usize = 9;
 
 const M: Mat = Mat::Matte;
 const W: Mat = Mat::Wood;
@@ -61,30 +77,30 @@ const EYE: u32 = 0x18120eff;
 
 /// What goes on four legs: how long and high its body is, how thick, its
 /// legs, its neck (where to), its head, its colours.
-struct Four {
+pub(super) struct Four {
     /// half the body's length, the height of its back, its girth
-    len: f32,
-    high: f32,
-    girth: f32,
-    leg: f32,
+    pub(super) len: f32,
+    pub(super) high: f32,
+    pub(super) girth: f32,
+    pub(super) leg: f32,
     /// from the shoulder to the head, up and forward
-    neck: (f32, f32),
-    neck_r: f32,
-    head: f32,
-    muzzle: f32,
-    coat: u32,
-    under: u32,
-    foot: u32,
-    tail: f32,
+    pub(super) neck: (f32, f32),
+    pub(super) neck_r: f32,
+    pub(super) head: f32,
+    pub(super) muzzle: f32,
+    pub(super) coat: u32,
+    pub(super) under: u32,
+    pub(super) foot: u32,
+    pub(super) tail: f32,
 }
 
 /// Where the head is, for what is put on it.
-struct At {
-    head: V3,
-    up: f32,
+pub(super) struct At {
+    pub(super) head: V3,
+    pub(super) up: f32,
 }
 
-fn four(p: &mut P, f: &Four, pose: usize) -> At {
+pub(super) fn four(p: &mut P, f: &Four, pose: usize) -> At {
     let lying = pose >= LYING;
     let down = pose == HEAD_DOWN;
     let ph = if pose < 4 {
@@ -228,7 +244,7 @@ fn four(p: &mut P, f: &Four, pose: usize) -> At {
     At { head: to, up }
 }
 
-fn ears(p: &mut P, h: V3, r: f32, long: f32, c: u32) {
+pub(super) fn ears(p: &mut P, h: V3, r: f32, long: f32, c: u32) {
     for y in [-1.0f32, 1.0] {
         pr(
             p,
@@ -907,6 +923,7 @@ fn beast(k: usize, pose: usize) -> P {
             };
             chain(p, &trunk, 0.15, 0.055, 0x8c8480ff, M);
         }
+        "marchbear" | "mammoth" | "bonehound" => super::march::beast(p, KINDS[k], pose),
         _ => {
             // the gorilla: on his knuckles, silver down his back
             let lying = pose >= LYING;
@@ -916,14 +933,20 @@ fn beast(k: usize, pose: usize) -> P {
                 0.0
             };
             let low = if lying { -0.18 } else { 0.0 };
-            const FUR: [u32; 3] = [0x2c2a2eff, 0x343236ff, 0x242226ff];
+            // (the Bonemarch's is of the marsh, and has it all over him)
+            let mire = KINDS[k] == "mireape";
+            let fur: [u32; 3] = if mire {
+                [0x3c4434ff, 0x4c5038ff, 0x2c3028ff]
+            } else {
+                [0x2c2a2eff, 0x343236ff, 0x242226ff]
+            };
             pr(
                 p,
                 [-0.26, 0.0, 0.5 + low],
                 [0.22, 0.0, 0.78 + low],
                 0.27,
                 0.36,
-                FUR[0],
+                fur[0],
                 Mat::Hair,
             );
             for j in 0..6 {
@@ -932,7 +955,7 @@ fn beast(k: usize, pose: usize) -> P {
                     p,
                     [-0.34 + t * 0.4, 0.0, 0.7 + t * 0.26 + low],
                     0.17,
-                    0x9c9ca0ff,
+                    if mire { 0x5c6c3cff } else { 0x9c9ca0ff },
                     Mat::Hair,
                 );
             }
@@ -948,7 +971,7 @@ fn beast(k: usize, pose: usize) -> P {
                     [0.38 + s, y * 0.42, 0.4],
                     0.15,
                     0.11,
-                    FUR[1],
+                    fur[1],
                     Mat::Hair,
                 );
                 pr(
@@ -957,7 +980,7 @@ fn beast(k: usize, pose: usize) -> P {
                     [0.42 + s, y * 0.36, 0.07],
                     0.11,
                     0.09,
-                    FUR[1],
+                    fur[1],
                     Mat::Hair,
                 );
                 pr(
@@ -966,14 +989,29 @@ fn beast(k: usize, pose: usize) -> P {
                     [-0.2 - s, y * 0.28, 0.08],
                     0.15,
                     0.09,
-                    FUR[2],
+                    fur[2],
                     Mat::Hair,
                 );
             }
             let h = [0.46, 0.0, if pose == HEAD_DOWN { 0.72 } else { 0.98 } + low];
-            ball(p, h, 0.18, FUR[0], Mat::Hair);
-            ball(p, [h[0] - 0.08, 0.0, h[2] + 0.15], 0.13, FUR[2], Mat::Hair);
-            ball(p, [h[0] + 0.12, 0.0, h[2] - 0.04], 0.11, 0x4c4444ff, M);
+            ball(p, h, 0.18, fur[0], Mat::Hair);
+            ball(p, [h[0] - 0.08, 0.0, h[2] + 0.15], 0.13, fur[2], Mat::Hair);
+            let face = if mire { 0x9c5c48ff } else { 0x4c4444ff };
+            ball(p, [h[0] + 0.12, 0.0, h[2] - 0.04], 0.11, face, M);
+            if mire {
+                for y in [-0.06f32, 0.06] {
+                    let a = [h[0] + 0.2, y, h[2] - 0.12];
+                    pr(
+                        p,
+                        a,
+                        [a[0] + 0.03, y * 1.5, a[2] + 0.12],
+                        0.025,
+                        0.008,
+                        0xe8dcc0ff,
+                        Mat::Bone,
+                    );
+                }
+            }
             for y in [-0.06f32, 0.06] {
                 ball(p, [h[0] + 0.19, y, h[2] + 0.02], 0.022, EYE, Mat::Detail);
                 ball(
@@ -1570,10 +1608,14 @@ fn thing(k: usize) -> (P, B) {
 }
 
 fn small(k: usize) -> (P, B) {
-    if k >= V_THINGS {
-        return thing(k);
-    }
     let (kind, pose) = (k / POSES, k % POSES);
+    if KINDS[kind].is_empty() {
+        return if k < V_THINGS + 16 {
+            thing(k)
+        } else {
+            (vec![], vec![])
+        };
+    }
     // (a flamingo's two last pictures are its wings, up and down)
     let bird = KINDS[kind] == "flamingo";
     let (pose, behind) = match pose {
@@ -1597,6 +1639,7 @@ fn small(k: usize) -> (P, B) {
 fn great(k: usize) -> (P, B) {
     let (mut p, mut b): (P, B) = (vec![], vec![]);
     match k {
+        VG_RIB..N_WILDS_GREAT => super::march::great(k - VG_RIB, &mut p, &mut b),
         // the tree that was planted upside down
         VG_BAOBAB => {
             const BARK: [u32; 3] = [0x9c8878ff, 0x8c7868ff, 0xac9888ff];
@@ -1773,5 +1816,5 @@ pub(super) fn alone(big: bool, k: usize) -> (super::Atlas, (f32, f32)) {
 }
 /// Which row of the sheet a beast has.
 pub fn row_of(id: &str) -> Option<usize> {
-    KINDS.iter().position(|k| *k == id)
+    (KINDS.iter().position(|k| *k == id)).filter(|_| !id.is_empty())
 }

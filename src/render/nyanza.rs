@@ -34,7 +34,11 @@ impl Game {
             art::LYING + behind as usize
         } else if going {
             step + if behind { 4 } else { 0 }
-        } else if self.wild_grazes(e) && !matches!(kind, "crocodile" | "hippo" | "lion" | "lioness")
+        } else if self.wild_grazes(e)
+            && !matches!(
+                kind,
+                "crocodile" | "hippo" | "lion" | "lioness" | "bonehound"
+            )
         {
             art::HEAD_DOWN + behind as usize
         } else if behind {
@@ -46,7 +50,9 @@ impl Game {
             "giraffe" => 1.7,
             "tembo" => 1.42,
             "rhino" | "hippo" | "buffalo" => 1.25,
-            "gorilla" => 1.3,
+            "gorilla" | "marchbear" => 1.3,
+            "mammoth" => 1.5,
+            "mireape" => 1.45,
             _ => 1.2,
         } * (0.94 + 0.03 * (e.id % 5) as f32);
         let (tx, ty) = e.tile();
@@ -82,7 +88,7 @@ impl Game {
             return true;
         }
         c.fill(0x14100848);
-        let r = if kind == "tembo" {
+        let r = if matches!(kind, "tembo" | "mammoth") {
             30.0
         } else if bird {
             8.0
@@ -170,7 +176,12 @@ impl Game {
                 let lean = self.breeze(x, y, t, own) * 0.25;
                 c.sprite_lean(great, k, fw, fh, ax, ay, sx, sy, z * 0.92, flip, lean);
             } else {
-                c.sprite(great, k, fw, fh, ax, ay, sx, sy, z * 1.12, flip);
+                let big = match k {
+                    art::VG_RIB | art::VG_RIB2 | art::VG_SITTER => 1.6,
+                    art::VG_JAW | art::VG_KILN => 1.35,
+                    _ => 1.12,
+                };
+                c.sprite(great, k, fw, fh, ax, ay, sx, sy, z * big, flip);
             }
             return;
         }

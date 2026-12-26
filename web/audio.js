@@ -395,6 +395,8 @@ const Sound = (() => {
     erg:     { sc: 'hijaz',    root: 38, bpm: 52, lead: 'oud',   pad: true,  drone: true,  dens: 0.2,  chords: [0, 1, 0, 6], perc: 'deep' },
     // Nyanza: thumb-piano over drums in its towns, a flute out on the grass
     nyanza:  { sc: 'penta',    root: 53, bpm: 96, lead: 'pluck', pad: false, drone: false, dens: 0.66, chords: [0, 3, 0, 4], perc: 'samba' },
+    march:     { sc: 'dorian',   root: 45, bpm: 92, lead: 'pluck', pad: false, drone: true,  dens: 0.5,  chords: [0, 0, 6, 3], perc: 'frame' },
+    marchwild: { sc: 'phrygian', root: 38, bpm: 58, lead: 'flute', pad: true,  drone: true,  dens: 0.22, chords: [0, 1, 0, 6], perc: 'frame' },
     nyanzawild: { sc: 'penta', root: 48, bpm: 66, lead: 'flute', pad: true,  drone: true,  dens: 0.3,  chords: [0, 2, 0, 3], perc: 'frame' },
     // Hrimland: a lyre over a frame drum by the water; out in the snow a
     // horn, a long way off

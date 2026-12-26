@@ -116,6 +116,8 @@ pub const ICONS: &[&str] = &[
     "frankincense",
     "oliveoil",
     "amphora",
+    "greataxe",
+    "furmantle",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -877,6 +879,47 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
             m.ball((-0.25, -0.24), 0.06, IRON, Mat::Metal);
         }
         "robe" => m.torso(color, Mat::Matte, true),
+        // a mantle: the beast's own fur, and a bone to pin it with
+        "furmantle" => {
+            m.torso(color, Mat::Hair, false);
+            for i in 0..13 {
+                let t = i as f32 / 12.0;
+                let (h, v) = (
+                    -0.36 + 0.72 * t,
+                    0.2 + 0.12 * (t * std::f32::consts::PI).sin(),
+                );
+                let c = [0x846448ff, 0x54402eff, 0x9c8060ff][i % 3];
+                m.seg((h, v), (h * 1.12, v - 0.2), 0.085, 0.03, c, Mat::Hair);
+            }
+            m.seg3(
+                [-0.1, 0.2, 0.2],
+                [0.1, 0.12, 0.2],
+                0.03,
+                0.02,
+                0xe0d4b4ff,
+                Mat::Bone,
+            );
+        }
+        // two-handed, and an edge on either side
+        "greataxe" => {
+            m.haft((-0.4, -0.43), (0.32, 0.39));
+            for side in [-1.0f32, 1.0] {
+                for i in 0..10 {
+                    let k = i as f32 * 0.027;
+                    let hh = 0.06 + k * k * 3.0;
+                    let c = (0.2 + side * k * 1.1 * R2, 0.27 - side * k * 1.1 * R2);
+                    let col = if i >= 8 { STEEL } else { IRON };
+                    m.seg(
+                        (c.0 - hh * R2, c.1 - hh * R2),
+                        (c.0 + hh * R2, c.1 + hh * R2),
+                        0.03,
+                        0.03,
+                        col,
+                        Mat::Metal,
+                    );
+                }
+            }
+        }
         "starcloak" => {
             m.torso(color, Mat::Matte, true);
             // stars sewn on it, thicker towards the hem

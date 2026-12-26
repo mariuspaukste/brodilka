@@ -33,11 +33,11 @@ const LAST: [(i32, i32, i32, i32); 2] = [(157, 1640, 6, 3), (163, 1634, 13, 14)]
 impl Map {
     /// Inside the pyramid.
     pub fn in_tomb(&self, x: i32, y: i32) -> bool {
-        inb(x, y) && y >= nyanza::NYA_END
+        inb(x, y) && (nyanza::NYA_END..TOMB_END).contains(&y)
     }
 
     pub(super) fn tomb(&mut self) {
-        for i in idx(0, nyanza::NYA_END)..N {
+        for i in idx(0, nyanza::NYA_END)..idx(0, TOMB_END - 1) + W as usize {
             self.t[i] = T_VOID;
             self.o[i] = O_NONE;
             self.style[i] = 0;
@@ -71,7 +71,7 @@ impl Map {
                 }
             }
         }
-        for i in idx(0, TOMB_Y0)..N {
+        for i in idx(0, TOMB_Y0)..idx(0, TOMB_END - 1) + W as usize {
             if self.t[i] == T_DIRT {
                 self.t[i] = T_COBBLE;
                 self.o[i] = O_WALL;

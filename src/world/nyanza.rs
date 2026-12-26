@@ -629,7 +629,7 @@ mod tests {
     fn nyanza_is_a_land_about_a_lake_and_all_of_its_people_can_be_walked_to() {
         for seed in [1, 42, 1997, 7, 640] {
             let mut m = generate(seed);
-            let n = m.gates.len();
+            let n = m.gates.len() - 2;
             let (a, b) = (m.gates[n - 2], m.gates[n - 1]);
             assert_eq!((m.realm(a.0, a.1), m.realm(b.0, b.1)), (R_ERG, R_NYANZA));
             for (k, r) in [(4, R_ERG), (5, R_NYANZA)] {

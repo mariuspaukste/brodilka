@@ -70,6 +70,8 @@ impl Game {
         kv("hearts", self.hearts_line());
         kv("thieves", self.thieves_line());
         kv("watch", self.watch_line());
+        kv("bowl", self.pit_line());
+        kv("fury", self.fury_line());
         kv("karma", pl.karma.to_string());
         kv("fame", pl.fame.to_string());
         kv("kills", pl.kills.to_string());
@@ -246,6 +248,8 @@ impl Game {
         let mut hearts = crate::game::hearts::Hearts::default();
         let mut thieves = crate::game::thieves::Thieves::default();
         let mut watch = crate::game::watch::Watch::default();
+        let mut pit = crate::game::pit::Pit::default();
+        let mut fury = crate::game::fury::Fury::default();
         let mut robbed = vec![];
         let mut count_slain = false;
         for line in s.lines() {
@@ -318,6 +322,8 @@ impl Game {
                 "hearts" => hearts = Game::hearts_from(v),
                 "thieves" => thieves = Game::thieves_from(v),
                 "watch" => watch = Game::watch_from(v),
+                "bowl" => pit = Game::pit_from(v),
+                "fury" => fury = Game::fury_from(v),
                 "kiss" => {
                     pl.kiss = v
                         .parse::<f32>()
@@ -510,6 +516,8 @@ impl Game {
         self.hearts = hearts;
         self.thieves = thieves;
         self.watch = watch;
+        self.pit = pit;
+        self.fury = fury;
         self.robbed = robbed;
         self.count_slain = count_slain;
         self.quests = quests.unwrap_or_default();

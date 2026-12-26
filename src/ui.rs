@@ -324,7 +324,7 @@ impl Game {
             }
         };
         format!(
-            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"hide\":{},\"track\":{},\"sleep\":{},\"scene\":{},\"j\":{}}}",
+            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"hide\":{},\"track\":{},\"sleep\":{},\"fury\":{},\"scene\":{},\"j\":{}}}",
             self.created,
             esc(&self.pl.name),
             p.hp.max(0),
@@ -362,6 +362,7 @@ impl Game {
             !self.pl.war && !self.pl.ghost && !self.pl.hidden && self.pl.skills[HIDING] > 0,
             !self.pl.war && !self.pl.ghost && self.pl.skills[TRACKING] > 0,
             self.bed_here().is_some(),
+            self.fury_state(),
             self.scene_json(),
             j
         )
@@ -997,11 +998,7 @@ impl Game {
                     return Some(w);
                 }
                 let (hx, hy) = e.home;
-                let lines = if self.map.in_astra(hx, hy) && !star_folk(v).2.is_empty() {
-                    star_folk(v).2
-                } else {
-                    vd.chatter
-                };
+                let lines = self.chatter_of(v, hx, hy);
                 w.head.push(format!(
                     "\"{}\"",
                     lines[(self.clock as usize / 4) % lines.len()]
@@ -1017,6 +1014,9 @@ impl Game {
                     w.foot(&l, &cmd);
                 }
                 for (l, cmd) in self.tale_topics(i) {
+                    w.foot(&l, &cmd);
+                }
+                for (l, cmd) in (self.pit_asks(i).into_iter()).chain(self.stone_asks(i)) {
                     w.foot(&l, &cmd);
                 }
                 for (l, cmd) in self.watch_asks(i) {
@@ -1899,6 +1899,15 @@ impl Game {
                 let what = arg(1).to_string();
                 self.watch_cmd(&what, num(2) as u32)
             }
+            "pit" => {
+                let what = arg(1).to_string();
+                self.pit_cmd(&what, num(2) as u32)
+            }
+            "stone" => {
+                let what = arg(1).to_string();
+                self.stone_cmd(&what, num(2) as u32)
+            }
+            "fury" => self.fury_cmd(),
             "thief" => {
                 let what = arg(1).to_string();
                 self.thief_cmd(&what, num(2) as u32)

@@ -40,6 +40,12 @@ fn temper(id: &str) -> Option<(f32, f32)> {
         "buffalo" => (2.3, 2.3),
         "tembo" => (2.7, 2.7),
         "gorilla" => (2.3, 2.0),
+        // the Bonemarch's: two that would sooner be left alone, and two that
+        // would not
+        "marchbear" => (3.0, 3.0),
+        "mammoth" => (2.8, 2.8),
+        "bonehound" => (5.0, 8.0),
+        "mireape" => (4.2, 5.5),
         _ => return None,
     })
 }
@@ -109,6 +115,10 @@ impl Game {
                         "lion" | "lioness" => "*roars*",
                         "tembo" => "*trumpets*",
                         "gorilla" => "*beats its chest*",
+                        "mammoth" => "*trumpets*",
+                        "marchbear" => "*rears up*",
+                        "bonehound" => "*clatters*",
+                        "mireape" => "*howls*",
                         "crocodile" => "*lunges*",
                         _ => "*snorts, and charges*",
                     };
@@ -446,7 +456,7 @@ mod tests {
     #[test]
     fn every_beast_of_the_wilds_is_about() {
         let (g, _) = on_the_grass("zebra");
-        for k in crate::bake::wilds::KINDS {
+        for k in (crate::bake::wilds::KINDS.iter().copied()).filter(|k| !k.is_empty()) {
             let n = (g.ents.iter())
                 .filter(|e| e.mon().is_some_and(|m| m.id == k))
                 .count();

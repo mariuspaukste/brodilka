@@ -82,7 +82,11 @@ pub const S_CRACKLE: u8 = 53;
 pub fn voice_of(id: &str) -> Option<u8> {
     Some(match id {
         "wolf" | "jackal" | "dog" => S_GROWL,
-        "skeleton" => S_RATTLE,
+        "skeleton" | "bonehound" => S_RATTLE,
+        "claysoldier" | "stonewight" => S_THUD,
+        "marchbear" | "mireape" => S_ROAR,
+        "mammoth" => S_TRUMPET,
+        "pitchampion" => S_SHOUT,
         "zombie" | "lich" | "voidwraith" => S_MOAN,
         "orc" | "orclord" | "orcarcher" | "troll" | "ettin" | "dacoit" | "dacoitchief"
         | "barbarian" | "brigand" | "nomad" | "bandit" | "deepone" | "deeppriest" | "saltfolk" => {
@@ -300,6 +304,8 @@ impl Game {
                 R_ERG => "erg",
                 R_NYANZA if self.map.guarded(px, py) => "nyanza",
                 R_NYANZA => "nyanzawild",
+                R_MARCH if self.map.guarded(px, py) => "march",
+                R_MARCH => "marchwild",
                 R_TROPICS if self.map.guarded(px, py) || self.map.in_raj(px, py) => "raj",
                 R_TROPICS => "tropics",
                 R_ROME if self.map.guarded(px, py) => "rome",

@@ -116,6 +116,26 @@ const NYANZA: &[(&str, u32, i64, &str)] = &[
         "A lioness has got into the way of coming over the wall by night. She must not.",
     ),
 ];
+const MARCH: &[(&str, u32, i64, &str)] = &[
+    (
+        "bonehound",
+        5,
+        240,
+        "The hounds are out on the road under the Ribs again. They were quiet when they had skins.",
+    ),
+    (
+        "claysoldier",
+        3,
+        330,
+        "Three men of clay have been seen on the south road, marching. Nobody told them to stop. Do.",
+    ),
+    (
+        "stonewight",
+        1,
+        380,
+        "Something got up in Ummat. It must be got to sit down.",
+    ),
+];
 const HRIMLAND: &[(&str, u32, i64, &str)] = &[
     (
         "wolf",
@@ -154,6 +174,7 @@ impl Game {
             R_CHINA => CHINA,
             R_NORSE => HRIMLAND,
             R_NYANZA => NYANZA,
+            R_MARCH => MARCH,
             _ => NORTH,
         }
     }

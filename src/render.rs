@@ -22,6 +22,7 @@ mod feast;
 mod fetes;
 mod gothic;
 mod light;
+mod march;
 mod norse;
 mod witches;
 use witches::witch_dress;
@@ -399,7 +400,7 @@ fn weapon_of(id: Option<&str>) -> Weapon {
         Some("dagger") | Some("katana") | Some("broadsword") | Some("longsword")
         | Some("mythrilsword") | Some("moonblade") | Some("jian") => Weapon::Sword,
         Some("trident") => Weapon::Halberd,
-        Some("hatchet") => Weapon::Axe,
+        Some("hatchet") | Some("greataxe") => Weapon::Axe,
         Some("mace") | Some("warhammer") => Weapon::Mace,
         Some("pickaxe") => Weapon::Pick,
         Some("bow") | Some("longbow") => Weapon::Bow,
@@ -929,6 +930,16 @@ impl Game {
                 T_SAND => return TEX_SNOW,
                 T_DIRT => return TEX_SNOWDIRT,
                 T_COBBLE => return TEX_RFLAG,
+                _ => {}
+            }
+        }
+        if self.map.in_march(x, y) {
+            match (t, self.map.march_part(x, y)) {
+                (T_GRASS, 1) => return TEX_GRASS_DRY,
+                (T_GRASS, 2) => return TEX_JUNGLE,
+                (T_DIRT, 0) => return tex_of(t),
+                (T_DIRT, _) => return TEX_LATERITE,
+                (T_COBBLE, 1) => return TEX_REDFLAG,
                 _ => {}
             }
         }
@@ -1947,6 +1958,9 @@ impl Game {
                 // poison greens the skin (`game/poison.rs`)
                 let skin = if e.combat.poison > 0 {
                     0xa8c088ff
+                } else if self.fury.on > 0.0 {
+                    // (red to the ears: `game/fury.rs`)
+                    0xe88860ff
                 } else {
                     skin
                 };
@@ -1965,6 +1979,9 @@ impl Game {
                 };
                 l.hair = pl.hair;
                 l.female = pl.female;
+                if arm == Some("furmantle") {
+                    l.furs = 0x846448ff;
+                }
                 l.long_hair = pl.female;
                 l.weapon = if pl.war {
                     weapon_of(pl.weapon.as_ref().map(|w| w.def().id))
@@ -2310,7 +2327,7 @@ impl Game {
                 // saris with the end over the shoulder
                 let empire = matches!(
                     self.map.realm(e.home.0, e.home.1),
-                    R_ROME | R_CHINA | R_VELA | R_NORSE | R_ERG | R_NYANZA
+                    R_ROME | R_CHINA | R_VELA | R_NORSE | R_ERG | R_NYANZA | R_MARCH
                 );
                 if !desert && !empire && (self.map.in_raj(e.home.0, e.home.1) || v == V_RAJA) {
                     const SKIN: [u32; 5] =
@@ -2524,6 +2541,7 @@ impl Game {
                     R_VELA if v != V_MINSTREL => vela_look(&mut l, v, e.look % 12),
                     R_NORSE => norse::norse_look(&mut l, v, e.look % 14),
                     R_NYANZA => nyanza::nyanza_look(&mut l, v, e.look % 14),
+                    R_MARCH => march::march_look(&mut l, v, e.look % 14, e.home),
                     R_ERG => {
                         let place = self.map.erg_place(e.home.0, e.home.1);
                         erg::erg_look(&mut l, v, e.look % 8, place)
@@ -2569,6 +2587,45 @@ impl Game {
                             l.eyes = 0x60a0ffff;
                             l.scale = 108;
                         }
+                    }
+                    // fired, and not asked
+                    "claysoldier" => {
+                        let c = [0xb4683cff, 0xa86038ff, 0xc07848ff][e.look as usize % 3];
+                        (l.skin, l.body, l.legs, l.boots) = (c, c, shade(c, 0.85), shade(c, 0.7));
+                        l.hair = shade(c, 0.8);
+                        l.sash = shade(c, 0.62);
+                        l.skirt = true;
+                        l.weapon = Weapon::Pole;
+                        l.eyes = 0xffa040ff;
+                        l.bulk = 10;
+                    }
+                    // of the same stone as the steps, and about the right
+                    // height for them
+                    "stonewight" => {
+                        let c = [0x707880ff, 0x646c74ff][e.look as usize % 2];
+                        (l.skin, l.body, l.legs, l.boots) =
+                            (c, shade(c, 0.9), shade(c, 0.8), shade(c, 0.7));
+                        l.furs = 0x54744cff;
+                        l.hair = 0;
+                        l.eyes = 0x80f0c0ff;
+                        l.weapon = Weapon::Club;
+                        l.bulk = 30;
+                        l.scale = 128;
+                    }
+                    "pitchampion" => {
+                        l.female = true;
+                        l.skin = 0xb87c54ff;
+                        l.body = 0x7c1c1cff;
+                        l.legs = 0x54342cff;
+                        l.metal_body = true;
+                        l.skirt = true;
+                        l.furs = 0x3c3430ff;
+                        l.hair = 0xc8501cff;
+                        l.long_hair = true;
+                        l.boots = 0x3a2a1aff;
+                        l.weapon = Weapon::Axe;
+                        l.bulk = 16;
+                        l.scale = 112;
                     }
                     "barbarian" => {
                         // a tribesman from over the Alps: furs, a long red
@@ -5182,6 +5239,17 @@ impl Game {
                         flip_v,
                     ))
                 }
+                // the marsh's have been dead for some time; and up in the
+                // hills they are pines
+                O_TREE if self.map.in_march(x, y) && self.map.res[idx(x, y)] > 0 => Some((
+                    match (self.map.march_part(x, y), sh % 6) {
+                        (2, 0) => bake::P_OAK + (sh as usize / 6 % 2),
+                        (2, _) | (1, 0..=3) => bake::P_DEAD + (sh as usize / 6 % 2),
+                        (1, _) => bake::P_OAK + (sh as usize / 6 % 2),
+                        _ => bake::P_PINE + (sh as usize / 6 % 2),
+                    },
+                    flip_v,
+                )),
                 O_TREE if self.map.in_norse(x, y) => Some((
                     match (self.map.res[idx(x, y)], sh % 7) {
                         (0, _) => bake::P_STUMP,
@@ -6979,6 +7047,9 @@ impl Game {
         }
         if !afloat && self.draw_sprite(c, e, sx, sy, z) {
             self.sack_on(c, e, sx, sy, z, true);
+            if e.k == EK::Player {
+                self.stone_aloft(c, sx, sy, z);
+            }
             self.by_nobody(c, e, sx, sy, z);
             // (a kite is above the roofs, and is drawn after them)
             if let Some(p) = self
@@ -9767,6 +9838,10 @@ impl Game {
             // the green and gold of its own grass to Nyanza
             R_NYANZA => [
                 0xb0d840ff, 0x3a6a0ad0, 0x90c030c0, 0xf0ffa0ff, 0xfcffe0d0, 0xc8e860ff, 0xe0f080a0,
+            ],
+            // bone, and what is dried on it, to the Bonemarch
+            R_MARCH => [
+                0xd84838ff, 0x5a2418d0, 0xb06048c0, 0xf4e4c0ff, 0xfff8e8d0, 0xe89068ff, 0xe8c8a0a0,
             ],
             // embers to the Burning Sea
             R_ERG => [

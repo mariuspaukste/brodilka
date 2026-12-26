@@ -290,6 +290,9 @@ impl Game {
         };
         let flip = (style & FACE_S != 0) as u32;
         if style & crate::world::nyanza::SHEET_WILD != 0 {
+            if let Some(g) = (k & 255).checked_sub(crate::world::nyanza::GREAT_WILD as usize) {
+                self.march_great(g, (x, y), sx, sy, z, lights);
+            }
             return self.wild_prop(c, k & 255, x, y, sx, sy, flip, z, t);
         }
         // China's things are on sheets of their own
@@ -346,6 +349,12 @@ impl Game {
             // the witches': a pot, eyes in a skull (`render/witches.rs`)
             _ if (bake::P_WITCH..bake::P_WITCH + bake::N_WITCH).contains(&k) => {
                 self.witch_prop(c, k - bake::P_WITCH, x, y, sx, sy, z, t, lights);
+            }
+            // the Bonemarch's fires, and its stone (`render/march.rs`)
+            _ if (bake::P_MARCH..bake::P_MARCH + bake::N_MARCH).contains(&k) => {
+                if self.march_prop(c, k - bake::P_MARCH, (x, y), sx, sy, z, t, lights) {
+                    return;
+                }
             }
             // Hrimland's: a fire-basket, a long fire, steam (`render/norse.rs`)
             _ if (bake::P_NORSE..bake::P_NORSE + bake::N_NORSE).contains(&k) => {

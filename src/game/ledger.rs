@@ -166,6 +166,7 @@ impl Game {
             R_NORSE => "Hrimland",
             R_ERG => "the Burning Sea",
             R_NYANZA => "Nyanza",
+            R_MARCH => "the Bonemarch",
             R_TOMB => "the King's House",
             _ => "the Void",
         }

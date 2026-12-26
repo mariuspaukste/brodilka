@@ -22,6 +22,7 @@ mod furniture;
 mod home;
 pub mod icons;
 mod mandapa;
+mod march;
 mod monkey;
 mod moonhall;
 mod night;
@@ -4352,7 +4353,10 @@ pub const N_ROLL: usize = 2;
 /// a watch-lamp on its post: out, and lit
 pub const P_POST: usize = P_ROLL + N_ROLL;
 pub const N_POST: usize = 2;
-pub const N_PROPS: usize = P_POST + N_POST;
+/// the Bonemarch's (`bake/march.rs`; which is which: `world/march.rs`)
+pub const P_MARCH: usize = P_POST + N_POST;
+pub const N_MARCH: usize = 20;
+pub const N_PROPS: usize = P_MARCH + N_MARCH;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4425,6 +4429,7 @@ fn prop(kind: usize) -> Figure {
         || skar::build(kind, &mut p, &mut b)
         || rest::build(kind, &mut p, &mut b)
         || night::build(kind, &mut p, &mut b)
+        || march::build(kind, &mut p, &mut b)
         || witch::build(kind, &mut p, &mut b)
         || fetes::build(kind, &mut p, &mut b)
         || decked::build(kind, &mut p, &mut b)

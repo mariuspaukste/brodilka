@@ -1161,6 +1161,29 @@ static ITEMS_DEF: &[ItemDef] = &[
         color: 0x2c3a7eff,
         ..B
     },
+    // the Bonemarch's (`world/march.rs`)
+    ItemDef {
+        id: "greataxe",
+        name: "great axe",
+        k: K::Weapon,
+        skill: SWORDS,
+        dmg: (9, 23),
+        speed: 3.4,
+        price: 75,
+        two: true,
+        icon: "🪓",
+        ..B
+    },
+    ItemDef {
+        id: "furmantle",
+        name: "mantle of fur",
+        k: K::Armor,
+        ar: 15,
+        price: 60,
+        icon: "🧥",
+        color: 0x6c5038ff,
+        ..B
+    },
     ItemDef {
         id: "signet",
         name: "tarnished signet ring",
@@ -2962,6 +2985,116 @@ static MONS_DEF: &[MonDef] = &[
         color: 0x7890a4ff,
         ..MB
     },
+    // the Bonemarch's (`world/march.rs`)
+    MonDef {
+        id: "marchbear",
+        name: "a grey bear",
+        hp: 95,
+        dmg: (8, 18),
+        skill: 56,
+        speed: 2.3,
+        mv: 3.2,
+        fame: 60,
+        size: 1.2,
+        color: 0x74583cff,
+        ar: 8,
+        ..MB
+    },
+    MonDef {
+        id: "mammoth",
+        name: "a mammoth",
+        hp: 220,
+        dmg: (14, 30),
+        skill: 55,
+        speed: 2.8,
+        mv: 2.4,
+        fame: 60,
+        karma: 30,
+        size: 1.6,
+        color: 0x74482cff,
+        ar: 18,
+        ..MB
+    },
+    MonDef {
+        id: "bonehound",
+        name: "a bone hound",
+        hp: 36,
+        dmg: (4, 10),
+        skill: 50,
+        speed: 1.9,
+        mv: 4.2,
+        fame: 50,
+        karma: -40,
+        size: 0.8,
+        color: 0xe0d4b4ff,
+        ar: 6,
+        ..MB
+    },
+    MonDef {
+        id: "mireape",
+        name: "an ape of the mire",
+        hp: 105,
+        dmg: (9, 20),
+        skill: 60,
+        speed: 2.4,
+        mv: 3.0,
+        gold: (30, 80),
+        fame: 110,
+        karma: -60,
+        size: 1.3,
+        color: 0x4c5038ff,
+        ar: 8,
+        ..MB
+    },
+    MonDef {
+        id: "claysoldier",
+        name: "a man of clay",
+        hp: 64,
+        dmg: (6, 14),
+        skill: 60,
+        speed: 2.6,
+        mv: 2.3,
+        gold: (10, 40),
+        fame: 90,
+        karma: -40,
+        size: 1.05,
+        color: 0xb4683cff,
+        ar: 22,
+        ..MB
+    },
+    MonDef {
+        id: "stonewight",
+        name: "a stone wight",
+        hp: 130,
+        dmg: (10, 22),
+        skill: 66,
+        speed: 3.0,
+        mv: 1.9,
+        gold: (60, 160),
+        fame: 200,
+        karma: -90,
+        size: 1.3,
+        color: 0x707880ff,
+        ar: 34,
+        drops: &["gems"],
+        ..MB
+    },
+    // whoever has won the Bowl oftenest (`game/pit.rs`)
+    MonDef {
+        id: "pitchampion",
+        name: "the champion of the Bowl",
+        hp: 170,
+        dmg: (10, 22),
+        skill: 82,
+        speed: 2.1,
+        mv: 3.4,
+        fame: 300,
+        size: 1.1,
+        color: 0xc08058ff,
+        ar: 16,
+        regen: 1,
+        ..MB
+    },
     // a witch's hut on hen's legs, and a witch going by overhead
     // (`game/witches.rs`): both gentle, if left so
     MonDef {
@@ -3023,6 +3156,9 @@ pub fn gentle_wild(id: &str) -> bool {
             | "walkingtree"
             | "henhut"
             | "broomwitch"
+            | "claysoldier"
+            | "stonewight"
+            | "pitchampion"
     ) || crate::bake::wilds::row_of(id).is_some()
 }
 
@@ -3181,6 +3317,7 @@ static VENDORS_DEF: &[VendorDef] = &[
             "longsword",
             "mace",
             "warhammer",
+            "greataxe",
             "pickaxe",
             "smithhammer",
             "bow",
@@ -3269,6 +3406,7 @@ static VENDORS_DEF: &[VendorDef] = &[
             "hatchet",
             "fishingpole",
             "leather",
+            "furmantle",
             "robe",
             "fish",
         ],
@@ -4655,6 +4793,15 @@ static TEMPLATES_DEF: &[Template] = &[
         spells: 0,
     },
     Template {
+        id: "barbarian",
+        name: "Barbarian",
+        desc: "Swordsmanship, Tactics, Camping. A great axe, a mantle of fur, and a FURY that others learn late.",
+        skills: [(SWORDS, 500), (TACTICS, 300), (CAMPING, 200)],
+        stats: (50, 30, 10),
+        items: &[("greataxe", 1), ("furmantle", 1), ("bandage", 12), ("cookedfish", 3)],
+        spells: 0,
+    },
+    Template {
         id: "mage",
         name: "Mage",
         desc: "Magery, Meditation, Wrestling. Fragile but deadly.",
@@ -5072,7 +5219,11 @@ speed = 3
             sp.iter().find(|d| d.id == "fireball").unwrap().words,
             "Naur"
         );
-        assert_eq!(templates_for(&p)[1].name, "Loremaster");
+        let t = templates_for(&p);
+        assert_eq!(
+            t.iter().find(|t| t.id == "mage").unwrap().name,
+            "Loremaster"
+        );
         let warn = pack_warnings(&p);
         assert_eq!(warn.len(), 3, "{warn:?}");
         assert!(warn.iter().any(|s| s.contains("balrog")));
@@ -5205,6 +5356,75 @@ pub fn erg_folk(
         (3, V_RAJA) => (&["the Amenokal Tariq ag Ulli"], "of the Azraq", &["We go between. Take that from the desert, and it is only distance."]),
         (4, V_RAJA) => (&["Grandmother Ngoma"], "of the Drum", &["When it comes for thee, child, do not run. Play it something. It has had a long day too."]),
         (5, V_RAJA) => (&["the Lady of the Spires"], "of the Glass", &["We were a city once. Then there was a very great deal of lightning."]),
+        _ => (&[], "", &[]),
+    }
+}
+
+/// The folk of the Bonemarch (`world/march.rs`): the hill clans in the west,
+/// the red city in the east, and those three who have a post of their own.
+#[allow(clippy::type_complexity)]
+pub fn march_folk(
+    v: usize,
+    (x, y): (i32, i32),
+) -> (
+    &'static [&'static str],
+    &'static str,
+    &'static [&'static str],
+) {
+    use crate::world::march as m;
+    if v == V_RAJA {
+        return match (x, y) {
+            m::PIT_POST => (&["Orla One-Ear"], "of the Bowl", &["Twenty gold to go in. What thou comest out with is thine own affair.", "Nobody is killed in my Bowl. Dead men tell nobody how good it was.", "I had two ears when I began. I won, that time."]),
+            m::STONE_POST => (&["Old Durn"], "who minds the stone", &["It does not mind how strong thou art. It minds whether thou comest back.", "My father lifted it. Then he put it down on his foot. We do not talk about the second part.", "Bend the KNEES."]),
+            _ => (&["Hallgerd Boar-Mother"], "of Hargath", &["We were here before the city, and after the giants. We mean to go on being here.", "A king? We tried one. He kept wanting things.", "Sit. Eat. If thou art an enemy thou canst be one after supper."]),
+        };
+    }
+    if x < 80 {
+        return match v {
+            V_FOLK => (
+                &["Brenna", "Torvald the Small", "Ysolt", "Garrick", "Una", "Fenn", "Morag", "Dagr", "Sunniva", "Hroc", "Keth", "Aud"],
+                "",
+                &[
+                    "Those are ribs. The hill is what they were ribs OF.",
+                    "In the city they pay to see a fight. Here one need only sit in the wrong chair.",
+                    "My grandfather killed a bear with a spoon. It was a big spoon. It was a small bear. He tells it otherwise.",
+                    "Lift the stone, and we will listen to thee. Lift it twice, and we will ask thee to move some furniture.",
+                    "When the mammoths go by, one takes off one's hat. They were here first as well.",
+                    "Lowlanders say that we have no manners. We have ONE. It is about the salt.",
+                    "Go round the marsh, not through. There are steps in there that are too high for anybody.",
+                    "It is not anger, the fury. It is only that one stops being polite to one's arms.",
+                ],
+            ),
+            V_GUARD => (&["Skarde", "Ragna", "Oslak", "Thyra"], "of the stakes", &["The gate is shut at night. It has no door in it. We shut it by standing there.", "Bears are no trouble. They knock."]),
+            V_SMITH => (&["Gunnhild Hammer-Hand", "Orm"], "the axe-smith", &["An axe is a door that one carries about.", "Both hands. It is called a great axe because thou wilt be tired."]),
+            V_HEALER => (&["Mother Nettle", "Eir"], "the bone-setter", &["Bite on this. No, not yet.", "Was it the stone, or the bear? One of them I do for nothing."]),
+            V_BARKEEP => (&["Big Asa", "Ulfar Two-Cups"], "of the mead-hall", &["Mead. There is also mead.", "Whoever sings pays half. Thou payest whole, whatever thou singest."]),
+            V_PROV => (&["Halla", "Ketil Packsaddle"], "the trader", &["Furs, rope, and things that fell off a cart. I was behind the cart."]),
+            _ => (&[], "", &[]),
+        };
+    }
+    match v {
+        V_FOLK => (
+            &["Dzora", "Karsh", "Ilka", "Dov", "Marisz", "Tamar", "Rusk", "Yevna", "Osk", "Bronka the Tall", "Sorrel", "Vash", "Imre", "Kasimira"],
+            "",
+            &[
+                "Red walls, red dust, red wine. One gives up on white shirts.",
+                "I have money on the hound tonight. The hound does not know. It would only worry.",
+                "Orla has never cheated anybody. She stands so that they cheat themselves.",
+                "There is a woman south of here who makes men out of clay. They do as they are told. I am thinking of having one.",
+                "Through the Ribs by daylight, please. After dark some of the smaller bones go for a walk.",
+                "The hill people came down to burn the city once. They stayed for the melons.",
+                "The inn is in its jaw, traveller. Nobody has been able to tell me where the REST of it is.",
+                "Something in Ummat is sitting down. I would like it to go on with that.",
+            ],
+        ),
+        V_GUARD => (&["Bardan", "Ilona", "Teg", "Rozsa", "Gorm the Lesser"], "of the red gate", &["What is done in the Bowl is the Bowl's affair. What is done outside it is mine.", "Swords in the sheath, hounds on the string, and no clay men after sunset."]),
+        V_SMITH => (&["Vasko", "Black Ilse"], "the armourer", &["They come to me before the fight for an edge, and after it for a new one."]),
+        V_MAGE => (&["Sabrath the Unasked", "Old Meret"], "the sorcerer", &["I can raise the dead. I do not. They are such poor company.", "Ishkeva and I were at school together. She was always good with her hands."]),
+        V_PROV => (&["Pasha Cumin", "Lidka"], "the merchant", &["Everything is for sale. I am told that I had a brother."]),
+        V_HEALER => (&["Sister Tansy", "Doctor Absalom"], "of the Bowl's surgeons", &["Busy? It is a fight night. It is always a fight night.", "Count thy fingers, and tell me. I shall wait."]),
+        V_BANKER => (&["Mazur", "the Widow Kreshin"], "the counting-house", &["We hold the stakes. We hold them very well."]),
+        V_BARKEEP => (&["Fat Lazar", "Nadja"], "the innkeeper", &["Red wine or redder?", "Mind thy head on the tooth."]),
         _ => (&[], "", &[]),
     }
 }

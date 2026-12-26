@@ -183,6 +183,8 @@ impl Game {
             (2, R_ROME) => &["brigand", "brigand", "barbarian"],
             (2, R_CHINA) => &["bandit", "bandit", "nomad"],
             (2, R_NORSE) => &["skeleton", "skeleton", "wolf"],
+            (2, R_MARCH) => &["bonehound", "bonehound", "claysoldier"],
+            (_, R_MARCH) => &["stonewight", "claysoldier", "claysoldier", "bonehound"],
             (2, _) => &["skeleton", "zombie", "orc"],
             (_, R_TROPICS) => &["tiger", "dacoitchief", "dacoit", "dacoit"],
             (_, R_ROME) => &["barbarian", "barbarian", "brigand", "wolf"],
