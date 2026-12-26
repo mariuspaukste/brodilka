@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (34, 128));
+        assert_eq!((p.quests.len(), p.folk.len()), (35, 132));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -2124,7 +2124,10 @@ fn eight_horses_pull_and_the_bowls_hold() {
         assert!(!gone(&g, "Bruno"));
         let there: Vec<_> = (g.ents.iter())
             .filter(|e| {
-                e.guise.is_some() && (205.0..226.0).contains(&e.x) && !e.name.contains("dog")
+                e.guise.is_some()
+                    && (205.0..226.0).contains(&e.x)
+                    && e.y < 300.0
+                    && !e.name.contains("dog")
             })
             .collect();
         assert_eq!(there.len(), 8);
@@ -3713,7 +3716,7 @@ fn a_quest_that_is_told_can_be_played_again() {
             (t.id, t.title.clone(), ends)
         })
         .collect();
-    assert_eq!(all.len(), 34);
+    assert_eq!(all.len(), 35);
     for (id, title, ends) in all {
         for how in ends {
             // (this is asked for twice, and of what is told only)
@@ -3946,6 +3949,152 @@ fn the_first_thing_he_stole_is_played() {
         assert!(known(p) && plate(p).is_some(), "{p}");
     }
     for p in ["roll:x", "roll:", "watch:6l1", "watch:3x1", "watch:3l"] {
+        assert!(!known(p) && plate(p).is_none(), "{p}");
+    }
+}
+
+/// The One Who Said No: slips on a rack, that are done to the letter; four
+/// who have a piece of it each; a road by night; and its three ends.
+#[test]
+fn the_one_who_said_no_is_played() {
+    use crate::bake::P_CLAYMEN;
+    const POTTER: &str = "Ishkeva the Potter";
+    const HIM: &str = "Forty-One";
+    const DUNYA: &str = "Dunya, who digs";
+    const DRUSK: &str = "Quartermaster Drusk";
+    for (seed, how, with, left) in [
+        (640, "ring", "lay bets", (201, 1808, 3)),
+        (1997, "dark yet", "come out white", (186, 1811, 2)),
+        (640, "other forty", "One has a hen", (195, 1788, 4)),
+    ] {
+        let mut g = shipped(seed);
+        let q = |g: &Game| g.tales.kept[&35].clone();
+        let at = |g: &Game, x: i32, y: i32| {
+            let c = g.map.cell(idx(x, y));
+            (c.o != O_NONE).then(|| (c.res as usize + 256).wrapping_sub(P_CLAYMEN))
+        };
+        assert_eq!((at(&g, 206, 1804), at(&g, 186, 1811)), (Some(0), Some(1)));
+        // (whoever is there can be come to, from the gate)
+        let (sx, sy) = g.map.way_in(crate::world::R_MARCH);
+        for who in [POTTER, HIM, DUNYA, DRUSK] {
+            let (x, y) = g.ents[g.person(who).unwrap()].home;
+            let way = g.map.find_path_as(sx, sy, x, y, 1, crate::world::PERSON);
+            assert!(way.is_some(), "{who}");
+        }
+        let him = g.person(HIM).unwrap();
+        assert!(g
+            .look_for(him)
+            .is_some_and(|l| l.skirt && l.eyes == 0xffa040ff));
+        talk(&mut g, POTTER);
+        say(&mut g, "never argue");
+        bye(&mut g);
+        watch(&mut g, &["What didst thou do", "I will ask"]);
+        // three wrong ways to fetch water, and the right one
+        talk(&mut g, POTTER);
+        say(&mut g, "How are they told");
+        bye(&mut g);
+        watch(
+            &mut g,
+            &[
+                "cat",
+                "That is all", // he minds it
+                "Take",
+                "well",
+                "Fill",
+                "home",
+                "Put",
+                "That is all", // again and again
+                "Fill",
+                "That is all", // the well
+                "Take",
+                "well",
+                "Fill",
+                "home",
+                "Put",
+                "Stop",
+            ],
+        );
+        let mut all = [
+            (
+                HIM,
+                "the matter",
+                vec!["thine arm", "told thee", "good pot"],
+            ),
+            (DUNYA, "clay come from", vec!["tell her"]),
+            (DRUSK, "forty men for", vec!["an inn"]),
+        ];
+        if seed == 1997 {
+            all.reverse();
+        }
+        for (who, what, then) in all {
+            assert_eq!(q(&g).stage, 1);
+            talk(&mut g, who);
+            say(&mut g, what);
+            bye(&mut g);
+            watch(&mut g, &then);
+        }
+        assert_eq!(q(&g).stage, 2);
+        assert!(q(&g).things.iter().any(|t| t.contains("ring")));
+        talk(&mut g, POTTER);
+        say(&mut g, "what is in him");
+        bye(&mut g);
+        watch(&mut g, &["stone", "devil", "husband"]);
+        assert_eq!(q(&g).stage, 3);
+        dusk(&mut g, false);
+        talk(&mut g, POTTER);
+        say(&mut g, "Is it time");
+        say(&mut g, "until dark");
+        bye(&mut g);
+        watch(
+            &mut g,
+            &[
+                "beg",
+                "order",
+                "stay HERE",
+                "Stop",
+                "Turn round",
+                "Why",
+                how,
+            ],
+        );
+        assert!(
+            q(&g).done && q(&g).journal.contains(with),
+            "{}",
+            q(&g).journal
+        );
+        assert!(q(&g).things.is_empty());
+        assert_eq!(at(&g, left.0, left.1), Some(left.2));
+        let gone = how == "dark yet";
+        g.quest_use(206, 1804);
+        g.quest_use(186, 1811);
+        for (who, what) in [
+            (HIM, "How art thou"),
+            (POTTER, "the Kiln"),
+            (DUNYA, "dig now"),
+            (DRUSK, "the forty"),
+        ] {
+            if who == HIM && gone {
+                let i = g.person(who).unwrap();
+                assert!(g.tales.away.contains(&g.ents[i].id));
+                continue;
+            }
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 40, "{who}");
+            bye(&mut g);
+        }
+        let save = g.save();
+        let mut h = shipped(seed);
+        assert!(h.load(&save));
+        run(&mut h, 0.3);
+        assert_eq!(at(&h, left.0, left.1), Some(left.2));
+        well(&h);
+        well(&g);
+    }
+    use crate::bake::plates::{known, plate};
+    for p in ["orders:------", "orders:twfhps", "orders:c-----"] {
+        assert!(known(p) && plate(p).is_some(), "{p}");
+    }
+    for p in ["orders:", "orders:twfhp", "orders:x-----"] {
         assert!(!known(p) && plate(p).is_none(), "{p}");
     }
 }

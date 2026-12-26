@@ -4,6 +4,7 @@
 use std::f32::consts::{PI, TAU};
 
 mod brood;
+mod clay;
 mod erg;
 mod fetes;
 mod lost;
@@ -317,7 +318,14 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 85] = [
+const PLATES: [(&str, fn() -> Art); 92] = [
+    ("one of them has turned round", clay::yard),
+    ("what the spade turned up", clay::ring),
+    ("forty on the north road", clay::road),
+    ("forty times why", clay::why),
+    ("a handle on either side", clay::handle),
+    ("under the thorn", clay::thorn),
+    ("what forty would like", clay::forty),
     ("a mender of spoons", nobody::mender),
     ("the hard winter", nobody::winter),
     ("somebody is there already", nobody::candle),
@@ -450,6 +458,10 @@ pub fn known(id: &str) -> bool {
     if let Some(s) = id.strip_prefix("watch:") {
         return nobody::watch_of(s).is_some();
     }
+    // (the slips of clay on a rack: what a man of clay is to do)
+    if let Some(s) = id.strip_prefix("orders:") {
+        return clay::orders_of(s);
+    }
     // (two lights over a bow, by night)
     if let Some(s) = id.strip_prefix("lights:") {
         return lost::lights_of(s).is_some();
@@ -505,6 +517,9 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     }
     if let Some(s) = id.strip_prefix("watch:") {
         return Some(nobody::watch(nobody::watch_of(s)?).done());
+    }
+    if let Some(s) = id.strip_prefix("orders:").filter(|_| known(id)) {
+        return Some(clay::orders(s.as_bytes()).done());
     }
     if let Some(s) = id.strip_prefix("lights:") {
         return Some(lost::lights(lost::lights_of(s)?).done());

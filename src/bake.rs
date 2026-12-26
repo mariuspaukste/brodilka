@@ -4356,7 +4356,11 @@ pub const N_POST: usize = 2;
 /// the Bonemarch's (`bake/march.rs`; which is which: `world/march.rs`)
 pub const P_MARCH: usize = P_POST + N_POST;
 pub const N_MARCH: usize = 20;
-pub const N_PROPS: usize = P_MARCH + N_MARCH;
+/// *The One Who Said No*, at the Kiln (`bake/march.rs`): a rack of orders,
+/// a thorn with a hole under it, and in flower; and two of clay at leisure
+pub const P_CLAYMEN: usize = P_MARCH + N_MARCH;
+pub const N_CLAYMEN: usize = 5;
+pub const N_PROPS: usize = P_CLAYMEN + N_CLAYMEN;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {

@@ -696,8 +696,8 @@ impl Map {
             ("mireape", 53, 1804, 7, 3),
             ("stonewight", 47, 1787, 6, 3),
             ("stonewight", 57, 1799, 6, 3),
-            ("claysoldier", 190, 1796, 5, 4),
-            ("claysoldier", 206, 1796, 5, 4),
+            ("claysoldier", 166, 1772, 6, 3),
+            ("claysoldier", 222, 1772, 6, 4),
         ]);
     }
 }

@@ -1024,7 +1024,9 @@ mod tests {
                 "help" => assert!(g.ents[foe].hp < 900, "nothing was thrown"),
                 _ => {}
             }
-            // it is slain: they think the better of one, and go home
+            // it is slain, where they can see it (some run a long way): they
+            // think the better of one, and go home
+            (g.ents[foe].x, g.ents[foe].y) = (g.ents[i].x + 1.5, g.ents[i].y);
             g.damage(foe, 5000, true);
             assert!(g.regard(i) >= 15, "{mv}: {}", g.regard(i));
             run(&mut g, 25.0);

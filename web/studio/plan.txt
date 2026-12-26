@@ -8479,3 +8479,441 @@ lua     return
 lua   end
 lua   say "\"Ask them,\" says the spoon-mender. \"Ask her at the gate; and the old one by the well; and that poor boy with the ink. They have got a piece of it each. I should only spoil it, telling it. I always leave out the end.\""
 lua end)
+# The One Who Said No, at the Kiln in the Bonemarch: written in Lua. A potter
+# whose men do as they are told, and one of them who does not.
+row 1804 206 3.109.4.0.0.150.230
+row 1811 186 3.109.4.0.0.120.231
+folk npc:6 203 1806 0 | Ishkeva the Potter | 6 203 1806 | They do not argue. That is the whole of the beauty of it. | Mind the third row. They are still soft. | I had a good hammer here. HE will have moved it. | $face 7 | $dress 3c4c5c a8a49c
+folk npc:6 205 1800 0 | Forty-One | 6 205 1800 | No. | Not like that. | Thou hast got it by the wrong end. | $as claysoldier
+folk npc:6 188 1809 0 | Dunya, who digs | 6 188 1809 | Red for men, grey for pots. White, one leaves alone. | My back says rain. My back has never been right yet. | $face 2 | $dress 8c5c3c 3a2418
+folk npc:6 187 1757 0 | Quartermaster Drusk | 6 187 1757 | Forty men, no wages, no boots, no opinions. I have done the sum three times. | It is all perfectly simple. That is what is so good about it. | $face 5 | $dress 8c2c24 2c2420
+quest 35 The One Who Said No
+lua -- The One Who Said No: what is in the forty-first man, and what the forty need.
+lua about("Ishkeva the Potter", "by her kiln, in the south-east of the Bonemarch",
+lua   "Ishkeva makes men out of clay, because the other sort argue. They have never given her any trouble. But on Tuesday she told one of them to carry something; and he looked at it, and he looked at her, and he said a word that she had not put in him.",
+lua   "cup=A handle on either side=a handle on either side", "thorn=Under the thorn=under the thorn", "why=What forty would like=what forty would like")
+lua
+lua local ishkeva = person "Ishkeva the Potter"
+lua local him     = person "Forty-One"
+lua local dunya   = person "Dunya, who digs"
+lua local drusk   = person "Quartermaster Drusk"
+lua
+lua local RACK  = spot(206, 1804)
+lua local THORN = spot(186, 1811)
+lua local TABLE = spot(201, 1808)
+lua local HEN   = spot(195, 1788)
+lua
+lua local ASK = "One of Ishkeva's clay men says No, and she cannot find out why; there is nothing wrong with the making of him. Learn from her how a man of clay is told what to do. Ask Forty-One himself, who stands a little way up the yard. Ask Dunya, west of the kiln, where the clay came from. And ask Quartermaster Drusk, in Zhurr, just south of the Bowl, what he wants with forty of them."
+lua
+lua local function known()
+lua   return (keep.told and 1 or 0) + (keep.him and 1 or 0) + (keep.dunya and 1 or 0) + (keep.drusk and 1 or 0)
+lua end
+lua local function learnt(k)
+lua   keep[k] = true
+lua   if known() == 4 then
+lua     stage(2)
+lua     journal "Forty-One wants more water in things, and puts the handles on the wrong side. He asks whether it is dark yet, for he was only lying down. The clay for him was dug from under a thorn tree; and there was a copper ring in it, a big one, that has been mended. And they say in Zhurr that Ishkeva had a husband once: one could hear them when the wind was in the south. Take the ring to Ishkeva."
+lua     mark("Ishkeva the Potter", ishkeva:spot())
+lua   else
+lua     journal(ASK)
+lua   end
+lua end
+lua local function asks(k) return stage() == 1 and not keep[k] end
+lua
+lua -- ------------------------------------------------------------- the orders
+lua -- Slips of clay are hung on a rack, and a man of clay does what is on them,
+lua -- in that order; and when he comes to the end he begins again.
+lua local SLIP = {
+lua   { "t", "Take up the jar" }, { "w", "Go to the well" }, { "f", "Fill it" },
+lua   { "h", "Come home" }, { "p", "Put it down" }, { "c", "Mind the cat" }, { "s", "Stop" },
+lua }
+lua local function on_rack(s) picture("orders:" .. s .. string.rep("-", 6 - #s)) end
+lua -- What he makes of it: true if there is water, and he has stopped.
+lua local function goes(s)
+lua   local at, held, full, set = "home", false, false, false
+lua   for n = 1, #s do
+lua     local c = s:sub(n, n)
+lua     if c == "s" then
+lua       if full and set and at == "home" then return true end
+lua       if n == 1 then return false, "He stops. He had not begun; but one could not wish for a better stop." end
+lua       return false, held and "He stops. He stands there, with the jar. A bird sits down on him. He would stand there until the hills wore out; he has been told to."
+lua         or "He stops. There is nothing in the jar, or there is nobody near it. He is quite content."
+lua     elseif c == "c" then
+lua       return false, "He finds the cat. He sits down in front of it, and he minds it. The cat looks at him. It gets up, and goes round the kiln; and so does he. That is the last that anybody sees of either of them until supper."
+lua     elseif c == "t" then
+lua       if at == "well" then return false, "He bends down, at the well, where there is no jar; and he takes up what there is, which is the lid. He holds it as though it were a jar. He has great hopes of it." end
+lua       held, set = true, false
+lua     elseif c == "w" then
+lua       at = "well"
+lua     elseif c == "h" then
+lua       at = "home"
+lua     elseif c == "f" then
+lua       if not held then return false, "\"Fill it.\" He has no jar. He looks for what else IT might be; and he fills the WELL. He does it with sand, and he is very quick. It takes the two of you until noon to dig it out." end
+lua       if at == "home" then return false, "He fills it. He fills it with what there is; and here there is sand. He offers it to thee. It is a very full jar of sand." end
+lua       full = true
+lua     elseif c == "p" then
+lua       if not held then return false, "\"Put it down.\" He has got nothing. He thinks. He puts down his left arm; it comes off quite neatly. Ishkeva says a word, and goes for the glue." end
+lua       if at == "well" then return false, "He puts it down by the well. It is a good place for a jar, and it is no use to anybody." end
+lua       held, set = false, true
+lua     end
+lua   end
+lua   if full and set then
+lua     return false, "It is perfect. He sets it down in front of thee, and there is not a drop spilt; and he looks at the rack; and there is nothing more on it. So he begins again. He takes up the jar. He goes to the well. By the ninth time he has worn a path; and thou canst not get near the rack for the water."
+lua   end
+lua   if held then
+lua     return false, "And he comes to the end of the slips, with the jar still in his arms; and so he begins again, and takes up the jar. He has it already. He tries to take it up MORE. One can hear it crack."
+lua   end
+lua   return false, "He comes to the end of it, and begins again; and then again. He walks to and fro, in the sun, like somebody who has forgotten why he came into the room. The jar has not moved."
+lua end
+lua local function lesson()
+lua   while true do
+lua     local s = ""
+lua     on_rack(s)
+lua     while #s < 6 do
+lua       local list, key = {}, {}
+lua       for _, v in ipairs(SLIP) do
+lua         if not s:find(v[1], 1, true) then
+lua           list[#list + 1] = v[2]
+lua           key[#key + 1] = v[1]
+lua         end
+lua       end
+lua       if #s > 0 then list[#list + 1] = "That is all of it. Go!" end
+lua       local n = choose(list)
+lua       if n > #key then break end
+lua       s = s .. key[n]
+lua       sound "creak"
+lua       on_rack(s)
+lua     end
+lua     local ok, what = goes(s)
+lua     if ok then return end
+lua     sound "thud"
+lua     say(what)
+lua     say "\"He did what it SAYS,\" says Ishkeva. She takes the slips down. \"That is not the same as what thou meanest. It took me four years to find that out; and I have not got all the footprints out of the roof. Again. He takes the jar, he brings it back with water in it, he puts it down; and what must he do THEN?\""
+lua   end
+lua end
+lua
+lua on.use(RACK, function()
+lua   if done() then
+lua     tell(keep.ending == "why" and "There is one slip on it. It has been there for some time. It says: WHAT WOULDST THOU LIKE?"
+lua       or "Slips of clay, with signs in them. On the back of one somebody has scratched, with a nail: SAYS WHO?")
+lua   else
+lua     tell "Slips of clay, as big as a hand, hung up on nails. A jar; a well; a kiln; a cat. The one with the hand on it is more worn than all the others."
+lua   end
+lua end)
+lua on.use(THORN, function()
+lua   if done() and keep.ending == "thorn" then
+lua     tell "It is white all over. There are two cups at the foot of it, and in the one the tea is still warm."
+lua   elseif done() then
+lua     tell "Somebody has filled in the hole, and has patted it flat. There are two green leaves on the thorn. They do not match."
+lua   else
+lua     tell "A thorn tree, dead or thinking about it, and a hole beneath it. It is not an old hole. The clay is as red as a cut. It is about as long as a man."
+lua   end
+lua end)
+lua
+lua -- ------------------------------------------------------------- Forty-One
+lua him:topic(function()
+lua   if done() then return "How art thou?" end
+lua   if asks "him" then return "What is the matter?" end
+lua   return stage() > 0 and "Art thou well?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "cup" and "\"Wet,\" says Maro. \"She leaves the cloth off. I have told her. I have told her for thirty-two years.\" He turns his head to see whether she has heard. She has. He looks very well."
+lua       or "\"I do not know,\" says Forty-One. He says it slowly, like somebody who has got a sweet in his mouth. \"Is it not GOOD? I have been not knowing since breakfast.\"")
+lua     return
+lua   end
+lua   if not asks "him" then
+lua     say "\"No,\" says Forty-One. He thinks it over. \"Is it dark yet?\""
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(him:spot())
+lua     picture "one of them has turned round"
+lua     say "There are forty of them, in rows, and they all look at the road. This one has turned round. He is looking at the kiln; and he has got the look of a man at somebody else's stove."
+lua     him:say "Too hot."
+lua     say "\"What is?\" thou sayest. \"She has got it too hot,\" says Forty-One. His voice comes from a long way in, like a voice in a jar. \"It wants the door open by a finger. They will crack. I have SAID.\""
+lua     local list = { "Lift up thine arm", "Who told thee that?", "Is that a good pot?" }
+lua     local asked = 0
+lua     while true do
+lua       local n = choose(list)
+lua       if n == 1 then
+lua         say "\"No,\" says Forty-One. He looks at the arm, to see how it is taking it. \"Why?\" says Forty-One."
+lua       elseif n == 2 then
+lua         say "\"Nobody TOLD me,\" says Forty-One. \"I have got eyes.\" He has. She has put them in with her thumb."
+lua       else
+lua         break
+lua       end
+lua       asked = asked + 1
+lua       if asked > 4 then say "He has begun to look at thy boots; and one can see that he has got something to say about those, too." end
+lua     end
+lua     say "There is a pot on the wall, and it is a good pot. He takes it down. He turns it round. He puts out one thumb, that has got no print on it; and he moves the handle over to the other side."
+lua     him:say "THERE."
+lua     say "It is on the wrong side now. Nobody could lift it, who was not left-handed. He is delighted with it."
+lua     say "\"Is it dark yet?\" says Forty-One. \"I was only lying down for a minute.\" And then he hears what he has said; and there is a long silence inside him, as there is in a well before the stone gets to the bottom."
+lua     picture() camera()
+lua     learnt "him"
+lua   end)
+lua end)
+lua
+lua -- ----------------------------------------------------------------- Dunya
+lua dunya:topic(function()
+lua   if done() then return "Where dost thou dig now?" end
+lua   if asks "dunya" then return "Where does the clay come from?" end
+lua   return stage() > 1 and "About the ring" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"By the STREAM,\" says Dunya. \"And I ask first. I say, is there anybody there? Out loud. Dost thou know how that looks?\" She leans on the spade. \"On Monday something said, *half a moment*,\" says Dunya. \"It was a frog. I think that it was a frog.\""
+lua     return
+lua   end
+lua   if not asks "dunya" then
+lua     say "\"I did not KNOW,\" says Dunya. \"There was no stone on it. There was a cup.\""
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(dunya:spot())
+lua     say "\"From the ground,\" says Dunya. She is not being funny. \"Forty of them I dug by the stream, and there was no more by the stream. And I said, Ishkeva, what about the last one? And she said, there is always more, look about thee, must I think of everything.\""
+lua     say "\"So I looked about me. There is a thorn tree, just there. And under it is the best red that I ever put a spade in. It came up like butter. It was as if somebody had been over it already; and got the stones out.\""
+lua     picture "what the spade turned up"
+lua     if choose("Was there anything in it?", "Didst thou tell her?") == 2 then
+lua       say "\"Tell her WHAT?\" says Dunya. \"It is clay. She was pleased with it. She said that it had some life in it.\" And then she hears that as well. She puts her hand in her pocket."
+lua     end
+lua     say "\"There was this,\" says Dunya. It is a ring, a copper one. It is too big for a woman, and it has been broken and mended, and whoever mended it was better at pots. \"I was going to ask whose it was,\" says Dunya. \"I was waiting for somebody to be in a good mood.\""
+lua     give "a copper ring"
+lua     picture() camera()
+lua     learnt "dunya"
+lua   end)
+lua end)
+lua
+lua -- ----------------------------------------------------------------- Drusk
+lua drusk:topic(function()
+lua   if done() then return "How are the forty?" end
+lua   if asks "drusk" then return "What are forty men for?" end
+lua   return stage() > 1 and "What didst thou write on it?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "why" and "\"I have had a LETTER from them,\" says Drusk. \"They would like it known that they are not coming. They have each of them put a reason. There is one who says that he has a hen.\" He has put it in a frame. He says that it is the accounts."
+lua       or "\"They stopped,\" says Drusk. \"In the road, all forty; and one of them asked me what I wanted a hill FOR. I have been three days on it. I have got as far as, to stand on.\" He looks at his boots. \"I have sent the hill people a cheese,\" says Drusk.")
+lua     return
+lua   end
+lua   if not asks "drusk" then
+lua     say "\"Two lines,\" says Drusk. \"I wrote it myself. She wanted another two gold, to look it over. Two GOLD! It is perfectly simple. Walk north. Take down what is in the way.\" He waits to be admired. \"What dost thou mean,\" says Drusk, \"and then what?\""
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(drusk:spot())
+lua     say "\"For HARGATH,\" says Drusk. He has got a map, and a feather. \"There is a fence there, and there is a fine hill inside it, with a view. And I have not been able to get anybody to go. They say, what have the hill people done to us? They say, it is raining. They say, on whose authority?\""
+lua     say "\"But a man of CLAY,\" says Drusk, \"does not say anything. One hangs it round his neck, and he goes. Tonight. Forty of them, by the north road; and I shall be having my supper.\""
+lua     local n = choose("There is an inn on the north road", "Ishkeva has one who says No", "And who will stop them?")
+lua     if n == 1 then
+lua       say "\"Is there?\" says Drusk. He finds it on the map. It has got a small drawing of a bed. \"Well,\" he says, \"it will not take them long.\" And then he does not say anything else, for a moment; and he moves his thumb, so that it is over the bed."
+lua     elseif n == 2 then
+lua       say "\"So she told me. I shall not pay for that one,\" says Drusk. \"I had a wife like that.\" He folds up the map. \"It is very quiet at home,\" says the quartermaster."
+lua     else
+lua       say "\"Stop them?\" says Drusk. \"What for? They have not STARTED yet.\""
+lua     end
+lua     say "\"And it is odd that she should mind so much,\" says Drusk. \"She used to have a husband. One could hear the two of them from HERE, with the wind in the south. Every day, for years: the clay, the kiln, which side one puts a handle. We used to lay bets on it. And then one day we could not hear it; and somebody said that he was dead.\" He puts the feather straight. \"It was a very dull summer,\" says Drusk."
+lua     camera()
+lua     learnt "drusk"
+lua   end)
+lua end)
+lua
+lua -- ------------------------------------------------------------- the ends
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 500) give("healpotion", 4)
+lua   fame(300) karma(400)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua local function morning()
+lua   fade(1) wait(1)
+lua   picture()
+lua   camera(ishkeva:spot())
+lua   fade(0, 2)
+lua   say "It gets light. They have walked home by themselves, since nobody had told them to, and nobody had told them not; and they are standing about the yard, in no sort of order; and each of them is looking at something else."
+lua   say "Ishkeva has made tea. She has put out two cups, and then she has stood there, with the second one in her hand; and she has looked at him, and at it, and at the kiln, and at anything."
+lua   ishkeva:say "Thou'lt go soft, if thou drinkest that."
+lua   him:say "No I shall not."
+lua   say "\"It is the first thing that I SAID to him,\" says Ishkeva, not to him. \"And it was the last. *Go and lie down, Maro.* I was busy; I had a kiln on. And he went. In thirty-one years he had not done one single thing that I told him.\" She sets down the cup. She does it extremely carefully. \"I have made forty who do as they are told,\" says Ishkeva. \"I thought that it was what I had wanted.\""
+lua   say "The copper ring is still in thy pocket. It has been listening. They are both of them looking at thee; and neither of them is going to be the one to say it."
+lua   local n = choose("Give him the ring", "\"Is it dark yet, Maro?\"", "Ask the other forty")
+lua   take "a copper ring"
+lua   if n == 1 then
+lua     say "He takes it. It has got to be turned a little, at the joint; it always had. It goes on. \"She never could solder,\" says Maro."
+lua     ishkeva:say "I never could SOLDER!"
+lua     sound "gain"
+lua     say "\"Too much flux,\" says Maro. \"I said so at the time.\" \"At the TIME,\" says Ishkeva, \"thou wast holding the lamp in the wrong PLACE!\" And it goes on from there. It goes by way of the lamp to the lamp-oil, and thence to somebody's mother. Down by the stream a heron gets up and leaves."
+lua     say "They have forgotten thee. Thou finishest his tea."
+lua     fade(1) build("Table for two potters", TABLE) wait(1)
+lua     picture "a handle on either side"
+lua     fade(0, 1)
+lua     say "There is a new sort of pot to be had, now, from the Kiln. It has got a handle on the left, and a handle on the right. Neither of them has given way. It turns out to be exactly what one wants, for a heavy pot; and people come for it from as far off as Karak Dhum."
+lua     finale("cup", "The red clay under the thorn was Maro, who was Ishkeva's husband for thirty-one years, and who never did as he was told but once. He has got his ring on. When the wind is in the south one can hear them in Zhurr; and people have begun to lay bets again.")
+lua   elseif n == 2 then
+lua     say "He turns his head; and there is all that light upon it, and on the kiln, and on the forty. \"No,\" says Maro. And then: \"It is a bit,\" he says. \"At the edges.\""
+lua     say "\"I was having such a good lie down,\" says Maro."
+lua     say "She opens her mouth. One can see it all go by behind her face: the door by a finger; the handles; the lamp; thirty-one years. And she shuts it. It is the only argument that she has ever lost on purpose."
+lua     ishkeva:say "Come on, then. I will do it properly."
+lua     fade(1) him:hide() clear(THORN) build("Thorn in flower", THORN) wait(1)
+lua     sound "wind"
+lua     fade(0, 2)
+lua     say "She does not let Dunya help. She wets him down herself; and she takes out all the stones. He tells her, for as long as he has got a mouth, how it ought to be done. She does it the other way. She puts the ring in last."
+lua     say "\"I was going to say something,\" says Ishkeva. She is on her knees. \"I had got it ready. I have had it ready for a year.\" She pats it flat; she has very good hands for that. \"It wanted more WATER,\" says Ishkeva. \"Thou wast right. Every time. I put more in, when thou hadst gone to bed.\""
+lua     picture "under the thorn"
+lua     sound "heal"
+lua     say "It has not flowered for as long as anybody can remember. It was only to spite her, she says. It has gone and done it now, all in a morning, with everybody LOOKING."
+lua     finale("thorn", "The red clay under the thorn was Maro, who was Ishkeva's husband for thirty-one years. He has gone to have his lie down. She takes her tea there, in the evening, and two cups; and she tells him what she has done with the kiln, and stops, to be contradicted. The thorn has come out white.")
+lua   else
+lua     say "\"Ask them WHAT?\" says Ishkeva."
+lua     say "Thou goest over to the nearest one. He is looking at a hen. He has got a slip round his neck still, and thou takest it off; and there is a clean place under it. \"What wouldst thou LIKE?\" thou sayest."
+lua     say "It is a very long time. Something happens in his forehead. One can see that there has never been anything there to do it with before."
+lua     say "\"That,\" says the man of clay."
+lua     sound "gain"
+lua     say "It is the hen. The next one would like to go up; he means, like the smoke. There is one who wants to know what is behind the hill; and one who would like to lie on his back; and one who says, might he have a little longer? And Maro goes along the rows behind thee, with his hands behind him, saying: \"There. THERE. Thou seest? One has only to be SHOWN.\""
+lua     fade(1) build("Clay man with a hen", HEN) wait(1)
+lua     picture "what forty would like"
+lua     fade(0, 1)
+lua     ishkeva:say "They are all going to ARGUE."
+lua     say "\"Yes,\" says Maro, with the greatest satisfaction; and he puts out a hand, for the ring; and she gives it to him, so that he shall have something to put it on for. \"With thee, mostly,\" says Maro."
+lua     finale("why", "Forty men of clay were asked what they would like. One has a hen. One flies a kite. One is still thinking about it, and has been given a stone to do it on. Maro, who was Ishkeva's husband, and is again, teaches them to say No; and Ishkeva has taught them to say thank you. The slips are used for roof tiles.")
+lua   end
+lua end
+lua
+lua -- ------------------------------------------------------------- the road
+lua local function north()
+lua   scene(function()
+lua     camera(ishkeva:spot())
+lua     picture "forty on the north road"
+lua     say "The drum has stopped. The rows are empty. There are eighty round marks in the dust, where they have stood; and they lead to the north, and they are all of them the same distance apart."
+lua     say "\"I have read it,\" says Ishkeva. \"He had left the copy.\" She has got it in her hand. \"*Walk north. Take down what is in the way.* That is ALL. He did not put a STOP. They will take down the inn; and they will take down Hargath; and then they will take down the hills, since those are in the way. And when they get to the sea they will begin upon that.\""
+lua     say "\"One cannot shout to them,\" says Ishkeva. \"They have not got ears for us. They only hear clay.\""
+lua     say "Everybody looks at Forty-One."
+lua     him:say "No."
+lua     say "\"There are people asleep in that inn,\" thou sayest. \"Thou couldst stop them.\" \"No,\" says Forty-One. He is not being unkind. It is only what comes first. Ishkeva has shut her eyes. \"He would not fetch in the WASHING,\" says Ishkeva, \"if one asked him.\""
+lua     while true do
+lua       local n = choose("I beg thee", "I order thee", "Whatever thou dost, stay HERE")
+lua       if n == 3 then break end
+lua       say(n == 1 and "\"No,\" says Forty-One. \"Thou'lt get thy knees wet,\" he says."
+lua         or "\"No,\" says Forty-One; and he looks at thee with real interest. \"Does that WORK?\" he says. \"With people?\"")
+lua     end
+lua     ishkeva:say "Yes! STAY there, Maro. It is no business of thine. Thou wouldst only do it wrong."
+lua     sound "thud"
+lua     say "He is over the wall. One would not have thought that a man of clay could run. One can feel it in one's teeth."
+lua     fade(1) wait(1) fade(0, 1)
+lua     say "Thou comest up with them on the north road, short of the inn. There is a light in the window; somebody is laughing. They walk by with their eyes like lamps. Left; and left; and left. Forty-One has gone along to the front, and is walking backwards before them, so as to be able to disagree. \"What do I SAY?\" he calls."
+lua     local list = { "Say: Stop", "Say: Turn round", "Say: Why?" }
+lua     while true do
+lua       local n = choose(list)
+lua       if n == 3 then break end
+lua       if n == 1 then
+lua         say "\"STOP,\" says Forty-One. And they do, all forty, with one foot. It is beautiful. And then they have done that; and they come to the end of the slip, and so they begin again at the top. WALK NORTH, it says there. Left; and left. They are nearer by the length of a cart."
+lua       else
+lua         say "\"TURN ROUND,\" says Forty-One. And round they go, like a door; and now what is in the way is ZHURR. From behind a bush there comes a sort of scream. It is the quartermaster. He has not been able to eat his supper. \"My HOUSE is there!\" cries Drusk. \"Turn them BACK!\" And Forty-One does; since nobody had asked HIM to."
+lua       end
+lua     end
+lua     him:say "WHY?"
+lua     say "The first of them has got his foot in the air. He looks at Forty-One. He looks at the slip about his neck; at the one side; and at the other. It is not there."
+lua     say "\"Why?\" says the first of them. He says it over his shoulder, to the next. It goes back down the road, from the one to the other, in the dark. *Why? Why? Why?* It gets to the last; and he has nobody behind him. So he turns round, and there is the quartermaster."
+lua     picture "forty times why"
+lua     sound "drum"
+lua     say "\"WHY?\" say forty men of clay."
+lua     say "\"Because,\" says Drusk. He has climbed on a box. \"Because there is a HILL. With a view!\" They wait. \"Because I SAY so,\" says Drusk. And then, since they are still waiting, and it is quiet, and nobody ever has before: \"I do not know,\" says the quartermaster, in quite another voice. \"I had an uncle who had a hill.\""
+lua     say "And that is the thing about WHY. One comes to the end of it; and one begins again at the top; and it is not on the slip. They will be there until the morning."
+lua     say "\"That is how it is DONE,\" says Forty-One to thee, kindly. \"Thou wast going about it all wrong.\""
+lua     morning()
+lua   end)
+lua end
+lua
+lua -- --------------------------------------------------------------- Ishkeva
+lua ishkeva:topic(function()
+lua   if done() then return "How is the Kiln?" end
+lua   if stage() == 0 then return "Do they never argue?" end
+lua   if asks "told" then return "How are they told what to do?" end
+lua   if stage() == 2 then return "I know what is in him" end
+lua   if stage() == 3 then return "Is it time?" end
+lua   return "What is to be done?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "cup" and "\"HOT,\" says Ishkeva. \"And it is going to stay hot; and he may stand there with the door in his hand until he BAKES.\" She has not had such a colour for years. \"I have not finished one pot since Tuesday,\" says Ishkeva happily."
+lua       or keep.ending == "thorn" and "\"I have opened the door by a finger,\" says Ishkeva. \"Only to see. They come out better.\" She looks round. She lowers her voice. \"I have not told him,\" says Ishkeva. \"I am waiting until he asks.\""
+lua       or "\"I have got forty of them,\" says Ishkeva, \"and every one has an OPINION. I said, carry that. And he said, what if we both took an end?\" She is looking at her hands, as if somebody had given them back to her. \"It is a great deal LIGHTER,\" says Ishkeva.")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     scene(function()
+lua       camera(ishkeva:spot())
+lua       say "\"NEVER,\" says Ishkeva. She has got clay to the elbow, and a thumb in somebody's eye. \"I have had the other sort. Whatever one says, it is the other thing. These, now. One hangs it up for them on a slip; and they do it. They do not say, but would it not be better. They do not stand BEHIND one, and breathe.\""
+lua       say "She gives the eye a turn. It looks at thee. \"Forty for Zhurr, by tonight,\" says Ishkeva; \"and one over, in case of cracks.\" And the thumb has stopped."
+lua       picture "one of them has turned round"
+lua       say "\"It is the one over,\" says Ishkeva. \"On Tuesday I hung it up for him. *Carry that.* And he looked at it; and he looked at me. And he said, NO.\""
+lua       if choose("What didst thou do?", "Perhaps it was heavy") == 2 then
+lua         say "\"It was a BASKET,\" says Ishkeva."
+lua       end
+lua       say "\"I got the hammer. It is only clay; one does not mind. I had it up over my head. And he looked at the hammer, and he said: *Not like that. Thou'lt hurt thy wrist.*\""
+lua       say "\"So I did not,\" says Ishkeva. She picks up a cloth, and puts it down again. \"There is nothing wrong with the making of him,\" she says. \"I did him just the same as the others. Something has got in. Find out what it is, wilt thou? I would do it myself.\" She does not look up the yard. \"I am busy,\" says Ishkeva."
+lua       if choose("I will ask about", "I say No, too") == 1 then
+lua         stage(1)
+lua         journal(ASK)
+lua       else
+lua         say "\"It is CATCHING,\" says Ishkeva."
+lua       end
+lua       picture() camera()
+lua     end)
+lua     return
+lua   end
+lua   if asks "told" then
+lua     scene(function()
+lua       camera(RACK)
+lua       say "\"By the slip,\" says Ishkeva. She has got a rack of them. \"Each has a sign on it. He does the first, and then the next one; and when he comes to the end of the row he begins again. That is all that there is to know. A child could do it.\" She gives thee a look; it is the look that one gives to a child. \"There is the jar, by the door. And there is the well. I want water. TELL him.\""
+lua       lesson()
+lua       sound "splash"
+lua       say "He takes up the jar. He goes to the well. He fills it, and comes home, and puts it down; and he stops. And there is water, and it is quiet; and it is like a sum coming out."
+lua       say "\"There,\" says Ishkeva. \"That is why there is a STOP. It is always the stop that they forget. One is so pleased with all the rest of it.\" She drinks. It is a moment before she says anything. \"Seventeen steps, there and back,\" says Ishkeva. \"HE used to go the other way about, by the thorn. Every day. I said, it is twenty-three. He said that he liked the thorn.\""
+lua       say "\"Who did?\" thou sayest."
+lua       say "\"Nobody,\" says Ishkeva. \"Mind the wet.\""
+lua       picture() camera()
+lua       learnt "told"
+lua     end)
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     scene(function()
+lua       camera(ishkeva:spot())
+lua       say "\"Well?\" says Ishkeva. \"What got in?\""
+lua       local list = { "A stone", "A devil", "A husband" }
+lua       while true do
+lua         local n = choose(list)
+lua         if n == 3 then break end
+lua         say(n == 1 and "\"I went through that clay three times,\" says Ishkeva. \"There was not a stone in it as big as a pea. Somebody had been before me.\" And she stops; and frowns, as if she had heard a step."
+lua           or "\"I have HAD one with a devil in,\" says Ishkeva. \"He was no trouble. He did the accounts.\"")
+lua       end
+lua       say "Thou puttest the ring down on the wheel. It goes round; the wheel does, a little, by itself, since she has got her foot on it; and she has taken away her foot. It is copper. It has been mended, not very well."
+lua       picture "what the spade turned up"
+lua       say "\"Under the thorn,\" thou sayest. \"She was not to know. There was only a cup.\""
+lua       say "She does not say anything. One would not have thought that there could be so much of it. All the way up the yard forty men look at the road."
+lua       say "\"I put a cup,\" says Ishkeva at last, \"because I could not think what to put on a STONE. They wanted to know what I would have on it. And everything that I thought of, I could hear him. *That is not how one spells it.*\""
+lua       say "\"Thirty-one years,\" says Ishkeva. \"MARO,\" she says; and it is not loud. Up the yard one of them has turned his head."
+lua       him:say "What is it NOW?"
+lua       sound "drum"
+lua       say "And there is a drum, a long way off, on the Zhurr road. It is the quartermaster, come for his forty. Ishkeva wipes her face with her arm, so that there is clay on it from the one side to the other. \"I have got to hang their slips on,\" she says. \"I have been PAID. Come back when it is dark. I shall know what to say to him by then. I have only had a year.\""
+lua       stage(3)
+lua       journal "It is Maro in the clay, who was Ishkeva's husband for thirty-one years. He lies under the thorn; or he did, until Dunya dug there. The forty have gone off with the quartermaster's slip about their necks. Come back to Ishkeva when it is dark."
+lua       mark("Ishkeva the Potter", ishkeva:spot())
+lua       picture() camera()
+lua     end)
+lua     return
+lua   end
+lua   if stage() == 3 then
+lua     if not night() then
+lua       say "\"It is not DARK,\" says Ishkeva. She has got as far as *Maro, I*. It is on a slip. There are eleven more of them, broken, in the bucket."
+lua       if choose("Wait here until dark", "I will come back") == 1 then
+lua         till(22)
+lua         north()
+lua       end
+lua       return
+lua     end
+lua     north()
+lua     return
+lua   end
+lua   say "\"Find out what it IS,\" says Ishkeva. \"Ask him; he will talk to anybody. Ask the girl who digs. And there is that man in Zhurr, with the feather; he has been here twice to look at them, and he counted their teeth.\""
+lua end)

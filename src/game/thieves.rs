@@ -761,7 +761,10 @@ impl Game {
                 }
                 continue;
             }
-            self.send_to(g, to, 1);
+            // (all the way: a step short may be the wrong side of a wall)
+            if !self.send_to(g, to, 0) {
+                self.send_to(g, to, 1);
+            }
             if self.rng.chance(0.12) {
                 if let Some(i) = self.find(g) {
                     let l = *self
@@ -1293,8 +1296,20 @@ mod tests {
     #[test]
     fn the_house_wakes_and_the_watch_comes() {
         let mut g = game();
-        assert!(g.give_job());
-        let j = g.thieves.job.clone().unwrap();
+        // (a house that is not a long way from every guard)
+        let mut j = None;
+        for _ in 0..40 {
+            assert!(g.give_job());
+            let at = g.thieves.job.as_ref().unwrap().at;
+            let near = (g.ents.iter())
+                .filter(|e| e.k == EK::Npc(V_GUARD) && !e.dead && e.fl == 0)
+                .any(|e| e.dist(at.0 as f32, at.1 as f32) < 14.0);
+            if near {
+                j = g.thieves.job.clone();
+                break;
+            }
+        }
+        let j = j.expect("a house with a guard near it");
         (g.ents[0].x, g.ents[0].y) = (j.at.0 as f32, j.at.1 as f32);
         g.pl.gold = 400;
         g.thieves.sack = 120;

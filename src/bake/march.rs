@@ -149,8 +149,267 @@ fn block(b: &mut B, at: V3, hx: V3, yaw: f32, k: usize) {
     bx(b, at, hx, yaw, ROCK[k % 4], S);
 }
 
+/// A thorn tree: bare, or white with it.
+fn thorn_tree(p: &mut P, [x, y]: [f32; 2], white: bool) {
+    let c = [0x4c3c30ff, 0x5c4a3aff];
+    let at = |a: f32, b: f32, z: f32| [x + a, y + b, z];
+    run(
+        p,
+        &[
+            at(0.0, 0.0, 0.0),
+            at(0.05, -0.04, 0.4),
+            at(-0.03, 0.03, 0.8),
+        ],
+        0.1,
+        0.065,
+        &c,
+        W,
+    );
+    for k in 0..9 {
+        let a = k as f32 / 9.0 * TAU + h(k, 1);
+        let r = 0.3 + 0.22 * h(k, 2);
+        let z = 1.05 + 0.45 * h(k, 3);
+        let tip = at(a.cos() * r, a.sin() * r, z);
+        run(
+            p,
+            &[
+                at(-0.03, 0.03, 0.72),
+                at(a.cos() * r * 0.5, a.sin() * r * 0.5, z - 0.14),
+                tip,
+            ],
+            0.045,
+            0.014,
+            &c,
+            W,
+        );
+        for j in 0..if white { 7 } else { 2 } {
+            let q = |n: usize| (h(k * 9 + j, n) - 0.5) * 0.34;
+            let e = [tip[0] + q(4), tip[1] + q(5), tip[2] + q(6) * 0.7];
+            if white {
+                let c = [0xf8f0e8ff, 0xf0d8d4ff, 0xffffffff, 0x64784cff][(k + j) % 4];
+                ball(p, e, 0.075, c, Mat::Leaf);
+            } else {
+                pr(p, tip, e, 0.014, 0.004, c[1], W);
+            }
+        }
+    }
+}
+/// The five of *The One Who Said No*.
+fn claymen(k: usize, p: &mut P, b: &mut B) {
+    let slip = |b: &mut B, at: V3, n: usize| {
+        bx(b, at, [0.018, 0.085, 0.1], 0.0, CLAY[n % 3], M);
+        bx(
+            b,
+            [at[0] + 0.02, at[1], at[2] + 0.02 * (n % 2) as f32],
+            [0.006, 0.045, 0.012],
+            0.0,
+            DARK,
+            M,
+        );
+        bx(
+            b,
+            [at[0] + 0.02, at[1] + 0.02, at[2] - 0.035],
+            [0.006, 0.012, 0.03],
+            0.0,
+            DARK,
+            M,
+        );
+    };
+    match k {
+        0 => {
+            for y in [-0.52f32, 0.52] {
+                pr(p, [0.0, y, 0.0], [0.0, y, 1.3], 0.05, 0.045, POLE[0], W);
+                pr(p, [-0.2, y, 0.02], [0.2, y, 0.02], 0.045, 0.045, POLE[1], W);
+            }
+            for (r, z) in [0.72f32, 1.2].into_iter().enumerate() {
+                pr(p, [0.0, -0.6, z], [0.0, 0.6, z], 0.035, 0.035, POLE[2], W);
+                for j in 0..4 {
+                    let y = -0.36 + j as f32 * 0.24;
+                    pr(
+                        p,
+                        [0.03, y, z],
+                        [0.05, y, z - 0.1],
+                        0.01,
+                        0.01,
+                        0xd8c8a0ff,
+                        M,
+                    );
+                    slip(b, [0.05, y, z - 0.2], r * 4 + j);
+                }
+            }
+        }
+        1 | 2 => {
+            thorn_tree(p, [-0.25, -0.1], k == 2);
+            if k == 1 {
+                // the hole, and what came out of it; and the spade
+                pr(
+                    p,
+                    [0.3, 0.1, 0.0],
+                    [0.42, 0.2, 0.0],
+                    0.24,
+                    0.22,
+                    0x2c1410ff,
+                    M,
+                );
+                for j in 0..12 {
+                    let a = j as f32 / 12.0 * TAU;
+                    ball(
+                        p,
+                        [0.36 + a.cos() * 0.33, 0.15 + a.sin() * 0.33, 0.02],
+                        0.07 + 0.05 * h(j, 7),
+                        CLAY[j % 3],
+                        S,
+                    );
+                }
+                pr(
+                    p,
+                    [0.1, 0.52, 0.05],
+                    [0.02, 0.56, 0.8],
+                    0.022,
+                    0.02,
+                    POLE[2],
+                    W,
+                );
+                bx(
+                    b,
+                    [0.11, 0.51, 0.12],
+                    [0.02, 0.08, 0.12],
+                    0.3,
+                    0x8c949cff,
+                    I,
+                );
+            } else {
+                for j in 0..14 {
+                    let (u, v) = (0.06 + 0.6 * h(j, 1), -0.2 + 0.7 * h(j, 2));
+                    ball(p, [u, v, 0.03], 0.1, CLAY[j % 3], S);
+                    ball(p, [u + 0.05, v, 0.12], 0.024, 0xfff4ecff, Mat::Leaf);
+                }
+                // two cups; the handles are not on the same side
+                for (y, d) in [(0.02f32, -1.0f32), (0.28, -1.0)] {
+                    pr(p, [0.55, y, 0.1], [0.55, y, 0.24], 0.055, 0.065, CLAY[2], M);
+                    ball(p, [0.55, y, 0.27], 0.045, DARK, M);
+                    pr(
+                        p,
+                        [0.55, y + d * 0.06, 0.22],
+                        [0.55, y + d * 0.11, 0.15],
+                        0.014,
+                        0.014,
+                        CLAY[1],
+                        M,
+                    );
+                }
+            }
+        }
+        3 => {
+            bx(b, [0.0, 0.0, 0.5], [0.26, 0.34, 0.035], 0.0, POLE[2], W);
+            for (x, y) in [(-0.2f32, -0.28f32), (0.2, -0.28), (-0.2, 0.28), (0.2, 0.28)] {
+                pr(p, [x, y, 0.0], [x, y, 0.48], 0.035, 0.035, POLE[1], W);
+            }
+            for y in [-0.6f32, 0.6] {
+                pr(p, [0.0, y, 0.0], [0.0, y, 0.28], 0.13, 0.13, POLE[0], W);
+            }
+            // the pot, with a handle on either side of it
+            pr(
+                p,
+                [0.0, 0.0, 0.62],
+                [0.0, 0.0, 0.68],
+                0.12,
+                0.13,
+                CLAY[2],
+                M,
+            );
+            pr(
+                p,
+                [0.0, 0.0, 0.76],
+                [0.0, 0.0, 0.86],
+                0.06,
+                0.075,
+                CLAY[2],
+                M,
+            );
+            ball(p, [0.0, 0.0, 0.92], 0.045, DARK, M);
+            for d in [-1.0f32, 1.0] {
+                let v = arc(6, |t| {
+                    [0.0, d * (0.09 + 0.12 * (t * PI).sin()), 0.82 - 0.2 * t]
+                });
+                run(p, &v, 0.02, 0.02, &[CLAY[1]], M);
+            }
+            for (x, y) in [(0.16f32, -0.22f32), (-0.12, 0.24)] {
+                pr(p, [x, y, 0.55], [x, y, 0.64], 0.045, 0.05, CLAY[0], M);
+            }
+        }
+        _ => {
+            clay_man(p, b, [0.0, -0.1], &CLAY);
+            // (he has been given a hat, too)
+            pr(
+                p,
+                [-0.02, -0.1, 1.6],
+                [-0.02, -0.1, 1.62],
+                0.24,
+                0.24,
+                0xd8b868ff,
+                Mat::Hair,
+            );
+            ball(p, [-0.02, -0.1, 1.69], 0.12, 0xc8a050ff, Mat::Hair);
+            pr(
+                p,
+                [0.05, 0.16, 1.15],
+                [0.26, 0.12, 1.0],
+                0.075,
+                0.065,
+                CLAY[0],
+                M,
+            );
+            pr(
+                p,
+                [0.05, -0.36, 1.15],
+                [0.26, -0.16, 0.98],
+                0.075,
+                0.065,
+                CLAY[0],
+                M,
+            );
+            // the hen does not mind
+            pr(
+                p,
+                [0.32, -0.12, 1.12],
+                [0.3, 0.08, 1.14],
+                0.11,
+                0.1,
+                0xf0ece0ff,
+                Mat::Hair,
+            );
+            ball(p, [0.33, 0.17, 1.27], 0.06, 0xf0ece0ff, Mat::Hair);
+            ball(p, [0.33, 0.16, 1.35], 0.03, 0xc83c2cff, M);
+            pr(
+                p,
+                [0.34, 0.22, 1.27],
+                [0.35, 0.28, 1.25],
+                0.02,
+                0.006,
+                0xe8a030ff,
+                M,
+            );
+            pr(
+                p,
+                [0.3, -0.2, 1.16],
+                [0.28, -0.32, 1.28],
+                0.06,
+                0.02,
+                0xd8d0c0ff,
+                Mat::Hair,
+            );
+            ball(p, [0.38, 0.17, 1.28], 0.012, DARK, M);
+        }
+    }
+}
+
 pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
     use crate::world::march as m;
+    if let Some(k) = kind.checked_sub(P_CLAYMEN).filter(|&k| k < N_CLAYMEN) {
+        claymen(k, p, b);
+        return true;
+    }
     let Some(k) = kind.checked_sub(P_MARCH).filter(|&k| k < N_MARCH) else {
         return false;
     };
