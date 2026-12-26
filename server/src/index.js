@@ -139,7 +139,7 @@ export default {
       status,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin', ...(ok ? { 'Access-Control-Allow-Origin': from } : {}) },
     });
-    if (request.method === 'GET') return say(200, { ok: true, what: 'The decision server of Brodilka', asks: ['towns', 'folk'], resting: resting > Date.now() ? new Date(resting).toISOString() : null });
+    if (request.method === 'GET') return say(200, { ok: true, what: 'The decision server of Brodilka', version: 2, asks: ['towns', 'folk'], resting: resting > Date.now() ? new Date(resting).toISOString() : null });
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: ok ? { 'Access-Control-Allow-Origin': from, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } : {} });
     }
