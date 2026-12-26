@@ -51,6 +51,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "[hut|talk|fly|hen]",
         "ask the hut near by to kneel, talk to who is near, have a witch fly over, or be turned into a hen (tp witch <n> goes to one)",
     ),
+    ("rounds", "", "who near by is up, at the inn or in bed, and when they go (try it with: time night)"),
     ("streets", "[talk|tag|hoop|kite]", "two of the townsfolk have a word; or children come out to play"),
     (
         "folk",
@@ -758,6 +759,7 @@ impl Game {
             "witch" => self.witch_console(a),
             "folk" => self.folk_console(a),
             "streets" => self.streets_console(a),
+            "rounds" => self.rounds_console(),
             "seed" => format!("seed {}", self.seed),
             "studio" | "build" => self.studio_console(a),
             "quest" | "quests" => self.quest_console(a),

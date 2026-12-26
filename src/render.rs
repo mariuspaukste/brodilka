@@ -32,6 +32,7 @@ mod see;
 use light::{SMOKE_FIRE, SMOKE_FORGE, SMOKE_TORCH};
 pub use see::{see, set_see, SEE_SIZES};
 mod dom;
+mod rounds;
 mod snow;
 mod south;
 mod stairs;
@@ -6950,6 +6951,9 @@ impl Game {
             if drawn {
                 return;
             }
+        }
+        if e.k != EK::Player && self.abed(e.id) && self.asleep(c, e, sx, sy, z, t) {
+            return;
         }
         if !afloat && self.draw_sprite(c, e, sx, sy, z) {
             // (a kite is above the roofs, and is drawn after them)

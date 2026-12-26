@@ -281,7 +281,7 @@ pub struct Tales {
     kept: BTreeMap<u16, Kept>,
     talk: Option<Talk>,
     /// folk a quest has sent somewhere, by name
-    sent: BTreeMap<String, (i32, i32)>,
+    pub(super) sent: BTreeMap<String, (i32, i32)>,
     log: VecDeque<String>,
     /// the creatures set down: which, of which quest, and by what name
     foe_of: Vec<(u32, u16, String)>,

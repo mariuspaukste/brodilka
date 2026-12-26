@@ -1347,6 +1347,7 @@ impl Game {
     pub fn boom(&mut self, p: V3, power: f32, by_player: bool, hurt: bool) {
         let reach = 2.5 + 3.0 * power;
         self.sfx(sfx::S_BOOM, p[0], p[1]);
+        self.wake_about(p[0], p[1], 16.0);
         // the steam carriages about it are thrown (`carriage.rs`)
         if !self.garage.cars.is_empty() {
             self.blast_cars(p, power, reach);

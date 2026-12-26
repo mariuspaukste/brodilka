@@ -55,6 +55,7 @@ pub mod quake;
 pub mod quests;
 pub mod rebuild;
 pub mod rot;
+pub mod rounds;
 pub mod runes;
 pub mod safari;
 pub mod scene;
@@ -1065,6 +1066,8 @@ pub struct Game {
     pub hearts: hearts::Hearts,
     /// what goes on in the streets (`game/streets.rs`)
     pub streets: streets::Streets,
+    /// who of the townsfolk is in bed (`game/rounds.rs`)
+    pub rounds: rounds::Rounds,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
     pub patrol: dolgrim::Patrol,
     /// seconds until the Shadow is worked out again
@@ -1351,6 +1354,7 @@ impl Game {
             coven: witches::Coven::default(),
             hearts: hearts::Hearts::default(),
             streets: streets::Streets::default(),
+            rounds: Default::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
             gloom_view: 0.0,
@@ -2076,6 +2080,7 @@ impl Game {
         self.coven_tick(dt);
         self.hearts_tick(dt);
         self.streets_tick(dt);
+        self.rounds_tick();
         self.hunters_tick();
         self.vampire_tick(dt);
         self.sail_bounds();
@@ -3842,6 +3847,9 @@ impl Game {
         if self.tales.away.contains(&self.ents[i].id) {
             return;
         }
+        if self.sleeper_tick(i, dt) {
+            return;
+        }
         // (whoever runs, runs)
         let pace = if self.ents[i].running { 3.7 } else { 2.0 };
         self.move_ent(i, pace, dt);
@@ -3879,7 +3887,12 @@ impl Game {
         e.ai_t = 3.0 + self.rng.f() * 6.0;
         let pd = self.ents[0].dist(self.ents[i].x, self.ents[i].y);
         // (the monks who have been at the wine will not stop talking)
-        let chatty = if v == V_DRUNKMONK { 0.65 } else { 0.3 };
+        let chatty = match v {
+            V_DRUNKMONK => 0.65,
+            // (a full inn has enough to say as it is)
+            _ if self.off_street(self.ents[i].id) => 0.07,
+            _ => 0.3,
+        };
         // one still speaking, or in talk with the player, is not cut off by
         // their own idle chatter
         let id = self.ents[i].id;
@@ -3946,6 +3959,10 @@ impl Game {
         // someone with a day of their own is where they are to be by now
         let post = self.post(i);
         if post.is_some_and(|at| self.to_post(i, at)) {
+            return;
+        }
+        // (to the inn, to bed, and back: `game/rounds.rs`)
+        if post.is_none() && self.round_turn(i, pd) {
             return;
         }
         let (hx, hy) = post.unwrap_or(self.ents[i].home);
@@ -4931,6 +4948,7 @@ impl Game {
                     if self.ents[i].dist(px, py) <= 3.0 {
                         self.reveal("You step out of hiding to speak.");
                         // they speak their line aloud, over their head, as in Pagan
+                        let woken = self.wake(i);
                         if let EK::Npc(v) = self.ents[i].k {
                             let (hx, hy) = self.ents[i].home;
                             let ch = if self.map.in_astra(hx, hy) && !star_folk(v).2.is_empty() {
@@ -4965,7 +4983,9 @@ impl Game {
                                     own.extend(e.council_said(t).map(String::from));
                                 }
                             }
-                            if self.reciting(id) {
+                            if let Some(l) = woken {
+                                self.ents[i].talk(l, 0xf0ead8ff);
+                            } else if self.reciting(id) {
                                 // a verse is not broken off to say good day
                             } else if !self.pl.ghost && !tale.is_empty() {
                                 let line = tale.join(" ");

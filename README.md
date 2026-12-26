@@ -917,6 +917,24 @@ and they run from a fight.
 
 In the console: `streets talk`, `streets tag`, `streets hoop`, `streets kite`.
 
+### The daily round
+
+The townsfolk have a day (`src/game/rounds.rs`). Each is up at an hour of their own
+with the light, and about the streets as ever; at noon some go to the inn for a
+bite, in the evening more of them do, and between nine and midnight they walk home
+one after another, lie down, in a bed or on a straw mat, and sleep till morning.
+Those who keep a shop sleep in it. A few sit late. Velaquara goes to bed later than
+anywhere. On the day of a red moon everybody is indoors by dusk; for a celebration
+they stay up.
+
+Nothing is refused for the hour: speak to a sleeper and they get up, say what they
+think of it, and sell, heal or tell their tale as by day. A blast or a fire wakes
+them, and one in four sleeps lightly. The guards walk all night, and innkeepers
+stay up to let rooms. Whoever a plan or a quest has named keeps to their own day.
+
+It is walked when you may see it, and otherwise simply so; none of it is saved. In
+the console `rounds` says who near by is up, at the inn or in bed, and when they go.
+
 ## The beasts of the streets
 
 The towns have their animals (`src/game/critters.rs`). Flocks of **pigeons**

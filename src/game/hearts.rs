@@ -227,6 +227,7 @@ impl Game {
             && !self.tales.away.contains(&e.id)
             && !(self.convoys.iter()).any(|c| c.members.iter().any(|m| m.0 == e.id))
             && !self.in_show(e.id)
+            && !self.abed(e.id)
             // (garlands, bales, a barricade and a stall go by the same name)
             && !(self.fair.iter()).any(|f| f.cast.iter().any(|c| c.0 == e.id))
             && !self.street.ents.iter().any(|s| s.0 == e.id)

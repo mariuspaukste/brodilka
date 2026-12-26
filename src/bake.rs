@@ -27,6 +27,7 @@ mod moonhall;
 mod norse;
 mod panda;
 pub mod plates;
+mod rest;
 pub mod revue;
 pub mod road;
 mod rooms;
@@ -4338,7 +4339,10 @@ pub const N_WITCH: usize = 15;
 /// somebody; a jarl's ship
 pub const P_LOST: usize = P_WITCH + N_WITCH;
 pub const N_LOST: usize = 4;
-pub const N_PROPS: usize = P_LOST + N_LOST;
+/// people asleep (`bake/rest.rs`): four in a bed, four on a mat
+pub const P_ABED: usize = P_LOST + N_LOST;
+pub const N_ABED: usize = 8;
+pub const N_PROPS: usize = P_ABED + N_ABED;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4409,6 +4413,7 @@ fn prop(kind: usize) -> Figure {
         || mandapa::build(kind, &mut p, &mut b)
         || moonhall::build(kind, &mut p, &mut b)
         || skar::build(kind, &mut p, &mut b)
+        || rest::build(kind, &mut p, &mut b)
         || witch::build(kind, &mut p, &mut b)
         || fetes::build(kind, &mut p, &mut b)
         || decked::build(kind, &mut p, &mut b)

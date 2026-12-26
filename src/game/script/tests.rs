@@ -2693,7 +2693,7 @@ fn the_fourth_was_laughing_is_played() {
                 .collect::<Vec<_>>()
         };
         match seat {
-            Some((who, _)) => {
+            Some((who, at)) => {
                 let v = two(&g, who);
                 assert!(v.len() == 1 && v[0].0, "{who}: {v:?}");
                 let pic = g.show_prop(v[0].1).unwrap();
@@ -2701,7 +2701,10 @@ fn the_fourth_was_laughing_is_played() {
                 assert!(g.dance_talk(v[0].1).is_some());
                 stand(&mut g, 100, 90);
                 assert_eq!(two(&g, who).len(), 1);
-                assert!(!two(&g, who)[0].0, "back in her seat");
+                // (or a step from it, as anybody may be from their place)
+                let i = g.find(two(&g, who)[0].1).unwrap();
+                let d = g.ents[i].dist(at.0 as f32, at.1 as f32);
+                assert!(d < 3.0, "back in her seat: {d}");
             }
             None => assert_eq!(g.shows.iter().map(|s| s.cast.len()).max(), Some(10)),
         }
