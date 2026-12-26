@@ -1,6 +1,6 @@
 # The decision server (see README.md here). Put online with `npx wrangler deploy`
 # in this folder, or from Cloudflare's page by joining it to this repository.
-name = "brodilka-mind"
+name = "brodilka"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 

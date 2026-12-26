@@ -11,8 +11,8 @@ the councils go by the game's own arithmetic and dice.
 2. Go to **Workers & Pages**, make a new one, and choose to **import a repository**.
    Let Cloudflare see `brodilka` on GitHub, and pick it.
 3. Set the **root directory** to `server`. Leave the build command empty; the
-   deploy command is `npx wrangler deploy`. The name is `brodilka-mind`.
-4. Deploy. Its address is like `https://brodilka-mind.<your-name>.workers.dev`.
+   deploy command is `npx wrangler deploy`. The name is `brodilka`.
+4. Deploy. Its address is like `https://brodilka.<your-name>.workers.dev`.
    Opened in a browser it says `"ok": true`.
 
 From then on it is put online again by itself with each change to the repository.
@@ -21,7 +21,7 @@ From then on it is put online again by itself with each change to the repository
 
 In the game's console (the `~` key, or Help → Console):
 
-    mind https://brodilka-mind.<your-name>.workers.dev
+    mind https://brodilka.<your-name>.workers.dev
 
 This is for the one device, to try it. For everybody, put the same address in
 `MIND_AT` in `web/main.js`. `mind` alone says how it is doing, `mind off` stops

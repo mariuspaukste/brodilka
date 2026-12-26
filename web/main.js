@@ -997,7 +997,9 @@ async function usePack() {
 // minutes, so the game never waits for it; and when it does not answer, or its
 // day's allowance is used up, it is left alone for a while and the councils
 // throw dice, as they do when there is none.
-const MIND_AT = ''; // where it is, for everybody: '' for none
+// where it is, for everybody: '' for none. (It answers only the game's own
+// page, so a copy run elsewhere does not ask it)
+const MIND_AT = location.hostname === 'mariuspaukste.github.io' ? 'https://brodilka.marius-paukshte.workers.dev/' : '';
 const MIND_KEY = 'brodilka.mind'; // this device's own: an address, or 'off'
 const mind = { until: 0, wait: 0, busy: false, told: 0, last: '' };
 const mindAt = () => { const v = lsGet(MIND_KEY); return v === 'off' ? '' : v || MIND_AT; };
