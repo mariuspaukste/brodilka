@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, thirty-three quests to play and to take apart (Quests, in the studio).
+# So far, thirty-four quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -8119,4 +8119,363 @@ lua     return
 lua   end
 lua   say(stage() == 3 and "\"No,\" says Thurid. \"But I have told him.\" By the light somebody is walking up and down, with his hands behind his back."
 lua     or "\"Not yet,\" says Thurid. She has the light down, and is quick about it.")
+lua end)
+# The First Thing He Stole, at Duskhold: written in Lua. A mender of spoons,
+# the captain of the watch, and a book in which everybody is.
+row 20 82 5.109.4.1.0.241.206
+row 43 71 4.109.4.1.0.136.207
+folk npc:6 72 42 0 | The spoon-mender | 6 72 42 | People are so careless with them. They leave them in drawers. | It is a good spoon. I have known it for years. | One silver, and it will be as if nobody had touched it. | $face 8 | $dress 4c4658 b8b4ac
+folk npc:6 77 31 0 | Captain Ashlar of the night watch | 6 77 31 | Nineteen years. I have very nearly had him twice. | If thou hast seen nobody, tell me at once. | Somebody has to stay awake. I have a list. | $face 5 | $dress 34466c 9c5c30
+folk npc:6 86 42 0 | Mother Tibb, by the well | 6 86 42 | I am older than that well. They dug it for me to sit by. | It is nothing of a winter, this. Thou hast not seen a winter. | $face 7 | $dress 5c4c60 e0dcd4
+folk npc:6 81 21 0 | Piers, who copies | 6 81 21 | Do not jog the table. | I am at G. There are a great many people at G. | One wrong letter, and there is somebody who never was. | $face 3 | $dress 4c5c44 5c3a20
+quest 34 The First Thing He Stole
+lua -- The First Thing He Stole: a man who is nobody, and how he came to be it.
+lua about("The spoon-mender", "by his rack of spoons, inside the west wall of Duskhold",
+lua   "There is a man in Duskhold who mends spoons by day. By night, they say, nobody goes in at people's windows. He has one more house to do; and he cannot manage the stairs. But this time it is not to take something out.",
+lua   "name=Two on one line=two on one line", "burn=A basket on the step=a basket on the step", "nobody=Nobody may pass=nobody may pass")
+lua
+lua local mender  = person "The spoon-mender"
+lua local captain = person "Captain Ashlar of the night watch"
+lua local tibb    = person "Mother Tibb, by the well"
+lua local piers   = person "Piers, who copies"
+lua
+lua local ROLL = spot(82, 20)
+lua local RACK = spot(71, 43)
+lua local STEP = spot(76, 32)
+lua
+lua local ASK = "The spoon-mender of Duskhold wants something put BACK in the castle, and will not say what, nor for whom. They call him Nobody. Find out who he is. Captain Ashlar of the night watch, by the castle gate, has been after Nobody for nineteen years. Mother Tibb, by the well, is older than everybody. And Piers, up in the keep, is copying the book in which everybody is written down."
+lua
+lua local function known()
+lua   return (keep.captain and 1 or 0) + (keep.tibb and 1 or 0) + (keep.piers and 1 or 0)
+lua end
+lua local function learnt(k)
+lua   keep[k] = true
+lua   if known() == 3 then
+lua     stage(2)
+lua     journal "In the hard winter, forty years ago, whoever was not in the Roll of Duskhold was put out at the gate. A child was left on the step in a basket; and in the morning she was in the book, on page four, with the name of the mason's boy; and nobody could remember the mason's boy any more. She is the captain of the watch. Go back to the spoon-mender. Thou knowest what was stolen; and whose it was."
+lua     mark("The spoon-mender", mender:spot())
+lua   else
+lua     journal(ASK)
+lua   end
+lua end
+lua local function asks(k) return stage() == 1 and not keep[k] end
+lua
+lua -- -------------------------------------------------------------- the captain
+lua captain:topic(function()
+lua   if done() then return "Is it a quiet night?" end
+lua   return asks "captain" and "Who is Nobody?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "name" and "\"He is under arrest,\" says the captain. \"I did it myself. I read it out to him. Robin Ashlar, by the hand of Robin Ashlar. He is to report to me on Sundays, at six; and he is to bring his own spoon.\" She looks very stern. \"He is always early,\" says the captain."
+lua       or keep.ending == "burn" and "\"Very,\" says the captain. She has got a basket under her desk. She says that it is evidence. It has a cushion in it, and she has been seen to eat her lunch out of it. \"He left the case open,\" says the captain. \"I look in at it, now and then.\""
+lua       or "\"I have had to let him in at the front,\" says the captain. \"It is the LAW. It is on a board. I have looked for a way round it; and there is Nobody there.\" She has got a cough. One would take it for a cough. \"He wipes his feet,\" says the captain. \"I will say that.\"")
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(captain:spot())
+lua     say "\"Nobody,\" says the captain, \"is a man of fifty or so, with a bad knee. He goes in at windows. He does not break anything. He takes the spoons.\" She has got it all written down. It is a very thick book, for spoons."
+lua     say "\"I have seen his back twice,\" she says. \"And I cannot arrest it. That is what nobody will understand. A charge begins with a NAME. I have written it out forty times. *I, captain of the night watch, do take up Nobody, and charge Nobody with theft.* And his lordship says, so it has been a quiet night, then?\""
+lua     if choose("And what is thine?", "That must be very trying") == 2 then
+lua       say "\"It is like being married,\" says the captain. \"Only that he does not leave his boots about.\" And then, since thou art still looking at her: \"Ashlar. ROBIN Ashlar. Go on. Everybody does.\""
+lua     else
+lua       say "\"Ashlar,\" says the captain. She waits. She has been here before. \"ROBIN Ashlar,\" says the captain. \"Go on. Everybody does.\""
+lua     end
+lua     say "\"It is a boy's name. I was left on the step, down there, in the hard winter. In a basket, that somebody kept spoons in. And the Roll says, *Robin Ashlar, the mason's*. So I went to see the mason, when I was seven; to ask if I might be his.\""
+lua     say "\"He had never had a girl,\" says the captain. \"He looked at me. He shut the door. He was not angry. I could hear him, on the other side of it; and he was not angry at all.\" She turns over a page. \"It is a good name,\" she says. \"I have kept it clean. But I have always felt that I ought to give it back to somebody.\""
+lua     camera()
+lua     learnt "captain"
+lua   end)
+lua end)
+lua
+lua -- ------------------------------------------------------------- Mother Tibb
+lua tibb:topic(function()
+lua   if done() then return "What was the boy called?" end
+lua   return asks "tibb" and "Was there ever a hard winter?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "name" and "\"ROBIN!\" says Mother Tibb. \"Robin Ashlar. He put a frog in my well. I have been trying to think of it for forty years; and on Thursday the lad read it out, twice, and there it was. I went straight up to him, and I boxed his ears.\""
+lua       or keep.ending == "burn" and "\"I had it,\" says Mother Tibb. \"The other morning; there was somebody going out at the gate, very early, and he took his hat off to me. And I said, mind the ice, ROBIN. And there was no ice. It was May.\" She thinks about it. \"It has gone again,\" says Mother Tibb."
+lua       or "\"Nobody,\" says Mother Tibb. \"It was in the reading. I said to the girl next to me, that is a funny sort of a name for a boy.\" She sucks her teeth. \"But he answered to it,\" says Mother Tibb. \"I looked round. And he had put his hand UP.\"")
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(tibb:spot())
+lua     say "\"There was ONE,\" says Mother Tibb."
+lua     picture "the hard winter"
+lua     sound "wind"
+lua     say "\"It was up to the sills. We ate the thatch. And the old lord said: whoever is in the Roll shall have bread; and whoever is not in the Roll shall go out at the gate. It had to be so, they told us. It always does have to.\" She has stopped knitting. \"Nineteen went out,\" says Mother Tibb."
+lua     say "\"And that same night, there is a basket on the step with a child in it. And there is no name on it. *Out*, says the clerk; *in the morning, when it is light*. He was not a wicked man, thou knowest. He had a list.\""
+lua     say "\"And in the morning they opened the book, to make sure. And there she WAS. Page four; in blue; as neat as you like. The door had been locked all night. There had been nobody in.\""
+lua     say "\"Nobody had been in,\" says Mother Tibb, slowly; as if it had been said to her a long time ago, and she had only now heard it."
+lua     picture()
+lua     say "\"There was a boy,\" says Mother Tibb. \"The mason's. Quick hands. He used to do my lock for me, when I had lost the key; he did it with a spoon. He went out at the gate that morning, behind the nineteen. Eleven years old. They let him. He was not on the list.\""
+lua     if choose("What was he called?", "Did he come back?") == 1 then
+lua       say "She opens her mouth. She looks at the well, as though it might be in there. \"Now, is that not strange,\" says Mother Tibb. \"I have had it on the tip of my tongue for forty years.\""
+lua     else
+lua       say "\"No,\" says Mother Tibb. \"Nobody came back.\" She counts her stitches. \"And that spring,\" she says, \"we began to miss the spoons.\""
+lua     end
+lua     camera()
+lua     learnt "tibb"
+lua   end)
+lua end)
+lua
+lua -- ------------------------------------------------------------------- Piers
+lua piers:topic(function()
+lua   if done() then return "How is the new Roll?" end
+lua   if asks "piers" then return "Is everybody in there?" end
+lua   return stage() == 3 and "How late dost thou work?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "name" and "\"It is most irregular,\" says Piers happily. \"Two on one line! I read them both. And two people said *Here*. I have had to rule the whole page again. I have put them side by side.\""
+lua       or keep.ending == "burn" and "\"There is not a mark on it,\" says Piers. \"I must have dreamt that there was a patch. I had been at it since four.\" He has bitten his pen right through. \"There was a very small heap of ash by my candle,\" says Piers. \"I swept it up. I did not write it down.\""
+lua       or "\"I READ it,\" says Piers. \"Out loud. *Nobody.* And his lordship said, who? And I said, nobody, my lord; and he said, then get on. And he SIGNED it.\" He has gone the colour of his paper. \"I have been through all the laws since then,\" says Piers. \"Does he know what Nobody is allowed to DO?\"")
+lua     return
+lua   end
+lua   if stage() == 3 then
+lua     say "\"Until I drop,\" says Piers. \"I put my head down for a moment at about eleven; and then it is morning, and I have got G on my face.\" He looks behind him. \"Old Wat goes up and down outside,\" says Piers. \"All night. With a lantern. He is very thorough. He never looks behind him, because he says that he has just been there.\""
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(piers:spot())
+lua     say "\"EVERYBODY,\" says Piers. \"It is the Roll of Duskhold. If one is in it, one may have a house, and a wife, and a grave. One may be hanged. If one is not in it one cannot be any of those. One is not anybody.\""
+lua     say "\"It is falling to bits; and so I am making it again, fair. And on Thursday I read it out before his lordship, from the beginning, every line; and he signs. And then this one goes on the fire.\" He should be pleased. He is wringing his hands, and there is ink on them, and now it is on his nose."
+lua     if choose("What is the matter with it?", "That is a great deal of reading") == 2 then
+lua       say "\"It is not the READING,\" says Piers; and he turns back three leaves, as if they were hot."
+lua     end
+lua     picture "roll:p"
+lua     say "\"Page four,\" whispers Piers. \"It is a patch. Somebody has cut a strip out, as long as a finger; and has stuck another one on; and has written on it. I should never have seen. It is beautifully done. It was done by a CHILD.\""
+lua     say "\"And there is a thing that I do not understand. One can see what was there before; it has pressed through. And it is the SAME NAME.\" He holds it up to the candle. \"Why would anybody steal a name, and put it back?\""
+lua     say "\"But a line that has been cut is not a line,\" says Piers. \"I shall have to say so. On Thursday. And whoever is standing on it is not in the book; and never was.\" He looks out of the window. Down at the gate the captain of the watch is counting her men. She does it twice, to be fair. \"I have not slept,\" says Piers."
+lua     picture() camera()
+lua     learnt "piers"
+lua   end)
+lua end)
+lua
+lua -- --------------------------------------------------------------- the Roll
+lua on.use(ROLL, function()
+lua   if done() then
+lua     tell "The Roll of Duskhold; new, and signed. It smells of glue. One finds that one is looking for somebody."
+lua   elseif stage() == 0 then
+lua     tell "It is a very large book, on a stand. It is open at G. There is a hand on it, with ink on, in case thou shouldst breathe."
+lua   else
+lua     tell "\"Do not TOUCH it,\" says Piers. He is awake. He has got his sleeve over page four."
+lua   end
+lua end)
+lua on.use(RACK, function()
+lua   if done() and keep.ending == "burn" then return end
+lua   tell "Spoons; about thirty of them, and no two alike. They have been very well mended. It comes to one that they had not been broken."
+lua end)
+lua
+lua -- --------------------------------------------------------------- the stairs
+lua -- One stands behind a pillar (the last figure), and old Wat goes up and down
+lua -- with his lantern: where he is, and which way he looks. One goes when his
+lua -- back is turned (2), and not else (1).
+lua local WAT = { "3l1", "2r1", "5l2", "1l2", "2r3", "5r3", "1l4" }
+lua local WHAT = {
+lua   "He is coming this way. One can hear his boots; and that he is counting.",
+lua   "At the end of the wall he turns round. He says a number. Now thou canst see his back.",
+lua   "He has got to the far end; and he has turned.",
+lua   "He goes by. He is so near that thou canst smell onions. And he goes on by.",
+lua   "And round he comes; behind thee, this time; and his light is coming along the floor like water.",
+lua   "He has gone past. He stops at the door. He tries the handle, and he is satisfied with it; and he stands there with his back to thee, and has a scratch.",
+lua   "He has turned; and has gone by; and he is right down at the other end, counting. And there is the door.",
+lua }
+lua local GOES = { 1, 2, 1, 2, 1, 2, 2 }
+lua local function stairs()
+lua   while true do
+lua     local bad = false
+lua     for n = 1, #WAT do
+lua       picture("watch:" .. WAT[n])
+lua       say(WHAT[n])
+lua       if choose("Stand still", "Go, now") ~= GOES[n] then bad = GOES[n] break end
+lua       if GOES[n] == 2 then sound "creak" end
+lua     end
+lua     if not bad then return end
+lua     if bad == 1 then
+lua       sound "shout"
+lua       say "The light falls upon thy boots; and then upon the rest. \"WHO IS THERE?\" says old Wat."
+lua       say "\"Nobody,\" thou sayest. It is all that thou canst think of."
+lua       say "There is a silence. \"Oh,\" says old Wat. \"That is all right, then.\" And he writes it down. But he is more careful, after that; he goes round again from the beginning. And so must thou."
+lua     else
+lua       say "Thou waitest. It is safe, behind a pillar. It is so safe that he has turned round, by and by, and has come back; and one is no further on. From the wall, outside, there is a very small sigh. *And again*, it says. *When his BACK is turned.*"
+lua     end
+lua   end
+lua end
+lua
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 500) give("lockpick", 6)
+lua   fame(300) karma(400)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua local function thursday()
+lua   fade(1) wait(1)
+lua   camera(piers:spot())
+lua   fade(0, 2)
+lua   sound "bell"
+lua   say "And on Thursday they read the Roll. It takes from ten until a quarter to four. Everybody is there; because one has to say *Here*."
+lua end
+lua
+lua local function night_job()
+lua   scene(function()
+lua     say "He comes with thee as far as the foot of the wall. It has begun to rain. He puts his hand flat upon the stones, as if it were a horse. \"There used to be a boy could go up that,\" says the spoon-mender."
+lua     say(player().thief and "\"Thou knowest the rest,\" he says. \"The light must not fall on thee. And on the SIDE of the foot.\""
+lua       or "\"There is only one rule,\" he says. \"The light must not fall on thee. When his back is turned, go. When it is not, be a wall. All the rest is shoes.\"")
+lua     fade(1) wait(1)
+lua     picture "watch:3l1"
+lua     fade(0, 1)
+lua     say "It is a long passage, with four pillars in it, and a door at the end. And there is old Wat."
+lua     stairs()
+lua     sound "creak"
+lua     say "The door is not locked. Thou goest in on the side of thy foot."
+lua     camera(ROLL)
+lua     picture "somebody is there already"
+lua     say "Piers is asleep on the letter G. And there is a candle; and somebody is standing at the Roll, who has taken off her glove, and has got one finger on page four."
+lua     captain:say "Shut the door. There is a draught."
+lua     say "She does not turn round. \"I thought that I would look it over, before he reads it,\" says the captain. \"One likes to see one's own name. It has got a corner coming up.\" She presses it down. It comes up."
+lua     say "\"I have been nineteen years after a thief,\" says the captain. \"And I have been standing on it.\""
+lua     say "\"Eleven years old,\" thou sayest; and thou tellest her. It does not take very long. It was only the one night. She listens to it with her back to thee; and once she puts out her hand, and moves the candle, so that there is not so much light."
+lua     captain:say "And he went out with the nineteen."
+lua     say "\"He was not on the list,\" thou sayest."
+lua     say "\"Where is he?\" says the captain. \"Down there in the rain,\" thou sayest, \"with his knee.\" And she laughs; and it goes wrong in the middle. \"I could take him up, now,\" says the captain. \"I have got his name. I should have to come along quietly.\""
+lua     say "Thou hast got the strip in thy hand. It weighs nothing at all. ROBIN ASHLAR, it says, THE MASON'S. She has turned round; and she looks at it; and she does not hold out her hand."
+lua     local n = choose("Give it to her", "Hold it to the candle", "Ask her for the pen")
+lua     take "a strip of the Roll"
+lua     if n == 1 then
+lua       say "She reads it. It is three words; and she is a quick reader. She is some time about it."
+lua       say "And then she sits down on Piers's stool, and gets out what every watchman has in his cap, which is a needle and red thread. \"There is room for two on a line,\" says the captain, \"if one writes small.\""
+lua       picture "roll:2"
+lua       sound "gain"
+lua       say "It is not neat. She has never pretended to be able to sew. When it is done she bites off the thread; and she goes to the window, and puts up the sash; and she takes a breath, like somebody who is going to stop a runaway cart."
+lua       captain:say "ROBIN ASHLAR!"
+lua       sound "thud"
+lua       say "Nobody has called him that for forty years. He falls off the wall."
+lua       thursday()
+lua       piers:say "Robin Ashlar... and, and Robin Ashlar."
+lua       say "\"HERE,\" say two people."
+lua       say "They have not planned it. They look at each other across the whole of the hall; and one of them is in a steel cap; and the other has gone very red, and has got his hat in both hands, and straw on him."
+lua       fade(1) wait(1)
+lua       picture "two on one line"
+lua       fade(0, 1)
+lua       say "He is taken up, that same evening, and is sentenced to supper. He sits down as though the chair might be somebody's. He looks at his spoon. He turns it over; he cannot help it. \"This is a good spoon,\" says Robin Ashlar."
+lua       captain:say "Put it DOWN."
+lua       finale("name", "There are two on one line of the Roll of Duskhold, sewn together with red thread; and when it is read they both say *Here*. Robin Ashlar mends spoons, inside the west wall, with his hood down. He is under arrest on Sundays. People have begun to find their own spoons in their own drawers; and nobody says a word about it.")
+lua     elseif n == 2 then
+lua       sound "spell"
+lua       say "It burns with a small blue flame. It is only as long as a finger. One can read it to the end; and it goes from the front, so that the last of it to go is the mason."
+lua       captain:say "That was evidence."
+lua       say "\"Of what?\" thou sayest."
+lua       say "\"I do not know,\" says the captain. \"I have not seen it.\" She takes the pen out of Piers's hand. He does not wake. She goes over her own line with it, once, slowly, from the one end to the other; and right across the place where the cut is. And there is no cut. There is a line, in blue. She puts the seal on it herself."
+lua       picture "roll:b"
+lua       say "\"It is mine, then,\" says the captain. \"I had better do something with it.\" And then she goes out, very fast, without her glove. But there is nobody at the foot of the wall. There is a dry place, on the stones, where somebody has been leaning."
+lua       fade(1) mender:hide() clear(RACK) build("Sack, full", STEP) wait(1)
+lua       picture "a basket on the step"
+lua       fade(0, 2)
+lua       sound "whistle"
+lua       say "They let him out at first light. \"Name?\" says the man on the gate. And before he can answer somebody has leant out of the window over his head, with her hair down. \"Nobody,\" says the captain. \"Let him by. He is with me.\""
+lua       say "And on the step there is a basket. It is an old one; it has been mended. In it there is every spoon that has been missed in Duskhold for forty years, and they have been polished. There is a note. NOBODY WAS HERE, it says; and on the back: KEEP IT. IT SUITS THEE."
+lua       finale("burn", "The strip is burnt. There is one Robin Ashlar in the Roll of Duskhold, and it is the captain of the night watch; and there is not a mark upon the line. The spoon-mender went out at the gate at sunrise with nothing in his hands. He left a basket on the step.")
+lua     else
+lua       say "\"The PEN?\" says the captain."
+lua       say "Thou tellest her what for. She looks at thee. She looks at the book. And something begins to happen to her face, beginning at one corner; it has the air of a thing that has not been used since the summer before last."
+lua       captain:say "Under N. Give it to me. Thy hand is shaking."
+lua       picture "roll:n"
+lua       sound "gain"
+lua       say "NOBODY, writes the captain of the night watch; and she blots it. *Of Duskhold. Spoons mended.* And the strip goes in behind page four, where there was a hole; so that when Piers holds it up to the light it is whole. \"That is his, for lending,\" says the captain. \"And this one is his own.\""
+lua       thursday()
+lua       piers:say "Nobody."
+lua       say "\"Who?\" says the lord of Duskhold. \"Nobody, my lord,\" says Piers. \"Then get ON with it, man,\" says the lord of Duskhold; and at a quarter to four he signs."
+lua       say "\"*Here*,\" says somebody at the back; too late, and rather quietly; as though he were trying it on."
+lua       say "It is the captain who reads out the laws. She does it every year. She has a very good voice. \"NOBODY,\" reads the captain, \"may go in at the gate after the bell. NOBODY shall have bread that has not earned it. NOBODY is above the law.\" She turns over the page; and she does not look up. \"It is all in here,\" says the captain. \"It has been in here the whole time.\""
+lua       fade(1) wait(1)
+lua       picture "nobody may pass"
+lua       fade(0, 1)
+lua       say "\"NAME?\" says the watch. \"Nobody,\" says Nobody. And they look at the board; and they look at each other; and they stand up straight, and let him by. He goes in at the FRONT. He says that he has never been so frightened in his life."
+lua       finale("nobody", "NOBODY, of Duskhold, spoons mended: it is in the Roll, under N, and the lord has signed it. Nobody may go in at the castle gate after the bell. Nobody is above the law. The captain of the watch reads it out to him on Fridays, in case there should be something that he has missed; and he brings the soup.")
+lua     end
+lua   end)
+lua end
+lua
+lua -- --------------------------------------------------------- the spoon-mender
+lua mender:topic(function()
+lua   if done() then return "How is trade?" end
+lua   if stage() == 0 then return "What do they call thee?" end
+lua   if stage() == 2 then return "I know what the first thing was" end
+lua   if stage() == 3 then return "Shall we go?" end
+lua   return "What is it that is to go back?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "name" and "\"Terrible,\" says Robin Ashlar. \"They keep on coming up to me, and using my NAME. I look round to see who it is.\" He holds a spoon to the light. \"She gave me the thread,\" he says. \"What was over. I do not know what one does with it. I have got it in a box.\""
+lua       or "\"I went in at a door,\" says Nobody. \"By the handle. And I went up the stairs in the MIDDLE; and somebody said good evening.\" He has had to sit down. \"It is not the same trade at all,\" says Nobody. \"There is a mat.\"")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     scene(function()
+lua     camera(mender:spot())
+lua     picture "a mender of spoons"
+lua     say(player().thief and "\"Thou hast come down on thy heel,\" says the spoon-mender. He has not looked up. \"I told thee. On the SIDE.\" And so it is him; by daylight, with a hammer the size of a finger. \"By night I take them out,\" says Nobody, \"and by day they bring me the others to be mended. One must have something regular.\""
+lua       or "\"Nobody,\" says the spoon-mender. He has not looked up. He has got a hammer the size of a finger, and a spoon, and there does not seem to be very much the matter with it. \"It saves time at the gate. They say, who goes there? And I tell them; and they go back in, and sit down.\"")
+lua     say "\"I have one more house to do,\" he says. \"I have been putting it off. And now there are the stairs.\" He looks up, over the roofs; and what he is looking at is the castle. \"Thou hast got knees,\" says the spoon-mender."
+lua     if choose("What is there to take?", "I do not do castles") == 1 then
+lua       say "\"To TAKE?\" says the spoon-mender. \"There is nothing to take. I took it. It is the first thing that I ever did take; and I want it put BACK.\""
+lua       say "\"What was it?\" thou sayest."
+lua       say "He turns the spoon over. He is upside down in it, and very small. \"If I say what it was,\" says the spoon-mender, \"I must say whose. And if I say whose, then I must say who I AM; and there, thou seest, we come to a difficulty.\" He gives the spoon a tap. \"It has got to be before Thursday,\" says the spoon-mender."
+lua       stage(1)
+lua       journal(ASK)
+lua     else
+lua       say "\"No,\" says the spoon-mender. \"Nobody does.\""
+lua     end
+lua     picture() camera()
+lua     end)
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     scene(function()
+lua     camera(mender:spot())
+lua     say "\"Well?\" says the spoon-mender."
+lua     local list = { "It was a loaf", "It was a name", "It was a child" }
+lua     while true do
+lua       local k = choose(list)
+lua       if k == 2 then break end
+lua       say(k == 1 and "\"I was hungry enough,\" he says. \"But they count loaves. No. They only count that sort of thing on Thursdays.\""
+lua         or "\"She was not stolen,\" says the spoon-mender, quite sharply. \"She was LEFT. It is not the same at all. I have never in my life taken anything that anybody was looking at.\"")
+lua     end
+lua     say "The hammer has stopped."
+lua     say "\"And whose?\" says the spoon-mender."
+lua     local own = { "The captain's", "The mason's", "Thine own" }
+lua     while true do
+lua       local k = choose(own)
+lua       if k == 3 then break end
+lua       say(k == 1 and "\"It is NOW,\" says the spoon-mender. \"It was not hers when I took it.\""
+lua         or "\"He only gave it to somebody,\" he says. He is looking at his own hands. \"He was a good father to it. He never said a word. I used to go by, of a night, and mend his gutter.\"")
+lua     end
+lua     say "He puts down the spoon. He undoes his coat; and his waistcoat; and something under that; and there it is, in a bit of oiled silk. It is a strip of old parchment, as long as a finger. ROBIN ASHLAR, it says, THE MASON'S, BORN IN MARCH."
+lua     picture "the hard winter"
+lua     say "\"They were going to put her out when it was light,\" says the spoon-mender. \"It wanted a name. And I could do the lock, and I could write; but I could not think of any names. I was eleven. I only KNEW the one.\""
+lua     say "\"There is just the one line to each. So I cut it out; and I made her a new one, on top. It took me all night. I did the R four times.\" He smiles at it. \"I had thought that I would only be lending it,\" says Nobody. \"And then I heard somebody call her by it, across the yard. And she turned round.\""
+lua     picture()
+lua     say "\"But there is a hole behind it,\" he says, \"and that boy up there has got a candle. If this were to be put in at the back, where it came from, it would be whole. It is the same name twice; a clerk would only think that another clerk had been drunk.\" He holds it out. It has taken him forty years. \"Tonight,\" says Nobody. \"Come to me here, when it is dark.\""
+lua     give "a strip of the Roll"
+lua     stage(3)
+lua     journal "The first thing that Nobody ever stole was his own name. He was the mason's boy, Robin Ashlar; and he cut himself out of the Roll, so that a child in a basket should have a line to stand on. The strip is to go back behind page four, before Piers reads it out on Thursday. Come to the spoon-mender when it is dark. The light must not fall on thee: go when the watchman's back is turned."
+lua     mark("The spoon-mender", mender:spot())
+lua     camera()
+lua     end)
+lua     return
+lua   end
+lua   if stage() == 3 then
+lua     if not night() then
+lua       say "\"By DAY?\" says the spoon-mender. \"What would people think?\""
+lua       if choose("Wait here until dark", "I will come back") == 1 then
+lua         till(23)
+lua         night_job()
+lua       end
+lua       return
+lua     end
+lua     night_job()
+lua     return
+lua   end
+lua   say "\"Ask them,\" says the spoon-mender. \"Ask her at the gate; and the old one by the well; and that poor boy with the ink. They have got a piece of it each. I should only spoil it, telling it. I always leave out the end.\""
 lua end)

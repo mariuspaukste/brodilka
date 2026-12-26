@@ -1,11 +1,16 @@
 //! What is about in the small hours (`game/thieves.rs`): a full sack, and a
-//! dark lantern set down by a coil of rope with its hook.
+//! dark lantern set down by a coil of rope with its hook. And two things of
+//! *The First Thing He Stole*: the Roll on its lectern, a rack of spoons.
 use super::*;
 
 const SACK: u32 = 0x8a7450ff;
 const SHADE: u32 = 0x6c5a3cff;
 
 pub(super) fn build(kind: usize, p: &mut Vec<Prim>, b: &mut Vec<BoxP>) -> bool {
+    if let Some(k) = kind.checked_sub(P_ROLL).filter(|&k| k < N_ROLL) {
+        roll(p, b, k);
+        return true;
+    }
     let Some(k) = kind.checked_sub(P_NIGHT).filter(|&k| k < N_NIGHT) else {
         return false;
     };
@@ -152,3 +157,146 @@ pub(super) fn build(kind: usize, p: &mut Vec<Prim>, b: &mut Vec<BoxP>) -> bool {
     }
     true
 }
+
+fn roll(p: &mut Vec<Prim>, b: &mut Vec<BoxP>, k: usize) {
+    if k == 0 {
+        // a turned post on a foot, a sloping top, and the book open on it
+        bx(b, [0.0, 0.0, 0.05], [0.26, 0.26, 0.05], OAK_DARK, Mat::Wood);
+        prim(
+            p,
+            [0.0, 0.0, 0.1],
+            [0.0, 0.0, 0.85],
+            0.09,
+            0.06,
+            OAK_LIT,
+            Mat::Wood,
+        );
+        prim(
+            p,
+            [0.0, 0.0, 0.45],
+            [0.0, 0.0, 0.5],
+            0.12,
+            0.12,
+            OAK_DARK,
+            Mat::Wood,
+        );
+        bx(b, [0.0, 0.0, 0.9], [0.27, 0.42, 0.035], OAK_LIT, Mat::Wood);
+        for s in [-1.0f32, 1.0] {
+            bx(
+                b,
+                [0.0, s * 0.18, 0.955],
+                [0.22, 0.175, 0.025],
+                0x6c2420ff,
+                Mat::Cloth,
+            );
+            bx(
+                b,
+                [0.0, s * 0.175, 0.985],
+                [0.2, 0.16, 0.02],
+                0xece0bcff,
+                Mat::Matte,
+            );
+            for q in 0..5 {
+                bx(
+                    b,
+                    [-0.14 + q as f32 * 0.07, s * 0.175, 1.007],
+                    [0.012, 0.12, 0.003],
+                    0x6c5438ff,
+                    Mat::Matte,
+                );
+            }
+        }
+        bx(
+            b,
+            [-0.15, -0.28, 1.009],
+            [0.03, 0.03, 0.003],
+            0xb83028ff,
+            Mat::Matte,
+        );
+        // a ribbon, and a candle to it
+        prim(
+            p,
+            [0.18, 0.02, 1.0],
+            [0.3, 0.03, 0.8],
+            0.02,
+            0.02,
+            0xb83028ff,
+            Mat::Cloth,
+        );
+        prim(
+            p,
+            [-0.12, 0.4, 0.93],
+            [-0.12, 0.4, 1.16],
+            0.035,
+            0.03,
+            0xf0e8d0ff,
+            Mat::Matte,
+        );
+        prim(
+            p,
+            [-0.12, 0.4, 1.19],
+            [-0.12, 0.4, 1.26],
+            0.03,
+            0.008,
+            0xffd060ff,
+            Mat::Glow,
+        );
+        return;
+    }
+    for y in [-0.6f32, 0.6] {
+        prim(
+            p,
+            [0.12, y, 0.0],
+            [0.0, y, 1.45],
+            0.035,
+            0.03,
+            OAK_DARK,
+            Mat::Wood,
+        );
+        prim(
+            p,
+            [-0.2, y, 0.0],
+            [0.0, y, 1.35],
+            0.03,
+            0.025,
+            OAK_DARK,
+            Mat::Wood,
+        );
+    }
+    for (row, z) in [1.4f32, 0.88].into_iter().enumerate() {
+        prim(
+            p,
+            [0.02, -0.66, z],
+            [0.02, 0.66, z],
+            0.03,
+            0.03,
+            OAK_LIT,
+            Mat::Wood,
+        );
+        for k in 0..7 {
+            let y = -0.5 + k as f32 / 6.0;
+            let c = [0xd4dce8ff, 0xe0b450ff, 0xb8c0ccff, 0xc08850ff][(k * 3 + row) % 4];
+            let l = 0.26 + 0.05 * ((k * 5 + row) % 3) as f32;
+            prim(
+                p,
+                [0.06, y, z - 0.03],
+                [0.06, y, z - l],
+                0.014,
+                0.014,
+                c,
+                Mat::Metal,
+            );
+            prim(
+                p,
+                [0.07, y, z - l - 0.02],
+                [0.07, y, z - l - 0.09],
+                0.045,
+                0.05,
+                c,
+                Mat::Metal,
+            );
+        }
+    }
+}
+const OAK_DARK: u32 = 0x5a3c22ff;
+const OAK_LIT: u32 = 0x8a6238ff;

@@ -528,6 +528,10 @@ three ends go by what the witch who lives in it has come to think of the player;
 *Nobody Is Steering*, at Skarvik and the Howes, of a boat that has been nine years
 coming in, a puffin who limps, and a dead jarl who has not been contradicted since
 his funeral (by night the boat is to be seen from the end of Skarvik's pier);
+*The First Thing He Stole*, at Duskhold, of a mender of spoons whom they call Nobody,
+the captain who has been nineteen years after him, and a line in the book in which
+everybody is (it is begun by day, whether or not one is of the thieves' trade; the
+scripts can ask that: `player().thief`);
 and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The journal's second tab lists them all (`src/game/ledger.rs`): those under
@@ -953,7 +957,8 @@ owner, who will not ask. After three jobs, and seven, your steps are softer; the
 locks grow harder and the sacks fuller. Nobody is hurt in any of it, and under a red
 moon not even thieves go out. The next day the town talks of it.
 
-In the console, by night: `thief`, `thief join`, `thief job`.
+In the console, by night: `thief`, `thief join`, `thief job`. Who Nobody is, is told
+in the quest *The First Thing He Stole*.
 
 ## The beasts of the streets
 

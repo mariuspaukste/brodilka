@@ -4346,7 +4346,10 @@ pub const N_ABED: usize = 8;
 /// a full sack; a dark lantern and a rope with a hook (`bake/night.rs`)
 pub const P_NIGHT: usize = P_ABED + N_ABED;
 pub const N_NIGHT: usize = 2;
-pub const N_PROPS: usize = P_NIGHT + N_NIGHT;
+/// the Roll of Duskhold on its lectern; a rack of mended spoons
+pub const P_ROLL: usize = P_NIGHT + N_NIGHT;
+pub const N_ROLL: usize = 2;
+pub const N_PROPS: usize = P_ROLL + N_ROLL;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {

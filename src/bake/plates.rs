@@ -7,6 +7,7 @@ mod brood;
 mod erg;
 mod fetes;
 mod lost;
+mod nobody;
 mod norse;
 mod nyanza;
 mod star;
@@ -316,7 +317,13 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 79] = [
+const PLATES: [(&str, fn() -> Art); 85] = [
+    ("a mender of spoons", nobody::mender),
+    ("the hard winter", nobody::winter),
+    ("somebody is there already", nobody::candle),
+    ("two on one line", nobody::two),
+    ("a basket on the step", nobody::gone),
+    ("nobody may pass", nobody::pass),
     ("nobody is steering", lost::round),
     ("that one is harald", lost::harald),
     ("the jarl at home", lost::jarl),
@@ -436,6 +443,13 @@ pub fn known(id: &str) -> bool {
             .parse::<usize>()
             .is_ok_and(|k| k < crate::game::fetes::FETES.len());
     }
+    // (a page of the Roll of Duskhold; and a corridor there, by night)
+    if let Some(k) = id.strip_prefix("roll:") {
+        return matches!(k, "p" | "2" | "b" | "n");
+    }
+    if let Some(s) = id.strip_prefix("watch:") {
+        return nobody::watch_of(s).is_some();
+    }
     // (two lights over a bow, by night)
     if let Some(s) = id.strip_prefix("lights:") {
         return lost::lights_of(s).is_some();
@@ -485,6 +499,12 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     }
     if let Some(f) = id.strip_prefix("face:").filter(|_| known(id)) {
         return Some(face(f.as_bytes()).done());
+    }
+    if let Some(k) = id.strip_prefix("roll:").filter(|_| known(id)) {
+        return Some(nobody::roll(k.as_bytes()[0]).done());
+    }
+    if let Some(s) = id.strip_prefix("watch:") {
+        return Some(nobody::watch(nobody::watch_of(s)?).done());
     }
     if let Some(s) = id.strip_prefix("lights:") {
         return Some(lost::lights(lost::lights_of(s)?).done());

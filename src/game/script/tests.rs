@@ -77,7 +77,7 @@ fn talk(g: &mut Game, name: &str) -> Vec<String> {
 /// Choose the answer that has these words; what is said then.
 fn say(g: &mut Game, words: &str) -> String {
     let Win::Ctx(who) = g.win else {
-        panic!("no one is spoken to");
+        panic!("no one is spoken to, for {words}: {:?}", g.tales.log);
     };
     let i = g.find(who).unwrap();
     let list = match g.tale_window(who) {
@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (33, 124));
+        assert_eq!((p.quests.len(), p.folk.len()), (34, 128));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -751,6 +751,8 @@ fn the_shipped_quests_stand_in_both_worlds() {
                 "Tamsil",
                 "Ithwen who mends",
                 "Borin at the back",
+                // (and one in the keep at Duskhold)
+                "Piers, who copies",
             ]
             .contains(&&*f.info.name)
             {
@@ -3711,7 +3713,7 @@ fn a_quest_that_is_told_can_be_played_again() {
             (t.id, t.title.clone(), ends)
         })
         .collect();
-    assert_eq!(all.len(), 33);
+    assert_eq!(all.len(), 34);
     for (id, title, ends) in all {
         for how in ends {
             // (this is asked for twice, and of what is told only)
@@ -3816,4 +3818,134 @@ fn played_again_it_ends_otherwise_and_pays_nothing() {
     let l = h.leaf(32).unwrap();
     assert_eq!(l.ends.iter().filter(|e| e.0.is_some()).count(), 2);
     well(&h);
+}
+
+/// The First Thing He Stole: three who have a piece of it each, a passage
+/// with a lantern in it, and its three ends.
+#[test]
+fn the_first_thing_he_stole_is_played() {
+    use crate::bake::P_ROLL;
+    const MENDER: &str = "The spoon-mender";
+    const CAPTAIN: &str = "Captain Ashlar of the night watch";
+    for (seed, how, with) in [
+        (640, "Give it", "red thread"),
+        (1997, "candle", "The strip is burnt"),
+        (640, "pen", "under N"),
+    ] {
+        let mut g = shipped(seed);
+        let q = |g: &Game| g.tales.kept[&34].clone();
+        let at = |g: &Game, x: i32, y: i32| {
+            let c = g.map.cell(idx(x, y));
+            (c.o != O_NONE).then(|| (c.res as usize + 256).wrapping_sub(P_ROLL))
+        };
+        assert_eq!((at(&g, 82, 20), at(&g, 71, 43)), (Some(0), Some(1)));
+        // (whoever is there can be come to, from the town)
+        let (sx, sy) = g.map.start;
+        for who in [
+            MENDER,
+            CAPTAIN,
+            "Mother Tibb, by the well",
+            "Piers, who copies",
+        ] {
+            let (x, y) = g.ents[g.person(who).unwrap()].home;
+            assert!(
+                g.map
+                    .find_path_as(sx, sy, x, y, 1, crate::world::PERSON)
+                    .is_some(),
+                "{who}"
+            );
+        }
+        g.quest_use(82, 20);
+        g.thieves.joined = seed == 1997;
+        talk(&mut g, MENDER);
+        say(&mut g, "call thee");
+        bye(&mut g);
+        watch(&mut g, &["to take"]);
+        let mut all = [
+            (CAPTAIN, "Who is Nobody", "And what is thine"),
+            ("Mother Tibb, by the well", "hard winter", "come back"),
+            ("Piers, who copies", "everybody", "great deal"),
+        ];
+        if seed == 1997 {
+            all.reverse();
+        }
+        for (who, what, then) in all {
+            assert_eq!(q(&g).stage, 1);
+            talk(&mut g, who);
+            say(&mut g, what);
+            bye(&mut g);
+            watch(&mut g, &[then]);
+        }
+        assert_eq!(q(&g).stage, 2);
+        talk(&mut g, MENDER);
+        say(&mut g, "first thing");
+        bye(&mut g);
+        watch(
+            &mut g,
+            &["loaf", "child", "a name", "mason", "captain", "Thine own"],
+        );
+        assert_eq!(q(&g).stage, 3);
+        assert!(q(&g).things.iter().any(|t| t.contains("strip")));
+        talk(&mut g, "Piers, who copies");
+        assert!(say(&mut g, "How late").contains("Wat"));
+        bye(&mut g);
+        dusk(&mut g, false);
+        talk(&mut g, MENDER);
+        say(&mut g, "Shall we go");
+        say(&mut g, "until dark");
+        bye(&mut g);
+        watch(
+            &mut g,
+            &[
+                "Go", // into the light
+                "Stand", "Stand", // too slow
+                "Stand", "Go", "Stand", "Go", "Stand", "Go", "Go", how,
+            ],
+        );
+        assert!(
+            q(&g).done && q(&g).journal.contains(with),
+            "{}",
+            q(&g).journal
+        );
+        assert!(q(&g).things.is_empty());
+        let burnt = how == "candle";
+        assert_eq!(at(&g, 71, 43).is_none(), burnt);
+        g.quest_use(82, 20);
+        for (who, what) in [
+            (MENDER, "How is trade"),
+            (CAPTAIN, "quiet night"),
+            ("Mother Tibb, by the well", "boy called"),
+            ("Piers, who copies", "new Roll"),
+        ] {
+            if who == MENDER && burnt {
+                let i = g.person(who).unwrap();
+                assert!(g.tales.away.contains(&g.ents[i].id));
+                continue;
+            }
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 40, "{who}");
+            bye(&mut g);
+        }
+        let save = g.save();
+        let mut h = shipped(seed);
+        assert!(h.load(&save));
+        run(&mut h, 0.3);
+        assert_eq!(at(&h, 71, 43).is_none(), burnt);
+        well(&h);
+        well(&g);
+    }
+    use crate::bake::plates::{known, plate};
+    for p in [
+        "roll:p",
+        "roll:2",
+        "roll:b",
+        "roll:n",
+        "watch:3l1",
+        "watch:5r4",
+    ] {
+        assert!(known(p) && plate(p).is_some(), "{p}");
+    }
+    for p in ["roll:x", "roll:", "watch:6l1", "watch:3x1", "watch:3l"] {
+        assert!(!known(p) && plate(p).is_none(), "{p}");
+    }
 }

@@ -1496,6 +1496,8 @@ impl Host for Hand<'_> {
                     t.sets("name", Value::str(&pl.name));
                     t.sets("female", Value::Bool(pl.female));
                     t.sets("ghost", Value::Bool(pl.ghost));
+                    // (of the thieves' trade: `thieves.rs`)
+                    t.sets("thief", Value::Bool(self.g.thieves.joined));
                     for (k, v) in [
                         ("hp", p.hp),
                         ("max_hp", p.mhp),
