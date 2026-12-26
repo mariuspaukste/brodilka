@@ -338,6 +338,11 @@ impl Game {
                     return;
                 }
             }
+            // a boat that has not come in
+            _ if (bake::P_LOST + 1..bake::P_LOST + bake::N_LOST).contains(&k) => {
+                self.lost_boat(c, k, sx, sy, z, t, lights);
+                return;
+            }
             // the witches': a pot, eyes in a skull (`render/witches.rs`)
             _ if (bake::P_WITCH..bake::P_WITCH + bake::N_WITCH).contains(&k) => {
                 self.witch_prop(c, k - bake::P_WITCH, x, y, sx, sy, z, t, lights);

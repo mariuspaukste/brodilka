@@ -6,6 +6,7 @@ use std::f32::consts::{PI, TAU};
 mod brood;
 mod erg;
 mod fetes;
+mod lost;
 mod norse;
 mod nyanza;
 mod star;
@@ -315,7 +316,14 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 72] = [
+const PLATES: [(&str, fn() -> Art); 79] = [
+    ("nobody is steering", lost::round),
+    ("that one is harald", lost::harald),
+    ("the jarl at home", lost::jarl),
+    ("he takes the tiller", lost::tiller),
+    ("they come in", lost::shore),
+    ("forty oars", lost::oars),
+    ("they go ahead", lost::ahead),
     ("under the house", brood::beneath),
     ("what it says", brood::says),
     ("is that thee", brood::home),
@@ -428,6 +436,10 @@ pub fn known(id: &str) -> bool {
             .parse::<usize>()
             .is_ok_and(|k| k < crate::game::fetes::FETES.len());
     }
+    // (two lights over a bow, by night)
+    if let Some(s) = id.strip_prefix("lights:") {
+        return lost::lights_of(s).is_some();
+    }
     // (an egg held up to a lamp, and what is in it)
     if let Some(s) = id.strip_prefix("egg:") {
         return brood::egg_of(s);
@@ -473,6 +485,9 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     }
     if let Some(f) = id.strip_prefix("face:").filter(|_| known(id)) {
         return Some(face(f.as_bytes()).done());
+    }
+    if let Some(s) = id.strip_prefix("lights:") {
+        return Some(lost::lights(lost::lights_of(s)?).done());
     }
     if let Some(s) = id.strip_prefix("egg:").filter(|_| known(id)) {
         return Some(brood::egg(s.as_bytes()).done());

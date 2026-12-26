@@ -352,7 +352,7 @@ mod tests {
         for seed in [640, 1997] {
             let mut g = game(seed);
             let (v, n) = g.ledger();
-            assert_eq!((v.len(), n[0], n[1], n[2]), (32, 0, 32, 0));
+            assert_eq!((v.len(), n[0], n[1], n[2]), (33, 0, 33, 0));
             assert!(n[3] > 50, "{n:?}");
             for e in &v {
                 assert!(e.sub.len() > 20, "{}: {}", e.title, e.sub);
@@ -420,7 +420,7 @@ mod tests {
         let mut g = game(640);
         g.ui_cmd("open:quests");
         assert_eq!(g.win, Win::Quests);
-        assert!(g.ui_json().contains("0 of 32 told"));
+        assert!(g.ui_json().contains("0 of 33 told"));
         g.ui_cmd("leaf:20");
         assert_eq!(g.win, Win::Quest(20));
         assert!(g.ui_json().contains("Moongate to China"));

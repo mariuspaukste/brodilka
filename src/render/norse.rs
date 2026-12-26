@@ -521,6 +521,58 @@ impl Game {
         }
     }
 
+    /// A boat that is seen by night, and by day is not: the one that goes
+    /// round, the one that goes ahead, the jarl's ship.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn lost_boat(
+        &self,
+        c: &mut Canvas,
+        k: usize,
+        sx: f32,
+        sy: f32,
+        z: f32,
+        t: f32,
+        lights: &mut Vec<(f32, f32, f32, u32)>,
+    ) {
+        if !self.lamps_lit() {
+            return;
+        }
+        let what = k - bake::P_LOST;
+        // round, and round; or up and down, as if it had somewhere to go
+        let (wide, turn) = [(0.0, 1.0), (62.0, 26.0), (100.0, 48.0), (96.0, 70.0)][what];
+        let a = t / turn * std::f32::consts::TAU;
+        let (x, y) = (sx + a.cos() * wide * z, sy + a.sin() * wide * 0.3 * z);
+        let flip = (a.sin() < 0.0) as u32;
+        let bob = (t * 1.6).sin() * 1.6;
+        // (it is not there every time that one looks)
+        let there = 0.78 + 0.16 * (t * 0.7).sin();
+        c.outline(0, 0.0);
+        for j in 0..3 {
+            let r = (24.0 + 9.0 * j as f32) * z;
+            c.haze(x, y, r, r * 0.4, with_a(0x90b0c0ff, 0.09));
+        }
+        if let Some(id) = self.sprites.props {
+            let (ax, ay) = bake::PROP_ANCHOR;
+            let (fw, fh) = (bake::PROP_FW, bake::PROP_FH);
+            c.alpha(there);
+            c.sprite(id, k, fw, fh, ax, ay, x, y + bob * z, z, flip);
+            c.alpha(1.0);
+        }
+        for j in 0..4 {
+            let u = (t * 0.05 + j as f32 * 0.25).fract();
+            let r = (18.0 + 16.0 * u) * z;
+            c.haze(
+                x + (u * 90.0 - 45.0) * z,
+                y - (6.0 + 5.0 * (j as f32 + t * 0.3).sin()) * z,
+                r,
+                r * 0.4,
+                with_a(0xc8d4e0ff, 0.2 * (u * std::f32::consts::PI).sin()),
+            );
+        }
+        let far = [0.0, 60.0, 110.0, 130.0][what];
+        lights.push((x, y - 14.0 * z, far, 0x7c8078ff));
+    }
+
     /// Those of Hrimland's things that burn or steam. True if this was all
     /// there is to draw.
     #[allow(clippy::too_many_arguments)]

@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (32, 124));
+        assert_eq!((p.quests.len(), p.folk.len()), (33, 124));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -3571,4 +3571,123 @@ fn it_has_sat_down_is_played() {
     }
     use crate::bake::plates::known;
     assert!(known("egg:cwb-") && known("egg:----") && !known("egg:wcbd") && !known("egg:cwb"));
+}
+
+/// Nobody Is Steering: who has seen what, the jarl who wants an argument, the
+/// two lights, and its three ends.
+#[test]
+fn nobody_is_steering_is_played() {
+    use crate::bake::P_LOST;
+    for (seed, how, boat, bird, with) in [
+        (640, "come ashore", None, Some(0), "Harald is on the roof"),
+        (1997, "berth", Some(3), None, "longship"),
+        (640, "There are others", Some(2), None, "a puffin steering"),
+    ] {
+        let mut g = shipped(seed);
+        let q = |g: &Game| g.tales.kept[&33].clone();
+        let at = |g: &Game, x: i32, y: i32| {
+            let c = g.map.cell(idx(x, y));
+            (c.o != O_NONE).then(|| c.res as usize + 256 - P_LOST)
+        };
+        let sea = |g: &Game| (at(g, 125, 1274), at(g, 154, 1281));
+        assert_eq!(sea(&g), (Some(1), Some(0)));
+        stand(&mut g, 153, 1280);
+        g.quest_use(154, 1281);
+        talk(&mut g, "Thurid of the light");
+        say(&mut g, "For whom");
+        say(&mut g, "nobody seen");
+        bye(&mut g);
+        let mut all = [
+            ("Harpooner Gro", "ever seen", true),
+            ("Old Skarde at the pots", "in the dark", false),
+            ("Nils, who counts them", "Harald", true),
+        ];
+        if seed == 1997 {
+            all.reverse();
+        }
+        for (who, what, scene) in all {
+            assert_eq!(q(&g).stage, 1);
+            talk(&mut g, who);
+            say(&mut g, what);
+            bye(&mut g);
+            if scene {
+                watch(&mut g, &[]);
+            }
+        }
+        assert_eq!(q(&g).stage, 2);
+        talk(&mut g, "Thurid of the light");
+        say(&mut g, "where Harald is");
+        say(&mut g, "in the boat");
+        say(&mut g, "behind thee");
+        bye(&mut g);
+        assert_eq!(q(&g).stage, 3);
+        dusk(&mut g, false);
+        talk(&mut g, "Vigdis, who sits with them");
+        say(&mut g, "borrow a light");
+        say(&mut g, "Knock");
+        bye(&mut g);
+        // civility gets one nowhere
+        watch(
+            &mut g,
+            &[
+                "at the back",
+                "I dare say",
+                "Hear them again",
+                "How true",
+                "Go out quietly",
+            ],
+        );
+        assert_eq!(q(&g).stage, 3);
+        talk(&mut g, "Vigdis, who sits with them");
+        say(&mut g, "borrow a light");
+        say(&mut g, "Knock");
+        bye(&mut g);
+        watch(&mut g, &["at the back", "It leaks", "Then why"]);
+        assert_eq!(q(&g).stage, 4);
+        assert!(q(&g).things.iter().any(|t| t.contains("light")));
+        dusk(&mut g, false);
+        talk(&mut g, "Thurid of the light");
+        say(&mut g, "second light");
+        say(&mut g, "Wait here");
+        bye(&mut g);
+        watch(
+            &mut g,
+            &[
+                "left", "left", // the Bird Rock
+                "left", "right", "left", "Hold", "Hold", how,
+            ],
+        );
+        assert!(
+            q(&g).done && q(&g).journal.contains(with),
+            "{}",
+            q(&g).journal
+        );
+        assert!(q(&g).things.is_empty());
+        assert_eq!(sea(&g), (boat, bird));
+        for (who, what) in [
+            ("Thurid of the light", "How is the light"),
+            ("Harpooner Gro", "seen the Sparrow"),
+            ("Old Skarde at the pots", "come in to Skarvik"),
+            ("Nils, who counts them", "How many"),
+            ("Vigdis, who sits with them", "old jarl"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 40, "{who}");
+            bye(&mut g);
+        }
+        // the same again, taken up from the other side of the world
+        g.console("tp 120 790");
+        let save = g.save();
+        let mut h = shipped(seed);
+        assert!(h.load(&save));
+        run(&mut h, 0.3);
+        assert_eq!(sea(&h), (boat, bird));
+        well(&h);
+        well(&g);
+    }
+    use crate::bake::plates::{known, plate};
+    for p in ["lights:01", "lights:35", "lights:95"] {
+        assert!(known(p) && plate(p).is_some(), "{p}");
+    }
+    assert!(!known("lights:71") && !known("lights:36") && !known("lights:3"));
 }

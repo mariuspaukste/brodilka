@@ -484,7 +484,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Thirty-two come with the game (`web/studio/plan.txt`), to be played and to be taken
+Thirty-three come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -525,6 +525,9 @@ in Amberwood, of a dance for three with a place kept in it, whose steps are to
 be got from what the others do about it, and who may come and dance them;
 *It Has Sat Down*, at Hollowbrook, of a house on hen's legs that is broody, whose
 three ends go by what the witch who lives in it has come to think of the player;
+*Nobody Is Steering*, at Skarvik and the Howes, of a boat that has been nine years
+coming in, a puffin who limps, and a dead jarl who has not been contradicted since
+his funeral (by night the boat is to be seen from the end of Skarvik's pier);
 and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The journal's second tab lists them all (`src/game/ledger.rs`): those under

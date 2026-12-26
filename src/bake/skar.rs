@@ -1390,7 +1390,175 @@ fn afar(p: &mut P, tail: bool) {
     );
 }
 
+/// One who rows, sat at `x`, his back to where he is going.
+fn rower(p: &mut P, x: f32, coat: u32, hair: u32, s: f32) {
+    let skin = 0xc8d0ccff;
+    pr(
+        p,
+        [x, 0.0, 0.26],
+        [x - 0.04, 0.0, 0.62 * s],
+        0.12,
+        0.13,
+        coat,
+        M,
+    );
+    for q in [-1.0f32, 1.0] {
+        let e = [x + 0.16, q * 0.2, 0.46];
+        pr(p, [x - 0.03, q * 0.13, 0.6 * s], e, 0.055, 0.05, coat, M);
+        pr(p, e, [x + 0.28, q * 0.13, 0.46], 0.045, 0.04, skin, M);
+        // the oar
+        pr(
+            p,
+            [x + 0.28, q * 0.1, 0.47],
+            [x + 0.2, q * 0.95, 0.12],
+            0.02,
+            0.02,
+            0xb8a078ff,
+            W,
+        );
+        pr(
+            p,
+            [x + 0.21, q * 0.82, 0.16],
+            [x + 0.19, q * 1.06, 0.06],
+            0.05,
+            0.04,
+            0xb8a078ff,
+            W,
+        );
+    }
+    ball(p, [x - 0.03, 0.0, 0.62 * s + 0.2], 0.1, skin, M);
+    ball(p, [x - 0.06, 0.0, 0.62 * s + 0.25], 0.1, hair, Mat::Hair);
+}
+/// The Sparrow; and who has her tiller.
+fn sparrow(p: &mut P, steered: bool) {
+    faering(p, true);
+    rower(p, 0.14, 0x8c4438ff, 0x9c6c3cff, 1.0);
+    rower(p, -0.36, 0x486c84ff, 0xd8c078ff, 0.86);
+    pr(
+        p,
+        [0.86, 0.0, 0.5],
+        [0.58, 0.04, 0.52],
+        0.025,
+        0.025,
+        0x8c6840ff,
+        W,
+    );
+    if steered {
+        puffin(p, [0.62, 0.03, 0.52], 0.95, PI);
+        // (and the light, on a stick, before)
+        pr(
+            p,
+            [-0.8, 0.0, 0.4],
+            [-0.84, 0.0, 0.92],
+            0.022,
+            0.018,
+            DARK,
+            W,
+        );
+        ball(p, [-0.84, 0.0, 0.98], 0.08, 0x80e8ffff, Mat::Glow);
+    }
+}
+/// Forty oars, as many of them as there is room for.
+fn jarls_ship(p: &mut P) {
+    let side = |s: f32, v: f32| {
+        arc(12, move |t| {
+            let u = t * 2.0 - 1.0;
+            let b = 0.26 * (1.0 - u.abs().powf(2.6));
+            [
+                u * 1.0,
+                s * b * (0.4 + 0.6 * v),
+                0.06 + 0.24 * v + 0.44 * u.abs().powi(5),
+            ]
+        })
+    };
+    for s in [-1.0f32, 1.0] {
+        for q in 0..4 {
+            chain(p, &side(s, q as f32 / 3.0), 0.06, 0.06, OAK[q % 3], W);
+        }
+        for k in 0..7 {
+            let x = -0.66 + k as f32 * 0.22;
+            let y = s * 0.26 * (1.0 - (x.abs()).powf(2.6));
+            ball(
+                p,
+                [x, y * 1.12, 0.32],
+                0.075,
+                [0xb83828ff, 0xe0b040ff, 0x3c6c94ff][k % 3],
+                M,
+            );
+            pr(
+                p,
+                [x, y, 0.26],
+                [x + 0.08, s * 0.72, 0.04],
+                0.016,
+                0.02,
+                0xb8a078ff,
+                W,
+            );
+        }
+    }
+    // a DRAGON, at the front; with teeth
+    chain(
+        p,
+        &[
+            [-0.98, 0.0, 0.56],
+            [-1.02, 0.0, 0.8],
+            [-0.96, 0.0, 0.98],
+            [-1.1, 0.0, 1.0],
+        ],
+        0.055,
+        0.045,
+        0xc89838ff,
+        W,
+    );
+    pr(p, [0.0, 0.0, 0.1], [0.0, 0.0, 1.62], 0.035, 0.025, DARK, W);
+    for k in 0..9 {
+        let y = -0.56 + k as f32 * 0.14;
+        let belly = 0.16 * (1.0 - (y / 0.62).powi(2));
+        let c = [0xb03428ff, 0xe8e0ccff][k % 2];
+        chain(
+            p,
+            &[
+                [-0.02, y, 1.52],
+                [-0.04 - belly, y, 1.14],
+                [-0.02, y * 0.94, 0.74],
+            ],
+            0.075,
+            0.075,
+            c,
+            M,
+        );
+    }
+    pr(
+        p,
+        [-0.02, -0.64, 1.54],
+        [-0.02, 0.64, 1.54],
+        0.03,
+        0.03,
+        DARK,
+        W,
+    );
+    ball(p, [0.8, 0.0, 0.62], 0.07, 0x80e8ffff, Mat::Glow);
+}
+
 pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
+    if let Some(k) = kind.checked_sub(P_LOST).filter(|&k| k < N_LOST) {
+        match k {
+            0 => {
+                for (x, y, r) in [
+                    (0.0f32, 0.0f32, 0.2f32),
+                    (0.16, 0.1, 0.13),
+                    (-0.14, 0.12, 0.12),
+                ] {
+                    ball(p, [x, y, 0.04], r, 0x7c7c84ff, Mat::Stone);
+                }
+                // (in profile: one would not know him from behind)
+                puffin(p, [0.0, 0.0, 0.22], 1.35, 2.2);
+            }
+            1 | 2 => sparrow(p, k == 2),
+            _ => jarls_ship(p),
+        }
+        return true;
+    }
     let Some(k) = kind.checked_sub(P_SKAR).filter(|&k| k < N_SKAR) else {
         return false;
     };

@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, thirty-two quests to play and to take apart (Quests, in the studio).
+# So far, thirty-three quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -7764,3 +7764,359 @@ lua       over("hen", 300, "It was somebody else's hen that was wanted; but it w
 lua     end
 lua   end)
 lua end
+# Nobody Is Steering, at Skarvik and the Howes: written in Lua. A puffin on a
+# stone, his back to the sea; and what goes round out there, by night.
+row 1281 154 2.109.4.2.0.140.192
+row 1274 125 6.110.4.0.0.120.193
+quest 33 Nobody Is Steering
+lua -- Nobody Is Steering: a boat that has not come in, and who is not in it.
+lua about("Thurid of the light", "by the light on the cliff at Skarvik, in Hrimland",
+lua   "There is one boat of Skarvik's that has not come in. It has been nine years. Somebody has been keeping a light for it; and on foggy nights somebody else has been seen rowing.",
+lua   "shore=Thy supper is cold=they come in", "jarl=Forty oars=forty oars", "ahead=The two who go ahead=they go ahead")
+lua
+lua local thurid = person "Thurid of the light"
+lua local gro    = person "Harpooner Gro"
+lua local skarde = person "Old Skarde at the pots"
+lua local nils   = person "Nils, who counts them"
+lua local vigdis = person "Vigdis, who sits with them"
+lua
+lua local HARALD = spot(154, 1281)
+lua local BLUE   = spot(150, 1280)
+lua local BOAT   = spot(125, 1274)
+lua
+lua local function known()
+lua   return (keep.gro and 1 or 0) + (keep.skarde and 1 or 0) + (keep.nils and 1 or 0)
+lua end
+lua local function learnt(k)
+lua   keep[k] = true
+lua   if known() == 3 then
+lua     stage(2)
+lua     journal "The boat goes round in the fog with two men at the oars, looking at the stern for orders; and there is nobody in the stern. Harald steered it. Every year on the ninth of April a puffin called Harald comes back to the cliff; he limps on the left foot, he shouts at the others for landing badly, and he looks at the light. Tell Thurid where her husband is."
+lua     mark("Thurid of the light", thurid:spot())
+lua   else
+lua     journal "The Sparrow went out from Skarvik nine years ago, and has not come in: Harald, who steered, and Ulf and Bjarni, who rowed. Who has seen anything? Harpooner Gro is out in all weathers. Old Skarde knows how one comes in to Skarvik in the dark. And Nils looks at the sea all day long, though it is only to count the birds."
+lua   end
+lua end
+lua local function asks(k) return stage() == 1 and not keep[k] end
+lua
+lua -- ------------------------------------------------------------------ Gro
+lua gro:topic(function()
+lua   if done() then return "Hast thou seen the Sparrow?" end
+lua   return asks "gro" and "Hast thou ever seen the Sparrow, out there?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "ahead" and "\"I followed them in on Thursday,\" says Gro. \"I could not see my own hand. And there was a blue light, and two men rowing, and a bird on the tiller, using language. I put my whole boat's length through a gap that I would not try at noon.\" She shakes her head. \"I said thank you,\" says Gro. \"One does.\""
+lua       or keep.ending == "jarl" and "\"I saw a sail,\" says Gro. \"At night, with no wind, going north. Forty oars, and two of them in time.\" She thinks about it. \"The old fellow was standing up in the front with his mouth open. Somebody was telling him that he was wrong.\""
+lua       or "\"No,\" says Gro. \"And it is a good thing not to see.\" She has taken off her hat to say it.")
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(gro:spot())
+lua     say "She does not answer straight away. She looks to see who is listening."
+lua     picture "nobody is steering"
+lua     sound "wind"
+lua     say "\"Three times,\" says Gro. \"In fog, always; and always at night. It goes round the Bird Rock. It is the Sparrow. I helped to tar her. Ulf has got the one oar and little Bjarni has got the other, and they are pulling as if there were a whale after them.\""
+lua     say "\"And round. And round. I called out. They both of them stopped, and looked; but not at me. They looked at the stern. That is what one does, dost thou see, when one is rowing: one has got one's back to it all. One looks at whoever is steering, to be told.\""
+lua     say "\"And there is nobody steering,\" says Gro."
+lua     picture() camera()
+lua     learnt "gro"
+lua   end)
+lua end)
+lua
+lua -- --------------------------------------------------------------- Skarde
+lua skarde:topic(function()
+lua   if done() then return "How does one come in to Skarvik?" end
+lua   if asks "skarde" then return "How would one come in here, in the dark?" end
+lua   return stage() == 3 and "Tell me again about the two lights" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"Follow the low one!\" says Skarde. \"There! Everybody knows it, now. There were two of them up all night, singing it. It has not got a tune. I made certain of that, when I made it up.\""
+lua     return
+lua   end
+lua   if stage() == 3 then
+lua     say "\"Two lights, the one behind the other,\" says Skarde, \"and the high one at the back. FOLLOW THE LOW ONE. If the low one is off to the left, go left. If it is to the right, go right. When the one is standing on top of the other, hold her so; and never mind what thou canst hear on either side.\""
+lua     return
+lua   end
+lua   say "\"With thy nose!\" says Skarde. \"That is what I always told them. Steer for the smell! One cannot miss it.\" He stirs. His face falls a little. \"I have not smelt it myself,\" says Skarde. \"It was only that people mentioned it.\""
+lua   say "\"In the old days there were two lights,\" he says. \"There was the one at the bottom, and there was one behind it, higher up. One light is only a light, dost thou see. It says, here is Skarvik; and so are the rocks. TWO lights are a road. One puts the low one under the high one; and one comes in down the middle.\""
+lua   say "\"But there was not the oil,\" says Skarde, \"for two.\" He looks up at the cliff; where a woman is letting down a basket on a pole. For as long as she takes to fill it there is no light in Skarvik at all. \"She is very quick,\" says Skarde."
+lua   learnt "skarde"
+lua end)
+lua
+lua -- ----------------------------------------------------------------- Nils
+lua nils:topic(function()
+lua   if done() then return "How many are there today?" end
+lua   if asks "nils" then return "Which one is Harald?" end
+lua   return stage() >= 2 and "Hast thou told him?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "shore" and "\"Four thousand and twelve,\" says Nils. \"Harald is on her roof. She says that he is not allowed in. He is always in.\""
+lua       or keep.ending == "jarl" and "\"Four thousand and eleven,\" says Nils. \"He will be back on the ninth of April. I have written it on the wall. He is going to be unbearable. He has been in a BATTLE ship.\""
+lua       or "\"Four thousand and eleven,\" says Nils. \"And one at sea. He comes in when the fog goes, for his breakfast; and he tells all the others about it, and they go and stand somewhere else.\"")
+lua     return
+lua   end
+lua   if stage() >= 2 then
+lua     say "\"One does not TELL Harald things,\" says Nils. \"Harald tells YOU.\""
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(nils:spot())
+lua     say "\"THAT one,\" says Nils. He points; there are about four hundred in that direction. \"By the light. He is always by the light.\""
+lua     picture "that one is harald"
+lua     say "\"They all of them come on the same day, the ninth of April,\" says Nils. \"And they look at the sea. That is what they are for. But Harald sits the wrong way round. He looks at the LIGHT. When it goes down to be filled he stands up; and when it goes up again he sits. Every time.\""
+lua     say "\"And he lands badly. It is his left foot. And if anybody else lands badly he goes up to them, and he SHOUTS. He walks up and down behind them, with his hands behind his back.\""
+lua     say "\"He has not got hands,\" thou sayest."
+lua     say "\"No,\" says Nils. \"But he HAS.\""
+lua     say "\"I did not call him Harald,\" says Nils. \"I only said it, once, when I was reading out the names on the stone in the church. And he turned round.\""
+lua     picture() camera()
+lua     learnt "nils"
+lua   end)
+lua end)
+lua
+lua -- --------------------------------------------------------------- Vigdis
+lua local ROUND = {
+lua   { "\"A ship,\" says the jarl, \"wants a DRAGON at the front. A big one. With teeth.\"",
+lua     { "It wants a man at the back", "How true, my lord" },
+lua     "\"At the BACK?\" says the jarl. \"What is there at the back?\" \"Whoever knows where it is going,\" thou sayest. He opens his mouth. Nobody has seen him do that, and nothing come out, since the reign of his grandfather." },
+lua   { "\"There has not been a shipwright,\" says the jarl, breathing rather fast, \"since my FATHER'S day. Not one! They cannot do it now. Look at that keel!\"",
+lua     { "I dare say, my lord", "It leaks. I am standing in it" },
+lua     "He looks. He gets down, with a good deal of clanking, and he looks underneath. \"That is DAMP,\" says the jarl. \"It is WATER,\" thou sayest. \"It is a very GOOD water!\" shouts the jarl; and he has got two spots of colour in his cheeks, which is not easily done." },
+lua   { "\"The dead,\" says the jarl, and he brings his fist down on a shield, \"want NOTHING. We have all that we need. We are at PEACE.\"",
+lua     { "Then why dost thou sit up with a light?", "They have earned their rest" },
+lua     "There is a very long silence. Somebody at the back, who has been dead for as long as he has, says: \"Ha.\"" },
+lua }
+lua local BEST = { 1, 2, 1 }
+lua local function jarl()
+lua   scene(function()
+lua     camera(vigdis:spot())
+lua     say "She knocks: three, and then one. \"It is only me!\" shouts Vigdis. \"I have brought somebody!\" And she says to thee, out of the side of her mouth: \"He was buried with his ship, his horse, his dog and forty men who agreed with him. It has been two hundred and ten years. Dost thou see? Do not be CIVIL.\""
+lua     fade(1) wait(1)
+lua     picture "the jarl at home"
+lua     fade(0, 1)
+lua     sound "groan"
+lua     say "It is a hall made of a ship. He is sitting up in the stern of it, in a gold helmet, by a small blue light. There are forty of them along the sides, with their hands on their knees. They look like people at a very long sermon."
+lua     say "\"I shall tell thee three things,\" says the jarl. They all of them settle a little lower. They have heard the three things."
+lua     while true do
+lua       local bad = false
+lua       for k, r in ipairs(ROUND) do
+lua         say(r[1])
+lua         if choose(r[2]) ~= BEST[k] then bad = true break end
+lua         say(r[3])
+lua       end
+lua       if not bad then break end
+lua       say "\"Quite so, quite so,\" murmur forty voices, all down the ship. The jarl looks at thee. The colour goes out of him, what there was. \"Yes,\" says the jarl. \"I thought that thou wouldst say that.\" He sighs. \"I shall tell thee three things,\" says the jarl."
+lua       if choose("Hear them again", "Go out quietly") == 2 then
+lua         say "Nobody notices. It has been tried before."
+lua         picture() camera()
+lua         return
+lua       end
+lua     end
+lua     say "The jarl has got up. He is seven feet high, and he is shaking. It is a moment before one can see that he is having a very good time."
+lua     say "\"I keep a light,\" roars the jarl, \"so that somebody will COME! There is gold under it! They creep in, and I rise up, and I say, WHO DARES? And what do they say? They say, I BEG YOUR PARDON! Every one of them!\" He wipes his eye with the end of his beard. \"What dost thou want? Not the gold. Say that thou dost not want the gold!\""
+lua     say "\"I want the light,\" thou sayest; and thou tellest him why."
+lua     say "\"Two men at the oars,\" says the jarl. \"And they go round for nine years, sooner than stop? With nobody to tell them?\" He looks along his own ship; where there are forty men, and forty oars, and nobody has moved since the lid went on. \"Hm,\" says the jarl. \"Take it. I can see to shout in the dark. And if those two should want a BERTH, thou mightest say that I am in all evenings.\""
+lua     picture()
+lua     give "the jarl's light"
+lua     stage(4)
+lua     journal "The jarl of the Howes has lent thee his light: it is small, and blue, and does not go out. He says that if two good oars should want a berth, he is in all evenings. Take it to Thurid, on the cliff at Skarvik, when it is dark. Hers is to be the low light, and his the high one behind it; and somebody will have to call out the way."
+lua     mark("Thurid of the light", thurid:spot())
+lua     camera()
+lua   end)
+lua end
+lua vigdis:topic(function()
+lua   if done() then return "How is the old jarl?" end
+lua   return stage() == 3 and "I want to borrow a light" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "jarl" and "\"OUT,\" says Vigdis. She has brought her knitting, and is sitting on his doorstep, looking at a hole in the hill the shape of a ship. \"I read them the news for eleven years, and he goes off without a word. He left a note. It says that I am wrong about prices.\""
+lua       or "\"They have elected somebody,\" says Vigdis. \"At the back; the one who said ha. He is to disagree on Tuesdays and Fridays. The jarl is beside himself. He threw an axe. I have not seen him so well in years.\"")
+lua     return
+lua   end
+lua   say "\"A blue one?\" says Vigdis. \"There is a blue one wherever there is gold; but they are flighty. They go out if one runs. The old jarl's does not go out. He sits up by it.\" She puts down her knitting. \"He will be up now, if it is dark,\" says Vigdis. \"Thou hadst better come and be introduced. People do go in without; and I have to post their hats home.\""
+lua   if choose("Knock, then", "Not just yet") == 1 then
+lua     if not night() then
+lua       say "\"He does not stir till nine,\" says Vigdis; and she gives thee half of a cheese, and reads thee the prices, until it is dark."
+lua       till(21)
+lua     end
+lua     jarl()
+lua   end
+lua end)
+lua
+lua -- --------------------------------------------------------------- Harald
+lua on.use(HARALD, function()
+lua   if done() then
+lua     tell "He looks at thee with his head on one side. He looks at thy feet; and it is clear that they are not where he would have put them."
+lua   elseif stage() >= 3 then
+lua     tell "\"Harald,\" thou sayest. He looks at thee, with one round eye; and then at the light, to see that it is still up; and then, for some time, at the fog. He shuffles over to the edge; and back. One cannot steer a boat that one cannot find."
+lua   else
+lua     tell "It is a puffin. It is sitting with its back to the sea; and it looks at thee as if thou hadst come in late."
+lua   end
+lua end)
+lua
+lua -- -------------------------------------------------------- the bringing in
+lua -- What one sees over the boat's bow: the low light, against the high one
+lua -- (`picture "lights:15"`: how far to the left or the right, 3 is in line; and
+lua -- how near one has come).
+lua local WAY = { 1, 5, 2, 3, 9 }
+lua local CALL = { "Go to the left!", "Hold her so!", "Go to the right!" }
+lua local RIGHT = { 1, 3, 1, 2, 2 }
+lua local LUCK = {
+lua   "Two backs bend. She comes round. There is a rock, on the right hand, where the Sparrow has just not been.",
+lua   "She comes round so hard that one of them loses his hat. He has not lost it in nine years. He looks pleased.",
+lua   "A little; and a little more. One can hear the water on both sides, now, saying different things.",
+lua   "And in between the two of them, down the middle, she comes. Nobody breathes. Two of them have not been breathing for some time.",
+lua }
+lua local function sail()
+lua   while true do
+lua     local bad = false
+lua     for n = 1, 5 do
+lua       picture("lights:" .. WAY[n] .. n)
+lua       if n == 5 then
+lua         sound "wind"
+lua         say "And the low light goes OUT."
+lua         thurid:say "The coals! It wants feeding! I cannot, I must let it DOWN..."
+lua         say "It is as black as a hat. There is only the blue one. In the stern a small voice has stopped shouting."
+lua       end
+lua       if choose(CALL) ~= RIGHT[n] then bad = true break end
+lua       if n < 5 then say(LUCK[n]) end
+lua     end
+lua     if not bad then return end
+lua     sound "thud"
+lua     say "There is a noise like a cupboard falling downstairs. That was the Bird Rock. A great many birds have got something to say about it. And the Sparrow goes out again, backwards, and round; and here she comes."
+lua     say "\"Follow the LOW one!\" somebody is shouting up from the pots. \"Follow the LOW one, and when they are in line, HOLD her!\""
+lua   end
+lua end
+lua
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 500) give("amber", 2) give("whaleoil", 2)
+lua   fame(300) karma(500)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua local function bringing()
+lua   scene(function()
+lua     take "the jarl's light"
+lua     camera(thurid:spot())
+lua     say "Thou settest it on a stone, behind hers, and higher up. It does not flicker. It is a cold small steady light; and it looks out over the water like somebody who will not be contradicted."
+lua     build("Light over gold", BLUE)
+lua     say "And the fog comes in; as it does there, all at once, like a door."
+lua     picture "nobody is steering"
+lua     sound "drum"
+lua     say "One hears them first. It is two oars, and a creak. And round. And round."
+lua     thurid:say "Ulf! BJARNI!"
+lua     say "They stop. They look at the stern."
+lua     say "By the light, somebody has stood up. He puts down his left foot, with care. He looks at the one light; and at the other one, behind it; and one can see him move his head, until the one is standing on top of the other. He has gone rather stiff. \"*Arrr*,\" says Harald."
+lua     thurid:say "Go on, then. Go ON, thou old fool. They are only waiting to be told."
+lua     picture "he takes the tiller"
+lua     sound "splash"
+lua     say "He flies as he lands. He goes off the edge like a boot; and he hits the water twice; and then he hits the Sparrow. And there he is, on the end of the tiller, with his chest out; and two men who have not had an order for nine years sit up as straight as pokers."
+lua     say "But he is one foot high. He cannot see over the bow. He looks up at the cliff; and it is quite plain at whom."
+lua     sail()
+lua     say "\"HOLD HER SO!\" thou shoutest. There is nothing there to hold her on. But they were in line, a moment ago; and a line does not stop because one cannot see the end of it."
+lua     say "One. Two. Three. The basket comes up, on its pole, with a roar; and it is standing exactly under the blue one. And there is a boat in Skarvik bay."
+lua     picture "he takes the tiller"
+lua     sound "bell"
+lua     say "She lies there, rocking a little. One can see the cliff through her. Ulf has shipped his oar, and is looking at his hands. Little Bjarni is looking at the smoke, and the red houses. \"They have painted ours,\" says Bjarni."
+lua     thurid:say "Well. They are in. I had not thought what one does THEN."
+lua     say "It seems that she is asking."
+lua     local n = choose("Let them come ashore. They have done", "The jarl has a berth for two good oars", "They know the way in, now. There are others who do not")
+lua     if n == 1 then
+lua       say "\"Yes,\" says Thurid. \"Yes. That is what it was for.\""
+lua       fade(1) clear(BOAT) build("Small boat, turned over", spot(157, 1280)) build("Little howe", spot(160, 1280)) wait(1)
+lua       picture "they come in"
+lua       fade(0, 2)
+lua       say "They come up the beach between them, not very steady; it has been a long time since anything was still. They wipe their feet. Somebody has left a door open, with a lamp in it; and then one sees that they all have, all up the street."
+lua       say "\"Thy supper is COLD,\" says Thurid. She is not saying it to either of them. She has got something on her shoulder, with orange feet; and it has got a good deal of her hair. \"It is nine years cold. Do not tell ME about the tide.\""
+lua       say "In the morning there is a small green howe on the cliff, with room in it for two; and a boat turned over beside it, to keep the wind off. Nobody saw it done. And Thurid lets down the light; and looks at it; and for the first time since anybody can remember, she sits down, and lets it stay down, for as long as it takes to drink a cup of tea."
+lua       finale("shore", "The Sparrow has come in. Ulf and Bjarni are in the howe on the cliff, by their own light. Harald is not in it. Harald is on the roof, telling Thurid that she is doing it wrong. She lights it still, for the others; but she sits down, now, between times.")
+lua     elseif n == 2 then
+lua       say "\"FORTY oars?\" says Ulf. One can hear him quite clearly. \"And does anybody pull them?\""
+lua       say "\"Not one,\" thou callest. \"They agree with each other.\""
+lua       say "They look at each other. They look at the tiller. A slow and terrible light has come into a small round eye."
+lua       fade(1) clear(BOAT) clear(HARALD) build("Longship, by night", BOAT) wait(1)
+lua       picture "forty oars"
+lua       fade(0, 2)
+lua       sound "trumpet"
+lua       say "There is a noise from the west, like a hill sneezing. It comes round the point with no wind, and a striped sail, and all its shields out; and the old jarl is standing up in the front of it. \"NORTH!\" roars the jarl. And a voice at the back, that is about one foot high, says that it is no such thing."
+lua       say "\"Who SAID that?\" says the jarl, with tears of joy running down into his beard."
+lua       thurid:say "He will be home on the ninth of April. He always is. Go and be impossible to somebody ELSE, for a winter."
+lua       say "She watches it until it is the size of a star. \"He never could abide an empty boat,\" says Thurid."
+lua       finale("jarl", "There is a longship out beyond the bay, by night. Two of its forty oars are in time, and the rest are learning. There is a puffin on the steering-oar; and he and the jarl have not agreed upon one thing since they sailed. He will be home on the ninth of April.")
+lua     else
+lua       say "Nobody says anything. And then Ulf laughs."
+lua       say "\"We have been round that rock eleven thousand times,\" says Ulf. \"I know every stone of it by its first name. I should not mind showing it to somebody.\""
+lua       fade(1) clear(BOAT) clear(HARALD) build("The boat that goes ahead", BOAT) wait(1)
+lua       picture "they go ahead"
+lua       fade(0, 2)
+lua       sound "bell"
+lua       say "It is the very next fog that does it. There is a stranger, out of Milh, with a hold full of salt and a captain who is praying in three languages. And there in front of him is a small blue light; and two men rowing, easily, like people out for the evening; and something on the tiller that looks over its shoulder, and shouts."
+lua       say "He follows them in. When he gets to the quay, and turns round to pay them, there is nobody there at all. There are feathers on his deck."
+lua       thurid:say "I used to look out there to see if somebody was coming. Now I look out to see how they are getting ON."
+lua       finale("ahead", "In fog, off Skarvik, a small boat goes ahead with a blue light in it. There are two at the oars, and a puffin steering; and if one follows them, one comes in. Nobody has been lost there since. Thurid feeds her light, and takes her time about it: there are two, now.")
+lua     end
+lua   end)
+lua end
+lua
+lua -- --------------------------------------------------------------- Thurid
+lua thurid:topic(function()
+lua   if done() then return "How is the light?" end
+lua   if stage() == 0 then return "For whom is the light?" end
+lua   if stage() == 2 then return "I know where Harald is" end
+lua   if stage() == 4 then return "I have a second light" end
+lua   return "Has anything come in?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "shore" and "\"It is down,\" says Thurid. \"I am having my TEA.\" Something on the roof says that it was up for longer than this in HIS day. \"He was never up here in his day,\" says Thurid. \"He used to say, it is only a basket.\""
+lua       or keep.ending == "jarl" and "\"Up,\" says Thurid. \"He will want to see it, when he comes round the point, so that he can say that it is crooked.\" She has made it a little crooked. \"One likes them to feel at home,\" says Thurid."
+lua       or "\"There are two,\" says Thurid. \"I let mine down, and the other one minds the sea. It is a wonderful thing, a second light. I had a whole potato, yesterday, all at one time.\"")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"For whoever is out,\" says Thurid. She lets the basket down, on its long pole, and fills it, and has it up again before one could say a prayer. She has shoulders like a smith. \"They are all in, tonight,\" says Thurid. \"There is only the one.\""
+lua     say "\"The Sparrow. There was my husband, Harald, who steered; and Ulf; and there was little Bjarni, who was sixteen, and ate like a horse. They went out for an afternoon. It will be nine years.\" She looks at the light, and not at the sea. \"People are very kind,\" says Thurid. \"They come up here, and they tell me that one must stop some time. And I say, yes. And then it gets dark.\""
+lua     if choose("Has nobody seen anything?", "I am sorry") == 1 then
+lua       stage(1)
+lua       say "\"They have,\" says Thurid. \"They have all of them seen something. They stop talking when I come in.\" She wipes her hands. \"They will not tell me, for fear that I should mind,\" says Thurid. \"I have been nine years on a CLIFF. Ask them what they think that I am doing up here, if it is not minding.\""
+lua       journal "The Sparrow went out from Skarvik nine years ago, and has not come in: Harald, who steered, and Ulf and Bjarni, who rowed. Who has seen anything? Harpooner Gro is out in all weathers. Old Skarde knows how one comes in to Skarvik in the dark. And Nils looks at the sea all day long, though it is only to count the birds."
+lua     else
+lua       say "\"So am I,\" says Thurid. \"It does not seem to use it up.\""
+lua     end
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "She stands quite still, with a shovel in her hand."
+lua     local list = { "He is in the boat, with the others", "He is at the bottom of the sea", "He is behind thee, by the light" }
+lua     while true do
+lua       local k = choose(list)
+lua       if k == 3 then break end
+lua       say(k == 1 and "\"Then who is steering it?\" says Thurid. \"I asked Gro what she saw. She would not say. It was how she would not say it. If Harald were in that boat it would be HOME.\""
+lua         or "\"He was there,\" says Thurid. \"I have thought about that. I thought about it for a whole winter. But he never could stay where he was put.\"")
+lua     end
+lua     say "She turns round."
+lua     say "There is a puffin. It is sitting with its back to the sea. It has got its left foot up. It is looking at the basket, which has been down for some time; and then at her; and then, very pointedly, at the basket."
+lua     say "\"Oh,\" says Thurid."
+lua     say "\"He said it,\" says Thurid. \"He SAID it. He said, if I drown, my girl, I will come back as something that has its supper brought.\" And she has thrown a herring at that bird, every night, for nine years, to make it go away. She sits down, on the coals. She is laughing; or it is mostly that. \"Nine YEARS,\" says Thurid to the puffin, \"and thou couldst not have COUGHED?\""
+lua     say "\"*Arrr*,\" says Harald. He is still looking at the basket."
+lua     say "\"He has not been waiting for his supper,\" says Thurid slowly. She has got up. She puts the light up. He sits down. \"He is waiting for THEM. He got ashore; and they are still out there. And he cannot find them, in the fog; and they cannot find us. There is only the one light. And it goes OUT, every time that I feed it.\""
+lua     stage(3)
+lua     journal "Harald is the puffin; and he is waiting for his crew. One light is not enough to come in by: there must be a second behind it, higher up, that does not go out when the first is fed. There is no oil to spare in Skarvik. But there are blue lights at the Howes, in the west, that burn upon nothing at all. Ask Vigdis, who sits with them."
+lua     mark("Vigdis, at the Howes", vigdis:spot())
+lua     return
+lua   end
+lua   if stage() == 4 then
+lua     if not night() then
+lua       say "\"By day one can see the rocks,\" says Thurid; \"and there is nobody there. They only come in the dark.\" She looks at the little blue light. She does not ask whose it is. \"Mine is the low one,\" says Thurid. \"I have known where the other should go for nine years.\""
+lua       if choose("Wait here for the dark", "I will come back") == 1 then
+lua         till(22)
+lua         bringing()
+lua       end
+lua       return
+lua     end
+lua     bringing()
+lua     return
+lua   end
+lua   say(stage() == 3 and "\"No,\" says Thurid. \"But I have told him.\" By the light somebody is walking up and down, with his hands behind his back."
+lua     or "\"Not yet,\" says Thurid. She has the light down, and is quick about it.")
+lua end)

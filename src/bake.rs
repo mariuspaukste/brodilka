@@ -4331,7 +4331,12 @@ pub const N_SKAR: usize = 26;
 /// their cottage, and one with a window
 pub const P_WITCH: usize = P_SKAR + N_SKAR;
 pub const N_WITCH: usize = 15;
-pub const N_PROPS: usize = P_WITCH + N_WITCH;
+/// what belongs to a boat that has not come in (`bake/skar.rs`): a puffin by
+/// himself; the boat, with two men and nobody steering; the same with
+/// somebody; a jarl's ship
+pub const P_LOST: usize = P_WITCH + N_WITCH;
+pub const N_LOST: usize = 4;
+pub const N_PROPS: usize = P_LOST + N_LOST;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
