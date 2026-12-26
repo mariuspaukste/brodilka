@@ -437,6 +437,12 @@ impl Game {
         if self.ents[i].k != EK::Npc(V_WITCH) {
             return None;
         }
+        // (she does not forget a word about her house: `hearts.rs`)
+        let sore = self.heart_asks(i);
+        if sore.iter().any(|a| a.1.ends_with(":pardon")) {
+            let says = "\"I remember thee. Cluck, cluck.\"".to_string();
+            return Some((vec![says], sore.into_iter().take(1).collect()));
+        }
         let says = WHO[self.which_witch(i) % WHO.len()].1;
         let n = (self.clock as usize / 6) % says.len();
         let mut asks = vec![];
@@ -507,6 +513,7 @@ impl Game {
                     self.ents[i].talk("Get down off that, and say it again.", C_WITCH);
                 } else {
                     self.ents[i].talk("Is it? IS it?", C_WITCH);
+                    self.regard_by(i, -40);
                     self.to_hen();
                 }
             }

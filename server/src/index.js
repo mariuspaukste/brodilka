@@ -1,8 +1,8 @@
 // The decision server of Brodilka: a Cloudflare Worker that asks a decision
 // model (Clef-flash, on Workers AI) what the councils of the game's towns
-// would do. The game says how each town stands; this says how likely each move
-// is; the game draws the lot and reckons what comes of it
-// (src/economy/council.rs).
+// would do, and its townsfolk. The game says how each stands; this says how
+// likely each move is; the game draws the lot and reckons what comes of it
+// (src/economy/council.rs, src/game/hearts.rs).
 //
 // The game never needs it. When the day's free allowance is used up this
 // says so, and until when, and the games out there leave it alone till then
@@ -19,7 +19,36 @@ const MOVES = {
   tolls: 'Raise the tolls at the gates. Brings in money, makes trade slower.',
   free: 'Ask no tolls, to draw traders in. Costs money, makes goods cheaper.',
 };
-const MOST_TOWNS = 12, MOST_BYTES = 16000;
+// What one of the townsfolk may do (src/game/hearts.rs): when a monster comes
+// near; when the traveller asks for a better price; and when the traveller,
+// about whom they feel strongly, comes by.
+const FOLK = {
+  danger: {
+    flee: 'Run away from it. What most people do who are not used to fighting.',
+    help: 'Stand and throw stones at it. For the brave, and for friends of the traveller.',
+    shout: 'Stay and shout for others to come and help.',
+    watch: 'Stand frozen and stare at it. For the timid, the strange and the drunk.',
+  },
+  haggle: {
+    yield: 'Come down a good deal. For a friend, or someone soft-hearted.',
+    little: 'Come down a little. The usual end of polite haggling.',
+    firm: 'Keep to the price. For the proud, the strict and the busy.',
+    offended: 'Take it as an insult and ask more. For who dislikes the traveller.',
+  },
+  meet: {
+    greet: 'Greet the traveller warmly.',
+    gift: 'Give the traveller a small present. For a dear friend.',
+    snub: 'Turn away without a word.',
+    tell: 'Warn the neighbours about the traveller. For who bears a deep grudge.',
+    forgive: 'Let the old quarrel go. For who was only a little hurt.',
+  },
+};
+const ASKS = {
+  danger: 'A monster has come close, a few steps away. What would they most likely do?',
+  haggle: 'The traveller asks for a better price in their shop. What would they most likely do?',
+  meet: 'The traveller comes by in the street. What would they most likely do?',
+};
+const MOST_TOWNS = 12, MOST_FOLK = 5, MOST_BYTES = 16000;
 
 const text = (v, most) => String(v ?? '').replace(/[^\p{L}\p{N} .,;:&'’()-]/gu, ' ').slice(0, most).trim();
 const num = (v, lo, hi) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : lo);
@@ -50,6 +79,32 @@ export function question(body) {
       criteria: Object.fromEntries(moves.map((m) => [m, MOVES[m]])),
     };
     may[key] = moves;
+  }
+  return { day, state, questions, may };
+}
+
+const feels = (r) => (r >= 60 ? 'loves them as a friend' : r >= 20 ? 'likes them' : r > -20 ? 'has no strong feeling about them' : r > -50 ? 'bears them a grudge' : 'cannot bear the sight of them');
+
+// The same, of people near the traveller: one question for each person and
+// each case the game asks about.
+export function folkQuestion(body) {
+  const day = Math.trunc(num(body?.day, 0, 1e9));
+  const state = {}, questions = {}, may = {};
+  for (const p of (Array.isArray(body?.folk) ? body.folk : []).slice(0, MOST_FOLK)) {
+    const id = Math.trunc(num(p?.id, -1, 4294967295));
+    if (id < 0) continue;
+    const who = 'p' + id, name = text(p.name, 40) || 'someone';
+    for (const c of Object.keys(FOLK)) {
+      const moves = Object.keys(FOLK[c]).filter((m) => Array.isArray(p[c]) && p[c].includes(m));
+      if (moves.length < 2) continue;
+      state[who] = { name, trade: text(p.trade, 40), of_the_traveller: feels(num(p.regard, -100, 100)) };
+      questions[`${who}_${c}`] = {
+        type: 'choice',
+        instructions: `${name} (${who}) lives in a grim old fantasy land; it is ${body.hour === 'night' ? 'night' : 'day'}. ${ASKS[c]}`,
+        criteria: Object.fromEntries(moves.map((m) => [m, FOLK[c][m]])),
+      };
+      may[`${who}_${c}`] = moves;
+    }
   }
   return { day, state, questions, may };
 }
@@ -102,14 +157,15 @@ export default {
       if (s.length > MOST_BYTES) return say(413, { ok: false, why: 'too long' });
       body = JSON.parse(s);
     } catch (_) { return say(400, { ok: false, why: 'not JSON' }); }
-    const q = question(body);
+    const folk = Array.isArray(body?.folk);
+    const q = folk ? folkQuestion(body) : question(body);
     if (!Object.keys(q.questions).length) return say(400, { ok: false, why: 'nothing asked' });
     const flash = env.MODEL !== 'clef';
     try {
       const r = await env.AI.run(flash ? '@cf/cloudflare/clef-flash' : '@cf/cloudflare/clef', {
         model: flash ? 'clef-flash' : 'clef', state: q.state, questions: q.questions,
       });
-      return say(200, { ok: true, day: q.day, towns: odds(q.may, r?.answers) });
+      return say(200, { ok: true, day: q.day, [folk ? 'folk' : 'towns']: odds(q.may, r?.answers) });
     } catch (e) {
       if (usedUp(e)) {
         resting = midnight(Date.now());

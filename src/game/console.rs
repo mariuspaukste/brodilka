@@ -51,6 +51,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "[hut|talk|fly|hen]",
         "ask the hut near by to kneel, talk to who is near, have a witch fly over, or be turned into a hen (tp witch <n> goes to one)",
     ),
+    (
+        "folk",
+        "[regard]",
+        "what those near by think of you (-100 to 100), and who says what they will do; or set it",
+    ),
     ("mind", "[on|off|address]", "the decision server the councils ask: whether it answers, and where it is"),
     ("where", "", "where you stand: tile, realm, ground"),
     (
@@ -750,6 +755,7 @@ impl Game {
             "caravans" | "caravan" => self.caravan_console(a),
             "economy" | "market" => self.economy_console(a),
             "witch" => self.witch_console(a),
+            "folk" => self.folk_console(a),
             "seed" => format!("seed {}", self.seed),
             "studio" | "build" => self.studio_console(a),
             "quest" | "quests" => self.quest_console(a),

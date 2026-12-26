@@ -861,6 +861,31 @@ By night, now and then, one of them goes over on her broom. In the console, `tp
 witch 1` to `6` goes to each, `witch hut` asks the hut near by, `witch talk`, `witch fly` and
 `witch hen` do what they say.
 
+## What the townsfolk think of you
+
+Everyone remembers (`src/game/hearts.rs`). Slay a monster before their eyes and
+they think better of you; insult them with a price, or a witch with a word about
+her house, and they think worse. It fades by a point in two days and is kept in
+the save.
+
+- **A monster comes near:** they run, throw stones at it, shout for the others,
+  or stand and stare. In town the guards take two or three seconds to come, when
+  you are there to see it.
+- **Haggle**, once a day with each shopkeeper: they come down fifteen or seven in
+  the hundred, or not at all, or take it ill and ask ten more. What the towns
+  trade in between them is not haggled over.
+- **They come across you**, once a day: a friend greets you or gives you
+  something; whoever bears a grudge turns their back, warns the neighbours, or
+  lets it go.
+- **Have a drink on me** makes a friend slowly. **I ask thy pardon** mends what is
+  broken; whoever cannot bear the sight of you will not trade till you do.
+
+Which it is is a lot drawn on odds, from their trade, their courage and their
+regard for you, or from the decision server (`server/`), which is asked ahead
+about at most five people near you every two and a half minutes. Without its
+answer the game goes by its own odds. In the console `folk` says what those near
+you think, and by whose word they go; `folk 70` sets it.
+
 ## The beasts of the streets
 
 The towns have their animals (`src/game/critters.rs`). Flocks of **pigeons**

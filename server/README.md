@@ -1,9 +1,9 @@
 # The decision server
 
 A small Cloudflare Worker that lets a decision model (Clef-flash, on Workers AI)
-choose what the town councils of Brodilka do. **The game does not need it**:
+choose what the town councils of Brodilka do, and its townsfolk. **The game does not need it**:
 without it, or when it is slow, away, or has used up the day's free allowance,
-the councils go by the game's own arithmetic and dice.
+they go by the game's own arithmetic and dice.
 
 ## Put it online, from a browser
 
@@ -26,7 +26,7 @@ In the game's console (the `~` key, or Help → Console):
 This is for the one device, to try it. For everybody, put the same address in
 `MIND_AT` in `web/main.js`. `mind` alone says how it is doing, `mind off` stops
 asking, and `economy council` says what each council has settled on, and whether
-by the server or the dice.
+by the server or the dice; `folk` says the same of the people near you.
 
 ## What it costs
 
@@ -37,8 +37,9 @@ billed.
 
 ## What is sent
 
-How the towns stand (their names, money, bread, troubles), and nothing about
-the player. Nothing is kept here. Cloudflare sees the player's address, as any
+How the towns stand (their names, money, bread, troubles), and of up to five
+townsfolk near the player their name, trade and how much they like the player.
+Nothing says who the player is. Nothing is kept here. Cloudflare sees the player's address, as any
 web server does.
 
 ## Tests

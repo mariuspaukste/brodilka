@@ -61,7 +61,9 @@ impl Game {
             return self.buy_cost(d, 1) as i32;
         }
         // (the fallen pay more: `karma.rs`)
-        self.karma_price(((d.price as f32 * self.sim.price_factor()).round() as i32).max(1))
+        let p = ((d.price as f32 * self.sim.price_factor()).round() as i32).max(1);
+        // (and whoever sells may think well of one, or ill: `hearts.rs`)
+        self.heart_price(d, self.karma_price(p) as i64) as i32
     }
     pub fn sell_for(&self, it: &Item) -> i32 {
         if it.magic == 0 && self.market_of(it.def()).is_some() {
@@ -91,7 +93,7 @@ impl Game {
             return self.buy_price(d) as i64 * n as i64;
         };
         let p = d.price as f32 * self.sim.economy.quote(t, g, size, n as i32);
-        self.karma_price((p.ceil() as i32).max(n as i32)) as i64
+        self.heart_price(d, self.karma_price((p.ceil() as i32).max(n as i32)) as i64)
     }
     /// And what `n` fetch.
     pub fn sell_gain(&self, it: &Item, n: u32) -> i64 {

@@ -617,6 +617,20 @@ pub extern "C" fn council_hear(len: usize) -> usize {
     let s = input(len);
     g().sim.economy.hear(&s)
 }
+/// The same of the townsfolk near the player (`game/hearts.rs`).
+#[no_mangle]
+pub extern "C" fn hearts_ask() -> usize {
+    let g = g();
+    if !g.created {
+        return 0;
+    }
+    g.hearts_ask().map_or(0, out)
+}
+#[no_mangle]
+pub extern "C" fn hearts_hear(len: usize) -> usize {
+    let s = input(len);
+    g().hearts_hear(&s)
+}
 /// The month and the day it is where the player sits (`game/fetes.rs`).
 #[no_mangle]
 pub extern "C" fn today(month: u32, day: u32) {

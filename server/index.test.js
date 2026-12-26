@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import server, { question, wake } from './src/index.js';
+import server, { question, folkQuestion, wake } from './src/index.js';
 
 const HOME = 'https://mariuspaukste.github.io';
 const town = (id, more = {}) => ({ id, name: 'Thornmere', purse: 120, people: 98, bread: 6.5, makes: ['iron & tools'], dear: [], cheap: ['wool'], troubles: ['Wolves on the road'], last: 'wait', may: ['wait', 'guards', 'feast'], ...more });
@@ -61,4 +61,14 @@ test('what is sent is cut to size', () => {
   assert.equal(Object.keys(q.questions).length, 12);
   assert.ok(q.state.t0.town.length <= 40 && !/["{<]/.test(q.state.t0.town));
   assert.equal(q.state.t0.dear.length, 6);
+});
+
+test('of people: a question for each case, and the answer by person and case', async () => {
+  const p = { id: 71, name: 'Ada the smith', trade: 'the smith', regard: -30, danger: ['flee', 'help', 'shout', 'watch'], haggle: ['yield', 'firm'], meet: ['snub', 'forgive', 'gold'] };
+  const q = folkQuestion({ day: 4, hour: 'night', folk: [p, { ...p, id: 'x' }, ...Array(20).fill(p)] });
+  assert.deepEqual(Object.keys(q.questions), ['p71_danger', 'p71_haggle', 'p71_meet']);
+  assert.equal(q.state.p71.of_the_traveller, 'bears them a grudge');
+  assert.deepEqual(Object.keys(q.questions.p71_meet.criteria), ['snub', 'forgive']);
+  const r = await server.fetch(post({ day: 4, folk: [p] }), env(async () => ({ answers: { p71_danger: { choice: 'help', probabilities: { help: 0.7, flee: 0.3 } } } })));
+  assert.deepEqual(await r.json(), { ok: true, day: 4, folk: { '71_danger': { flee: 0.3, help: 0.7 } } });
 });

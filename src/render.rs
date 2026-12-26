@@ -7854,6 +7854,17 @@ impl Game {
                 c.fill(0xb8bcc4ff);
                 c.ell(b.0, b.1, 1.6 * z, 1.6 * z);
             }
+            FX_STONE => {
+                // thrown by hand, high, and turning over
+                let (x, y) = lerp(k);
+                let y = y - 26.0 * z * 4.0 * k * (1.0 - k);
+                c.outline(INK, z);
+                c.fill(0x8c8880ff);
+                c.ell(x, y, 3.4 * z, (2.4 + 0.7 * (k * 30.0).sin()) * z);
+                c.outline(0, 0.0);
+                c.fill(0xc0bcb0ff);
+                c.ell(x - z, y - z, 1.2 * z, z);
+            }
             FX_ARROW => {
                 let (a, b) = (lerp((k - 0.15).max(0.0)), lerp(k));
                 c.stroke(0xff4040ff, 3.0 * z);

@@ -67,6 +67,7 @@ impl Game {
             kv("van", v.save());
         }
         kv("elves", pl.elves.save());
+        kv("hearts", self.hearts_line());
         kv("karma", pl.karma.to_string());
         kv("fame", pl.fame.to_string());
         kv("kills", pl.kills.to_string());
@@ -240,6 +241,7 @@ impl Game {
         let mut pets = String::new();
         let mut uchest: Vec<usize> = vec![];
         let mut nemesis = None;
+        let mut hearts = crate::game::hearts::Hearts::default();
         let mut robbed = vec![];
         let mut count_slain = false;
         for line in s.lines() {
@@ -309,6 +311,7 @@ impl Game {
                 "robbed" => robbed = Game::load_robbed(v),
                 "blessed" => pl.blessed_day = v.parse().ok(),
                 "dust" => pl.dust_day = v.parse().ok(),
+                "hearts" => hearts = Game::hearts_from(v),
                 "kiss" => {
                     pl.kiss = v
                         .parse::<f32>()
@@ -498,6 +501,7 @@ impl Game {
         }
         self.pl = pl;
         self.nemesis = nemesis;
+        self.hearts = hearts;
         self.robbed = robbed;
         self.count_slain = count_slain;
         self.quests = quests.unwrap_or_default();

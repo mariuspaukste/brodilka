@@ -75,6 +75,7 @@ pub mod decked;
 pub mod feast;
 pub mod ferry;
 pub mod fetes;
+pub mod hearts;
 pub mod saltgrave;
 pub mod shadow;
 pub mod shows;
@@ -1059,6 +1060,8 @@ pub struct Game {
     /// the witches: whose hut kneels, who is out, who is a hen
     /// (`game/witches.rs`)
     pub coven: witches::Coven,
+    /// what the townsfolk make of the player (`game/hearts.rs`)
+    pub hearts: hearts::Hearts,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
     pub patrol: dolgrim::Patrol,
     /// seconds until the Shadow is worked out again
@@ -1343,6 +1346,7 @@ impl Game {
             goods_roads: Default::default(),
             salt: saltgrave::Salt::default(),
             coven: witches::Coven::default(),
+            hearts: hearts::Hearts::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
             gloom_view: 0.0,
@@ -2066,6 +2070,7 @@ impl Game {
         self.rot_tick(dt);
         self.peddler_tick();
         self.coven_tick(dt);
+        self.hearts_tick(dt);
         self.hunters_tick();
         self.vampire_tick(dt);
         self.sail_bounds();
@@ -3496,6 +3501,11 @@ impl Game {
         self.sfx_at(sfx::S_DIE, i);
         let d = &MONS[mi];
         self.ents[i].dead = true;
+        // the townsfolk saw it (`hearts.rs`)
+        if by_player && !d.passive && !d.domestic {
+            let (x, y) = (self.ents[i].x, self.ents[i].y);
+            self.folk_saw(x, y);
+        }
         // the beasts of the streets and the things of the deep and of the
         // Void belong to no site of the wild
         // (nor do those that walk in the tales, `game/quests.rs`)
@@ -3855,7 +3865,11 @@ impl Game {
         let chatty = if v == V_DRUNKMONK { 0.65 } else { 0.3 };
         // one still speaking, or in talk with the player, is not cut off by
         // their own idle chatter
-        let busy = self.ents[i].say.t > 0.0 || self.win == Win::Ctx(self.ents[i].id);
+        let id = self.ents[i].id;
+        if self.frightened(id) {
+            return;
+        }
+        let busy = self.ents[i].say.t > 0.0 || self.win == Win::Ctx(id);
         if pd < 6.0 && !busy && self.rng.chance(chatty) {
             // the gossips pass on what has happened lately in the wider world
             let day = crate::sim::Sim::day(self.time);
@@ -4103,7 +4117,8 @@ impl Game {
         let (mx, my) = self.ents[i].tile();
         // (but what a quest has set down there is the player's to deal with)
         let told = self.ents[i].spawner == script::QUEST_FOE;
-        if self.map.guarded(mx, my) && !d.passive && !told {
+        // (nor are they there in the wink of an eye, when anyone is looking)
+        if self.map.guarded(mx, my) && !d.passive && !told && self.guards_come(i) {
             self.guard_strike(i);
             return;
         }
@@ -4503,6 +4518,7 @@ impl Game {
         let dist = ((x1 - x0).powi(2) + (y1 - y0).powi(2)).sqrt();
         let dur = match kind {
             FX_ARROW | FX_FIREBALL | FX_EBOLT => 0.12 + dist * 0.05,
+            FX_STONE => 0.25 + dist * 0.07,
             FX_LIGHTNING => 0.35,
             FX_EXPLOSION => 0.6,
             FX_FLAMESTRIKE => 0.7,
@@ -4531,7 +4547,7 @@ impl Game {
             f.t += dt;
             // projectiles follow their target
             let hit_at = match f.kind {
-                FX_ARROW | FX_SHAFT | FX_FIREBALL | FX_EBOLT | FX_BREATH => f.dur,
+                FX_ARROW | FX_SHAFT | FX_STONE | FX_FIREBALL | FX_EBOLT | FX_BREATH => f.dur,
                 FX_EXPLOSION => f.dur * 0.3,
                 _ => f.dur * 0.2,
             };
@@ -4930,6 +4946,10 @@ impl Game {
                             } else if !self.pl.ghost && !tale.is_empty() {
                                 let line = tale.join(" ");
                                 self.ents[i].talk(unquote(&line), 0xf0ead8ff);
+                            } else if let Some(line) = self.heart_says(i).filter(|_| !self.pl.ghost)
+                            {
+                                // (what they think of one comes first)
+                                self.ents[i].talk(line, 0xf0ead8ff);
                             } else if !self.pl.ghost && !own.is_empty() {
                                 let line = &own[(self.clock as usize / 4) % own.len()];
                                 self.ents[i].talk(unquote(line), 0xf0ead8ff);

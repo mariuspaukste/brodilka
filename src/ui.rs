@@ -988,10 +988,14 @@ impl Game {
                 for (l, cmd) in self.tale_topics(i) {
                     w.foot(&l, &cmd);
                 }
-                if !self.wares(i).is_empty() {
+                for (l, cmd) in self.heart_asks(i) {
+                    w.foot(&l, &cmd);
+                }
+                let spurns = self.spurns(i);
+                if !spurns && !self.wares(i).is_empty() {
                     w.foot("Buy", &format!("vendor:{}:buy", id));
                 }
-                if !vd.buys.is_empty() || !vd.buys_ids.is_empty() {
+                if !spurns && (!vd.buys.is_empty() || !vd.buys_ids.is_empty()) {
                     w.foot("Sell", &format!("vendor:{}:sell", id));
                 }
                 if v == V_LIBRARIAN {
@@ -1842,6 +1846,10 @@ impl Game {
                 let what = arg(2).to_string();
                 self.fair_cmd(num(1) as u32, &what)
             }
+            "heart" => {
+                let what = arg(2).to_string();
+                self.heart_cmd(num(1) as u32, &what)
+            }
             "witch" => {
                 let what = arg(2).to_string();
                 self.witch_cmd(num(1) as u32, &what)
@@ -1873,7 +1881,10 @@ impl Game {
             "unequip" => self.unequip(arg(1)),
             "vendor" => {
                 let id = num(1) as u32;
-                self.win = Win::Vendor(id, arg(2) == "sell");
+                // (nor will just anyone trade with one: `game/hearts.rs`)
+                if self.find(id).is_none_or(|i| !self.spurns(i)) {
+                    self.win = Win::Vendor(id, arg(2) == "sell");
+                }
             }
             "buy" => self.buy(arg(1), num(2).max(1) as u32),
             "sell" => self.sell(num(1) as usize, num(2).max(1) as u32),

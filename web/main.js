@@ -992,21 +992,23 @@ async function usePack() {
   document.querySelector('.create .sub').textContent = packInfo.subtitle;
 }
 // ------------------------------------------------------------ decision server
-// The councils of the towns may ask a decision server what to settle on
-// (`server/`, `src/economy/council.rs`). It is asked a game day ahead, some
-// minutes, so the game never waits for it; and when it does not answer, or its
+// The councils of the towns, and the townsfolk near the player, may ask a
+// decision server what to do (`server/`, `src/economy/council.rs`,
+// `src/game/hearts.rs`). It is asked ahead, so the game never waits for it; and when it does not answer, or its
 // day's allowance is used up, it is left alone for a while and the councils
 // throw dice, as they do when there is none.
 // where it is, for everybody: '' for none. (It answers only the game's own
 // page, so a copy run elsewhere does not ask it)
 const MIND_AT = location.hostname === 'mariuspaukste.github.io' ? 'https://brodilka.marius-paukshte.workers.dev/' : '';
 const MIND_KEY = 'brodilka.mind'; // this device's own: an address, or 'off'
-const mind = { until: 0, wait: 0, busy: false, told: 0, last: '' };
+const mind = { until: 0, wait: 0, busy: false, council_hear: 0, hearts_hear: 0, last: '' };
 const mindAt = () => { const v = lsGet(MIND_KEY); return v === 'off' ? '' : v || MIND_AT; };
 async function mindTick() {
   const at = mindAt();
   if (!at || !ex || !created || mind.busy || document.hidden || Date.now() < mind.until) return;
-  const n = ex.council_ask();
+  // (the councils first; then, now and then, the townsfolk near by)
+  let n = ex.council_ask(), hear = 'council_hear';
+  if (!n && ex.hearts_ask) [n, hear] = [ex.hearts_ask(), 'hearts_hear'];
   if (!n) return;
   const body = outStr(n);
   mind.busy = true;
@@ -1016,8 +1018,9 @@ async function mindTick() {
     const r = await fetch(at, { method: 'POST', body, headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', signal: AbortSignal.timeout(20000) });
     const a = await r.json();
     if (!a.ok) { until = Math.min(+a.until || 0, Date.now() + 864e5); throw new Error(a.why || r.status); }
-    const rows = Object.entries(a.towns || {}).map(([t, o]) => `${t}:${Object.entries(o).map(([m, v]) => `${m}=${v}`).join(',')}`);
-    if (rows.length) mind.told += ex.council_hear(writeIn([a.day, ...rows].join(';').slice(0, 9000)));
+    // (a person's comes as `71_danger`: which, and in what case)
+    const rows = Object.entries(a.towns || a.folk || {}).map(([t, o]) => `${t.replace('_', ':')}:${Object.entries(o).map(([m, v]) => `${m}=${v}`).join(',')}`);
+    if (rows.length) mind[hear] += ex[hear](writeIn([a.day, ...rows].join(';').slice(0, 9000)));
     [mind.wait, mind.last] = [0, ''];
   } catch (e) {
     mind.last = String(e && e.message || e);
@@ -1028,9 +1031,9 @@ async function mindTick() {
 setInterval(mindTick, 5000);
 function mindSays() {
   const at = mindAt();
-  if (!at) return `mind off: the councils throw dice (mind <address of a decision server>${MIND_AT ? ' | mind on' : ''})`;
+  if (!at) return `mind off: councils and townsfolk go by the dice (mind <address of a decision server>${MIND_AT ? ' | mind on' : ''})`;
   const rest = mind.until > Date.now();
-  return `mind on · ${at} · ${rest ? `resting until ${new Date(mind.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (${mind.last}); the councils throw dice` : 'ready'} · ${mind.told} councils advised (mind off | on | <address>)`;
+  return `mind on · ${at} · ${rest ? `resting until ${new Date(mind.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (${mind.last}); the dice decide` : 'ready'} · ${mind.council_hear} councils and ${mind.hearts_hear} people advised (mind off | on | <address>)`;
 }
 function mindSet(v) {
   if (v === 'off') lsSet(MIND_KEY, 'off');

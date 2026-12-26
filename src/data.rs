@@ -1647,6 +1647,8 @@ pub const FX_BLOOD: u8 = 12;
 pub const FX_SHAFT: u8 = 13;
 /// coins thrown to a dancer, and flowers
 pub const FX_PETALS: u8 = 14;
+/// a stone, thrown by one of the townsfolk (`game/hearts.rs`)
+pub const FX_STONE: u8 = 15;
 
 #[derive(Clone)]
 pub struct SpellDef {
