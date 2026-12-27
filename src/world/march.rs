@@ -42,6 +42,11 @@ pub const STONE: (i32, i32) = (48, 1718);
 pub const PIT_POST: (i32, i32) = (193, 1754);
 pub const STONE_POST: (i32, i32) = (50, 1716);
 
+/// Ulfa Long-Rope, who minds the mammoths, by their yard outside the gate;
+/// and where they stand (`game/mammoth.rs`)
+pub const MAM_POST: (i32, i32) = (73, 1716);
+pub const HERD: [(i32, i32); 3] = [(75, 1712), (79, 1714), (78, 1709)];
+
 /// The pictures of `bake/march.rs`, by their place after `P_MARCH`.
 pub const M_RIB: usize = 0;
 pub const M_SKULL: usize = 1;
@@ -373,6 +378,27 @@ impl Map {
             self.npcs.push((V_FOLK, x, y));
         }
         self.npcs.push((V_RAJA, STONE_POST.0, STONE_POST.1));
+        // the mammoths' yard, outside the gate: they would not go through it
+        for y in 1706..=1717 {
+            for x in 71..=82 {
+                let i = idx(x, y);
+                let r = ((x - 76) as f32 / 6.4).hypot((y - 1711) as f32 / 6.2);
+                if r < 1.0 && self.t[i] != T_WATER && !self.road[i] {
+                    self.o[i] = O_NONE;
+                    self.t[i] = if r < 0.75 { T_DIRT } else { T_GRASS };
+                }
+            }
+        }
+        for (x, y, k, turn) in [
+            (71, 1714, M_BANNER, false),
+            (72, 1708, M_TOTEM, false),
+            (75, 1706, M_HIDE, false),
+            (81, 1708, M_RACK, true),
+            (82, 1712, M_BENCH, true),
+        ] {
+            self.m_try(x, y, k, turn);
+        }
+        self.npcs.push((V_RAJA, MAM_POST.0, MAM_POST.1));
         for (dx, dy) in [(36, 16), (36, 20), (18, 11), (22, 10)] {
             let (x, y) = p(dx, dy);
             self.npcs.push((V_GUARD, x, y));

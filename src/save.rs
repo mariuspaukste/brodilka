@@ -72,6 +72,7 @@ impl Game {
         kv("watch", self.watch_line());
         kv("bowl", self.pit_line());
         kv("fury", self.fury_line());
+        kv("mammoth", self.mam_line());
         kv("karma", pl.karma.to_string());
         kv("fame", pl.fame.to_string());
         kv("kills", pl.kills.to_string());
@@ -195,7 +196,10 @@ impl Game {
                 ),
             );
             if h.elephant {
-                kv("steed", "elephant".to_string());
+                kv(
+                    "steed",
+                    if h.mammoth { "mammoth" } else { "elephant" }.to_string(),
+                );
             }
             if let Some(i) = self.my_horse() {
                 let (x, y) = self.ents[i].tile();
@@ -235,7 +239,7 @@ impl Game {
         let mut corpse: Option<(i32, i32, i64, Vec<Item>)> = None;
         let mut horse_pos: Option<(i32, i32)> = None;
         let mut car_at: Option<(f32, f32, f32)> = None;
-        let mut steed_elephant = false;
+        let mut steed = String::new();
         let mut ver = 1;
         let mut lamp = false;
         let mut quests = None;
@@ -250,6 +254,7 @@ impl Game {
         let mut watch = crate::game::watch::Watch::default();
         let mut pit = crate::game::pit::Pit::default();
         let mut fury = crate::game::fury::Fury::default();
+        let mut mam = crate::game::mammoth::Mam::default();
         let mut robbed = vec![];
         let mut count_slain = false;
         for line in s.lines() {
@@ -324,6 +329,7 @@ impl Game {
                 "watch" => watch = Game::watch_from(v),
                 "bowl" => pit = Game::pit_from(v),
                 "fury" => fury = Game::fury_from(v),
+                "mammoth" => mam = Game::mam_from(v),
                 "kiss" => {
                     pl.kiss = v
                         .parse::<f32>()
@@ -400,10 +406,11 @@ impl Game {
                         },
                         coat: coat % HORSE_COATS.len() as u8,
                         elephant: false,
+                        mammoth: false,
                     });
                     pl.riding = riding;
                 }
-                "steed" => steed_elephant = v == "elephant",
+                "steed" => steed = v.to_string(),
                 "carriage" => {
                     let n: Vec<&str> = v.split(',').collect();
                     if n.len() == 5 {
@@ -509,7 +516,8 @@ impl Game {
             pl.riding = false;
         }
         if let Some(h) = &mut pl.horse {
-            h.elephant = steed_elephant;
+            h.mammoth = steed == "mammoth";
+            h.elephant = h.mammoth || steed == "elephant";
         }
         self.pl = pl;
         self.nemesis = nemesis;
@@ -518,6 +526,8 @@ impl Game {
         self.watch = watch;
         self.pit = pit;
         self.fury = fury;
+        self.mam = mam;
+        self.settle_herd();
         self.robbed = robbed;
         self.count_slain = count_slain;
         self.quests = quests.unwrap_or_default();

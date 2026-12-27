@@ -1890,6 +1890,8 @@ impl Game {
             2.0
         } else if e.k == EK::Player && self.pl.riding {
             1.35
+        } else if e.tame() == mammoth::CALF {
+            0.9
         } else {
             e.guise
                 .map(|m| &MONS[m])
@@ -2004,6 +2006,10 @@ impl Game {
                             // up on a war elephant's neck (`bake/elephant.rs`)
                             l.mount = elephant_look(0).skin;
                             l.on_elephant = true;
+                            if h.mammoth {
+                                l.mount = mammoth_look(false).skin;
+                                l.mane = MAMMOTH_COAT;
+                            }
                         } else {
                             let (coat, mane) = HORSE_COATS[h.coat as usize % HORSE_COATS.len()];
                             l.mount = coat;
@@ -2840,6 +2846,12 @@ impl Game {
                     "pigeon" | "dog" | "cat" | "cow" | "pig" | "monkey" | "sheep" | "hen"
                     | "parrot" | "capybara" | "camel" => return street_look(d.id, e.look),
                     "panda" => return Some(panda_look()),
+                    // (the wild ones are on a sheet, with the wilds' beasts)
+                    "mammoth" => {
+                        let mut l = mammoth_look(e.tame() == mammoth::CALF);
+                        l.tack = if e.tame() == 1 { 2 } else { 0 };
+                        return Some(l);
+                    }
                     "elephant" => {
                         // the Raja's tuskers and the player's wear his war-cloth
                         let mut l = elephant_look(e.look);
@@ -11347,6 +11359,23 @@ pub fn elephant_look(seed: u32) -> Look {
     l.tusks = kind == crate::game::elephant::BULL;
     l
 }
+
+/// A mammoth of the Bonemarch that somebody keeps (`game/mammoth.rs`): a
+/// grown one, or a calf.
+pub fn mammoth_look(calf: bool) -> Look {
+    let mut l = Look::creature(
+        bake::Body::Elephant,
+        0x74482cff,
+        if calf { 56 } else { 104 },
+    );
+    l.body = 0x5c3820ff;
+    l.legs = 0x5c3820ff;
+    l.mane = if calf { 0x9c6438ff } else { MAMMOTH_COAT };
+    l.patch = l.mane;
+    l.tusks = !calf;
+    l
+}
+pub const MAMMOTH_COAT: u32 = 0x7c4c2cff;
 
 /// the jungle's tiger: a great striped cat, low and long
 pub fn tiger_look() -> Look {

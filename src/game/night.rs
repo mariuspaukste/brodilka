@@ -682,8 +682,9 @@ impl Game {
                 let dmg = self.rng.range(3, 8);
                 if self.pl.riding && self.on_elephant() {
                     // an elephant feels its way with its trunk, and does not fall
+                    let w = self.steed_word();
                     self.msg(
-                        "Thy elephant stops dead in the dark, and feels the ground ahead with its trunk.",
+                        &format!("Thy {w} stops dead in the dark, and feels the ground ahead with its trunk."),
                         C_SYS,
                     );
                 } else if self.pl.riding {

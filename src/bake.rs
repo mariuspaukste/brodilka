@@ -519,13 +519,15 @@ impl Look {
             Body::Monkey => (0.95, 0.85),
             Body::Panda => (1.5, 1.45),
             // the Raja's war-cloth hangs out wide as it falls
-            Body::Elephant if self.tack != 0 => (2.35, 1.75),
+            // (and a mammoth's wool)
+            Body::Elephant if self.tack != 0 || self.mane != 0 => (2.35, 1.75),
             Body::Elephant => (2.15, 1.68),
             // as tall as an oak, its arms and crown reaching wide
             Body::Tree => (1.3, 1.15),
             Body::Hut if self.bulk == 1 => (1.7, 1.1),
             Body::Hut => (1.2, 1.25),
             // a mahout up on an elephant's neck
+            _ if self.mount != 0 && self.on_elephant && self.mane != 0 => (2.45, 2.1),
             _ if self.mount != 0 && self.on_elephant => (2.1, 1.88),
             _ if self.equine() => (1.8, 1.4),
             _ if self.wings != 0 => (2.0, 1.2),
@@ -7651,7 +7653,12 @@ mod tests {
         rider.mount = crate::render::elephant_look(0).skin;
         rider.on_elephant = true;
         assert_eq!(anims(&rider), RIDER_ANIMS);
-        looks.push(rider);
+        // the Bonemarch's: one that is kept, a calf, and one ridden
+        let mut kept = crate::render::mammoth_look(false);
+        kept.tack = 2;
+        let mut up = rider.clone();
+        (up.mount, up.mane) = (kept.skin, kept.mane);
+        looks.extend([rider, kept, crate::render::mammoth_look(true), up]);
         for (seed, l) in looks.iter().enumerate() {
             let l = l.clone();
             let a = bake(&l);

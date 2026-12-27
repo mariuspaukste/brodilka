@@ -22,7 +22,9 @@ impl Game {
 
     /// What the player calls their steed: "horse" or "elephant".
     pub fn steed_word(&self) -> &'static str {
-        if self.on_elephant() {
+        if self.on_mammoth() {
+            "mammoth"
+        } else if self.on_elephant() {
             "elephant"
         } else {
             "horse"
@@ -45,13 +47,24 @@ impl Game {
         if !st.elephant {
             return self.spawn_horse(x, y, &st.name, st.coat);
         }
-        self.spawn_tusker(x, y, &st.name, 1)
+        let kind = if st.mammoth { "mammoth" } else { "elephant" };
+        self.spawn_tusker_of(kind, x, y, &st.name, 1)
     }
 
     /// A tame tusker at (x, y): the player's (`tame` 1) or the Raja's (2).
     pub fn spawn_tusker(&mut self, x: i32, y: i32, name: &str, tame: u8) -> usize {
+        self.spawn_tusker_of("elephant", x, y, name, tame)
+    }
+    pub(super) fn spawn_tusker_of(
+        &mut self,
+        kind: &str,
+        x: i32,
+        y: i32,
+        name: &str,
+        tame: u8,
+    ) -> usize {
         let id = self.nid();
-        let mi = mon_idx("elephant");
+        let mi = mon_idx(kind);
         let mut e = Ent::new(id, EK::Mon(mi), name.to_string(), x, y, MONS[mi].hp);
         e.horse = Some(Horse { tame, coat: 0 });
         // a bull (`elephant::kind_of`)
@@ -64,17 +77,20 @@ impl Game {
 
     /// Is this one of the tame tuskers, the player's or the Raja's?
     pub fn is_tusker(&self, i: usize) -> bool {
-        self.ents[i].tame() != 0 && matches!(self.ents[i].k, EK::Mon(m) if MONS[m].id == "elephant")
+        self.ents[i].tame() != 0
+            && matches!(self.ents[i].k, EK::Mon(m) if matches!(MONS[m].id, "elephant" | "mammoth"))
     }
 
     /// The mahout sells a tusker: a horse, if the player has one, goes to
     /// the Raja's stables in part payment. Returns whether it was bought.
     pub fn buy_elephant(&mut self, price: i64) -> bool {
         if self.on_elephant() {
-            self.msg(
-                "Thou hast an elephant already. One is as much as any man can feed.",
-                C_WARN,
-            );
+            let m = if self.on_mammoth() {
+                "The mahout looks at thy mammoth, and at his elephants, and shakes his head."
+            } else {
+                "Thou hast an elephant already. One is as much as any man can feed."
+            };
+            self.msg(m, C_WARN);
             return false;
         }
         if self.pl.riding {
@@ -112,6 +128,7 @@ impl Game {
             name: name.clone(),
             coat: 0,
             elephant: true,
+            mammoth: false,
         };
         self.pl.horse = Some(st.clone());
         let (px, py) = self.ents[0].tile();

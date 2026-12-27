@@ -52,6 +52,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "ask the hut near by to kneel, talk to who is near, have a witch fly over, or be turned into a hen (tp witch <n> goes to one)",
     ),
     ("bowl", "[1-8]", "into the ring at Zhurr, for that fight of the seven (8: as champion)"),
+    ("mammoth", "[calf]", "she is thine, and comes; calf: to the one that strayed, under the Ribs"),
     ("fury", "", "have lifted the stone at Hargath: the fury is thine"),
     ("watch", "", "by night: be of the watch, and begin a round of five lamps"),
     ("thief", "[join|job]", "by night: a thief comes to a house near by; or be of the trade, and have a house"),
@@ -767,6 +768,7 @@ impl Game {
             "thief" => self.thieves_console(a),
             "watch" => self.watch_console(),
             "bowl" => self.pit_console(a),
+            "mammoth" => self.mammoth_console(a.first().copied().unwrap_or("")),
             "fury" => {
                 self.fury = fury::Fury {
                     known: true,

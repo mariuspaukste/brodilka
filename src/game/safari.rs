@@ -60,6 +60,10 @@ impl Game {
     /// Which row of the wilds' sheet a creature has, if it is of them.
     pub fn wild_row(&self, e: &Ent) -> Option<usize> {
         // (or the look of one: a quest's `$as lion`)
+        // (one that is kept is a figure of its own, `game/mammoth.rs`)
+        if e.tame() != 0 {
+            return None;
+        }
         match e.guise.map_or(e.k, EK::Mon) {
             EK::Mon(m) => row_of(MONS[m].id),
             _ => None,

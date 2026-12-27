@@ -792,6 +792,20 @@ horse, but only a blow twice as heavy unseats its rider, and in the dark it
 feels the ground with its trunk instead of stumbling. Its tread is a deep
 thud. It will not board a boat, or take stairs.
 
+**A mammoth** (`src/game/mammoth.rs`) is not for sale. **Ulfa Long-Rope** minds
+the clan's in a yard outside Hargath's gate, in the Bonemarch. Their calf has
+gone down the road after a butterfly, and is under the Ribs with bone hounds
+round him. He follows whoever comes near, sits down if he is left more than a
+dozen steps behind, and has to be walked home; then his mother makes up her
+mind. She is ridden as an elephant is, and slower still. Any provisioner of a
+town that trades will **load her**: two and a half caravans' worth, which is sold
+to the provisioner of whatever town she is ridden to, with no wage and no
+bandits' share. Wolves and jackals go another way when she is about, and a kick
+from her neck is a **stamp** that throws whatever stands close off its feet (once
+in seven seconds). One has one beast at a time: Ulfa keeps the horse, and
+changes them back. In the console, `mammoth` brings her and `mammoth calf` goes to
+where he is.
+
 The tropics are a realm of their own, reached by the moongate below the
 southern range (see The realms and the moongates). Its two cities are built
 in the Indian style, and a road joins them:

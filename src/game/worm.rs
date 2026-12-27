@@ -415,6 +415,23 @@ mod tests {
             }
         }
         assert!(g.worms.worm.is_some(), "it hears");
+        // (from a side with no rock in the way: rock would turn it)
+        let (px, py) = (g.ents[0].x, g.ents[0].y);
+        let (a, far) = (0..32)
+            .map(|k| k as f32 * std::f32::consts::TAU / 32.0)
+            .map(|a| {
+                let open = |r: &i32| {
+                    let r = *r as f32;
+                    let (x, y) = (px + a.cos() * r, py + a.sin() * r);
+                    g.map.worm_sand(x.round() as i32, y.round() as i32)
+                };
+                (a, (1..=26).take_while(open).count())
+            })
+            .max_by_key(|v| v.1)
+            .unwrap();
+        let w = g.worms.worm.as_mut().unwrap();
+        (w.x, w.y) = (px + a.cos() * far as f32, py + a.sin() * far as f32);
+        (w.dx, w.dy) = (-a.cos(), -a.sin());
         let hp = g.ents[0].hp;
         g.worms.spice.clear();
         for n in 0..30 * 25 {

@@ -79,6 +79,7 @@ pub mod ferry;
 pub mod fetes;
 pub mod fury;
 pub mod hearts;
+pub mod mammoth;
 pub mod pit;
 pub mod saltgrave;
 pub mod shadow;
@@ -586,6 +587,8 @@ pub enum Win {
     Vendor(u32, bool),
     /// the player's caravan, loaded before this provisioner (`game/vans.rs`)
     Van(u32),
+    /// ...and the player's mammoth (`game/mammoth.rs`)
+    Back(u32),
     Bank,
     Loot(u32),
     Craft,
@@ -682,6 +685,8 @@ pub struct Steed {
     pub coat: u8,
     /// a war elephant from the mahout, not a horse (`game/mahout.rs`)
     pub elephant: bool,
+    /// ...and of those, a mammoth of the Bonemarch (`game/mammoth.rs`)
+    pub mammoth: bool,
 }
 
 pub struct Pl {
@@ -1079,6 +1084,8 @@ pub struct Game {
     /// the Bowl at Zhurr, and the stone at Hargath
     pub pit: pit::Pit,
     pub fury: fury::Fury,
+    /// the clan's calf, and his mother (`game/mammoth.rs`)
+    pub mam: mammoth::Mam,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
     pub patrol: dolgrim::Patrol,
     /// seconds until the Shadow is worked out again
@@ -1370,6 +1377,7 @@ impl Game {
             watch: Default::default(),
             pit: Default::default(),
             fury: Default::default(),
+            mam: Default::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
             gloom_view: 0.0,
@@ -1508,6 +1516,7 @@ impl Game {
             }
         }
         g.raise_pilkhana();
+        g.settle_herd();
         let paddock = g.map.paddock.clone();
         for (k, (x, y)) in paddock.into_iter().enumerate() {
             let i = g.spawn_horse(x, y, "the stablemaster's horse", (k % 5) as u8);
@@ -1881,6 +1890,8 @@ impl Game {
         self.quests = quests::Quests::default();
         self.tale_load(&[]);
         self.ents.retain(|e| e.tame() != 1);
+        self.mam = Default::default();
+        self.settle_herd();
         // auto-equip best starting gear
         let mut k = 0;
         while k < self.pl.pack.len() {
@@ -2119,6 +2130,7 @@ impl Game {
         self.watch_tick(dt);
         self.pit_tick(dt);
         self.fury_tick(dt);
+        self.mammoth_tick(dt);
         self.hunters_tick();
         self.vampire_tick(dt);
         self.sail_bounds();
@@ -2825,7 +2837,9 @@ impl Game {
             && self.pl.climb.is_none()
             && (far_steer || far_goal);
         self.ents[0].running = run;
-        let ride = if self.pl.riding && self.on_elephant() {
+        let ride = if self.pl.riding && self.on_mammoth() {
+            mammoth::RIDE
+        } else if self.pl.riding && self.on_elephant() {
             mahout::ELEPHANT_RIDE
         } else if self.pl.riding {
             RIDE_SPEED
@@ -3338,6 +3352,10 @@ impl Game {
             return;
         }
         if self.pl.kick_cd > 0.0 {
+            return;
+        }
+        if self.pl.riding && self.on_mammoth() {
+            self.stamp();
             return;
         }
         if self.pl.riding {
@@ -4164,6 +4182,9 @@ impl Game {
         let d = &MONS[mi];
         if d.domestic {
             self.critter_tick(i, mi, dt);
+            return;
+        }
+        if self.shies(i, d.id, d.mv, dt) {
             return;
         }
         // the walking trees keep their own counsel (`game/treefolk.rs`)
@@ -5761,6 +5782,7 @@ impl Game {
             name: name.clone(),
             coat,
             elephant: false,
+            mammoth: false,
         });
         self.pl.riding = false;
         let (px, py) = self.ents[0].tile();
@@ -5894,7 +5916,9 @@ impl Game {
             return;
         };
         if self.ents[i].dist(self.ents[0].x, self.ents[0].y) > 24.0 {
-            let m = if self.on_elephant() {
+            let m = if self.on_mammoth() {
+                "Thy mammoth is too far away. Ulfa, at Hargath's gate, can fetch her."
+            } else if self.on_elephant() {
                 "Thy elephant is too far away. The mahout in Suryagarh can fetch it."
             } else {
                 "Thy horse is too far away. The stablemaster can fetch it."
@@ -5924,7 +5948,9 @@ impl Game {
         e.y = y as f32;
         e.path.clear();
         let nm = e.name.clone();
-        if self.on_elephant() {
+        if self.on_mammoth() {
+            self.msg(&format!("{nm} comes when she is called."), C_SYS);
+        } else if self.on_elephant() {
             self.msg(&format!("The mahout's boy brings {nm} to thee."), C_SYS);
         } else {
             self.msg(&format!("A stable lad leads {nm} to thee."), C_SYS);
@@ -5944,7 +5970,8 @@ impl Game {
         self.ents[i].ai_t -= dt;
         let (px, py) = (self.ents[0].x, self.ents[0].y);
         let pd = self.ents[i].dist(px, py);
-        if self.ents[i].tame() == 1 && pd > 3.0 && pd < 40.0 {
+        let comes = self.ents[i].tame() == 1 || self.calf_follows(i);
+        if comes && pd > 3.0 && pd < 40.0 {
             if self.ents[i].ai_t <= 0.0 || self.ents[i].path.is_empty() {
                 self.ents[i].ai_t = 0.6;
                 self.ents[i].running = pd > 6.0;
@@ -5980,7 +6007,7 @@ impl Game {
         let (x, y) = self.ents[i].tile();
         let (dx, dy) = *self.rng.pick(&DIRS);
         let (nx, ny) = (x + dx, y + dy);
-        let (hx, hy) = if self.ents[i].tame() == 2 {
+        let (hx, hy) = if self.ents[i].tame() >= 2 {
             self.ents[i].home
         } else {
             (px.round() as i32, py.round() as i32)
@@ -6135,6 +6162,13 @@ impl Game {
                 EK::Mon(_) if self.ents[i].tame() == 1 => {
                     self.cancel_activity();
                     self.approach_horse(i);
+                }
+                EK::Mon(_) if self.ents[i].tame() == mammoth::CALF => {
+                    self.ents[i].talk("*toots*", 0xe8d0a8ff);
+                    self.sfx_at(sfx::S_TRUMPET, i);
+                }
+                EK::Mon(m) if self.ents[i].tame() == 2 && MONS[m].id == "mammoth" => {
+                    self.msg("She is the clan's. Ask Ulfa Long-Rope, by the yard.", C_SYS);
                 }
                 EK::Mon(_) if self.ents[i].tame() == 2 && self.is_tusker(i) => {
                     self.msg(

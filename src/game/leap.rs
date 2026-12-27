@@ -81,7 +81,8 @@ impl Game {
             return;
         }
         if self.pl.riding && self.on_elephant() {
-            self.msg("An elephant does not jump.", C_SYS);
+            let w = self.steed_word();
+            self.msg(&format!("Thy {w} does not jump."), C_SYS);
             return;
         }
         self.cancel_activity();

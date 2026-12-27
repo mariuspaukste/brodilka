@@ -12,6 +12,11 @@
 //! `Attack` rears on its hind legs and stamps down. It falls on its side
 //! when it dies.
 //!
+//! With a `mane` it is no elephant but a **mammoth** of the Bonemarch
+//! (`game/mammoth.rs`): the same bones, under a coat of that colour that hangs
+//! to its knees, a high dome to its head, small ears, and tusks that go out,
+//! down and round again. Its harness is a painted hide and the clan's rolls.
+//!
 //! The look's `skin` is its hide, `body` the darker grey of its ears and the
 //! backs of its legs, `legs` the dried mud caked up to its knees, `patch`
 //! the pale pink of its freckles.
@@ -174,6 +179,9 @@ pub(super) fn ridden(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     el.patch = FRECKLE;
     el.tusks = true;
     el.tack = 2;
+    if look.mane != 0 {
+        (el.mane, el.patch, el.legs) = (look.mane, look.mane, el.body);
+    }
     let (mut v, seat, _) = body(&el, ea, ef, en);
     let rest = matches!(a, Anim::Idle | Anim::Look | Anim::Walk | Anim::Run);
     let mut q = pose_for(a, f, n, look);
@@ -276,10 +284,17 @@ fn body(look: &Look, a: Anim, f: usize, n: usize) -> (Vec<Prim>, V3, f32) {
         skin,
         Mat::Matte,
     );
-    let dressed = look.tack != 0;
+    let woolly = look.mane != 0;
+    if woolly {
+        shag(&mut v, hip, sho, look.mane);
+        if look.tack != 0 {
+            harness(&mut v, hip, sho);
+        }
+    }
+    let dressed = look.tack != 0 && !woolly;
     if dressed {
         caparison(&mut v, hip, sho);
-    } else {
+    } else if !woolly {
         // the dust of its last bath, dried grey-brown over the back
         let dust = mix_col(skin, mud, 0.45);
         prim(
@@ -351,6 +366,24 @@ fn body(look: &Look, a: Anim, f: usize, n: usize) -> (Vec<Prim>, V3, f32) {
         let p = at([x, y, z]);
         prim(&mut v, p, p, 0.05, 0.05, freckle, Mat::Matte);
     }
+    if woolly {
+        // the high dome of it, and a fringe that wants cutting
+        let d = at([-0.04, 0.0, 0.42]);
+        prim(&mut v, d, d, 0.27, 0.27, look.mane, Mat::Hair);
+        for k in -3..=3i32 {
+            let y = k as f32 * 0.085;
+            let c = shade_col(look.mane, if k % 2 == 0 { 1.12 } else { 0.86 });
+            prim(
+                &mut v,
+                at([0.2, y, 0.5]),
+                at([0.42, y * 1.2, 0.14 + 0.03 * k.abs() as f32]),
+                0.09,
+                0.03,
+                c,
+                Mat::Hair,
+            );
+        }
+    }
     if dressed {
         // a crimson cloth down the brow, edged in gold
         for k in 0..4 {
@@ -392,13 +425,29 @@ fn body(look: &Look, a: Anim, f: usize, n: usize) -> (Vec<Prim>, V3, f32) {
             at([-0.08, s * 0.36, 0.12]),
             s,
             fan,
-            1.7,
+            if woolly { 0.95 } else { 1.7 },
             dark,
             freckle,
         );
     }
     // the tusks of a bull, out and up from under the lip
-    if bull {
+    if bull && woolly {
+        for s in [-1.0f32, 1.0] {
+            const N: usize = 11;
+            let on = |t: f32| {
+                at([
+                    0.3 + 0.62 * (t * PI * 0.62).sin(),
+                    s * (0.17 + 0.32 * (t * PI * 0.9).sin()),
+                    -0.24 - 0.46 * (t * PI * 0.85).sin() + 0.66 * t * t,
+                ])
+            };
+            for k in 0..N {
+                let (t, u) = (k as f32 / N as f32, (k + 1) as f32 / N as f32);
+                let r = |t: f32| 0.078 - 0.055 * t;
+                prim(&mut v, on(t), on(u), r(t), r(u), IVORY, Mat::Bone);
+            }
+        }
+    } else if bull {
         for s in [-1.0f32, 1.0] {
             let r0 = at([0.3, s * 0.14, -0.24]);
             let r1 = at([0.52, s * 0.18, -0.5]);
@@ -506,7 +555,87 @@ fn body(look: &Look, a: Anim, f: usize, n: usize) -> (Vec<Prim>, V3, f32) {
         Mat::Hair,
     );
 
-    (v, add(sho, [0.2, 0.0, 0.58]), die)
+    // (one sits on a mammoth's shoulders, on top of the wool)
+    let seat = if woolly {
+        [0.02, 0.0, 0.84]
+    } else {
+        [0.2, 0.0, 0.58]
+    };
+    (v, add(sho, seat), die)
+}
+
+/// A mammoth's coat: locks of three browns down both sides, longest at the
+/// belly, and a hump of it over the shoulders.
+fn shag(v: &mut Vec<Prim>, hip: V3, sho: V3, coat: u32) {
+    let h = |j: usize, k: usize| {
+        let q = (j as f32 * 12.9898 + k as f32 * 78.233).sin() * 43758.547;
+        q - q.floor()
+    };
+    let hump = add(sho, [-0.04, 0.0, 0.42]);
+    prim(v, hump, hump, 0.3, 0.3, coat, Mat::Hair);
+    for j in 0..84 {
+        let a = h(j, 1) * PI;
+        let c = lerp3(hip, sho, -0.55 + 1.75 * h(j, 2));
+        let top = add(c, [0.0, a.cos() * 0.54, 0.02 + a.sin() * 0.5]);
+        let l = 0.24 + 0.46 * a.cos().abs();
+        let end = [top[0] - 0.04, top[1] * 1.08, (top[2] - l).max(0.3)];
+        let col = shade_col(coat, [1.0, 0.82, 1.18, 0.7][j % 4]);
+        prim(v, top, end, 0.1, 0.03, col, Mat::Hair);
+    }
+}
+
+/// What the clan puts on one: a hide with a red edge, laced round, and
+/// behind it two rolls of fur and a string of red pots.
+fn harness(v: &mut Vec<Prim>, hip: V3, sho: V3) {
+    for i in 0..=8 {
+        let c = lerp3(hip, sho, -0.2 + 0.8 * i as f32 / 8.0);
+        for k in -9..=9i32 {
+            let th = k as f32 * 0.14;
+            let q = add(c, [0.0, 0.62 * th.sin(), 0.02 + 0.56 * th.cos()]);
+            let col = match (i, k.abs()) {
+                (0 | 8, _) | (_, 9) => 0x8c2c20ff,
+                _ if k % 6 == 0 && i % 2 == 0 => 0xa87038ff,
+                _ => 0x8c6c48ff,
+            };
+            prim(v, q, q, 0.09, 0.09, col, Mat::Cloth);
+        }
+    }
+    for (s, col) in [(-1.0f32, 0x8c8478ff), (1.0, 0xa85c30ff)] {
+        let c = add(hip, [-0.04, s * 0.6, 0.22]);
+        prim(
+            v,
+            add(c, [-0.3, 0.0, 0.0]),
+            add(c, [0.34, 0.0, 0.0]),
+            0.15,
+            0.15,
+            col,
+            Mat::Hair,
+        );
+        for x in [-0.14f32, 0.18] {
+            let q = add(c, [x, 0.0, 0.0]);
+            prim(
+                v,
+                q,
+                add(q, [0.03, 0.0, 0.0]),
+                0.165,
+                0.165,
+                0x6a4a2cff,
+                Mat::Matte,
+            );
+        }
+        for x in [-0.2f32, 0.06, 0.32] {
+            let q = add(c, [x, s * 0.1, -0.28]);
+            prim(
+                v,
+                q,
+                add(q, [0.0, 0.0, 0.08]),
+                0.08,
+                0.045,
+                0xb04c30ff,
+                Mat::Matte,
+            );
+        }
+    }
 }
 
 /// The war-cloth over the back from behind the neck to the rump: crimson,

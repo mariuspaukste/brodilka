@@ -90,7 +90,7 @@ fn size(ix: usize) -> f32 {
     good_of(&ITEMS[ix]).map_or(f32::MAX, |g| g.1)
 }
 /// "10 porcelain vases and 4 bricks of tea".
-fn listed(load: &[(usize, u32)]) -> String {
+pub(super) fn listed(load: &[(usize, u32)]) -> String {
     let v: Vec<String> = (load.iter())
         .map(|&(ix, n)| Item::new(ix, n).label())
         .collect();
@@ -111,9 +111,17 @@ impl Van {
     pub fn used(&self) -> f32 {
         self.load.iter().map(|&(ix, n)| size(ix) * n as f32).sum()
     }
+    /// What it holds: a wagon, or (it has no number) a mammoth's back.
+    pub fn room(&self) -> f32 {
+        if self.id == 0 {
+            mammoth::BACK
+        } else {
+            ROOM
+        }
+    }
     /// How many more of an item it takes.
     pub fn takes(&self, ix: usize) -> u32 {
-        ((ROOM - self.used()).max(0.0) / size(ix) + 1e-3) as u32
+        ((self.room() - self.used()).max(0.0) / size(ix) + 1e-3) as u32
     }
     fn put(&mut self, ix: usize, n: u32) {
         match self.load.iter_mut().find(|l| l.0 == ix) {
@@ -304,6 +312,18 @@ impl Game {
                 }
             }
             "guard" => self.pl.vans[k].guard = !self.pl.vans[k].guard,
+            "send" => self.van_send(k),
+            _ => {
+                let mut v = self.pl.vans[k].clone();
+                self.cart(&mut v, town, op, a, n);
+                self.pl.vans[k] = v;
+            }
+        }
+    }
+
+    /// Something is put into a wagon, or taken out of it.
+    pub(super) fn cart(&mut self, v: &mut Van, town: usize, op: &str, a: &str, n: u32) {
+        match op {
             // straight from the town's store
             "buy" => {
                 let Some(ix) = ITEMS.iter().position(|d| d.id == a) else {
@@ -313,9 +333,7 @@ impl Game {
                 let Some((t, g, s)) = self.market_of(d).filter(|m| m.0 == town) else {
                     return;
                 };
-                let mut n = n
-                    .min(self.pl.vans[k].takes(ix))
-                    .min(self.sim.economy.left(t, g, s));
+                let mut n = n.min(v.takes(ix)).min(self.sim.economy.left(t, g, s));
                 // ("fill it" means as far as the purse goes)
                 while n > 1 && self.load_cost(d, n) > self.pl.gold {
                     n -= (n / 20).max(1);
@@ -331,7 +349,7 @@ impl Game {
                 }
                 self.pl.gold -= cost;
                 self.goods_moved(d, -(n as i32));
-                self.pl.vans[k].put(ix, n);
+                v.put(ix, n);
                 self.sfx_me(sfx::S_COIN);
             }
             // out of the pack, and back into it
@@ -343,22 +361,21 @@ impl Game {
                 if it.magic != 0 || good_of(&ITEMS[ix]).is_none() {
                     return;
                 }
-                let n = n.min(it.qty).min(self.pl.vans[k].takes(ix));
+                let n = n.min(it.qty).min(v.takes(ix));
                 if n == 0 {
                     self.msg("There is no room for more.", C_WARN);
                     return;
                 }
                 self.pl.take(ix, n);
-                self.pl.vans[k].put(ix, n);
+                v.put(ix, n);
             }
             "unload" => {
                 let j = a.parse().unwrap_or(usize::MAX);
-                if j < self.pl.vans[k].load.len() {
-                    let (ix, n) = self.pl.vans[k].load.remove(j);
+                if j < v.load.len() {
+                    let (ix, n) = v.load.remove(j);
                     self.pl.add(Item::new(ix, n));
                 }
             }
-            "send" => self.van_send(k),
             _ => {}
         }
     }
@@ -441,22 +458,7 @@ impl Game {
             return;
         }
         let load = std::mem::take(&mut self.pl.vans[k].load);
-        let mut gold = 0;
-        let (mut sold, mut kept) = (vec![], vec![]);
-        for (ix, n) in load {
-            let one = self.fetches_in(t.to, ix, n);
-            match good_of(&ITEMS[ix]).filter(|_| one > 0) {
-                Some((g, s)) => {
-                    gold += one;
-                    for _ in 0..n {
-                        self.sim.economy.trade(t.to, g, s);
-                    }
-                    sold.push((ix, n));
-                }
-                // (nobody there has a use for it)
-                None => kept.push((ix, n)),
-            }
-        }
+        let (gold, sold, kept) = self.sell_load(t.to, load);
         self.pl.bank_gold += gold;
         self.pl.vans[k].last = gold;
         self.pl.vans[k].load = kept;
@@ -477,6 +479,32 @@ impl Game {
             ),
             C_GOLD,
         );
+    }
+
+    /// A load is sold in a town: what it brings, what went, and what nobody
+    /// there has a use for.
+    #[allow(clippy::type_complexity)]
+    pub(super) fn sell_load(
+        &mut self,
+        town: usize,
+        load: Vec<(usize, u32)>,
+    ) -> (i64, Vec<(usize, u32)>, Vec<(usize, u32)>) {
+        let mut gold = 0;
+        let (mut sold, mut kept) = (vec![], vec![]);
+        for (ix, n) in load {
+            let one = self.fetches_in(town, ix, n);
+            match good_of(&ITEMS[ix]).filter(|_| one > 0) {
+                Some((g, s)) => {
+                    gold += one;
+                    for _ in 0..n {
+                        self.sim.economy.trade(town, g, s);
+                    }
+                    sold.push((ix, n));
+                }
+                None => kept.push((ix, n)),
+            }
+        }
+        (gold, sold, kept)
     }
 
     /// The load is lost, `at` so much of the way (0 to 1). The carter turns
