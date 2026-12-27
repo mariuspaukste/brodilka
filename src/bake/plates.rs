@@ -8,6 +8,7 @@ mod clay;
 mod erg;
 mod fetes;
 mod lost;
+mod lotus;
 mod nobody;
 mod norse;
 mod nyanza;
@@ -318,7 +319,7 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 92] = [
+const PLATES: [(&str, fn() -> Art); 99] = [
     ("one of them has turned round", clay::yard),
     ("what the spade turned up", clay::ring),
     ("forty on the north road", clay::road),
@@ -410,10 +411,21 @@ const PLATES: [(&str, fn() -> Art); 92] = [
     ("the hand on the cloth", hand),
     ("eleven socks", socks),
     ("the general plays", eleventh),
+    // (`plates/lotus.rs`: two old tales, and a quest that they are both in)
+    ("bowl", lotus::bowl),
+    ("pearl", lotus::pearl),
+    ("audited", lotus::audited),
+    ("the first line in the book", lotus::first),
+    ("twelve on a string", lotus::twelve),
+    ("an hour with nothing in it", lotus::empty),
+    ("two of them and a bowl", lotus::two),
     ("the manager speaks", manager),
     ("the doe and the moon", doe),
 ];
 pub fn known(id: &str) -> bool {
+    if let Some(who) = id.strip_prefix("portrait:") {
+        return super::portraits::PORTRAITS.contains(&who);
+    }
     if let Some(men) = id.strip_prefix("board:") {
         return men_of(men).is_some();
     }
@@ -482,8 +494,19 @@ pub fn known(id: &str) -> bool {
     }
     PLATES.iter().any(|p| p.0 == id)
 }
-/// The plate of this id: `W` by `H`, RGBA.
+/// How large a plate is: the portraits stand upright.
+pub fn size(id: &str) -> (usize, usize) {
+    if id.starts_with("portrait:") {
+        (super::portraits::PW, super::portraits::PH)
+    } else {
+        (W, H)
+    }
+}
+/// The plate of this id: `size` of it, RGBA.
 pub fn plate(id: &str) -> Option<Vec<u8>> {
+    if let Some(who) = id.strip_prefix("portrait:") {
+        return super::portraits::portrait(who);
+    }
     if let Some(men) = id.strip_prefix("board:") {
         return Some(board(&men_of(men)?).done());
     }

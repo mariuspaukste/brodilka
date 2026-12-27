@@ -1530,7 +1530,7 @@ function plateOf(id) {
   const n = ex.book_plate(b.length), w = n & 0xffff, h = n >>> 16;
   if (!n) return null;
   const px = new Uint8ClampedArray(ex.memory.buffer, ex.book_plate_ptr(), w * h * 4).slice();
-  const cv = el('canvas', 'plate');
+  const cv = el('canvas', h > w ? 'plate upright' : 'plate');
   cv.width = w; cv.height = h;
   cv.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
   plates.set(id, cv);

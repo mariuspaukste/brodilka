@@ -787,6 +787,7 @@ impl Game {
                     ("📜", "The world moves without thee: the Chronicle (C, or from the map) tells the date, how strong each dark place is, and the news. Slay its creatures and it weakens; leave it and it grows back. Strong places raid the farms; caravans bring cheaper goods; a dark power's Shadow spreads from its places."),
                     ("🐺", "At peace, tap a wild beast to see whether thou canst tame it; Animal Taming rises with trying. Two may follow thee: tap one to bid it follow, stay, or go free. It fights what thou fightest, and what comes at thee."),
                     ("🐎", "The stablemaster east of town sells horses. Tap thy horse to mount, tap thyself to get down; riding is fast, but a heavy blow throws thee."),
+                    ("🪷", "Perpetua, by the longship's jetty in the far north, sails to the Sundered Sea: pirates at Port Sorrow, an Empress in the east, an Emperor in the west. Either has work for thee. The Chronicle tells how it goes."),
                     ("🏁", "Once a day the mammoths race from Hargath to Zhurr. Ivo Half-Price, by the yard, takes bets and riders. HUP! (or Space) makes her run, and costs her breath."),
                     ("🦣", "A mammoth is not for sale. Ask Ulfa Long-Rope at Hargath's gate, in the Bonemarch. She carries goods from market to market, wolves go round her, and a kick from her neck is a stamp."),
                     ("🐘", "In Suryagarh's elephant yard the mahout sells a war elephant, taking thy horse in part payment. It goes slower than a horse, but only a crushing blow unseats its rider. Leave the wild herds be: crowd a calf and they charge."),
@@ -840,6 +841,46 @@ impl Game {
                     );
                     row.bar = share;
                     w.rows.push(row);
+                }
+                // the two thrones, and the sea between them (`powers.rs`)
+                {
+                    use crate::economy::{name, there, TOWNS};
+                    let q = &sim.powers;
+                    let held = |who: u8| -> String {
+                        let v: Vec<String> = (0..TOWNS)
+                            .filter(|&t| there(t) && q.sway[t] == who)
+                            .map(name)
+                            .collect();
+                        if v.is_empty() {
+                            "no town".into()
+                        } else {
+                            v.join(", ")
+                        }
+                    };
+                    let mut row =
+                        Row::new("🪷", "Empress Sujavani and Emperor Vanth", q.war_word());
+                    row.bar = (q.war + 100.0) / 200.0;
+                    w.rows.push(row);
+                    w.rows.push(Row::new(
+                        "🪔",
+                        "Her lamps are lit in",
+                        &held(crate::powers::LOTUS),
+                    ));
+                    w.rows.push(Row::new(
+                        "🧮",
+                        "His desks stand in",
+                        &held(crate::powers::COUNTED),
+                    ));
+                    let mut row = Row::new(
+                        "🏴\u{200d}☠️",
+                        "The pirates",
+                        &format!("{} · {} people in the Locker", q.sea_word(), q.held),
+                    );
+                    row.bar = q.sea / 100.0;
+                    w.rows.push(row);
+                    if let Some(t) = self.task_line() {
+                        w.rows.push(Row::new("📜", "Thine errand", &t));
+                    }
                 }
                 for (icon, what, (x, y)) in self.travel_rows() {
                     let (dx, dy) = (x - p.x, y - p.y);
@@ -964,6 +1005,22 @@ impl Game {
                     }
                     return Some(w);
                 }
+                // the two thrones, the pirates, and who is only passing through
+                // (`game/thrones.rs`, `game/moss.rs`)
+                if let Some((lines, asks)) = self.throne_talk(i).or_else(|| self.moss_talk(i)) {
+                    w.id = "tale";
+                    if let Some(who) = self.throne_who(i) {
+                        w.plate = self.throne_plate(who);
+                    } else if self.is_moss(id) {
+                        w.plate = Some("portrait:moss".into());
+                    }
+                    w.head = lines;
+                    for (l, cmd) in asks {
+                        w.foot(&l, &cmd);
+                    }
+                    w.foot("Bye", "close");
+                    return Some(w);
+                }
                 // a dancer, or who drums for her (`game/shows/patron.rs`)
                 if let Some((lines, asks)) = (self.dance_talk(id))
                     .or_else(|| self.lamp_talk(id))
@@ -1044,7 +1101,15 @@ impl Game {
                     w.foot("Sell", &format!("vendor:{}:sell", id));
                 }
                 if v == V_LIBRARIAN {
-                    w.foot("What hast thou on old Ardun?", "shelf");
+                    let here = self.map.in_isles(e.home.0, e.home.1);
+                    w.foot(
+                        if here {
+                            "Which tale is true?"
+                        } else {
+                            "What hast thou on old Ardun?"
+                        },
+                        "shelf",
+                    );
                 }
                 if v == V_BANKER {
                     w.foot("Bank box", "open:bank");
@@ -1223,6 +1288,33 @@ impl Game {
                 }
                 w
             }
+            // what was somebody's (`game/thrones.rs`)
+            Win::Quay(id) => {
+                let i = self.find(id)?;
+                if self.ents[i].dist(p.x, p.y) > 6.0 {
+                    return None;
+                }
+                let mut w = WinJ::new("vendor", "On the quay at Port Sorrow");
+                w.head.push(format!("🪙 Thou hast {} gold", pl.gold));
+                let wares = self.quay_wares();
+                w.head.push(if wares.is_empty() {
+                    "\"Nothing today. The ships have all got home. It is a scandal.\"".into()
+                } else {
+                    "It is cheap. It was on its way to somebody.".into()
+                });
+                for (ix, n, one) in wares {
+                    let d = &ITEMS[ix];
+                    let mut r = Row::new(&icon(d), d.name, &format!("{n} of them · {one} gp each"));
+                    for k in [1, 10] {
+                        if k == 1 || n >= 2 {
+                            let k = k.min(n);
+                            r = r.btn(&format!("Buy {k}"), &format!("quay:buy:{}:{k}", d.id));
+                        }
+                    }
+                    w.rows.push(r);
+                }
+                w
+            }
             // Ivo's slate (`game/race.rs`)
             Win::Race(id) => {
                 use crate::game::race::{ENTRY, FIELD, STAKES};
@@ -1345,7 +1437,18 @@ impl Game {
                         let days = economy::Economy::way_days((town, to, 0));
                         w.head.push(
                             match (economy::by_water(town, to), days) {
-                                (_, 3..) => "By ship, two nights each way.",
+                                (_, 3..)
+                                    if self.sim.powers.risk(crate::sim::Sim::day(self.time))
+                                        == 0.0 =>
+                                {
+                                    "By ship, two nights each way. The pirates have been paid."
+                                }
+                                (_, 3..) if self.sim.powers.sea < 40.0 => {
+                                    "By ship, two nights each way. There are pirates about."
+                                }
+                                (_, 3..) => {
+                                    "By ship, two nights each way. The sea is full of pirates."
+                                }
                                 (true, _) => "By water, and nobody robs the boats.",
                                 _ if economy::region_of(town) == 1 => {
                                     "By road, there and back in a day. There are wolves about."
@@ -1662,7 +1765,14 @@ impl Game {
                 w
             }
             Win::Shelf(lib) => {
-                let mut w = WinJ::new("shelf", "Old books: the history of Ardun");
+                let mut w = WinJ::new(
+                    "shelf",
+                    if lib == "lotus" {
+                        "The tales of the Lotus Isle"
+                    } else {
+                        "Old books: the history of Ardun"
+                    },
+                );
                 for (k, b, read) in self.shelf(lib) {
                     let r = Row::new(if read { "\u{1f4d6}" } else { "\u{1f4d5}" }, b.title, b.by);
                     let l = if read { "Again" } else { "Read" };
@@ -1973,6 +2083,18 @@ impl Game {
             "stone" => {
                 let what = arg(1).to_string();
                 self.stone_cmd(&what, num(2) as u32)
+            }
+            "throne" => {
+                let what = arg(1).to_string();
+                self.throne_cmd(&what, num(2) as u32)
+            }
+            "quay" => {
+                let (what, a) = (arg(1).to_string(), arg(2).to_string());
+                self.quay_cmd(&what, &a, num(3))
+            }
+            "moss" => {
+                let what = arg(1).to_string();
+                self.moss_cmd(&what, num(2) as u32)
             }
             "race" => {
                 let what = arg(1).to_string();

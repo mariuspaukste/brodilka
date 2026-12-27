@@ -167,6 +167,7 @@ impl Game {
             R_ERG => "the Burning Sea",
             R_NYANZA => "Nyanza",
             R_MARCH => "the Bonemarch",
+            R_ISLES => "the Sundered Sea",
             R_TOMB => "the King's House",
             _ => "the Void",
         }
@@ -301,6 +302,16 @@ impl Game {
         if here == to {
             return Some((name.to_string(), at));
         }
+        // (no gate opens on the Sundered Sea: there is a boat, from the North)
+        use crate::world::{R_ISLES, R_NORTH};
+        let to = match (here, to) {
+            (R_ISLES, _) => return Some(("ship home to the North".into(), self.map.ferry[7])),
+            (R_NORTH, R_ISLES) => {
+                return Some(("ship to the Sundered Sea".into(), self.map.ferry[6]))
+            }
+            (_, R_ISLES) => R_NORTH,
+            _ => to,
+        };
         // how many gates each realm is from there; the Void is not gone
         // through, for its gates are shut by night
         let gates = &self.map.gates;
@@ -419,7 +430,7 @@ mod tests {
         for seed in [640, 1997] {
             let mut g = game(seed);
             let (v, n) = g.ledger();
-            assert_eq!((v.len(), n[0], n[1], n[2]), (35, 0, 35, 0));
+            assert_eq!((v.len(), n[0], n[1], n[2]), (36, 0, 36, 0));
             assert!(n[3] > 50, "{n:?}");
             for e in &v {
                 assert!(e.sub.len() > 20, "{}: {}", e.title, e.sub);
@@ -439,6 +450,7 @@ mod tests {
                 (60, 676),
                 (118, 1002),
                 (153, 784),
+                (120, 1890),
             ];
             for (x, y) in places {
                 for e in &v {
@@ -450,8 +462,14 @@ mod tests {
                         if what == e.title {
                             break;
                         }
-                        let k = g.map.gates.iter().position(|&p| p == at).unwrap();
-                        let (x, y) = g.map.gates[k ^ 1];
+                        let sea = [g.map.ferry[6], g.map.ferry[7]];
+                        let (x, y) = match sea.iter().position(|&p| p == at) {
+                            Some(k) => sea[k ^ 1],
+                            None => {
+                                let k = g.map.gates.iter().position(|&p| p == at).unwrap();
+                                g.map.gates[k ^ 1]
+                            }
+                        };
                         (g.ents[0].x, g.ents[0].y) = (x as f32, y as f32);
                         hops += 1;
                         assert!(hops < 5, "{} from {x}, {y}", e.title);
@@ -487,7 +505,7 @@ mod tests {
         let mut g = game(640);
         g.ui_cmd("open:quests");
         assert_eq!(g.win, Win::Quests);
-        assert!(g.ui_json().contains("0 of 35 told"));
+        assert!(g.ui_json().contains("0 of 36 told"));
         g.ui_cmd("leaf:20");
         assert_eq!(g.win, Win::Quest(20));
         assert!(g.ui_json().contains("Moongate to China"));

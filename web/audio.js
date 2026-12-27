@@ -395,6 +395,11 @@ const Sound = (() => {
     erg:     { sc: 'hijaz',    root: 38, bpm: 52, lead: 'oud',   pad: true,  drone: true,  dens: 0.2,  chords: [0, 1, 0, 6], perc: 'deep' },
     // Nyanza: thumb-piano over drums in its towns, a flute out on the grass
     nyanza:  { sc: 'penta',    root: 53, bpm: 96, lead: 'pluck', pad: false, drone: false, dens: 0.66, chords: [0, 3, 0, 4], perc: 'samba' },
+    // the Sundered Sea: a jig gone sour, a sitar over water, a clock, the wind
+    sorrow:   { sc: 'dorian',   root: 45, bpm: 104, lead: 'pluck', pad: false, drone: true, dens: 0.6,  chords: [0, 6, 3, 4], perc: 'frame' },
+    lotus:    { sc: 'penta',    root: 50, bpm: 66,  lead: 'sitar', pad: true, tanpura: true, dens: 0.42, chords: [0, 3, 0, 4], perc: 'tabla' },
+    counted:  { sc: 'phrygian', root: 41, bpm: 60,  lead: 'bell',  pad: true,  drone: true,  dens: 0.25, chords: [0, 0, 1, 0], perc: 'deep' },
+    sundered: { sc: 'dorian',   root: 40, bpm: 56,  lead: 'flute', pad: true,  drone: true,  dens: 0.22, chords: [0, 3, 0, 6] },
     march:     { sc: 'dorian',   root: 45, bpm: 92, lead: 'pluck', pad: false, drone: true,  dens: 0.5,  chords: [0, 0, 6, 3], perc: 'frame' },
     marchwild: { sc: 'phrygian', root: 38, bpm: 58, lead: 'flute', pad: true,  drone: true,  dens: 0.22, chords: [0, 1, 0, 6], perc: 'frame' },
     nyanzawild: { sc: 'penta', root: 48, bpm: 66, lead: 'flute', pad: true,  drone: true,  dens: 0.3,  chords: [0, 2, 0, 3], perc: 'frame' },

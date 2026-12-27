@@ -9,13 +9,15 @@ use crate::sim::DAY;
 /// what a crossing costs
 const FARE: i64 = 40;
 /// the masters of the two ships, by `Map::ferry`
-pub(super) const MASTERS: [&str; 6] = [
+pub(super) const MASTERS: [&str; 8] = [
     "Yngvar, master of the Grey Goose",
     "Dagny, master of the Wave-Wolf",
     "Ilyas, master of caravans",
     "Tamezret, master of caravans",
     "Moussa of the long road",
     "Tendai of the long road",
+    "Perpetua, who knows a man",
+    "Quill, with the boat",
 ];
 
 impl Game {
@@ -58,8 +60,16 @@ impl Game {
                 "\"Back over the pass, to the sand? Drink first. Then drink again. A night and a day.\"",
                 "Hajar",
             ),
+            (
+                "\"The Sundered Sea? It is not on the chart. It is only that one end of the chart is always damp. A night and a day; I put thee down at Port Sorrow. Keep thy hands in thy pockets, and thy pockets in thy hands.\"",
+                "Port Sorrow",
+            ),
+            (
+                "\"Home to the North? A night and a day.\"",
+                "the North",
+            ),
         ][k];
-        let go = if k < 2 { "Sail" } else { "Ride" };
+        let go = if k < 2 || k > 5 { "Sail" } else { "Ride" };
         Some((
             vec![line.into()],
             vec![(
@@ -90,7 +100,7 @@ impl Game {
         self.sfx_me(sfx::S_COIN);
         self.win = Win::None;
         let (x, y) = self.map.ferry[k ^ 1];
-        self.dev_tp(x, y + 1);
+        self.dev_tp(x, if k == 6 { y - 1 } else { y + 1 });
         self.time += DAY;
         self.msg(
             [
@@ -100,9 +110,20 @@ impl Game {
                 "The sand thins to stone, the stone to a road. Ilyas's men begin to sing. They have not sung till now.",
                 "Up, all one day, through red rock. Over the top the wind smells of rain. In the morning there is grass to the edge of the world, and it is moving, and then thou seest that it is not the grass that moves.",
                 "Up through the pass, the green going out behind like a lamp. At the top Tendai pours a little water on the ground. Then down, into the heat, and Hajar.",
+                "No lights, she says, and no singing. In the night something goes by with black sails, near enough to smell the supper. In the morning there is rum on the wind, and a great many flags, none of them anybody's: Port Sorrow.",
+                "North, with the wind on the wrong side and nobody complaining. A white ship passes, and dips her flag. On the second morning there is a jetty, and a goose on it.",
             ][k],
             C_LORE,
         );
+        // (they may look in, on the way)
+        let risk = self.sim.powers.risk(crate::sim::Sim::day(self.time));
+        if k >= 6 && self.rng.chance(risk * 0.8) {
+            let took = (self.pl.gold / 5).min(250);
+            if took > 0 {
+                self.pl.gold -= took;
+                self.msg(&format!("Halfway over, pirates came aboard. They were quite civil about it, and it cost thee {took} gold. There is a captain in Port Sorrow whom one can pay not to."), C_WARN);
+            }
+        }
         self.touch_ui();
     }
 }
@@ -122,15 +143,18 @@ mod tests {
             (3, crate::world::R_DESERT),
             (4, crate::world::R_NYANZA),
             (5, crate::world::R_ERG),
+            (6, crate::world::R_ISLES),
+            (7, crate::world::R_NORTH),
         ] {
             let (x, y) = g.map.ferry[k];
-            g.dev_tp(x, y + 1);
+            g.dev_tp(x, if k == 7 { y - 1 } else { y + 1 });
+            g.sim.powers.sea = 0.0;
             g.ents.retain(|e| !matches!(e.k, EK::Mon(_)));
             let id = (g.ents.iter())
                 .find(|e| e.home == (x, y) && matches!(e.k, EK::Npc(_)))
                 .expect("a master")
                 .id;
-            let (_, asks) = g.cargo_talk(id).unwrap();
+            let (_, asks) = g.ferry_talk(id).unwrap();
             assert_eq!(asks[0].1, format!("longship:{id}"));
             g.pl.gold = FARE - 1;
             g.take_longship(id);

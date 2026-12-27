@@ -278,6 +278,25 @@ const NYANZA: &[Talk] = &[
         "It left the buttons. It is an honest goat.",
     ],
 ];
+const ISLES: &[Talk] = &[
+    &["Is it paid?", "It is LISTED."],
+    &[
+        "There was a sail this morning.",
+        "What colour?",
+        "I did not like to look.",
+    ],
+    &[
+        "They have put a lamp in the harbour.",
+        "Whose?",
+        "It does not say. It is only a lamp.",
+    ],
+    &[
+        "Dost thou know the one about the pearl?",
+        "The one that stopped the clock?",
+        "I always cry at the arithmetic.",
+    ],
+    &["What is it all FOR, the sea?", "To keep them apart."],
+];
 const MARCH: &[Talk] = &[
     &["Who won?", "The bear.", "Again?", "It trains."],
     &[
@@ -347,6 +366,7 @@ fn talk_of(m: &Map, (x, y): (i32, i32)) -> &'static [Talk] {
         R_ERG => ERG,
         R_NYANZA => NYANZA,
         R_MARCH => MARCH,
+        R_ISLES => ISLES,
         _ => ANY,
     }
 }

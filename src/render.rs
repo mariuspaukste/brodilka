@@ -21,6 +21,7 @@ mod farms;
 mod feast;
 mod fetes;
 mod gothic;
+mod isles;
 mod light;
 mod march;
 mod norse;
@@ -930,6 +931,14 @@ impl Game {
                 T_SAND => return TEX_SNOW,
                 T_DIRT => return TEX_SNOWDIRT,
                 T_COBBLE => return TEX_RFLAG,
+                _ => {}
+            }
+        }
+        if self.map.in_isles(x, y) {
+            match (t, self.map.isle_part(x, y)) {
+                (T_FLOOR, 1) => return TEX_MARBLE,
+                (T_COBBLE, 1) => return TEX_RFLAG,
+                (T_GRASS, 0) => return TEX_GRASS_DRY,
                 _ => {}
             }
         }
@@ -2343,7 +2352,7 @@ impl Game {
                 // saris with the end over the shoulder
                 let empire = matches!(
                     self.map.realm(e.home.0, e.home.1),
-                    R_ROME | R_CHINA | R_VELA | R_NORSE | R_ERG | R_NYANZA | R_MARCH
+                    R_ROME | R_CHINA | R_VELA | R_NORSE | R_ERG | R_NYANZA | R_MARCH | R_ISLES
                 );
                 if !desert && !empire && (self.map.in_raj(e.home.0, e.home.1) || v == V_RAJA) {
                     const SKIN: [u32; 5] =
@@ -2558,11 +2567,17 @@ impl Game {
                     R_NORSE => norse::norse_look(&mut l, v, e.look % 14),
                     R_NYANZA => nyanza::nyanza_look(&mut l, v, e.look % 14),
                     R_MARCH => march::march_look(&mut l, v, e.look % 14, e.home),
+                    R_ISLES => isles::isle_look(&mut l, v, e.look % 14, e.home),
                     R_ERG => {
                         let place = self.map.erg_place(e.home.0, e.home.1);
                         erg::erg_look(&mut l, v, e.look % 8, place)
                     }
                     _ => {}
+                }
+                if let Some(side) = self.throne_livery(e.id) {
+                    isles::envoy_look(&mut l, side, e.look);
+                } else if self.is_moss(e.id) {
+                    isles::moss_look(&mut l);
                 }
                 Some(l)
             }
@@ -2693,6 +2708,23 @@ impl Game {
                         l.hair = 0x141018ff;
                         l.boots = 0x1e1a18ff;
                         l.weapon = Weapon::Sword;
+                    }
+                    "corsair" | "corsairmate" => {
+                        // stripes, a headcloth, and a blade that is somebody's
+                        let k = e.look as usize;
+                        l.skin = [0xe0b490ff, 0x8c5c3cff, 0xb8845cff][k % 3];
+                        l.body = [0x3c5468ff, 0x7c3430ff, 0xc8bca4ff][k / 3 % 3];
+                        l.legs = 0x3c342cff;
+                        l.turban = [0xb82c28ff, 0x24242cff][k % 2];
+                        l.sash = 0xd8a838ff;
+                        l.hair = 0x2c2018ff;
+                        l.beard = if k % 4 < 2 { 0x2c2018ff } else { 0 };
+                        l.boots = 0x241c18ff;
+                        l.weapon = Weapon::Sword;
+                        if d.id == "corsairmate" {
+                            (l.body, l.turban, l.hat) = (0x5c1c28ff, 0, 0x1c1c24ff);
+                            (l.bulk, l.scale) = (16, 107);
+                        }
                     }
                     "dacoit" | "dacoitchief" => {
                         // a hillman in a dusty turban and shawl, a blade bared
@@ -5268,6 +5300,14 @@ impl Game {
                 }
                 // the marsh's have been dead for some time; and up in the
                 // hills they are pines
+                O_TREE if self.map.in_isles(x, y) && self.map.res[idx(x, y)] > 0 => Some((
+                    if self.map.isle_part(x, y) == 2 {
+                        bake::P_DEAD + (sh as usize / 6 % 2)
+                    } else {
+                        bake::P_PALM + (sh as usize / 7 % 2)
+                    },
+                    flip_v,
+                )),
                 O_TREE if self.map.in_march(x, y) && self.map.res[idx(x, y)] > 0 => Some((
                     match (self.map.march_part(x, y), sh % 6) {
                         (2, 0) => bake::P_OAK + (sh as usize / 6 % 2),

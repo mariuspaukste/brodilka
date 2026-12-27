@@ -16,8 +16,13 @@ pub struct Book {
 pub fn books() -> &'static [Book] {
     static BOOKS: OnceLock<Vec<Book>> = OnceLock::new();
     BOOKS.get_or_init(|| {
-        let all = include_str!("../books/ardun.txt");
-        (all.split("\n= ").skip(1))
+        // (and, on the Lotus Isle, the tales that they tell there: at the end,
+        // so that those of Ardun keep their numbers)
+        let all = [
+            include_str!("../books/ardun.txt"),
+            include_str!("../books/lotus.txt"),
+        ];
+        (all.iter().flat_map(|a| a.split("\n= ").skip(1)))
             .filter_map(|b| {
                 let (head, text) = b.split_once('\n')?;
                 let mut h = head.split('|').map(str::trim);
@@ -48,6 +53,7 @@ impl Game {
         Some(match self.map.realm(x, y) {
             crate::world::R_CHINA => "china",
             crate::world::R_VELA => "vela",
+            crate::world::R_ISLES => "lotus",
             _ if y > 240 => "surya",
             _ if x > 140 => "vale",
             _ => "records",
@@ -83,7 +89,9 @@ impl Game {
         if p + 1 == b.pages.len() && self.pl.read & 1 << k == 0 {
             self.pl.read |= 1 << k;
             self.pl.fame += 5;
-            if self.pl.read.count_ones() as usize == books().len() {
+            let ardun = |b: &&Book| b.lib != "lotus";
+            let all = books().iter().filter(ardun).count();
+            if b.lib != "lotus" && self.pl.read & ((1 << all) - 1) == (1 << all) - 1 {
                 self.msg("Thou hast read every book there is about Ardun.", C_GOOD);
                 self.pl.fame += 100;
             }
@@ -136,7 +144,7 @@ mod tests {
     #[test]
     fn every_library_has_its_own_books_and_each_its_plate() {
         let bs = books();
-        assert_eq!(bs.len(), 15);
+        assert_eq!(bs.len(), 18);
         let mut looks = std::collections::HashSet::new();
         for b in bs {
             assert!(b.pages.len() >= 3, "{}", b.id);
@@ -173,7 +181,7 @@ mod tests {
                     });
                 assert!(s.is_some(), "{seed} {lib}");
             }
-            assert_eq!(seen.len(), 5, "{seed}: {seen:?}");
+            assert_eq!(seen.len(), 6, "{seed}: {seen:?}");
         }
     }
 

@@ -213,6 +213,9 @@ pub(super) fn way_icon(w: Way) -> &'static str {
 }
 /// Who lies in wait along a road: what they are, what they are called.
 pub(super) fn robbers(w: Way) -> (&'static str, &'static str) {
+    if over_sea(w.0, w.1) {
+        return ("corsair", "Pirates");
+    }
     match (region_of(w.0), beast(w)) {
         (1, Beast::Mammoth) => ("bonehound", "Bone hounds"),
         (1, _) => ("wolf", "Wolves"),
@@ -308,6 +311,8 @@ impl Game {
         if let Some(k) = (self.post_prop(id))
             .or_else(|| self.show_prop(id))
             .or_else(|| self.street_prop(id))
+            .or_else(|| self.throne_prop(id))
+            .or_else(|| self.moss_prop(id))
         {
             return Some(k);
         }
@@ -382,6 +387,10 @@ impl Game {
         if beast(way) == Beast::OxCart {
             // (it is short, and the legion walks it)
             return 0.15;
+        }
+        if over_sea(way.0, way.1) {
+            // (pirates: `powers.rs`)
+            return self.sim.powers.risk(crate::sim::Sim::day(self.time));
         }
         match (by_water(way), north(way), wilds < 25.0) {
             (true, ..) => 0.0,

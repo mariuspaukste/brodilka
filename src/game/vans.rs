@@ -24,7 +24,7 @@ pub const PRICE: i64 = 500;
 pub const ROOM: f32 = 8.0;
 /// what is traded by the load, and the share of a town's own price that it
 /// brings in there, and is had for by the load (`Game::load_cost`)
-const BULK: [&str; 26] = [
+pub(super) const BULK: [&str; 26] = [
     "bread",
     "tea",
     "silk",

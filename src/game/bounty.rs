@@ -136,6 +136,12 @@ const MARCH: &[(&str, u32, i64, &str)] = &[
         "Something got up in Ummat. It must be got to sit down.",
     ),
 ];
+const ISLES: &[(&str, u32, i64, &str)] = &[
+    ("corsair", 4, 280, "Some of the captain's people have stopped coming home. They sleep on the beaches, and rob us as well. It is not done."),
+    ("crab", 5, 150, "The crabs have got at the biscuit. They are as big as the barrel now."),
+    ("skeleton", 5, 240, "The Drowned Men walk at low water. One would like them to go back to being drowned."),
+];
+
 const HRIMLAND: &[(&str, u32, i64, &str)] = &[
     (
         "wolf",
@@ -175,6 +181,7 @@ impl Game {
             R_NORSE => HRIMLAND,
             R_NYANZA => NYANZA,
             R_MARCH => MARCH,
+            R_ISLES => ISLES,
             _ => NORTH,
         }
     }

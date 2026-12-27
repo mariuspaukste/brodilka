@@ -88,7 +88,7 @@ pub const MOONSILVER: usize = 22;
 pub const CLOCKS: usize = 23;
 pub const WHALE: usize = 24;
 pub const REDWARE: usize = 25;
-type Goods = [f32; GOODS];
+pub type Goods = [f32; GOODS];
 
 pub const GOOD_NAMES: [&str; GOODS] = [
     "grain",
@@ -1220,7 +1220,9 @@ pub const STORMS: usize = 9;
 pub const BURNT: usize = 12;
 pub const SNOW: usize = 16;
 pub const HURRICANE: usize = 10;
-pub const KINDS: [Kind; 47] = [
+pub const RAIDED: usize = 47;
+pub const BLOCKADE: usize = 48;
+pub const KINDS: [Kind; 49] = [
     Kind {
         id: "drought",
         icon: "☀️",
@@ -2019,6 +2021,41 @@ pub const KINDS: [Kind; 47] = [
         chance: true,
         camp: false,
         help: Some(("bread", 25)),
+    },
+    // (these two are the pirates' doing: `powers.rs`)
+    Kind {
+        id: "raided",
+        icon: "🏴‍☠️",
+        name: "{t} has been raided from the sea",
+        at: &[(PORT, PORT), (VELA, VELA), (KANAK, KANAK), (OSTIA, OSTIA), (HRAFN, HRAFN), (SKARV, SKARV)],
+        days: (6, 9),
+        makes: &[(CARTS, 0.5), (SALT, 0.5), (WHALE, 0.4)],
+        asks: &[(IRON, 1.5), (TIMBER, 1.6)],
+        leaves: &[(GRAIN, 0.7), (SILK, 0.45), (SALT, 0.5), (WINE, 0.45), (AMBER, 0.4), (GOLD, 0.3), (SPICE, 0.45)],
+        roads: Roads::Open,
+        comes: "Pirates have been ashore at {t}. The stores stand open, and there are people missing.",
+        over: "They have mended the doors at {t}, and hung a bell where one can reach it.",
+        say: "They came in on the tide, singing. They took the silver, and the cook. One can get silver.",
+        chance: false,
+        camp: false,
+        help: Some(("logs", 20)),
+    },
+    Kind {
+        id: "blockade",
+        icon: "⚓",
+        name: "Black sails between {t} and {o}",
+        at: &SEAS,
+        days: (4, 7),
+        makes: &[],
+        asks: &[],
+        leaves: &[],
+        roads: Roads::Between,
+        comes: "There are black sails between {t} and {o}, a whole row of them, and no ship will put out.",
+        over: "The black sails are gone from between {t} and {o}. The ships are going out again, all at once.",
+        say: "One can see them from the wall. They are fishing. That is what makes it so insulting.",
+        chance: false,
+        camp: false,
+        help: None,
     },
 ];
 /// of the days with fewer than two troubles, one in so many brings another

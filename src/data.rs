@@ -2802,6 +2802,40 @@ static MONS_DEF: &[MonDef] = &[
         drops: &["bandage", "healpotion"],
         ..MB
     },
+    // the pirates of the Sundered Sea (`world/isles.rs`)
+    MonDef {
+        id: "corsair",
+        name: "a corsair",
+        hp: 58,
+        dmg: (5, 13),
+        skill: 58,
+        speed: 2.1,
+        mv: 3.5,
+        gold: (30, 80),
+        fame: 70,
+        karma: -70,
+        color: 0x4c5c6cff,
+        ar: 6,
+        drops: &["bandage", "ale"],
+        ..MB
+    },
+    MonDef {
+        id: "corsairmate",
+        name: "a corsair's mate",
+        hp: 120,
+        dmg: (9, 20),
+        skill: 72,
+        speed: 2.2,
+        mv: 3.4,
+        gold: (90, 200),
+        fame: 180,
+        karma: -110,
+        size: 1.05,
+        color: 0x7c2c2cff,
+        ar: 14,
+        drops: &["healpotion", "sapphire"],
+        ..MB
+    },
     // the camels of the desert: Shabwa's caravans couched by the gates and
     // led through the streets
     MonDef {
@@ -3167,6 +3201,8 @@ pub fn gentle_wild(id: &str) -> bool {
             | "henhut"
             | "broomwitch"
             | "claysoldier"
+            | "corsair"
+            | "corsairmate"
             | "stonewight"
             | "pitchampion"
     ) || crate::bake::wilds::row_of(id).is_some()
@@ -5437,6 +5473,158 @@ pub fn march_folk(
         V_HEALER => (&["Sister Tansy", "Doctor Absalom"], "of the Bowl's surgeons", &["Busy? It is a fight night. It is always a fight night.", "Count thy fingers, and tell me. I shall wait."]),
         V_BANKER => (&["Mazur", "the Widow Kreshin"], "the counting-house", &["We hold the stakes. We hold them very well."]),
         V_BARKEEP => (&["Fat Lazar", "Nadja"], "the innkeeper", &["Red wine or redder?", "Mind thy head on the tooth."]),
+        _ => (&[], "", &[]),
+    }
+}
+
+/// The folk of the Sundered Sea (`world/isles.rs`): of Port Sorrow, of the
+/// Lotus Isle, of Reckoning, of Halcyon; and those who have a post.
+#[allow(clippy::type_complexity)]
+pub fn isle_folk(
+    v: usize,
+    (x, y): (i32, i32),
+) -> (
+    &'static [&'static str],
+    &'static str,
+    &'static [&'static str],
+) {
+    use crate::world::isles as w;
+    if v == V_RAJA {
+        return match (x, y) {
+            w::EMPRESS_POST => (
+                &["Empress Sujavani Lilavati"],
+                "of the Lotus Throne",
+                &[
+                    "Come up out of the sun.",
+                    "They will have told thee to bow. Thou hast forgotten, and I am glad.",
+                ],
+            ),
+            w::VANTH_POST => (
+                &["Ozmar Vanth,"],
+                "Emperor of the Counted",
+                &[
+                    "One moment. There. Thou art entered.",
+                    "I do not shout. Thou wilt have to listen.",
+                ],
+            ),
+            w::FATHOM_POST => (
+                &["Bettany Fathom,"],
+                "captain of the Unpaid Debt",
+                &[
+                    "Hold on to thy purse. No, I say that to everybody.",
+                    "It is a house. One keeps one's habits.",
+                ],
+            ),
+            w::FENCE_POST => (
+                &["Honest Lubbert"],
+                "of the quay",
+                &[
+                    "Finest goods, from all over. How they come to be here costs extra.",
+                    "It fell off a ship. I was holding the ship.",
+                ],
+            ),
+            _ => (
+                &["Mother Ubalda"],
+                "of Halcyon",
+                &[
+                    "We were on our way to somewhere else. This turned out to be it.",
+                    "There is always room for one more row of beans.",
+                ],
+            ),
+        };
+    }
+    if v == V_FOLK && w::DOCKS.contains(&(x, y)) {
+        return (
+            &[
+                "Barnaby Wet-Feet",
+                "Ansel Half-Oar",
+                "Old Tuck",
+                "Nial of the skiff",
+            ],
+            "with the boat",
+            &[
+                "Mind the wet bit. All of it is the wet bit.",
+                "I row round the back way. Nobody shoots at the back way.",
+            ],
+        );
+    }
+    // Port Sorrow, and Halcyon
+    let part = if y >= 1912 {
+        3
+    } else if x < 78 {
+        2
+    } else if x >= 160 {
+        1
+    } else {
+        0
+    };
+    match (part, v) {
+        (0, V_FOLK) => (
+            &["Black Moll", "Three-Finger Joss", "Gentle Harkon", "Sally Brine", "Pike", "Rosamund Knives", "Little Ezekiel", "Doctor Grapnel", "Anne of the Lee", "Crab-Tom", "Juno Spars", "Mad Wilfred"],
+            "",
+            &[
+                "I was a dentist. It is the same faces, only they run.",
+                "We do not say STOLEN. We say it has come to stay.",
+                "The Emperor sent us a letter that says we may rob anybody. We had been doing it WRONG all those years.",
+                "The white ships are quicker. It is because they have washed them.",
+                "Buried treasure? Who would bury it? One would only have to dig it up again.",
+                "The captain cannot swim. She says that it concentrates the mind.",
+                "There is a parrot here that says what everybody owes. Nobody has been able to catch it.",
+                "I have a hook for best.",
+            ],
+        ),
+        (1, V_FOLK) => (
+            &["Meera", "Devika", "Arjun", "Padma", "Ishaan", "Kaveri", "Rohan", "Tara", "Vikram", "Anjali", "Suresh", "Leela"],
+            "",
+            &[
+                "Hast thou eaten? It is not a question here. It is how one says good day.",
+                "They say that the first Sujavani gave a bowl of rice and milk to a man who was only bones, and did not ask him what for. It is why there is a cook at every gate.",
+                "She fell out of that mango tree when she was six. It has got a rail round it now. Round the TREE.",
+                "The water-clock is an hour short, every evening. One gets used to it. One is always a little hungry, that is all.",
+                "The Empress sits there from morning until they are all gone. Then she asks whether that was everybody.",
+                "There are lamps lit for each town that is hers. On a good night one can read by them.",
+                "My grandmother says that Lilavati could make a sum so pretty that people asked for it at weddings.",
+                "White ships take rice out, and bring people back.",
+            ],
+        ),
+        (2, V_FOLK) => (
+            &["Number Eleven", "Number Forty", "Number Two Hundred and Six", "Number Nineteen", "Number Eighty-One", "Number Three", "Number Seventy", "Number One Thousand"],
+            "of Reckoning",
+            &[
+                "Good day. That is the third.",
+                "All the houses are the one size. It saves asking.",
+                "I used to have a name. It is in a drawer. I may look at it on Thursdays.",
+                "He has never been unkind. It would be so much EASIER.",
+                "They have entered the sea. Up to the second rock.",
+                "I laughed, last spring. There was a form.",
+                "He works until midnight, every night. Then he comes out, and counts the lamps, and there is always the right number.",
+                "One hour is missing, they say, from the very first page. Nobody mentions it.",
+            ],
+        ),
+        (_, V_FOLK) => (
+            &["Ubaldo", "Pia", "Little Marco", "Signe", "Old Benno", "Chiara", "Tomaso", "Wilhelmina"],
+            "of Halcyon",
+            &[
+                "We were forty when we landed. We are fifty-three. Nobody has COME.",
+                "The pirates call on Sundays. They bring back the plates.",
+                "In the city I had a carriage. I cannot remember where I was going in it.",
+                "At night one can hear them singing, in the Locker. We sing the second part.",
+                "There is no money here. We tried shells. The children had all of it by the evening.",
+            ],
+        ),
+        (0, V_GUARD) => (&["Bosun Crake", "Hatch", "Iron Dolly", "Slack Jim"], "of the watch, more or less", &["No fighting in the port. It is bad for trade. Fight on the quay.", "I look the other way. It is a big responsibility; there are two of them."]),
+        (1, V_GUARD) => (&["Yashodhara", "Bhim", "Chandrika", "Veer"], "of the Lotus Guard", &["Go up. She likes people to come up.", "The sword is mostly for the mangoes."]),
+        (2, V_GUARD) => (&["Number Four", "Number Five", "Number Six", "Number Seven"], "of the Tally", &["State thy number. No? Then state how many of thee there are.", "Do not run. Somebody would have to write it down."]),
+        (0, V_BARKEEP) => (&["Ma Scuttle"], "of the Last Drop", &["Rum, or the bill."]),
+        (0, V_SMITH) => (&["Cutlass Bess"], "the grinder", &["Hooks sharpened while thou waitest. Bring something to bite."]),
+        (0, V_HEALER) => (&["Sawbones Percival"], "the surgeon", &["Which one? No, do not tell me. I like to find out."]),
+        (0, V_PROV) => (&["Tarry Nell"], "the chandler", &["Rope, biscuit, black cloth. I do a very good black cloth."]),
+        (1, V_HEALER) => (&["Vaidya Suhasini"], "the physician", &["Sit. Breathe. No; the way that thou didst when thou wast five."]),
+        (1, V_PROV) => (&["Gopal"], "the rice-seller", &["For the ships it is weighed. For the hungry it is only poured."]),
+        (1, V_LIBRARIAN) => (&["Pandit Bhaskari"], "who keeps the shelves", &["Three books. One is true, one is beautiful, and one has been corrected."]),
+        (2, V_BANKER) => (&["Number Two"], "of the Counting House", &["It is quite safe here. Nothing has ever come OUT."]),
+        (2, V_SMITH) => (&["Number Sixteen"], "the nib-maker", &["Nibs. I may make a sword, if there is a requisition."]),
+        (2, V_PROV) => (&["Number Twenty"], "of the Stores", &["One is allowed one. What wouldst thou like one of?"]),
         _ => (&[], "", &[]),
     }
 }

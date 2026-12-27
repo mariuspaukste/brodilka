@@ -65,6 +65,7 @@ pub mod serpents;
 pub mod sfx;
 pub mod tailoring;
 pub mod thieves;
+pub mod thrones;
 pub mod tracking;
 pub mod treasure;
 pub mod treefolk;
@@ -80,6 +81,7 @@ pub mod fetes;
 pub mod fury;
 pub mod hearts;
 pub mod mammoth;
+pub mod moss;
 pub mod pit;
 pub mod race;
 pub mod saltgrave;
@@ -590,6 +592,8 @@ pub enum Win {
     Van(u32),
     /// ...and the player's mammoth (`game/mammoth.rs`)
     Back(u32),
+    /// what lies on the quay at Port Sorrow (`game/thrones.rs`)
+    Quay(u32),
     /// at Ivo's table, before the race (`game/race.rs`)
     Race(u32),
     Bank,
@@ -1091,6 +1095,10 @@ pub struct Game {
     pub mam: mammoth::Mam,
     /// the race from Hargath to Zhurr (`game/race.rs`)
     pub race: race::Race,
+    /// the two thrones, and what one does for them (`game/thrones.rs`)
+    pub thrones: thrones::Thrones,
+    /// she who is only passing through (`game/moss.rs`)
+    pub moss: moss::Moss,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
     pub patrol: dolgrim::Patrol,
     /// seconds until the Shadow is worked out again
@@ -1384,6 +1392,8 @@ impl Game {
             fury: Default::default(),
             mam: Default::default(),
             race: Default::default(),
+            thrones: Default::default(),
+            moss: Default::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
             gloom_view: 0.0,
@@ -1619,6 +1629,15 @@ impl Game {
                 (true, _) => [52, 98, 48, 255],
                 (_, O_TREE) => [98, 104, 48, 255],
                 _ => [158, 138, 72, 255],
+            }
+        } else if self.map.in_isles(x, y) && matches!(self.map.t[i], T_GRASS | T_DIRT) {
+            // hers is green, his is grey, and the rest is anybody's
+            match (self.map.isle_part(x, y), self.map.o[i]) {
+                (2, _) => [118, 118, 122, 255],
+                (1, O_TREE) => [52, 118, 72, 255],
+                (1, _) => [112, 168, 96, 255],
+                (_, O_TREE) => [58, 96, 52, 255],
+                _ => [132, 146, 84, 255],
             }
         } else if self.map.in_march(x, y) && matches!(self.map.t[i], T_GRASS | T_DIRT) {
             // grey hills, a red steppe, a black marsh
@@ -1898,6 +1917,8 @@ impl Game {
         self.ents.retain(|e| e.tame() != 1);
         self.mam = Default::default();
         self.race = Default::default();
+        self.thrones = Default::default();
+        self.moss = Default::default();
         self.settle_herd();
         // auto-equip best starting gear
         let mut k = 0;
@@ -2139,6 +2160,8 @@ impl Game {
         self.fury_tick(dt);
         self.mammoth_tick(dt);
         self.race_tick(dt);
+        self.thrones_tick(dt);
+        self.moss_tick(dt);
         self.hunters_tick();
         self.vampire_tick(dt);
         self.sail_bounds();
@@ -2196,6 +2219,10 @@ impl Game {
             }
             // (those in the race, and those who shout at them)
             if self.race.heat.is_some() && self.race.has(self.ents[i].id) {
+                continue;
+            }
+            // (envoys stand by their flag; and she by her kettle)
+            if self.throne_holds(self.ents[i].id) || self.moss.ents.contains(&self.ents[i].id) {
                 continue;
             }
             // (nor does the money-changer leave his table)
@@ -3616,6 +3643,9 @@ impl Game {
             for n in self.sim.slain(d.id, d.fame, self.time) {
                 self.msg(&n, C_LORE);
             }
+        }
+        if by_player && d.id.starts_with("corsair") {
+            self.corsair_slain();
         }
         if by_player && self.ents[i].march != 0 {
             self.raider_slain(self.ents[i].march);
@@ -5039,6 +5069,12 @@ impl Game {
     /// What one of trade `v` has to say, whose post is at (hx, hy): what is
     /// said in that land, or failing that what all of that trade say.
     pub fn chatter_of(&self, v: usize, hx: i32, hy: i32) -> &'static [&'static str] {
+        // (half the time, whose town it is: `powers.rs`)
+        if v == V_FOLK && (self.clock as usize / 4 + hx as usize) % 2 == 0 {
+            if let Some(says) = self.sworn_chatter(hx, hy) {
+                return says;
+            }
+        }
         if self.map.in_astra(hx, hy) && !star_folk(v).2.is_empty() {
             return star_folk(v).2;
         }
@@ -5093,6 +5129,8 @@ impl Game {
                             }
                             if let Some(l) = woken {
                                 self.ents[i].talk(l, 0xf0ead8ff);
+                            } else if self.throne_who(i).is_some() || self.moss.ents.contains(&id) {
+                                // (what they say is in the window, under their picture)
                             } else if self.reciting(id) {
                                 // a verse is not broken off to say good day
                             } else if !self.pl.ghost && !tale.is_empty() {
@@ -6471,6 +6509,7 @@ pub fn empire_folk(
         R_ERG => erg_folk(v, m.erg_place(x, y)),
         R_NYANZA => nyanza_folk(v),
         R_MARCH => march_folk(v, (x, y)),
+        R_ISLES => isle_folk(v, (x, y)),
         _ => return None,
     };
     (!f.0.is_empty()).then_some(f)
@@ -6564,6 +6603,13 @@ mod tests {
                 (hx + 1, hy + 1)
             } else if g.map.in_tomb(x, y) {
                 g.map.tomb_door.1
+            } else if g.map.in_isles(x, y) && y < 1850 {
+                // (the Teeth: with a boat of one's own, and nobody advises it)
+                continue;
+            } else if g.map.in_isles(x, y) {
+                // (a boatman rows one there)
+                let far = |d: &&(i32, i32)| (d.0 - x).pow(2) + (d.1 - y).pow(2);
+                *crate::world::isles::DOCKS.iter().min_by_key(far).unwrap()
             } else {
                 g.map.way_in(g.map.realm(x, y))
             };

@@ -27,7 +27,7 @@ pub const VOID_N: usize = (W * VOID_Y1) as usize;
 pub const DEEP_END: i32 = 600;
 /// the whole map: the land, the Void, Dolgrim under the mountains, and the
 /// empires
-pub const H: i32 = 1824;
+pub const H: i32 = 1968;
 /// where the Void began before the desert pushed it south (old saves)
 pub const OLD_VOID_Y0: i32 = 360;
 pub const N: usize = (W * H) as usize;
@@ -681,7 +681,7 @@ pub struct Map {
     /// on Hrafnvik's (`world/norse.rs`)
     /// (then the caravans' masters, outside Shabwa and in Zafaran)
     /// (and outside Hajar and Dzimba)
-    pub ferry: [(i32, i32); 6],
+    pub ferry: [(i32, i32); 8],
     /// the pyramid's doorway, and where one stands having gone in
     pub tomb_door: ((i32, i32), (i32, i32)),
     /// the old graveyard's crypt stair, and its end in the Undercroft's
@@ -2433,6 +2433,7 @@ pub mod erg;
 mod farms;
 mod forts;
 pub mod house;
+pub mod isles;
 mod magd;
 pub mod march;
 pub mod monastery;
@@ -2525,7 +2526,7 @@ pub fn generate(seed: u32) -> Map {
         abbey: (0, 0, 0, 0),
         empire_towns: vec![],
         avoid: vec![],
-        ferry: [(0, 0); 6],
+        ferry: [(0, 0); 8],
         tomb_door: ((0, 0), (0, 0)),
         crypt: ((0, 0), (0, 0)),
         groves: vec![],
@@ -3175,6 +3176,9 @@ pub fn generate(seed: u32) -> Map {
     m.tomb();
     // and the land where the giants lay down (`world/march.rs`)
     m.march(seed);
+    // and the sea with the pirates in it, and the two thrones either side
+    // (`world/isles.rs`)
+    m.isles(seed);
     m.rock_depths();
     m
 }

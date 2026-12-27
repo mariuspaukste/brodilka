@@ -21,6 +21,7 @@ mod fetes;
 mod furniture;
 mod home;
 pub mod icons;
+mod isles;
 mod mandapa;
 mod march;
 mod monkey;
@@ -29,6 +30,7 @@ mod night;
 mod norse;
 mod panda;
 pub mod plates;
+pub mod portraits;
 mod rest;
 pub mod revue;
 pub mod road;
@@ -4365,7 +4367,10 @@ pub const N_CLAYMEN: usize = 5;
 /// the race's (`game/race.rs`): a pole with pennants, a table for bets
 pub const P_RACE: usize = P_CLAYMEN + N_CLAYMEN;
 pub const N_RACE: usize = 2;
-pub const N_PROPS: usize = P_RACE + N_RACE;
+/// the Sundered Sea's (`bake/isles.rs`; which is which: `world/isles.rs`)
+pub const P_ISLE: usize = P_RACE + N_RACE;
+pub const N_ISLE: usize = 18;
+pub const N_PROPS: usize = P_ISLE + N_ISLE;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4439,6 +4444,7 @@ fn prop(kind: usize) -> Figure {
         || rest::build(kind, &mut p, &mut b)
         || night::build(kind, &mut p, &mut b)
         || march::build(kind, &mut p, &mut b)
+        || isles::build(kind, &mut p, &mut b)
         || witch::build(kind, &mut p, &mut b)
         || fetes::build(kind, &mut p, &mut b)
         || decked::build(kind, &mut p, &mut b)

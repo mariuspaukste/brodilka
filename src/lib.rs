@@ -7,6 +7,7 @@ pub mod economy;
 pub mod game;
 pub mod lua;
 pub mod pack;
+pub mod powers;
 pub mod render;
 mod rng;
 pub mod save;
@@ -675,12 +676,14 @@ pub extern "C" fn studio_figure_ptr() -> *const u8 {
 /// width + height * 65536, or 0.
 #[no_mangle]
 pub extern "C" fn book_plate(len: usize) -> u32 {
-    use bake::plates::{plate, H, W};
-    let Some(px) = plate(&pack_text(len)) else {
+    use bake::plates::{plate, size};
+    let id = pack_text(len);
+    let Some(px) = plate(&id) else {
         return 0;
     };
+    let (w, h) = size(&id);
     unsafe { *(&raw mut FIGURE) = px };
-    W as u32 | (H as u32) << 16
+    w as u32 | (h as u32) << 16
 }
 #[no_mangle]
 pub extern "C" fn book_plate_ptr() -> *const u8 {

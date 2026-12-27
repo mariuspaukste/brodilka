@@ -484,7 +484,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Thirty-five come with the game (`web/studio/plan.txt`), to be played and to be taken
+Thirty-six come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -534,6 +534,8 @@ everybody is (it is begun by day, whether or not one is of the thieves' trade; t
 scripts can ask that: `player().thief`);
 *The One Who Said No*, at the Kiln in the Bonemarch, of men of clay who do what is on
 their slips to the letter, and one who has begun to argue;
+*The Hour That Was Struck Out*, on the Lotus Isle and in Reckoning, of a water-clock, two
+sums and a pearl;
 and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The journal's second tab lists them all (`src/game/ledger.rs`): those under
@@ -806,6 +808,20 @@ in seven seconds). One has one beast at a time: Ulfa keeps the horse, and
 changes them back. In the console, `mammoth` brings her and `mammoth calf` goes to
 where he is.
 
+**The two thrones** (`src/powers.rs`, `src/game/thrones.rs`). **Empress Sujavani
+Lilavati** wins a town by being of use to it: rice, a lamp, somebody who knows
+about dykes. **Ozmar Vanth**, Emperor of the Counted, buys what a town owes, and
+then it is his. Between them are the **pirates** of Port Sorrow: the stronger they
+are, the more goes missing off the ships over the open sea (so it is dear in the
+towns, and cheap on their quay), and now and then they raid a harbour and take
+people to the Locker. It is a page of numbers, turned at dawn; the Chronicle tells
+how it goes. Either throne has errands; a town that is one of theirs has an envoy in
+its square, and the Emperor's towns can be bought free. Bettany Fathom takes money
+to let one's own caravans by. In the console: `powers`.
+
+**Bellwether Moss** (`src/game/moss.rs`) is in Hollowbrook some mornings, with a
+kettle and a heron: tea, a riddle, and what the two thrones will do next (`moss`).
+
 **The mammoth race** (`src/game/race.rs`) is run once a day, by daylight, from
 Hargath's gate past the Jaw and under the Ribs to the gate of Zhurr: some
 twenty-five seconds of it. **Ivo Half-Price** has the string, a table and a slate
@@ -990,6 +1006,21 @@ moon not even thieves go out. The next day the town talks of it.
 
 In the console, by night: `thief`, `thief join`, `thief job`. Who Nobody is, is told
 in the quest *The First Thing He Stole*.
+
+### The Sundered Sea
+
+No moongate opens on it: **Perpetua**, beside the longship's jetty in the North,
+sails there (`tp port sorrow`, `tp the lotus isle`, `tp reckoning`, `tp halcyon`,
+`tp the locker`; `src/world/isles.rs`). White marble and lotus tanks on the Lotus
+Isle; grey streets and eleven thousand ledgers in Reckoning; the pirates' port
+between them; Halcyon, whose people were taken by pirates and liked it here; and the
+Locker, where they are put who may be worth something. Boatmen row from one to
+another. The library of the Lotus Isle has two old tales, of a bowl of rice and milk
+and of a pearl in a water-clock (after two very old Indian ones), and a corrected
+edition of both by the Emperor's Counting House.
+
+The great portraits are painted by code: `docs/portraits.md` tells how, and
+`tools/portraits/look.sh` shows them.
 
 ### The Bonemarch
 

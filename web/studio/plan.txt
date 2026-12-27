@@ -8917,3 +8917,246 @@ lua     return
 lua   end
 lua   say "\"Find out what it IS,\" says Ishkeva. \"Ask him; he will talk to anybody. Ask the girl who digs. And there is that man in Zhurr, with the feather; he has been here twice to look at them, and he counted their teeth.\""
 lua end)
+# The Hour That Was Struck Out, on the Lotus Isle and in Reckoning: written in
+# Lua. Two old tales (`src/books/lotus.txt`), and two people whom they are about.
+folk npc:6 194 1877 0 | Old Bhanu | 6 194 1877 | Three-and-twenty. It is in the book. | There is a frog in it. He is very fair. | One drop; and one drop. People think that there is more to it. | $face 5 | $dress e8d8b0 8c5c30
+folk npc:6 190 1874 0 | Kamakshi | 6 190 1874 | Hast thou eaten? Do not say yes. I can SEE. | I was her nurse. I am her nurse. | She has not got her shawl on, up there. I can feel it. | $face 2 | $dress 2c8c64 c8a040
+folk npc:6 36 1874 0 | Under-clerk Pim | 6 36 1874 | Shh! | I am Number Nine. I was Number Twelve; there have been some changes. | They will not keep STILL. | $face 5 | $dress 74787c d8d8d0
+quest 36 The Hour That Was Struck Out
+lua -- The Hour That Was Struck Out: why supper is late on the Lotus Isle.
+lua about("Old Bhanu", "by the water-clock of the Lotus Isle, in the Sundered Sea",
+lua   "On the Lotus Isle supper is an hour late; and tomorrow it will be an hour later than that. The water-clock is a good one. Old Bhanu, who minds it, rings what is in the book. But somebody has struck out an hour, a long time ago, in very neat ink.",
+lua   "hour=An hour with nothing in it=an hour with nothing in it", "string=Twelve on a string=twelve on a string", "bowl=Mind thy fingers=two of them and a bowl")
+lua
+lua local bhanu = person "Old Bhanu"
+lua local nurse = person "Kamakshi"
+lua local pim   = person "Under-clerk Pim"
+lua
+lua local CLOCK = spot(193, 1876)
+lua
+lua local ASK = "An hour a day is missing from the water-clock of the Lotus Isle, and it is years since anybody rang it. Look at the clock, and at the cup that floats in it. Ask Kamakshi, by the lotus tank, who was the Empress's nurse. And somebody signed for it, with an O and a V: ask in the Emperor's city of Reckoning, in the west, where they keep everything."
+lua
+lua local function known()
+lua   return (keep.cup and 1 or 0) + (keep.nurse and 1 or 0) + (keep.pim and 1 or 0)
+lua end
+lua local function learnt(k)
+lua   keep[k] = true
+lua   if known() == 3 then
+lua     stage(2)
+lua     journal "A child of six leaned over the clock, and a pearl fell off her forehead, and stopped the cup. A young clerk called Ozmar saw it, and did not say so; he struck the hour out, and he has been looking for it ever since. Thou hast the pearl. Take it to Old Bhanu, by the water-clock."
+lua     mark("Old Bhanu", bhanu:spot())
+lua   else
+lua     journal(ASK)
+lua   end
+lua end
+lua local function asks(k) return stage() == 1 and not keep[k] end
+lua
+lua -- ------------------------------------------------------------- the clock
+lua on.use(CLOCK, function()
+lua   if done() then
+lua     tell(keep.ending == "hour" and "There is a pearl in the cup, sitting on the hole. The water goes by, on both sides, and does not come in. It is no time at all."
+lua       or "The cup floats. It fills, by one drop, and then by another. In a while it will go down, and he will ring; and then he will ring again. All of them.")
+lua     return
+lua   end
+lua   if asks "cup" then
+lua     scene(function()
+lua       camera(CLOCK)
+lua       picture "pearl"
+lua       say "A basin of copper, with water in it; and on the water a cup, with a hole in the bottom, as big as a grain of rice. It floats. It fills. When it is full it goes down, with a small sound, like somebody who has thought of something; and that is an hour."
+lua       say "Thou takest it out, and holdest it up to the sun. There is nothing wrong with the hole. But somebody has scratched beside it, with the point of a pen, in letters that one could cut oneself on:"
+lua       say "*STOPPED. ONE HOUR OWING. O.V.*"
+lua       local n = choose("Put it back as it was", "Look into the basin")
+lua       if n == 2 then
+lua         say "Leaves. A coin, that somebody wished on. A frog, who has got his own ideas of the time. There is no pearl; and it is hard to say how one knows that there OUGHT to be."
+lua       end
+lua       say "The frog goes in after the cup. One hour, he says."
+lua       sound "splash"
+lua       picture() camera()
+lua       learnt "cup"
+lua     end)
+lua     return
+lua   end
+lua   tell "A copper basin on three feet; and in it a cup, with a hole, that fills, and goes down. A bell. There is a frog in it, who keeps very fair time."
+lua end)
+lua
+lua -- -------------------------------------------------------------- the nurse
+lua nurse:topic(function()
+lua   if done() then return "How is thy girl?" end
+lua   if asks "nurse" then return "Dost thou know about a pearl?" end
+lua   return stage() > 0 and "Tell me the one about the bowl" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "string" and "\"She has had them all on since,\" says Kamakshi. \"To BED. I said, thou'lt lie on them. She said, there are twelve, Kama, count. She is forty-one.\" And she wipes her eye with the corner of her veil, and says that it is the onions. There are no onions."
+lua       or keep.ending == "bowl" and "\"Rice and milk,\" says Kamakshi. \"Over the SEA, in a boat, in a bowl with a cloth on. I said, it will be cold. She said, then he will not burn his fingers.\" She looks to the west, where one cannot see anything. \"He was a thin boy,\" says Kamakshi."
+lua       or "\"She comes and sits,\" says Kamakshi. \"In the empty hour; there, on the step. She does not DO anything. I had been saying it to her for thirty years.\" She moves over, so that there is room on the step for thee as well.")
+lua     return
+lua   end
+lua   if not asks "nurse" then
+lua     say "\"There was a man who was all bones,\" says Kamakshi, \"and a girl who had made too much supper. That is the whole of it. They put in the river, and the hundred cows, to make it last.\" She gives thee something in a leaf. It is sweet. \"One feeds them FIRST,\" says Kamakshi. \"Then one finds out what is the matter. It is very often that.\""
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(nurse:spot())
+lua     picture "portrait:kamakshi"
+lua     say "\"Who has been talking?\" says Kamakshi. She was the Empress's nurse, and she still is. She looks round for somebody who might hear; and then she tells thee, so that they all can."
+lua     say "\"It was the feast of lamps. She was six. She had her mother's pearls on, across here. I said, do not LEAN; and I turned round to see to a candle. And there she was, over that clock, up to the ears. I pulled her out by the sash. And the thread broke.\""
+lua     picture "pearl"
+lua     say "\"They went everywhere! A third of them were on the floor. A quarter had rolled under the bed. A sixth of them I caught in my apron. And there were three left on the string.\" She holds up three fingers. \"She sat there, on the wet floor, in her good silk; and she did not cry. She said: *Kama, how many had I?* She wanted to WORK IT OUT.\""
+lua     local list = { "Nine", "Twelve", "Twenty-four" }
+lua     while true do
+lua       local n = choose(list)
+lua       if n == 2 then break end
+lua       say(n == 1 and "\"A quarter of nine?\" says Kamakshi. \"Then there was a quarter of a pearl under my bed; and I sweep. Again. All but three of them were somewhere; and a third, and a quarter, and a sixth, that is three parts out of four.\""
+lua         or "\"Six on the string, then,\" says Kamakshi. \"I said THREE. I had them in my hand. Again. A third, and a quarter, and a sixth; that is three parts out of four. So what is three?\"")
+lua     end
+lua     sound "gain"
+lua     say "\"TWELVE,\" says Kamakshi. \"She had it before I had got the lamp up. Four on the floor, three under the bed, two in my apron, and the three. And we went round on our knees. And there were eleven.\""
+lua     say "\"She said: *Then one is in the clock.* As calm as calm. And she went to bed; and I said nothing, since nobody had ASKED me. But there was a boy on a stool there, with a pen. A thin one. He looked as if he had seen somebody die,\" says Kamakshi. \"I had it in my mind to give him his supper. And then I had to see to the candle.\""
+lua     picture() camera()
+lua     learnt "nurse"
+lua   end)
+lua end)
+lua
+lua -- ---------------------------------------------------------------- the clerk
+lua pim:topic(function()
+lua   if done() then return "What is thy number now?" end
+lua   if asks "pim" then return "Who signs with an O and a V?" end
+lua   return stage() > 1 and "How are the bees?" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "bowl" and "\"He was LATE,\" whispers Pim. \"By an hour; on Tuesday. He came in, and he hung up his hat, and he said, good morning, Pim. PIM.\" He looks behind him. \"I have written it down,\" says Pim. \"And then I ate the paper.\""
+lua       or "\"Nine,\" says Pim. \"But I have got a bee.\" He has it in his sleeve. It has not made up its mind. \"I have not entered him,\" says Under-clerk Pim. He has gone quite pink.")
+lua     return
+lua   end
+lua   if not asks "pim" then
+lua     say "\"Fifteen,\" says Pim. \"Every day. I do not even count them now. I look out of the window, and I THINK it.\""
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(pim:spot())
+lua     say "\"Shh!\" says Under-clerk Pim. He is Number Nine. \"HE does. It is on everything. It is on my shoes.\" He has a sheet in front of him that has been rubbed out until one can see the desk. \"I cannot stop,\" says Pim. \"It is the bees. He wants it by six; and it is always six.\""
+lua     say "\"It is the Emperor's garden. A fifth of them go to the jasmine, and a third to the mango. Three times the difference between those goes to the lotus. And one of them will not go anywhere; he hangs in the air, and looks from the one to the other. And I am to say how many there ARE. And they will not keep STILL.\""
+lua     local list = { "Ten bees", "Fifteen bees", "Thirty bees" }
+lua     while true do
+lua       local n = choose(list)
+lua       if n == 2 then break end
+lua       say(n == 1 and "Pim tries it. \"A third of ten,\" he says. He goes rather pale. \"One of them would have to be in two places,\" says Pim. \"In PIECES.\""
+lua         or "Pim tries it. \"Six, and ten; and twelve. Then there are two left over.\" He thinks about that. \"They would have each other,\" says Pim. \"It would not be nearly so sad.\" He rubs it out.")
+lua     end
+lua     sound "gain"
+lua     say "\"Three; and five; and six,\" says Pim. \"And HIM.\" He writes it down. He looks at it. It is very likely the first thing that has ever come out for him. \"That is a children's sum,\" says Pim slowly. \"It is in a BOOK. Why does he want it every day?\""
+lua     say "And because somebody has been kind to him, and because nobody is looking, Pim takes a key off a nail. \"It is the first volume,\" he whispers. \"We are not to open it. I dust it. It has only got the one line.\""
+lua     picture "the first line in the book"
+lua     say "*One hour. Owing. By: a pearl. Witness: O. Vanth, junior clerk. He did not say anything at the time.*"
+lua     say "\"That is the first line of all of it,\" says Pim. \"There are eleven thousand volumes. All the towns are in it, and the sheep. He told me once. He said: *it must be somewhere, Pim; it is only a matter of going through everybody.*\" And there is an envelope, worn soft at the corners. It says EVIDENCE. There is something round in it."
+lua     local n = choose("He had it the whole time", "Take the envelope")
+lua     if n == 1 then
+lua       say "\"It is not the PEARL that he is looking for,\" says Pim. He says it as if he had only just heard it."
+lua     end
+lua     give "a pearl in an envelope"
+lua     say "\"I shall enter it as dust,\" says Pim. He has never done anything like it. He looks ten years younger, and extremely frightened."
+lua     picture() camera()
+lua     learnt "pim"
+lua   end)
+lua end)
+lua
+lua -- ------------------------------------------------------------- the ends
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   give("gold", 550) give("healpotion", 4)
+lua   fame(320) karma(450)
+lua   picture() camera()
+lua   finish(words)
+lua end
+lua
+lua local function evening()
+lua   scene(function()
+lua     camera(bhanu:spot())
+lua     picture "pearl"
+lua     say "Old Bhanu holds it up between his finger and his thumb. He looks through it at the sun, though one cannot. \"So THAT is what an hour looks like,\" says Bhanu. \"I had thought that it would be bigger.\""
+lua     say "And there is somebody behind thee. She has come down all the steps by herself, with her shoes in her hand; and the whole of the Lotus Guard is standing at the top, pretending that it has not seen."
+lua     picture "portrait:sujavani"
+lua     say "\"I was six,\" says the Empress Sujavani Lilavati. \"I only wanted to see how it went. And everybody ran about; and I looked up, and there was a boy with a pen. He had SEEN. And I thought: now he will tell. And he looked at me; and he wrote something down; and he did not.\""
+lua     say "\"I have been trying to thank him for thirty-five years,\" says the Empress. \"He has bought eleven of my towns.\""
+lua     local n = choose("Tell her what is on the first line", "Say nothing")
+lua     if n == 1 then
+lua       say "Thou tellest her. She does not say anything for so long that the cup goes down, and Bhanu has to ring. \"All THAT,\" says the Empress at last. \"All those people. Because he could not find an hour that he had given to me.\""
+lua     else
+lua       say "She looks at the envelope; at the corners of it, that have been worn round. She was named for a woman in a book of sums. She has it before the cup goes down. \"Oh,\" says the Empress. \"Oh, the poor boy.\""
+lua     end
+lua     say "She holds out her hand, and thou puttest the pearl into it. It is not very big. It is the size of the hole in a cup."
+lua     n = choose("Put it back in the clock", "Put it back on the string", "He has not had his supper")
+lua     take "a pearl in an envelope"
+lua     if n == 1 then
+lua       say "She laughs. One can see just what she was like, and why somebody had to hold on to the sash. She leans over; Bhanu shuts his eyes; and she lets go."
+lua       sound "splash"
+lua       fade(1) wait(1)
+lua       picture "an hour with nothing in it"
+lua       fade(0, 2)
+lua       say "It sits down on the hole, as if it had never been away. The cup floats. It does not fill. One hears the water; and then one hears the sea; and then, a long way up the hill, somebody who had been in a hurry, sitting down."
+lua       say "\"What do I ring?\" says Bhanu. \"Nothing,\" says the Empress. \"Take it out again when thou art hungry.\""
+lua       say "And so it is every evening now. It comes after the lamps, and before supper; and it is not in the book. It belongs to nobody. One may not buy anything in it, nor sell it, nor be late. They say that it is the longest hour there is. They say that the white ships stop, wherever they are, and let the pirates go by; and that the pirates wave."
+lua       finale("hour", "The hour that was struck out has been given away. Every evening on the Lotus Isle the Empress's pearl is put in the cup, and the clock stands still; and for so long as that nobody is owed anything. Supper is on the table when it is over. It is exactly on time.")
+lua     elseif n == 2 then
+lua       say "\"Kama!\" calls the Empress; and Kamakshi, who has been behind the jar for some time, comes out with a needle. She has had it in her sleeve since the feast of lamps."
+lua       fade(1) wait(1)
+lua       picture "twelve on a string"
+lua       fade(0, 2)
+lua       say "Eleven of them have gone yellow, a little, with being worn. The twelfth is as white as milk. It has been in the dark, with somebody looking at it."
+lua       say "Then she asks Bhanu for his book; and she turns back to the page; and she puts a line through the line. *Found,* she writes. *It was I. Thank thee. S.L.* And she tears a corner off it, and she sends that to Reckoning, by the first ship, with no seal on."
+lua       say "The bell rings twenty-four, that day. In the kitchens somebody bursts into tears. It is said that in the Counting House a light burned all that night in the top window; and that in the morning the Emperor of the Counted asked for a new drawer. It has got a piece of paper in it, the size of a thumb. He has not been able to find a heading for it."
+lua       finale("string", "There are twelve pearls on the Empress's string, and twenty-four hours in the day, on the Lotus Isle; and supper is hot. The first line in the first of the Emperor's books has been answered. He has not closed the account. But he has been seen to take the paper out, and look at it, and put it back.")
+lua     else
+lua       say "She looks at thee. And then she turns round, and goes in at the kitchen door; not the Empress's; the cooks'. One can hear them all stop. \"Rice,\" says somebody's voice, in there, \"and milk. No, I shall do it. Where dost thou keep the honey?\""
+lua       fade(1) wait(1)
+lua       fade(0, 1)
+lua       say "It is a night and a day, by the back way, with a cloth over the bowl. Nobody stops you. There is no form for it."
+lua       say "He is at the desk. He does not look up. \"One moment,\" says Ozmar Vanth; and he finishes the line; and he blots it. \"There,\" he says; and then he does look up; and the pen has made a blot."
+lua       picture "two of them and a bowl"
+lua       say "She sets it down on the ledger, that being where there is room. \"It is hot,\" says the Empress Sujavani Lilavati. \"Mind thy fingers.\""
+lua       local m = choose("Say nothing", "Put the pearl beside it")
+lua       if m == 2 then
+lua         say "He knows it at once. He puts out a finger, and he moves it, by the width of a hair, so that it is straight. \"I ought to have said something,\" says the Emperor. \"I was GLAD that thou didst not,\" says she."
+lua       end
+lua       say "\"What do I owe?\" says Ozmar Vanth. It is what he always says. \"Nothing,\" says the Empress. He looks for that. One can see him go through all of it, column after column, a long way in. There is not a heading for it. And while he is busy with that, he eats."
+lua       say "\"It was fifteen,\" he says, when he has got to the bottom of the bowl. \"The bees.\" \"I KNOW,\" says Sujavani Lilavati. \"I got it at once.\" And there is a noise like a drawer that has not been opened for a very long time. It is the Emperor of the Counted. He has laughed. Pim, on the stairs, has dropped the ink."
+lua       sound "heal"
+lua       say "It does not end the war. In the morning he was at his desk again; there were a great many people waiting, and he does not know how to do anything else. But nobody has ever seen the page for that evening. It is there. It has got the date on it. There is nothing else on it at all."
+lua       finale("bowl", "The Emperor of the Counted has had his supper. There is one page in eleven thousand volumes with nothing written on it. On the Lotus Isle the bell rings all twenty-four; and twice a year a brass bowl comes back there by an ordinary ship, washed, with no letter.")
+lua     end
+lua   end)
+lua end
+lua
+lua -- --------------------------------------------------------------- Old Bhanu
+lua bhanu:topic(function()
+lua   if done() then return "What time is it?" end
+lua   if stage() == 0 then return "Why is supper late?" end
+lua   if stage() == 2 then return "I have found thy hour" end
+lua   return "Which hour is it?"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "hour" and "\"It is NOT,\" says Old Bhanu. He has his feet up on the rim. \"Come back when it is.\""
+lua       or "\"It is six,\" says Old Bhanu, \"and I shall ring it SIX times, and nobody can stop me.\" He does. He gives it one more, for the frog.")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     scene(function()
+lua       camera(bhanu:spot())
+lua       say "\"It is not late,\" says Old Bhanu. \"It is when I ring. It is the DAY that is wrong.\" He minds the water-clock; he has got a stool, and a rope, and a face like the back of a hand. \"A cup fills in an hour, and goes down, and I ring. Four-and-twenty cups. But I ring three-and-twenty. It is in the book.\""
+lua       say "He shows thee. It is ruled in columns, for every hour of the day; and through one of them, after the lamps, there goes a line. It is a very straight line. *Struck out,* it says there, *until found.*"
+lua       say "\"So every day we are an hour behind it,\" says Bhanu. \"One goes to bed at noon, in the end, and then it comes round again. The cooks have gone grey. The Empress says, ring it, Bhanu. And I say, great lady, I cannot ring it until it is FOUND.\" He looks into the basin. \"I have looked in there,\" says Old Bhanu."
+lua       if choose("I will look for it", "Couldst thou not ring it anyhow?") == 2 then
+lua         say "\"Which one?\" says Bhanu. \"One cannot ring an hour that is not THERE. What should I be ringing?\" He is quite upset. \"But thou mightest look for it,\" says Bhanu. \"Thou hast a face for looking.\""
+lua       end
+lua       stage(1)
+lua       journal(ASK)
+lua       camera()
+lua     end)
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     evening()
+lua     return
+lua   end
+lua   say "\"That is what I am ASKING,\" says Old Bhanu. \"Look at the cup; I am too old to bend. Kamakshi was there, by the tank; she was the nurse. And whoever struck it out has signed for it. They sign for everything, over THERE.\" He does not look to the west. He only moves his ear."
+lua end)

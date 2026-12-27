@@ -306,6 +306,12 @@ impl Game {
                 R_NYANZA => "nyanzawild",
                 R_MARCH if self.map.guarded(px, py) => "march",
                 R_MARCH => "marchwild",
+                R_ISLES => match (self.map.isle_part(px, py), self.map.guarded(px, py)) {
+                    (1, _) => "lotus",
+                    (2, _) => "counted",
+                    (_, true) => "sorrow",
+                    _ => "sundered",
+                },
                 R_TROPICS if self.map.guarded(px, py) || self.map.in_raj(px, py) => "raj",
                 R_TROPICS => "tropics",
                 R_ROME if self.map.guarded(px, py) => "rome",

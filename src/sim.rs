@@ -137,6 +137,8 @@ pub struct Sim {
     /// the towns that make and trade (`economy.rs`), and what there is to
     /// tell of them, until it is told
     pub economy: Economy,
+    /// the two thrones and the pirates (`powers.rs`)
+    pub powers: crate::powers::Powers,
     pub market: Vec<crate::economy::Told>,
 }
 
@@ -261,6 +263,7 @@ impl Sim {
             awake: 0.0,
             omen: false,
             economy: Economy::new(0),
+            powers: crate::powers::Powers::new(0),
             market: vec![],
         }
     }
@@ -347,6 +350,11 @@ impl Sim {
         }
         self.check(day, &mut out);
         self.market.extend(self.economy.run_to(day));
+        if day != self.powers.day {
+            for s in self.powers.run_to(day, &mut self.economy) {
+                self.note(day, s, &mut out);
+            }
+        }
         out
     }
 
@@ -548,6 +556,7 @@ impl Sim {
                     .join("~"),
             ),
             ("sim_economy", self.economy.save()),
+            ("sim_powers", self.powers.save()),
             ("sim_day", self.day_seen.to_string()),
             (
                 "sim_deep",
@@ -612,6 +621,11 @@ impl Sim {
             "sim_economy" => {
                 if let Some(e) = Economy::load(v) {
                     self.economy = e;
+                }
+            }
+            "sim_powers" => {
+                if let Some(p) = crate::powers::Powers::load(v) {
+                    self.powers = p;
                 }
             }
             "sim_day" => self.day_seen = v.parse().unwrap_or(0),
@@ -747,6 +761,8 @@ rise = "Orcs gather at {name}."
         }
         // drift 5 is half a point a day
         assert!((s.regions[0].strength - 71.0).abs() < 0.01);
+        // (but for what goes on at sea: `powers.rs`)
+        notes.retain(|n| !n.contains("irates") && !n.contains("Emp"));
         assert!(notes.is_empty(), "{notes:?}");
         // hovering on the 75 line gives one notice, not one per crossing
         s.regions[0].strength = 75.5;

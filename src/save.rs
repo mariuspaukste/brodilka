@@ -74,6 +74,7 @@ impl Game {
         kv("fury", self.fury_line());
         kv("mammoth", self.mam_line());
         kv("race", self.race_line());
+        kv("thrones", self.thrones_line());
         kv("karma", pl.karma.to_string());
         kv("fame", pl.fame.to_string());
         kv("kills", pl.kills.to_string());
@@ -257,6 +258,7 @@ impl Game {
         let mut fury = crate::game::fury::Fury::default();
         let mut mam = crate::game::mammoth::Mam::default();
         let mut race = (crate::game::race::Race::default(), 0);
+        let mut thrones = crate::game::thrones::Thrones::default();
         let mut robbed = vec![];
         let mut count_slain = false;
         for line in s.lines() {
@@ -333,6 +335,7 @@ impl Game {
                 "fury" => fury = Game::fury_from(v),
                 "mammoth" => mam = Game::mam_from(v),
                 "race" => race = Game::race_from(v),
+                "thrones" => thrones = Game::thrones_from(v),
                 "kiss" => {
                     pl.kiss = v
                         .parse::<f32>()
@@ -531,6 +534,8 @@ impl Game {
         self.fury = fury;
         self.mam = mam;
         self.race = race.0;
+        self.thrones = thrones;
+        self.moss = Default::default();
         self.pl.gold += race.1;
         self.settle_herd();
         self.robbed = robbed;

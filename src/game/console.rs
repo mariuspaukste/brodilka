@@ -52,6 +52,8 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "ask the hut near by to kneel, talk to who is near, have a witch fly over, or be turned into a hen (tp witch <n> goes to one)",
     ),
     ("bowl", "[1-8]", "into the ring at Zhurr, for that fight of the seven (8: as champion)"),
+    ("powers", "[sea N|war N|held N|raid TOWN|lotus TOWN|counted TOWN|nobody TOWN|run DAYS]", "how it goes between the Empress, the Emperor and the pirates; or change it"),
+    ("moss", "", "to Hollowbrook, where a stranger has a kettle on"),
     ("race", "[watch]", "up on a mammoth and to the string at Hargath, against the clan's three; watch: only that"),
     ("mammoth", "[calf]", "she is thine, and comes; calf: to the one that strayed, under the Ribs"),
     ("fury", "", "have lifted the stone at Hargath: the fury is thine"),
@@ -769,6 +771,8 @@ impl Game {
             "thief" => self.thieves_console(a),
             "watch" => self.watch_console(),
             "bowl" => self.pit_console(a),
+            "powers" => self.powers_console(a),
+            "moss" => self.moss_console(),
             "race" => self.race_console(a.first().copied().unwrap_or("")),
             "mammoth" => self.mammoth_console(a.first().copied().unwrap_or("")),
             "fury" => {

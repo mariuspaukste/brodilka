@@ -1063,9 +1063,23 @@ mod tests {
             g.regard_by(i, r);
             advise(&mut g, i, "meet", mv);
             let had: u32 = g.pl.pack.iter().map(|x| x.qty).sum();
-            g.ents[i].say.t = 0.0;
-            run(&mut g, 1.0);
             let id = g.ents[i].id;
+            // (they may have been in the middle of a word with somebody)
+            for _ in 0..6 {
+                let i = g.find(id).unwrap();
+                if g.heart(i).met_day > 0 {
+                    break;
+                }
+                g.ents[i].say.t = 0.0;
+                // (nor do they wait about, in the morning; and nobody says
+                // good day with a wolf looking on)
+                g.ents[1..]
+                    .iter_mut()
+                    .filter(|e| matches!(e.k, EK::Mon(_)))
+                    .for_each(|e| e.dead = true);
+                (g.ents[0].x, g.ents[0].y) = (g.ents[i].x, g.ents[i].y);
+                run(&mut g, 1.0);
+            }
             let i = g.find(id).unwrap();
             assert!(g.heart(i).met_day > 0, "{mv}");
             let has: u32 = g.pl.pack.iter().map(|x| x.qty).sum();

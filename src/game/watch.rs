@@ -171,7 +171,7 @@ impl Game {
         let start = self.ents[0].tile();
         let mut posts: Vec<(i32, i32)> = vec![];
         let mut from = start;
-        for _ in 0..90 {
+        for _ in 0..200 {
             if posts.len() == POSTS {
                 break;
             }
@@ -497,7 +497,7 @@ mod tests {
     #[test]
     fn a_round_is_walked_and_paid() {
         let (mut doors, mut lost, mut thieves) = (0, 0, 0);
-        for n in 0..7 {
+        for n in 0..12 {
             let mut g = game();
             for _ in 0..n * 7 {
                 g.rng.next_u32();

@@ -54,9 +54,11 @@ pub const R_NYANZA: u8 = 11;
 pub const R_TOMB: u8 = 12;
 /// the Bonemarch, where the giants lay down (`world/march.rs`)
 pub const R_MARCH: u8 = 13;
+/// the Sundered Sea (`world/isles.rs`): no gate opens on it
+pub const R_ISLES: u8 = 14;
 
 /// what each realm is called in the journal and on the map
-pub const REALM_NAMES: [&str; 14] = [
+pub const REALM_NAMES: [&str; 15] = [
     "the North",
     "the Tropics",
     "the Desert",
@@ -71,6 +73,7 @@ pub const REALM_NAMES: [&str; 14] = [
     "Nyanza",
     "the King's House",
     "the Bonemarch",
+    "the Sundered Sea",
 ];
 
 /// A moongate's name, after the realm it leads to.
@@ -112,7 +115,9 @@ const HUB_GATES: [(u8, (i32, i32), (i32, i32)); 2] = [
 impl Map {
     /// The realm (x, y) lies in.
     pub fn realm(&self, x: i32, y: i32) -> u8 {
-        if y >= tomb::TOMB_END {
+        if y >= march::MAR_END {
+            R_ISLES
+        } else if y >= tomb::TOMB_END {
             R_MARCH
         } else if y >= nyanza::NYA_END {
             R_TOMB
@@ -162,6 +167,7 @@ impl Map {
             R_NYANZA => (nyanza::NYA_Y0 - 2, nyanza::NYA_END),
             R_TOMB => (nyanza::NYA_END, tomb::TOMB_END),
             R_MARCH => (march::MAR_Y0 - 2, march::MAR_END),
+            R_ISLES => (isles::ISL_Y0 - 2, isles::ISL_END),
             _ => (VOID_Y0, VOID_Y1),
         }
     }
@@ -181,6 +187,10 @@ impl Map {
     pub fn way_in(&self, r: u8) -> (i32, i32) {
         if r == R_NORTH {
             return self.start;
+        }
+        // (by ship, and only by ship)
+        if r == R_ISLES {
+            return self.ferry[7];
         }
         let here: Vec<usize> = (0..self.gates.len())
             .filter(|&k| self.realm(self.gates[k].0, self.gates[k].1) == r)

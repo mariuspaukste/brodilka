@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (35, 132));
+        assert_eq!((p.quests.len(), p.folk.len()), (36, 135));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -3716,7 +3716,7 @@ fn a_quest_that_is_told_can_be_played_again() {
             (t.id, t.title.clone(), ends)
         })
         .collect();
-    assert_eq!(all.len(), 35);
+    assert_eq!(all.len(), 36);
     for (id, title, ends) in all {
         for how in ends {
             // (this is asked for twice, and of what is told only)
@@ -4096,5 +4096,86 @@ fn the_one_who_said_no_is_played() {
     }
     for p in ["orders:", "orders:twfhp", "orders:x-----"] {
         assert!(!known(p) && plate(p).is_none(), "{p}");
+    }
+}
+
+/// The Hour That Was Struck Out: a clock that is an hour short, two sums, a
+/// pearl; and its three ends.
+#[test]
+fn the_hour_that_was_struck_out_is_played() {
+    use crate::world::isles as w;
+    const BHANU: &str = "Old Bhanu";
+    const NURSE: &str = "Kamakshi";
+    const PIM: &str = "Under-clerk Pim";
+    for (seed, how, with) in [
+        (640, vec!["on the first line", "in the clock"], "given away"),
+        (1997, vec!["Say nothing", "on the string"], "twelve pearls"),
+        (
+            640,
+            vec!["Say nothing", "had his supper", "beside it"],
+            "has had his supper",
+        ),
+    ] {
+        let mut g = shipped(seed);
+        let q = |g: &Game| g.tales.kept[&36].clone();
+        for (who, dock) in [(BHANU, 1), (NURSE, 1), (PIM, 2)] {
+            let (x, y) = g.ents[g.person(who).unwrap()].home;
+            let (sx, sy) = w::DOCKS[dock];
+            let way = g.map.find_path_as(sx, sy, x, y, 1, crate::world::PERSON);
+            assert!(way.is_some(), "{who}");
+        }
+        talk(&mut g, BHANU);
+        say(&mut g, "supper late");
+        bye(&mut g);
+        watch(&mut g, &["ring it anyhow"]);
+        assert_eq!(q(&g).stage, 1);
+        let mut order = vec![0, 1, 2];
+        if seed == 1997 {
+            order.reverse();
+        }
+        for k in order {
+            match k {
+                0 => {
+                    g.dev_tp(w::CLOCK.0, w::CLOCK.1 + 1);
+                    g.quest_use(w::CLOCK.0, w::CLOCK.1);
+                    watch(&mut g, &["into the basin"]);
+                }
+                1 => {
+                    talk(&mut g, NURSE);
+                    say(&mut g, "a pearl");
+                    bye(&mut g);
+                    watch(&mut g, &["Nine", "Twenty-four", "Twelve"]);
+                }
+                _ => {
+                    talk(&mut g, PIM);
+                    say(&mut g, "an O and a V");
+                    bye(&mut g);
+                    watch(&mut g, &["Ten", "Thirty", "Fifteen", "whole time"]);
+                }
+            }
+        }
+        assert_eq!(q(&g).stage, 2);
+        assert!(q(&g).things.iter().any(|t| t.contains("pearl")));
+        talk(&mut g, BHANU);
+        say(&mut g, "found thy hour");
+        bye(&mut g);
+        watch(&mut g, &how);
+        assert!(
+            q(&g).done && q(&g).journal.contains(with),
+            "{}",
+            q(&g).journal
+        );
+        assert!(q(&g).things.is_empty());
+        g.quest_use(w::CLOCK.0, w::CLOCK.1);
+        for (who, what) in [
+            (BHANU, "What time"),
+            (NURSE, "thy girl"),
+            (PIM, "thy number"),
+        ] {
+            talk(&mut g, who);
+            assert!(say(&mut g, what).len() > 40, "{who}");
+            bye(&mut g);
+        }
+        well(&g);
     }
 }
