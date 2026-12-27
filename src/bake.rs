@@ -4362,7 +4362,10 @@ pub const N_MARCH: usize = 20;
 /// a thorn with a hole under it, and in flower; and two of clay at leisure
 pub const P_CLAYMEN: usize = P_MARCH + N_MARCH;
 pub const N_CLAYMEN: usize = 5;
-pub const N_PROPS: usize = P_CLAYMEN + N_CLAYMEN;
+/// the race's (`game/race.rs`): a pole with pennants, a table for bets
+pub const P_RACE: usize = P_CLAYMEN + N_CLAYMEN;
+pub const N_RACE: usize = 2;
+pub const N_PROPS: usize = P_RACE + N_RACE;
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -7658,7 +7661,9 @@ mod tests {
         kept.tack = 2;
         let mut up = rider.clone();
         (up.mount, up.mane) = (kept.skin, kept.mane);
-        looks.extend([rider, kept, crate::render::mammoth_look(true), up]);
+        let mut first = up.clone();
+        first.tack = 3;
+        looks.extend([rider, kept, crate::render::mammoth_look(true), up, first]);
         for (seed, l) in looks.iter().enumerate() {
             let l = l.clone();
             let a = bake(&l);

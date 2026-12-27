@@ -5386,6 +5386,7 @@ pub fn march_folk(
         return match (x, y) {
             m::PIT_POST => (&["Orla One-Ear"], "of the Bowl", &["Twenty gold to go in. What thou comest out with is thine own affair.", "Nobody is killed in my Bowl. Dead men tell nobody how good it was.", "I had two ears when I began. I won, that time."]),
             m::STONE_POST => (&["Old Durn"], "who minds the stone", &["It does not mind how strong thou art. It minds whether thou comest back.", "My father lifted it. Then he put it down on his foot. We do not talk about the second part.", "Bend the KNEES."]),
+            m::RACE_POST => (&["Ivo Half-Price"], "who has the string", &["Once a day, by daylight. Four at the string, one through the gate first. All the rest is conversation.", "I take bets. I also take advice, but I charge for it.", "Is it safe? It is safe for the MAMMOTHS."]),
             m::MAM_POST => (&["Ulfa Long-Rope"], "who minds the mammoths", &["The rope is for me. I hold on to it, and they go where they like.", "They are not sold. Thou canst not sell a thing that is looking at thee like that.", "People ask what they eat. They ask it from quite a long way off."]),
             _ => (&["Hallgerd Boar-Mother"], "of Hargath", &["We were here before the city, and after the giants. We mean to go on being here.", "A king? We tried one. He kept wanting things.", "Sit. Eat. If thou art an enemy thou canst be one after supper."]),
         };

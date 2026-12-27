@@ -806,6 +806,21 @@ in seven seconds). One has one beast at a time: Ulfa keeps the horse, and
 changes them back. In the console, `mammoth` brings her and `mammoth calf` goes to
 where he is.
 
+**The mammoth race** (`src/game/race.rs`) is run once a day, by daylight, from
+Hargath's gate past the Jaw and under the Ribs to the gate of Zhurr: some
+twenty-five seconds of it. **Ivo Half-Price** has the string, a table and a slate
+with the day's odds. The clan's three stand there until they have run: Hroc on
+Avalanche goes off too fast, old Sunniva on Grandmother never changes her pace,
+and Dagr on Mischief waits for the Ribs. Bet on one of them, or on thyself, and
+watch; or ride. Left to herself she keeps to the road (steer, and she goes where
+she is told). **HUP!** (the button, or the space bar) is two seconds at a gallop
+for a quarter of her **breath**, and one who is asked when she has none blows, and
+walks. A stamp puts the others off their stride. The first gets the purse, which
+grows, as the three do, with every race won; and the first time, flowers. What the
+clan's do is reckoned by the clock and costs next to nothing; a race under way is
+not saved, and what was paid for it comes back. In the console, `race` puts one at
+the string, and `race watch` beside it.
+
 The tropics are a realm of their own, reached by the moongate below the
 southern range (see The realms and the moongates). Its two cities are built
 in the Indian style, and a road joins them:

@@ -88,6 +88,20 @@ pub(super) fn march_look(l: &mut Look, v: usize, o: u32, home: (i32, i32)) {
                     l.bulk = 18;
                     l.scale = 106;
                 }
+                m::RACE_POST => {
+                    l.female = false;
+                    l.hair = 0x2c2420ff;
+                    l.beard = 0x2c2420ff;
+                    l.long_hair = false;
+                    l.body = 0xb0843cff;
+                    l.legs = 0x5c2c34ff;
+                    l.sash = 0x2c6c5cff;
+                    l.hat = 0x5c2c34ff;
+                    l.furs = 0;
+                    l.metal_body = false;
+                    l.bulk = 22;
+                    l.scale = 96;
+                }
                 m::MAM_POST => {
                     l.female = true;
                     l.hair = 0xb05c2cff;

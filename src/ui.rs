@@ -324,7 +324,7 @@ impl Game {
             }
         };
         format!(
-            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"hide\":{},\"track\":{},\"sleep\":{},\"fury\":{},\"scene\":{},\"j\":{}}}",
+            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"hide\":{},\"track\":{},\"sleep\":{},\"fury\":{},\"race\":{},\"scene\":{},\"j\":{}}}",
             self.created,
             esc(&self.pl.name),
             p.hp.max(0),
@@ -363,6 +363,7 @@ impl Game {
             !self.pl.war && !self.pl.ghost && self.pl.skills[TRACKING] > 0,
             self.bed_here().is_some(),
             self.fury_state(),
+            self.race_json(),
             self.scene_json(),
             j
         )
@@ -786,6 +787,7 @@ impl Game {
                     ("📜", "The world moves without thee: the Chronicle (C, or from the map) tells the date, how strong each dark place is, and the news. Slay its creatures and it weakens; leave it and it grows back. Strong places raid the farms; caravans bring cheaper goods; a dark power's Shadow spreads from its places."),
                     ("🐺", "At peace, tap a wild beast to see whether thou canst tame it; Animal Taming rises with trying. Two may follow thee: tap one to bid it follow, stay, or go free. It fights what thou fightest, and what comes at thee."),
                     ("🐎", "The stablemaster east of town sells horses. Tap thy horse to mount, tap thyself to get down; riding is fast, but a heavy blow throws thee."),
+                    ("🏁", "Once a day the mammoths race from Hargath to Zhurr. Ivo Half-Price, by the yard, takes bets and riders. HUP! (or Space) makes her run, and costs her breath."),
                     ("🦣", "A mammoth is not for sale. Ask Ulfa Long-Rope at Hargath's gate, in the Bonemarch. She carries goods from market to market, wolves go round her, and a kick from her neck is a stamp."),
                     ("🐘", "In Suryagarh's elephant yard the mahout sells a war elephant, taking thy horse in part payment. It goes slower than a horse, but only a crushing blow unseats its rider. Leave the wild herds be: crowd a calf and they charge."),
                     ("🛡️", "In war mode hold BLOCK to catch blows; KICK shoves a foe back and may floor it. Heavy blows can knock thee down."),
@@ -1019,6 +1021,9 @@ impl Game {
                 for (l, cmd) in self.tale_topics(i) {
                     w.foot(&l, &cmd);
                 }
+                for (l, cmd) in self.race_asks(i) {
+                    w.foot(&l, &cmd);
+                }
                 for (l, cmd) in self.mam_asks(i) {
                     w.foot(&l, &cmd);
                 }
@@ -1216,6 +1221,55 @@ impl Game {
                         w.head.push("Thou hast nothing I wish to buy.".into());
                     }
                 }
+                w
+            }
+            // Ivo's slate (`game/race.rs`)
+            Win::Race(id) => {
+                use crate::game::race::{ENTRY, FIELD, STAKES};
+                let i = self.find(id)?;
+                if self.ents[i].dist(p.x, p.y) > 6.0 {
+                    return None;
+                }
+                let mut w = WinJ::new("vendor", "The race to Zhurr");
+                w.head.push(format!("🪙 Thou hast {} gold", pl.gold));
+                if let Some(no) = self.no_race() {
+                    w.head.push(format!("\"{no}\""));
+                    return Some(w);
+                }
+                w.head.push(format!(
+                    "From here, past the Jaw and under the Ribs, to the gate of Zhurr. The first gets {} gp.",
+                    self.race_purse()
+                ));
+                for k in 0..4 {
+                    let (name, how) = match FIELD.get(k) {
+                        Some(r) => (format!("{}, on {}", r.name, r.beast), r.how.to_string()),
+                        None if !self.race_ready() => continue,
+                        None => {
+                            let h = pl.horse.as_ref().map_or("", |h| &h.name);
+                            (format!("Thyself, on {h}"), "she has not said".to_string())
+                        }
+                    };
+                    let odds = self.race_odds(k);
+                    let mut r = Row::new(
+                        "🦣",
+                        &name,
+                        &format!("{how} · 100 gives {:.0}", odds * 100.0),
+                    );
+                    match self.race.bet {
+                        Some((on, n)) if on == k => {
+                            r.sub = format!("{n} gp on this one · {:.0} if first", n as f32 * odds);
+                            r = r.btn("Take back", "race:back");
+                        }
+                        _ => {
+                            for n in STAKES {
+                                r = r.btn(&format!("Bet {n}"), &format!("race:bet:{k}:{n}"));
+                            }
+                        }
+                    }
+                    w.rows.push(r);
+                }
+                w.foot(&format!("Ride in it · {ENTRY} gp"), "race:ride");
+                w.foot("Watch it", "race:watch");
                 w
             }
             // the mammoth's back (`game/mammoth.rs`)
@@ -1920,6 +1974,11 @@ impl Game {
                 let what = arg(1).to_string();
                 self.stone_cmd(&what, num(2) as u32)
             }
+            "race" => {
+                let what = arg(1).to_string();
+                self.race_cmd(&what, num(2), num(3))
+            }
+            "hup" => self.hup(),
             "mam" => {
                 let what = arg(1).to_string();
                 self.mam_cmd(&what, num(2) as u32)

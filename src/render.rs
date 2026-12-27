@@ -1890,6 +1890,8 @@ impl Game {
             2.0
         } else if e.k == EK::Player && self.pl.riding {
             1.35
+        } else if self.race.runner(e.id).is_some() {
+            2.0
         } else if e.tame() == mammoth::CALF {
             0.9
         } else {
@@ -1910,6 +1912,12 @@ impl Game {
             return None;
         }
         let mut l = self.own_look(e)?;
+        // one of the clan's three, up on their own (`game/race.rs`)
+        if let Some(r) = self.race.runner(e.id) {
+            (l.mount, l.mane) = (shade(r.wool, 0.86), r.wool);
+            (l.on_elephant, l.body, l.weapon) = (true, r.coat, Weapon::None);
+            return Some(l);
+        }
         if self.is_child(e.id) {
             let r = self.map.realm(e.home.0, e.home.1);
             l = child_look(&l, e, !matches!(r, R_NORTH | R_NORSE | R_ROME | R_VELA));
@@ -2009,6 +2017,8 @@ impl Game {
                             if h.mammoth {
                                 l.mount = mammoth_look(false).skin;
                                 l.mane = MAMMOTH_COAT;
+                                // (flowers, once she has won)
+                                l.tack = if self.race.wins > 0 { 3 } else { 0 };
                             }
                         } else {
                             let (coat, mane) = HORSE_COATS[h.coat as usize % HORSE_COATS.len()];
@@ -2849,7 +2859,11 @@ impl Game {
                     // (the wild ones are on a sheet, with the wilds' beasts)
                     "mammoth" => {
                         let mut l = mammoth_look(e.tame() == mammoth::CALF);
-                        l.tack = if e.tame() == 1 { 2 } else { 0 };
+                        l.tack = match e.tame() {
+                            1 if self.race.wins > 0 => 3,
+                            1 => 2,
+                            _ => 0,
+                        };
                         return Some(l);
                     }
                     "elephant" => {
@@ -3502,7 +3516,7 @@ impl Game {
             s
         } else {
             // (an elephant or a mammoth is not shown as a man meanwhile)
-            return look.body_type == bake::Body::Elephant;
+            return look.body_type == bake::Body::Elephant || self.race.runner(e.id).is_some();
         };
         let Some(info) = self.sprites.ids.get(&look.key()) else {
             return false;

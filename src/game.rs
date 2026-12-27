@@ -81,6 +81,7 @@ pub mod fury;
 pub mod hearts;
 pub mod mammoth;
 pub mod pit;
+pub mod race;
 pub mod saltgrave;
 pub mod shadow;
 pub mod shows;
@@ -589,6 +590,8 @@ pub enum Win {
     Van(u32),
     /// ...and the player's mammoth (`game/mammoth.rs`)
     Back(u32),
+    /// at Ivo's table, before the race (`game/race.rs`)
+    Race(u32),
     Bank,
     Loot(u32),
     Craft,
@@ -1086,6 +1089,8 @@ pub struct Game {
     pub fury: fury::Fury,
     /// the clan's calf, and his mother (`game/mammoth.rs`)
     pub mam: mammoth::Mam,
+    /// the race from Hargath to Zhurr (`game/race.rs`)
+    pub race: race::Race,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
     pub patrol: dolgrim::Patrol,
     /// seconds until the Shadow is worked out again
@@ -1378,6 +1383,7 @@ impl Game {
             pit: Default::default(),
             fury: Default::default(),
             mam: Default::default(),
+            race: Default::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
             gloom_view: 0.0,
@@ -1891,6 +1897,7 @@ impl Game {
         self.tale_load(&[]);
         self.ents.retain(|e| e.tame() != 1);
         self.mam = Default::default();
+        self.race = Default::default();
         self.settle_herd();
         // auto-equip best starting gear
         let mut k = 0;
@@ -2131,6 +2138,7 @@ impl Game {
         self.pit_tick(dt);
         self.fury_tick(dt);
         self.mammoth_tick(dt);
+        self.race_tick(dt);
         self.hunters_tick();
         self.vampire_tick(dt);
         self.sail_bounds();
@@ -2184,6 +2192,10 @@ impl Game {
             }
             // (and rebels at their barricade, until it comes to blows)
             if !self.posts.is_empty() && self.post_of(self.ents[i].id).is_some() {
+                continue;
+            }
+            // (those in the race, and those who shout at them)
+            if self.race.heat.is_some() && self.race.has(self.ents[i].id) {
                 continue;
             }
             // (nor does the money-changer leave his table)
@@ -2838,7 +2850,7 @@ impl Game {
             && (far_steer || far_goal);
         self.ents[0].running = run;
         let ride = if self.pl.riding && self.on_mammoth() {
-            mammoth::RIDE
+            mammoth::RIDE * self.race_pace()
         } else if self.pl.riding && self.on_elephant() {
             mahout::ELEPHANT_RIDE
         } else if self.pl.riding {

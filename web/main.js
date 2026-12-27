@@ -1438,7 +1438,7 @@ function renderHud(h) {
   const bw = $('bwar');
   bw.classList.toggle('on', h.war);
   bw.querySelector('small').textContent = h.war ? 'War' : 'Peace';
-  $('combat').classList.toggle('hidden', !h.war || h.ghost);
+  $('combat').classList.toggle('hidden', (!h.war && !h.race) || h.ghost);
   $('peace').classList.toggle('hidden', !h.hide && !h.track && !h.sleep);
   $('bsleep').classList.toggle('hidden', !h.sleep);
   $('bhide').classList.toggle('hidden', !h.hide);
@@ -1446,6 +1446,20 @@ function renderHud(h) {
   $('bfury').classList.toggle('on', h.fury === 2);
   $('bfury').classList.toggle('spent', h.fury === 3);
   $('btrack').classList.toggle('hidden', !h.track);
+  // the mammoth race: [place, per cent of the way, breath, 0 at the string 1 trots 2 runs 3 blown]
+  const rc = h.race;
+  $('race').classList.toggle('hidden', !rc);
+  document.body.classList.toggle('racing', !!rc);
+  $('bkick').textContent = rc ? 'STAMP' : 'KICK';
+  $('bhup').classList.toggle('hidden', !rc);
+  if (rc) {
+    $('rplace').textContent = rc[3] ? ['1st', '2nd', '3rd', '4th'][rc[0] - 1] : 'Ready';
+    $('rfar').textContent = `${rc[1]}%`;
+    $('rbreath').style.width = `${rc[2]}%`;
+    $('race').classList.toggle('low', rc[2] < 25);
+    $('bhup').classList.toggle('on', rc[3] === 2);
+    $('bhup').classList.toggle('spent', rc[3] === 0 || rc[3] === 3 || rc[2] < 25);
+  }
   $('bblock').classList.toggle('on', h.blocking);
   $('bband').querySelector('small').textContent = h.band;
   $('bpot').querySelector('small').textContent = h.pot;
@@ -1996,6 +2010,7 @@ function setBlock(on) { if (blockHeld === on) return; blockHeld = on; cmd(on ? '
 bblock.addEventListener('pointerdown', (e) => { e.preventDefault(); bblock.setPointerCapture(e.pointerId); setBlock(true); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => bblock.addEventListener(ev, () => setBlock(false)));
 $('bfury').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('fury'); });
+$('bhup').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('hup'); });
 $('bkick').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('kick'); });
 $('bhide').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('hide'); });
 $('bsleep').addEventListener('pointerdown', (e) => { e.preventDefault(); cmd('sleep'); });
@@ -2035,6 +2050,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'KeyH') cmd('potion');
   else if (k === 'KeyR') cmd('lastspell');
   else if (k === 'Escape') cmd('escape');
+  else if (k === 'Space' && lastHud && lastHud.race) { e.preventDefault(); if (!e.repeat) cmd('hup'); }
   else if (k === 'Space') { e.preventDefault(); if (!e.repeat) setBlock(true); }
   else if (k === 'KeyF') cmd('kick');
   else if (k === 'KeyV') cmd('fury');

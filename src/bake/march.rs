@@ -194,6 +194,162 @@ fn thorn_tree(p: &mut P, [x, y]: [f32; 2], white: bool) {
         }
     }
 }
+/// The race's: a pole with pennants, and the table where the bets lie.
+fn racing(k: usize, p: &mut P, b: &mut B) {
+    if k == 0 {
+        for (x, y, r) in [
+            (0.08f32, 0.05f32, 0.12f32),
+            (-0.1, 0.06, 0.1),
+            (0.0, -0.1, 0.11),
+        ] {
+            ball(p, [x, y, 0.06], r, 0x7c7468ff, S);
+        }
+        pr(
+            p,
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 2.3],
+            0.05,
+            0.035,
+            0x7c5c3cff,
+            W,
+        );
+        for j in 0..6 {
+            let z = 0.5 + j as f32 * 0.3;
+            pr(
+                p,
+                [0.0, 0.0, z],
+                [0.0, 0.0, z + 0.1],
+                0.056,
+                0.056,
+                0x9c2c20ff,
+                M,
+            );
+        }
+        // a skull on it, no bigger than a hat
+        ball(p, [0.0, 0.0, 2.38], 0.1, 0xe8dcc0ff, Mat::Bone);
+        for y in [-1.0f32, 1.0] {
+            pr(
+                p,
+                [0.0, y * 0.07, 2.42],
+                [0.04, y * 0.24, 2.56],
+                0.03,
+                0.01,
+                0xd8c8a0ff,
+                Mat::Bone,
+            );
+        }
+        // three pennants, out on the wind
+        for (n, c) in [0xc83828ff_u32, 0xe8b838ff, 0x2c6c5cff]
+            .into_iter()
+            .enumerate()
+        {
+            let z = 2.14 - n as f32 * 0.3;
+            for j in 0..12 {
+                let t = j as f32 / 11.0;
+                let w = 0.11 * (1.0 - t) + 0.012;
+                let q = [
+                    0.06 + 0.62 * t,
+                    0.07 * (t * 7.0 + n as f32).sin(),
+                    z - 0.1 * t,
+                ];
+                pr(
+                    p,
+                    add(q, [0.0, 0.0, -w]),
+                    add(q, [0.0, 0.0, w]),
+                    0.03,
+                    0.03,
+                    c,
+                    Mat::Cloth,
+                );
+            }
+        }
+        return;
+    }
+    for (x, y) in [(-0.3f32, -0.42f32), (0.3, -0.42), (-0.3, 0.42), (0.3, 0.42)] {
+        pr(
+            p,
+            [x, y, 0.0],
+            [x * 0.8, y * 0.9, 0.52],
+            0.045,
+            0.04,
+            0x5c4430ff,
+            W,
+        );
+    }
+    for j in 0..4 {
+        let c = [0x8c6844ff, 0x7c5c3cff][j % 2];
+        bx(
+            b,
+            [-0.3 + j as f32 * 0.2, 0.0, 0.56],
+            [0.095, 0.56, 0.03],
+            0.0,
+            c,
+            W,
+        );
+    }
+    // gold, in heaps of different sizes
+    for (n, (x, y)) in [(0.2f32, -0.36f32), (0.08, -0.3), (0.24, -0.2), (0.22, 0.02)]
+        .into_iter()
+        .enumerate()
+    {
+        for j in 0..[6, 3, 4, 1][n] {
+            let q = [x, y, 0.61 + j as f32 * 0.028];
+            pr(
+                p,
+                q,
+                add(q, [0.0, 0.0, 0.01]),
+                0.055,
+                0.055,
+                [0xe8c050ff, 0xc89838ff][j % 2],
+                Mat::Metal,
+            );
+        }
+    }
+    // the slate, with three rows of chalk on it, and a line through one
+    bx(b, [-0.2, 0.1, 0.86], [0.03, 0.36, 0.26], 0.0, 0x34383cff, S);
+    bx(
+        b,
+        [-0.2, 0.1, 1.13],
+        [0.04, 0.39, 0.025],
+        0.0,
+        0x7c5c3cff,
+        W,
+    );
+    for r in 0..3 {
+        let z = 1.02 - r as f32 * 0.14;
+        for j in 0..5 {
+            if (j + r) % 4 != 3 {
+                let y = -0.16 + j as f32 * 0.12;
+                pr(
+                    p,
+                    [-0.16, y, z],
+                    [-0.16, y + 0.06, z + 0.02],
+                    0.014,
+                    0.014,
+                    0xf0ece0ff,
+                    M,
+                );
+            }
+        }
+    }
+    pr(
+        p,
+        [-0.155, -0.18, 0.86],
+        [-0.155, 0.4, 0.92],
+        0.012,
+        0.012,
+        0xe87058ff,
+        M,
+    );
+    // and four mammoths of bone, on a string
+    for j in 0..4 {
+        let y = 0.16 + j as f32 * 0.11;
+        let c = [0xe8dcc0ff, 0xb0a48cff, 0x6c5444ff, 0xa86438ff][j];
+        ball(p, [0.2, y, 0.67], 0.05, c, Mat::Bone);
+        ball(p, [0.26, y, 0.69], 0.035, c, Mat::Bone);
+    }
+}
+
 /// The five of *The One Who Said No*.
 fn claymen(k: usize, p: &mut P, b: &mut B) {
     let slip = |b: &mut B, at: V3, n: usize| {
@@ -406,6 +562,10 @@ fn claymen(k: usize, p: &mut P, b: &mut B) {
 
 pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
     use crate::world::march as m;
+    if let Some(k) = kind.checked_sub(P_RACE).filter(|&k| k < N_RACE) {
+        racing(k, p, b);
+        return true;
+    }
     if let Some(k) = kind.checked_sub(P_CLAYMEN).filter(|&k| k < N_CLAYMEN) {
         claymen(k, p, b);
         return true;

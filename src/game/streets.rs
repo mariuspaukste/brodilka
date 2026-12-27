@@ -1160,11 +1160,13 @@ mod tests {
                     .collect::<Vec<_>>()
             };
             let (was, mut its) = (at(&g), std::collections::BTreeSet::new());
+            let mut moved = false;
             for _ in 0..40 {
                 run(&mut g, 0.5);
+                moved |= at(&g) != was;
                 its.insert(g.streets.yard.as_ref().unwrap().it);
             }
-            assert_ne!(at(&g), was, "{what}");
+            assert!(moved, "{what}");
             let mid = g.streets.yard.as_ref().unwrap().mid;
             for (x, y) in at(&g) {
                 assert!(

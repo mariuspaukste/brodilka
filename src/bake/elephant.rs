@@ -178,7 +178,7 @@ pub(super) fn ridden(look: &Look, a: Anim, f: usize, n: usize) -> Figure {
     el.legs = MUD;
     el.patch = FRECKLE;
     el.tusks = true;
-    el.tack = 2;
+    el.tack = look.tack.max(2);
     if look.mane != 0 {
         (el.mane, el.patch, el.legs) = (look.mane, look.mane, el.body);
     }
@@ -289,6 +289,9 @@ fn body(look: &Look, a: Anim, f: usize, n: usize) -> (Vec<Prim>, V3, f32) {
         shag(&mut v, hip, sho, look.mane);
         if look.tack != 0 {
             harness(&mut v, hip, sho);
+        }
+        if look.tack == 3 {
+            garland(&mut v, add(sho, [0.3, 0.0, 0.12]));
         }
     }
     let dressed = look.tack != 0 && !woolly;
@@ -581,6 +584,25 @@ fn shag(v: &mut Vec<Prim>, hip: V3, sho: V3, coat: u32) {
         let end = [top[0] - 0.04, top[1] * 1.08, (top[2] - l).max(0.3)];
         let col = shade_col(coat, [1.0, 0.82, 1.18, 0.7][j % 4]);
         prim(v, top, end, 0.1, 0.03, col, Mat::Hair);
+    }
+}
+
+/// What is hung on one that has been first at the gate of Zhurr.
+fn garland(v: &mut Vec<Prim>, at: V3) {
+    const N: usize = 22;
+    for k in 0..N {
+        let a = k as f32 / N as f32 * TAU;
+        // (it hangs forward, down over the chest)
+        let low = (1.0 - a.cos()) * 0.5;
+        let q = add(
+            at,
+            [0.02 + 0.2 * low, 0.56 * a.sin(), 0.5 * a.cos() - 0.12 * low],
+        );
+        let c = [0xf4ecd8ff, 0xe8b838ff, 0xc83828ff, 0x5c8c3cff][k % 4];
+        prim(v, q, q, 0.095, 0.095, c, Mat::Leaf);
+        let c = [0xe8b838ff, 0xf4ecd8ff][k % 2];
+        let o = add(q, [0.05, 0.05 * a.sin().signum(), 0.03]);
+        prim(v, o, o, 0.045, 0.045, c, Mat::Leaf);
     }
 }
 

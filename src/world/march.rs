@@ -47,6 +47,12 @@ pub const STONE_POST: (i32, i32) = (50, 1716);
 pub const MAM_POST: (i32, i32) = (73, 1716);
 pub const HERD: [(i32, i32); 3] = [(75, 1712), (79, 1714), (78, 1709)];
 
+/// Ivo Half-Price, who has the string and the slate; and between which
+/// columns the race is run (`game/race.rs`)
+pub const RACE_POST: (i32, i32) = (75, 1721);
+pub const RACE_FROM: i32 = 70;
+pub const RACE_TO: i32 = 165;
+
 /// The pictures of `bake/march.rs`, by their place after `P_MARCH`.
 pub const M_RIB: usize = 0;
 pub const M_SKULL: usize = 1;
@@ -68,6 +74,9 @@ pub const M_SPIT: usize = 16;
 pub const M_STAKES: usize = 17;
 pub const M_BENCH: usize = 18;
 pub const M_STAIR: usize = 19;
+/// (`bake::P_RACE`) a pole with pennants, and a table for bets
+pub const M_POLE: usize = crate::bake::P_RACE - P_MARCH;
+pub const M_BETS: usize = M_POLE + 1;
 
 impl Map {
     /// In the Bonemarch.
@@ -399,6 +408,17 @@ impl Map {
             self.m_try(x, y, k, turn);
         }
         self.npcs.push((V_RAJA, MAM_POST.0, MAM_POST.1));
+        // where the race begins, and who has the string
+        for (x, y) in [RACE_POST, (76, 1722), (73, 1720), (67, 1724), (76, 1721)] {
+            let i = idx(x, y);
+            if !self.road[i] && self.t[i] != T_WATER {
+                self.o[i] = O_NONE;
+            }
+        }
+        self.m_try(76, 1722, M_BETS, false);
+        self.m_try(73, 1720, M_POLE, false);
+        self.m_try(67, 1724, M_POLE, true);
+        self.npcs.push((V_RAJA, RACE_POST.0, RACE_POST.1));
         for (dx, dy) in [(36, 16), (36, 20), (18, 11), (22, 10)] {
             let (x, y) = p(dx, dy);
             self.npcs.push((V_GUARD, x, y));
@@ -665,6 +685,16 @@ impl Map {
 
     /// What lies about in it, and what lives there.
     fn march_wild(&mut self, rng: &mut Rng) {
+        // room for four mammoths abreast, where the race begins
+        for y in 1716..1750 {
+            for x in 68..98 {
+                let i = idx(x, y);
+                let near = (-3..=3).any(|dy| (-3..=3).any(|dx| self.road[idx(x + dx, y + dy)]));
+                if near && matches!(self.o[i], O_TREE | O_BUSH | O_BOULDER) {
+                    self.o[i] = O_NONE;
+                }
+            }
+        }
         // the Ribs: pairs of them, over the road from the Jaw to Zhurr
         let way: Vec<i32> = (134..162)
             .map(|x| (1736..1766).find(|&y| self.road[idx(x, y)]).unwrap_or(1750))
@@ -678,6 +708,10 @@ impl Map {
                     self.m_great(x, y + dy, k, true);
                 }
             }
+        }
+        // the poles where it ends
+        for (x, y, turn) in [(163, 1743, false), (163, 1753, true)] {
+            self.m_try(x, y, M_POLE, turn);
         }
         // bones, where giants lay down
         for _ in 0..900 {

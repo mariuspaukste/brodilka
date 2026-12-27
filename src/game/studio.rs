@@ -496,6 +496,8 @@ pub fn catalog() -> &'static [Thing] {
                 ("The Roll, on a lectern", stood(P_ROLL)),
                 ("Rack of mended spoons", stood(P_ROLL + 1)),
                 ("Watch-lamp, out", stood(P_POST)),
+                ("Pole with pennants", stood(P_RACE)),
+                ("Table for bets", stood(P_RACE + 1)),
                 ("Rack of clay orders", stood(P_CLAYMEN)),
                 ("Thorn, dug under", stood(P_CLAYMEN + 1)),
                 ("Thorn in flower", stood(P_CLAYMEN + 2)),

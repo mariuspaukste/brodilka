@@ -319,7 +319,13 @@ impl Game {
 
     /// What has heard about mammoths goes the other way. True when it does.
     pub(super) fn shies(&mut self, i: usize, id: &str, mv: f32, dt: f32) -> bool {
-        if !matches!(id, "wolf" | "jackal")
+        // (and on the day of a race everything else has gone as well)
+        let gone = self.race.heat.is_some()
+            && matches!(
+                id,
+                "bonehound" | "marchbear" | "mammoth" | "claysoldier" | "orc"
+            );
+        if !(gone || matches!(id, "wolf" | "jackal"))
             || self.ents[i].down_t > 0.0
             || self.ents[i].spawner == script::QUEST_FOE
         {
@@ -374,6 +380,7 @@ impl Game {
             })
             .map(|e| e.id)
             .collect();
+        self.race_shaken();
         for id in near {
             let Some(i) = self.find(id) else { continue };
             let floored = self.knockable(i);

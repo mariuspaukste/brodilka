@@ -722,7 +722,17 @@ impl Game {
             // a hand on THE PLAYER'S collar
             let near = (self.thieves.watch.iter())
                 .filter_map(|&g| self.find(g))
-                .find(|&g| self.ents[g].dist(x, y) < HAND);
+                .find(|&g| {
+                    // (he may have stopped in the middle of a step: on the
+                    // next tile, with no wall between, he has hold of one)
+                    let e = &self.ents[g];
+                    let ((gx, gy), (tx, ty)) = (e.tile(), self.ents[0].tile());
+                    let (dx, dy) = (tx - gx, ty - gy);
+                    e.dist(x, y) < HAND
+                        || (e.fl == self.ents[0].fl
+                            && dx.abs().max(dy.abs()) == 1
+                            && self.map.can_step_as(gx, gy, dx, dy, self.walker(g)))
+                });
             if let Some(g) = near.filter(|_| !self.pl.hidden && !self.pl.ghost) {
                 self.caught(g);
                 return;
