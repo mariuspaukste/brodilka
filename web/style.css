@@ -128,13 +128,17 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 .big { width: 100%; margin-top: 10px; padding: 11px; font-size: 17px; background: linear-gradient(#7a5420, #4a3010); border: 1px solid var(--gold); border-radius: 6px; }
 .or { text-align: center; opacity: .6; font-size: 12px; margin: 10px 0 0; }
 .tiny { font-size: 11px; opacity: .55; text-align: center; margin: 8px 0 0; }
+html { --tall: url(title/tall.png); --wide: url(title/wide.png); }
+html[data-land=lotus] { --tall: url(title/tall-lotus.png); --wide: url(title/wide-lotus.png); }
+html[data-land=desert] { --tall: url(title/tall-desert.png); --wide: url(title/wide-desert.png); }
+html[data-land=hrimland] { --tall: url(title/tall-hrimland.png); --wide: url(title/wide-hrimland.png); }
 /* the first picture of all (tools/title/paint.py): one upright, for a phone, and
    one lying down; the lights in it are laid over it, and only their strength
    changes, so that they go on while the game is being built behind them */
 #loading { position: fixed; inset: 0; overflow: hidden; background: #08070c; color: var(--gold); z-index: 20;
   --w: max(100vw, 100vh * 216 / 468); --h: calc(var(--w) * 468 / 216); --px: calc(var(--w) / 216); }
 #loading .ldart { position: absolute; left: 50%; bottom: 0; width: var(--w); height: var(--h); transform: translateX(-50%);
-  background: url(title/tall.png) 0 0 / 100% 100%; image-rendering: pixelated; }
+  background: var(--tall) 0 0 / 100% 100%; image-rendering: pixelated; }
 #loading .ldart i { position: absolute; width: 0; height: 0; }
 #loading .ldart i::after { content: ''; position: absolute; border-radius: 50%; mix-blend-mode: screen; animation: ldglow 2.8s steps(7) infinite alternate; }
 .ldmoon { left: 59.3%; top: 41.9%; }
@@ -152,7 +156,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #loading .ldbar i { display: block; width: 0; height: 100%; background: linear-gradient(#fff6cc 0 25%, #f6d880 25% 50%, #dcac48 50% 75%, #84501c 75%); transition: width .15s steps(3); }
 @media (min-aspect-ratio: 62/100) {
   #loading { --w: max(100vw, 100vh * 480 / 270); --h: calc(var(--w) * 270 / 480); --px: calc(var(--w) / 480); }
-  #loading .ldart { background-image: url(title/wide.png); }
+  #loading .ldart { background-image: var(--wide); }
   .ldmoon { left: 67.1%; top: 48.1%; }
   .ldgate { left: 78.3%; top: 75%; }
   .ldlamp { left: 39.4%; top: 86.3%; }

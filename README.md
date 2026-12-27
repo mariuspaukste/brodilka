@@ -1024,7 +1024,8 @@ The great portraits are painted by code: `docs/portraits.md` tells how, and
 
 The logo, the loading screen and the icon are painted by `tools/title/paint.py`,
 which writes them to `web/title/` (they are pictures because they are looked at
-before the wasm has come).
+before the wasm has come). There are four lands, and it never shows the same
+twice running; `?land=ardun`, `lotus`, `desert` or `hrimland` asks for one.
 
 ### The Bonemarch
 

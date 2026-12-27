@@ -10,8 +10,25 @@
 <link rel="apple-touch-icon" href="title/icon-192.png">
 <meta property="og:title" content="Brodilka: The Waning North">
 <meta property="og:image" content="https://mariuspaukste.github.io/brodilka/title/share.png">
-<link rel="preload" as="image" href="title/tall.png" media="(max-aspect-ratio: 62/100)">
-<link rel="preload" as="image" href="title/wide.png" media="(min-aspect-ratio: 62/100)">
+<script>
+// Which land the loading screen shows: Ardun the first time, and after that
+// never the one it showed last. (?land=lotus asks for one by name.)
+(() => {
+  const all = ['ardun', 'lotus', 'desert', 'hrimland'], key = 'brodilka.land';
+  let last = null, land = 'ardun';
+  try { last = localStorage.getItem(key); } catch (e) { /* private window */ }
+  const rest = all.filter((l) => l !== last);
+  if (last) land = rest[Math.floor(Math.random() * rest.length)];
+  const asked = new URLSearchParams(location.search).get('land');
+  if (all.includes(asked)) land = asked;
+  try { localStorage.setItem(key, land); } catch (e) { /* the same */ }
+  document.documentElement.dataset.land = land;
+  const l = document.createElement('link');
+  l.rel = 'preload'; l.as = 'image';
+  l.href = `title/${matchMedia('(min-aspect-ratio: 62/100)').matches ? 'wide' : 'tall'}${land === 'ardun' ? '' : '-' + land}.png`;
+  document.head.append(l);
+})();
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
