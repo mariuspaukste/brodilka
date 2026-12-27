@@ -149,6 +149,8 @@ button { font: inherit; color: var(--ink); cursor: pointer; }
 #race { position: fixed; top: calc(150px + var(--safe-t, 0px)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 7px 14px; z-index: 4;
   background: rgba(20,14,8,.82); border: 2px solid var(--edge); box-shadow: 0 0 0 1px #000; color: var(--ink); font-size: 15px; white-space: nowrap; pointer-events: none; }
 #race.hidden, #bhup.hidden { display: none; }
+/* (wide, or a phone on its side: up at the edge, off the riders) */
+@media (min-width: 620px) { #race { top: calc(8px + var(--safe-t)); } }
 #race b { color: var(--gold); font-size: 19px; }
 #race i { width: 90px; height: 10px; background: #120e0a; border: 1px solid #000; }
 #race u { display: block; height: 100%; background: linear-gradient(#b8e0f0, #4890b0); }
