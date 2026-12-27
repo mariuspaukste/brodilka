@@ -1120,6 +1120,16 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "redpot",
+        name: "red pot",
+        k: K::Resource,
+        price: 24,
+        stack: true,
+        icon: "🏺",
+        plural: "red pots",
+        ..B
+    },
+    ItemDef {
         id: "golddust",
         name: "quill of gold dust",
         k: K::Resource,

@@ -4,6 +4,7 @@
 use super::china::*;
 use super::empires::{EMP_END, EMP_Y0, ROMA as ROMA_AT};
 use super::erg::{ERG_END, ERG_Y0, HAJAR as HAJAR_AT, MILH as MILH_AT, ZAFARAN as ZAFARAN_AT};
+use super::march::{HARGATH, KILN as KILN_AT, MAR_END, MAR_Y0, ZHURR as ZHURR_AT};
 use super::norse::{HRAFNVIK, NOR_END, NOR_Y0};
 use super::nyanza::{DZIMBA as DZIMBA_AT, NYA_END, NYA_Y0, SAMAKI as SAMAKI_AT};
 use super::ostia::OSTIA as OSTIA_AT;
@@ -13,8 +14,8 @@ use super::vela::{VELA_END, VELA_Y0};
 use super::*;
 use crate::economy::{
     book, land_of, there, towns_of, DESERT, DUSKHOLD, DZIMBA, ELVES, ERG, FOUNDED, GATED, HAJAR,
-    HAVEN, HRAFN, HRIM, KANAK, LANDS, MILH, NYANZA, OSTIA, PORT, ROMA, SAMAKI, SHABWA, SKARV,
-    SURYA, TOWN, TOWNS, VALE, VELA, VILLAGE, ZAFARAN,
+    HARG, HAVEN, HRAFN, HRIM, KANAK, KILN, LANDS, MARCH, MILH, NYANZA, OSTIA, PORT, ROMA, SAMAKI,
+    SHABWA, SKARV, SURYA, TOWN, TOWNS, VALE, VELA, VILLAGE, ZAFARAN, ZHURR,
 };
 
 /// in Velaquara, the quay by the harbour, and where its ships lie
@@ -66,6 +67,7 @@ impl Map {
             realms::R_NORSE => Some(HRIM),
             realms::R_ERG => Some(ERG),
             realms::R_NYANZA => Some(NYANZA),
+            realms::R_MARCH => Some(MARCH),
             _ => None,
         }
     }
@@ -93,6 +95,9 @@ impl Map {
             HAJAR => HAJAR_AT,
             DZIMBA => DZIMBA_AT,
             SAMAKI => SAMAKI_AT,
+            HARG => HARGATH,
+            ZHURR => ZHURR_AT,
+            KILN => KILN_AT,
             VALE..=HAVEN => self.elves.get(t - VALE).map_or((0, 0, 1, 1), |&e| r(e)),
             FOUNDED.. => (book().found[t - FOUNDED].as_ref()).map_or((0, 0, 1, 1), |m| m.rect),
             _ => r(self.hold),
@@ -127,10 +132,11 @@ impl Map {
             HRIM => (NOR_Y0, NOR_END),
             ERG => (ERG_Y0, ERG_END),
             NYANZA => (NYA_Y0, NYA_END),
+            MARCH => (MAR_Y0, MAR_END),
             _ => (EMP_Y0, EMP_END),
         };
-        // (to the desert and back, to Hrimland and to Nyanza it is through
-        // the moongate)
+        // (to the desert and back, to Hrimland, to Nyanza and to the
+        // Bonemarch it is through the moongate)
         let (la, lb) = (land_of(from), land_of(to));
         if GATED.contains(&(la.min(lb), la.max(lb))) {
             let pair = self.gates.chunks(2).find_map(|g| {
@@ -351,6 +357,9 @@ mod tests {
             for (a, b, gates) in [
                 (TOWN, HRAFN, 1),
                 (HRAFN, SKARV, 0),
+                (TOWN, ZHURR, 1),
+                (ZHURR, HARG, 0),
+                (ZHURR, KILN, 0),
                 (TOWN, VALE, 0),
                 (TOWN, WOOD, 0),
                 (VALE, HAVEN, 0),

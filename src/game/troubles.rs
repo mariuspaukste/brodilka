@@ -11,9 +11,9 @@
 //! from the economy's own list; nothing of them is saved.
 use super::*;
 use crate::economy::{
-    name, region_of, Key, Trouble, DUSKHOLD, DZIMBA, FLOOD, HAJAR, HAVEN, HRAFN, HURRICANE, KANAK,
-    KARAK, KINDS, MILH, OSTIA, ROMA, SAMAKI, SHABWA, SKARV, SNOW, STORMS, SURYA, TOWN, VALE, VELA,
-    VILLAGE, WOOD, ZAFARAN,
+    name, region_of, Key, Trouble, DUSKHOLD, DZIMBA, FLOOD, HAJAR, HARG, HAVEN, HRAFN, HURRICANE,
+    KANAK, KARAK, KILN, KINDS, MILH, OSTIA, ROMA, SAMAKI, SHABWA, SKARV, SNOW, STORMS, SURYA, TOWN,
+    VALE, VELA, VILLAGE, WOOD, ZAFARAN, ZHURR,
 };
 use crate::sim::DAY;
 
@@ -147,6 +147,8 @@ impl Game {
                 VILLAGE | KARAK | HRAFN | VALE | WOOD => TOWN,
                 HAVEN => WOOD,
                 SKARV => HRAFN,
+                HARG | KILN => ZHURR,
+                ZHURR => HARG,
                 DUSKHOLD => KARAK,
                 SURYA => KANAK,
                 KANAK | SHABWA => SURYA,
@@ -255,6 +257,9 @@ impl Game {
                 "Rowan-in-the-Leaves",
                 "Shipmistress Elowyn",
                 "Boatswain Gro",
+                "Torvald the Small",
+                "Bailiff Yolanta",
+                "Dunya's aunt Praskovya",
             ][key.1];
             put(
                 self,

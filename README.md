@@ -1482,7 +1482,7 @@ Cloudflare Worker with a decision model) may do the weighing instead, if one is
 set up: see `server/README.md`, and `mind` in the console. Nothing waits for it,
 and when it is away or its free day is used up the dice take over.
 
-**And so have the far lands.** Six more towns, and four goods that nobody
+**And so have the far lands.** Nine more towns, and four goods that nobody
 else makes: **emberspice** and **gold**, **furs** and **amber**.
 
 - **Hrafnvik** in Hrimland trades with the North, through the moongate by
@@ -1493,6 +1493,13 @@ else makes: **emberspice** and **gold**, **furs** and **amber**.
   the dwarves' mines among them, for the mythril cannot be got in the dark. The
   whales may stay away, or eleven come ashore in a night, or the fell road be
   lost in the snow.
+- **Hargath**, **Zhurr** and **the Kiln** in the Bonemarch trade with the North
+  through the moongate, on **mammoths**: furs from the hold, salt from the
+  steppe about the red city, and **red pots** out of the Kiln. The oil of
+  Skarvik is sent in those pots, and moonpetals are kept in them, so that a
+  crack in the one kiln is felt in every lamp of the North, and among the elves.
+  A mammoth may lie down in the road; there may be a great fight at the Bowl, and
+  every cup thrown; and what lies in wait under the Ribs is bone hounds.
 - **Zafaran**, **Milh** and **Hajar** in the Burning Sea send one another
   emberspice, salt, and glass and iron, by camel. Now and then there is a worm
   asleep across the road, or raiders at the wells; or a great blow, and

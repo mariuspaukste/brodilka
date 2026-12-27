@@ -605,6 +605,8 @@ impl Map {
                 self.style[i] = 0;
             }
         }
+        // somebody to sell the pots; and to see to it that they are pots
+        self.npcs.push((V_PROV, KILN.0 + 19, KILN.1 + 21));
         self.m_great(cx, cy, art::VG_KILN, false);
         // rows of them, facing the road; not all of them only stand there
         for row in 0..3 {

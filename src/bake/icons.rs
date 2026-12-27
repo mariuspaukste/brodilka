@@ -118,6 +118,7 @@ pub const ICONS: &[&str] = &[
     "amphora",
     "greataxe",
     "furmantle",
+    "redpot",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -1783,6 +1784,50 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0xd8b060ff,
                 Mat::Matte,
             );
+        }
+        "redpot" => {
+            // out of the Kiln, with a handle on either side of it
+            for j in 0..9 {
+                let t = j as f32 / 8.0;
+                let w = 0.13 + 0.2 * (t * 2.5).sin().max(0.0);
+                let c = [0xb4683cff, 0x9c5630ff, 0xc87c4cff][j % 3];
+                let v = -0.38 + t * 0.6;
+                m.seg(
+                    (-w * 0.5, v),
+                    (w * 0.5, v),
+                    w * 0.62,
+                    w * 0.62,
+                    c,
+                    Mat::Matte,
+                );
+            }
+            m.seg((-0.13, 0.3), (0.13, 0.3), 0.1, 0.1, 0xc87c4cff, Mat::Matte);
+            m.seg3(
+                [-0.1, -0.33, 0.12],
+                [0.1, -0.33, 0.12],
+                0.05,
+                0.05,
+                0x2c1410ff,
+                Mat::Matte,
+            );
+            for d in [-1.0f32, 1.0] {
+                let at = |a: f32| (d * (0.24 + 0.17 * a.sin()), 0.08 + 0.19 * a.cos());
+                for j in 0..6 {
+                    let a = j as f32 * 0.5;
+                    m.seg(at(a), at(a + 0.5), 0.042, 0.042, 0x9c5630ff, Mat::Matte);
+                }
+            }
+            for j in 0..5 {
+                let x = -0.2 + j as f32 * 0.1;
+                m.seg3(
+                    [x, 0.0, 0.31],
+                    [x + 0.05, -0.05, 0.31],
+                    0.02,
+                    0.02,
+                    0xe8dcc0ff,
+                    Mat::Matte,
+                );
+            }
         }
         "whaleoil" => {
             // a cask of it, and one drop on its way

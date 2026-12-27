@@ -19,7 +19,9 @@ pub const PACKOX: usize = 17;
 pub const STAG: usize = 21;
 /// a sledge of Hrimland's, a reindeer before it, four steps
 pub const SLEDGE: usize = 25;
-const N_ROAD: usize = 29;
+/// a mammoth of the Bonemarch, under furs and red pots, four steps
+pub const MAMMOTH: usize = 29;
+const N_ROAD: usize = 33;
 pub const ROAD_ANCHOR: (f32, f32) = (128.0, 188.0);
 
 const WOOD: u32 = 0x7a5230ff;
@@ -1378,6 +1380,146 @@ fn sledge(k: usize) -> (P, Vec<BoxP>) {
     }
     (p, b)
 }
+/// A mammoth, and what a clan sends down to market on one: rolls of fur, and
+/// red pots in straw; a skull before it, to be let by.
+fn mammoth(k: usize) -> (P, Vec<BoxP>) {
+    let mut p = vec![];
+    super::march::beast(&mut p, "mammoth", k);
+    // (the beasts of the wilds are drawn a half as large again)
+    made_over(&mut p, 1.3, 0.0, &[]);
+    let mut b = vec![];
+    // a hide over it, laced, with a red edge
+    for i in 0..=12 {
+        let x = -0.86 + i as f32 * 0.085;
+        for j in -6..=6i32 {
+            let a = j as f32 * 0.21;
+            let c = match (i, j.abs()) {
+                (0 | 12, _) | (_, 6) => 0x9c2c20ff,
+                _ if (i * 2 + j) % 5 == 0 => 0xd09038ff,
+                _ => [0xb89468ff, 0xa88458ff][((i + j) & 1) as usize],
+            };
+            let q = [x, a.sin() * 0.76, 1.62 + a.cos() * 0.78];
+            pr(&mut p, q, q, 0.08, 0.08, c, Mat::Cloth);
+        }
+    }
+    // furs, rolled, two to a side, and one along the top
+    let fur = [0x6c5038ff, 0x8c8478ff, 0xa85c30ff, 0xe4dcccff, 0x3c3430ff];
+    for (n, (y, z)) in [
+        (-0.86f32, 1.86f32),
+        (0.86, 1.86),
+        (-0.9, 1.44),
+        (0.9, 1.44),
+        (0.0, 2.62),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for j in 0..7 {
+            let x = -0.82 + j as f32 * 0.13;
+            pr(
+                &mut p,
+                [x, y, z],
+                [x + 0.1, y, z],
+                0.2,
+                0.2,
+                fur[n],
+                Mat::Hair,
+            );
+        }
+        for x in [-0.66f32, -0.24] {
+            pr(
+                &mut p,
+                [x, y, z],
+                [x + 0.03, y, z],
+                0.215,
+                0.215,
+                0x7a5a34ff,
+                Mat::Matte,
+            );
+        }
+    }
+    // the pots, in a frame, with straw
+    slab(&mut b, [-0.42, 0.0, 2.44], [0.5, 0.56, 0.04], WOOD);
+    for (n, (x, y)) in [
+        (-0.78f32, -0.36f32),
+        (-0.78, 0.36),
+        (-0.36, -0.38),
+        (-0.36, 0.38),
+        (0.0, -0.32),
+        (0.0, 0.32),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let c = [0xb4683cff, 0xc87c4cff, 0x9c5630ff][n % 3];
+        pr(&mut p, [x, y, 2.6], [x, y, 2.7], 0.15, 0.16, c, Mat::Matte);
+        pr(
+            &mut p,
+            [x, y, 2.82],
+            [x, y, 2.92],
+            0.07,
+            0.09,
+            c,
+            Mat::Matte,
+        );
+        ball_at(&mut p, [x, y, 2.97], 0.055, 0x2c1410ff);
+        for d in [-1.0f32, 1.0] {
+            pr(
+                &mut p,
+                [x, y + d * 0.09, 2.86],
+                [x, y + d * 0.19, 2.76],
+                0.024,
+                0.024,
+                c,
+                Mat::Matte,
+            );
+        }
+        for q in 0..4 {
+            let a = q as f32 * 1.6 + n as f32;
+            pr(
+                &mut p,
+                [x + a.cos() * 0.1, y + a.sin() * 0.1, 2.5],
+                [x + a.cos() * 0.24, y + a.sin() * 0.24, 2.58],
+                0.03,
+                0.01,
+                0xd8b868ff,
+                Mat::Matte,
+            );
+        }
+    }
+    // girths, and a pole with a rag
+    for x in [-0.7f32, -0.1] {
+        let v = arc(16, |t| {
+            let a = t * TAU;
+            [x, a.sin() * 0.8, 1.66 + a.cos() * 0.84]
+        });
+        chain(&mut p, &v, 0.028, 0x7a5a34ff, Mat::Matte);
+    }
+    pr(
+        &mut p,
+        [-0.95, 0.0, 2.3],
+        [-1.1, 0.0, 3.5],
+        0.035,
+        0.03,
+        WOOD,
+        Mat::Wood,
+    );
+    let wave = (k as f32 / 4.0 * TAU).sin() * 0.05;
+    for j in 0..5 {
+        let z = 3.4 - j as f32 * 0.11;
+        let l = 0.5 - 0.06 * j as f32;
+        pr(
+            &mut p,
+            [-1.12, 0.0, z],
+            [-1.12 - l, wave * (j as f32 - 1.0), z - 0.03],
+            0.06,
+            0.05,
+            [0xb03c2cff, 0xd09038ff][(j == 2) as usize],
+            Mat::Cloth,
+        );
+    }
+    (p, b)
+}
 fn ball_at(p: &mut P, c: V3, r: f32, color: u32) {
     pr(p, c, c, r, r, color, Mat::Metal);
 }
@@ -1396,7 +1538,8 @@ pub fn sheet() -> super::china::Sheet {
             PONY..=16 => pony(k - PONY),
             PACKOX..=20 => packox(k - PACKOX),
             STAG..=24 => stag(k - STAG),
-            SLEDGE.. => sledge(k - SLEDGE),
+            SLEDGE..=28 => sledge(k - SLEDGE),
+            MAMMOTH.. => mammoth(k - MAMMOTH),
             _ => wagon(k),
         },
     )
