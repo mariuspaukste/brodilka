@@ -142,6 +142,8 @@ html[data-land=nyanza] { --tall: url(title/tall-nyanza.png); --wide: url(title/w
   --w: max(100vw, 100vh * 216 / 468); --h: calc(var(--w) * 468 / 216); --px: calc(var(--w) / 216); }
 #loading .ldart { position: absolute; left: 50%; bottom: 0; width: var(--w); height: var(--h); transform: translateX(-50%);
   background: var(--tall) 0 0 / 100% 100%; image-rendering: pixelated; }
+/* (the picture stands a little up from the bottom where there is not much room under it for words) */
+#loading .ldart::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 20%; background: linear-gradient(#08070c00, #08070c); }
 #loading .ldart i { position: absolute; width: 0; height: 0; }
 #loading .ldart i::after { content: ''; position: absolute; border-radius: 50%; mix-blend-mode: screen; animation: ldglow 2.8s steps(7) infinite alternate; }
 .ldmoon { left: 59.3%; top: 41.9%; }
@@ -153,22 +155,26 @@ html[data-land=nyanza] { --tall: url(title/tall-nyanza.png); --wide: url(title/w
 @keyframes ldglow { from { opacity: .15; } to { opacity: .8; } }
 #loading h1 { position: absolute; left: 50%; top: calc(max(var(--safe-t), 0px) + 7.5vh); transform: translateX(-50%); margin: 0; width: calc(var(--px) * 200); height: calc(var(--px) * 59); background: url(title/logo-small.png) 0 0 / 100% 100%; image-rendering: pixelated; }
 #loading h1 span { position: absolute; opacity: 0; }
-#loading .ld { position: absolute; left: 50%; bottom: calc(max(var(--safe-b), 0px) + 5vh); transform: translateX(-50%); width: min(320px, 80vw); text-align: center; }
-#loading p { margin: 0 0 10px; min-height: 1.3em; font: 15px Palatino, Georgia, serif; color: #e0cca0; text-shadow: 0 1px 0 #000, 0 0 6px #000; }
+#loading .ld { position: absolute; left: 50%; bottom: calc(max(var(--safe-b), 0px) + 2vh); transform: translateX(-50%); width: min(340px, 86vw); text-align: center; }
+#ldtip { margin-top: 12px; height: 5.4em; font: 14px/1.35 Palatino, Georgia, serif; color: #d8c8a4; text-shadow: 0 1px 0 #000, 0 0 5px #000, 0 0 5px #000; }
+#ldtip b { display: block; margin-bottom: 1px; font-weight: normal; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #e8b84a; }
+#loading p { margin: 0 0 8px; min-height: 1.3em; font: 15px Palatino, Georgia, serif; color: #e0cca0; text-shadow: 0 1px 0 #000, 0 0 6px #000; }
 #loading .ldbar { height: 14px; padding: 2px; border: 2px solid #b47c2c; background: #0a080c; box-shadow: 0 0 0 2px #000, 0 -2px 0 2px #2a1408; overflow: hidden; }
 #loading .ldbar i { display: block; width: 0; height: 100%; background: linear-gradient(#fff6cc 0 25%, #f6d880 25% 50%, #dcac48 50% 75%, #84501c 75%); transition: width .15s steps(3); }
 @media (min-aspect-ratio: 62/100) {
   #loading { --w: max(100vw, 100vh * 480 / 270); --h: calc(var(--w) * 270 / 480); --px: calc(var(--w) / 480); }
-  #loading .ldart { background-image: var(--wide); }
+  #loading .ldart { background-image: var(--wide); bottom: 5vh; }
   .ldmoon { left: 67.1%; top: 48.1%; }
   .ldgate { left: 78.3%; top: 75%; }
   .ldlamp { left: 39.4%; top: 86.3%; }
   #loading h1 { --l: min(var(--px), 88vw / 252, 34vh / 68); top: calc(max(var(--safe-t), 0px) + 4vh); width: calc(var(--l) * 252); height: calc(var(--l) * 68); background-image: url(title/logo.png); }
-  #loading .ld { bottom: calc(max(var(--safe-b), 0px) + 3vh); }
+  #loading .ld { bottom: calc(max(var(--safe-b), 0px) + 1.5vh); width: min(660px, 90vw); }
+  #loading .ldbar { max-width: 320px; margin: 0 auto; }
+  #ldtip { height: 4.2em; }
 }
-@media (min-aspect-ratio: 53/100) and (max-aspect-ratio: 62/100) { #loading h1 { top: 2.5vh; } }
+@media (min-aspect-ratio: 53/100) and (max-aspect-ratio: 62/100) { #loading h1 { top: 2.5vh; } #loading .ldart { bottom: 7vh; } }
 @media (min-aspect-ratio: 62/100) and (max-aspect-ratio: 1/1) { #loading .ldart { transform: translateX(-56%); } }
-@media (min-aspect-ratio: 62/100) and (max-height: 480px) { #loading h1 { --l: min(var(--px), 30vh / 68); left: 28%; } #loading p { margin-bottom: 4px; font-size: 13px; } #loading .ldbar { height: 10px; } }
+@media (min-aspect-ratio: 62/100) and (max-height: 480px) { #loading .ldart { bottom: 12vh; } #loading h1 { --l: min(var(--px), 30vh / 68); left: 28%; } #loading p { margin-bottom: 4px; font-size: 13px; } #loading .ldbar { height: 10px; } #ldtip { margin-top: 5px; height: 2.6em; font-size: 13px; line-height: 1.25; } #ldtip b { font-size: 10px; } }
 @media (prefers-reduced-motion: reduce) { #loading .ldart i::after { animation: none; opacity: .4; } }
 .create h1 .logo { display: block; width: min(100%, 378px); margin: 0 auto; image-rendering: pixelated; }
 
