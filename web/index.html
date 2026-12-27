@@ -11,17 +11,19 @@
 <meta property="og:title" content="Brodilka: The Waning North">
 <meta property="og:image" content="https://mariuspaukste.github.io/brodilka/title/share.png">
 <script>
-// Which land the loading screen shows: Ardun the first time, and after that
-// never the one it showed last. (?land=lotus asks for one by name.)
+// Which land the loading screen shows: Ardun the first time, and none again
+// until all of them have been seen. (?land=lotus asks for one by name.)
 (() => {
-  const all = ['ardun', 'lotus', 'desert', 'hrimland'], key = 'brodilka.land';
-  let last = null, land = 'ardun';
-  try { last = localStorage.getItem(key); } catch (e) { /* private window */ }
-  const rest = all.filter((l) => l !== last);
-  if (last) land = rest[Math.floor(Math.random() * rest.length)];
+  const all = ['ardun', 'lotus', 'desert', 'hrimland', 'velaquara', 'china', 'nyanza'], key = 'brodilka.land';
+  let seen = [], land = 'ardun';
+  try { seen = (localStorage.getItem(key) || '').split(',').filter((l) => all.includes(l)); } catch (e) { /* private window */ }
+  // (all seen: begin again, but not with the one just shown)
+  if (all.every((l) => seen.includes(l))) seen = seen.slice(-1);
+  const rest = all.filter((l) => !seen.includes(l));
+  if (seen.length) land = rest[Math.floor(Math.random() * rest.length)];
   const asked = new URLSearchParams(location.search).get('land');
   if (all.includes(asked)) land = asked;
-  try { localStorage.setItem(key, land); } catch (e) { /* the same */ }
+  try { localStorage.setItem(key, [...seen.filter((l) => l !== land), land].join(',')); } catch (e) { /* the same */ }
   document.documentElement.dataset.land = land;
   const l = document.createElement('link');
   l.rel = 'preload'; l.as = 'image';

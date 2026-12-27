@@ -132,6 +132,9 @@ html { --tall: url(title/tall.png); --wide: url(title/wide.png); }
 html[data-land=lotus] { --tall: url(title/tall-lotus.png); --wide: url(title/wide-lotus.png); }
 html[data-land=desert] { --tall: url(title/tall-desert.png); --wide: url(title/wide-desert.png); }
 html[data-land=hrimland] { --tall: url(title/tall-hrimland.png); --wide: url(title/wide-hrimland.png); }
+html[data-land=velaquara] { --tall: url(title/tall-velaquara.png); --wide: url(title/wide-velaquara.png); }
+html[data-land=china] { --tall: url(title/tall-china.png); --wide: url(title/wide-china.png); }
+html[data-land=nyanza] { --tall: url(title/tall-nyanza.png); --wide: url(title/wide-nyanza.png); }
 /* the first picture of all (tools/title/paint.py): one upright, for a phone, and
    one lying down; the lights in it are laid over it, and only their strength
    changes, so that they go on while the game is being built behind them */

@@ -585,6 +585,427 @@ def palm(p, X, base, ht, lit, leaf):
                         p.px[Y2, X2] = leaf[int(np.clip(kk, 0, 4))]
 
 
+def put_px(p, X, Y, c):
+    X, Y = int(X), int(Y)
+    if 0 <= X < p.w and 0 <= Y < p.h:
+        p.px[Y, X] = c
+
+
+def pick(r, k, X, Y, much=1.0):
+    return r[int(np.clip(k * (len(r) - 1) + BAYER[int(Y) % 4, int(X) % 4] * much, 0, len(r) - 1))]
+
+
+def mist(p, at, deep, col, much):
+    """Lying along the water."""
+    v = np.exp(-np.abs(p.y - at) / deep) * much * (0.55 + 0.9 * fbm(p.x / 34, p.y / 6, 66, 3))
+    v = np.floor(np.clip(v, 0, 0.92) * 8 + p.b) / 8
+    p.px = p.px * (1 - v[..., None]) + rgb(col) * v[..., None]
+
+
+# ---------------------------------------------------------------- Velaquara
+PAINT = [ramp(0x2C1A34, 0x5C2C44, 0x984850, 0xD87860, 0xFFB48C), ramp(0x2C2038, 0x5C4048, 0x9C7450, 0xDCAC64, 0xFFDC9C),
+         ramp(0x14243C, 0x204858, 0x347C80, 0x60B0A4, 0xA8E0C8), ramp(0x2C1C40, 0x583864, 0x8C5C88, 0xC890AC, 0xF8CCD0),
+         ramp(0x2C2440, 0x5C4C64, 0x988488, 0xD4C0B0, 0xFFF0D8)]
+TILE = ramp(0x34182C, 0x642C34, 0x9C4838, 0xD07848)
+VERD = ramp(0x0C2438, 0x144854, 0x20787C, 0x40ACA0, 0x88DCC0, 0xDCFCE4)
+
+
+def skyline(p, hor):
+    """The rest of the city, going on for ever."""
+    for k, (high, c, seed) in enumerate([(46, 0x5C3C70, 3), (32, 0x3C2858, 8)]):
+        x = -3
+        while x < p.w:
+            ww = 5 + int(hash2(x, seed) * 9)
+            t = hor + 4 - int(high * (0.35 + 0.65 * hash2(x, seed, 2)) * (0.6 + 0.4 * noise(x / 40, seed)))
+            for X in range(x, x + ww):
+                for Y in range(t, hor + 6):
+                    put_px(p, X, Y, rgb(c) * (1.12 if X == x + ww - 1 else 1) + (Y - t) * 0.5)
+                    if (X - x) % 3 == 1 and (Y - t) % 4 == 2 and hash2(X, Y, seed) > 0.62:
+                        p.dot(X, Y, 0xF8B868 if hash2(X, Y, 4) > 0.4 else 0xC87860)
+            if hash2(x, seed, 5) > 0.6:  # a tank, a mast, a little dome
+                for j in range(5):
+                    put_px(p, x + ww // 2, t - j, rgb(c))
+            x += ww
+
+
+def velaquara_there(p, at, s, hor, mx):
+    """The palace, the painted houses on their quay, and a canal going in."""
+    cx, cy = at
+    I = lambda v: int(round(v * s))
+    side = 1 if mx > cx else -1
+    foot = hor + 9
+    canal = cx + side * I(50)
+    x, k = -4, 0
+    while x < p.w:
+        ww = 11 + int(hash2(k, 31) * 8)
+        hh = 15 + int(hash2(k, 32) * 17)
+        r = PAINT[int(hash2(k, 33) * 4.99)]
+        k += 1
+        if abs(x + ww / 2 - canal) < 13:
+            x += 4
+            continue
+        block(p, x, x + ww, foot - hh, foot, side, r, k)
+        kind = hash2(k, 34)
+        if kind > 0.35:  # tiles, or a stepped gable
+            for j in range(5):
+                for X in range(x - 1 + j, x + ww + 1 - j):
+                    put_px(p, X, foot - hh - j, pick(TILE, 0.75 - 0.3 * (j % 2) if (X - x - ww / 2) * side > 0 else 0.3, X, j))
+        else:
+            for j, q in enumerate((0, 0, 3, 3, ww // 2 - 1, ww // 2 - 1)):
+                for X in range(x + q, x + ww - q):
+                    put_px(p, X, foot - hh - 1 - j, r[3 if (X - x - ww / 2) * side > 0 else 2])
+        for Y in range(foot - hh + 3, foot - 7, 6):
+            for X in range(x + 2, x + ww - 2, 4):
+                on = hash2(X, Y, 35) > 0.42
+                for j in range(3):
+                    p.dot(X, Y + j, 0xFFD880 if on else 0x2A2040)
+                    p.dot(X + 1, Y + j, 0xF0A048 if on else 0x2A2040)
+        aw = [0xC84848, 0x3C9C98, 0xE8B048][k % 3]  # an awning, and the light under it
+        for X in range(x + 1, x + ww - 1):
+            for j in range(5):
+                p.dot(X, foot - 5 + j, (0xFFC870 if j > 1 else 0xE88C40) if (X - x) % 5 else 0x3C2438)
+            p.dot(X, foot - 6, aw if (X // 2) % 2 else 0xF8E8D0)
+            p.dot(X, foot - 5, aw if (X // 2) % 2 else 0xD8B8A8)
+        x += ww
+    # the bridge over the canal
+    for X in range(canal - 15, canal + 16):
+        u = (X - canal) / 15
+        t = foot - 5 - 8 * (1 - u * u)
+        for Y in range(int(t), foot):
+            if (u * 15 / 10) ** 2 + ((foot - Y) / 10) ** 2 >= 1:
+                put_px(p, X, Y, pick(PAINT[4], 0.62 + 0.2 * u * side - 0.15 * (Y - t > 3), X, Y))
+        if X % 3 == 0:
+            p.dot(X, t - 1, 0xD4C0B0)
+        p.dot(X, t - 2, 0xFFF0D8 if u * side > -0.3 else 0x988488)
+    # the palace: arcades, a drum, a dome of green copper with gold ribs
+    base = foot
+    block(p, cx - I(29), cx + I(29), base - I(26), base, side, PAINT[4])
+    block(p, cx - I(31), cx + I(31), base - I(27), base - I(25), side, PAINT[4])
+    block(p, cx - I(17), cx + I(17), base - I(39), base - I(27), side, PAINT[4])
+    for X in range(-I(27), I(27) + 1, max(4, I(6))):
+        lit_arch(p, cx + X, base - 1, 1, I(9))
+        lit_arch(p, cx + X, base - I(14), 1, I(6))
+    for X in range(-I(13), I(13) + 1, max(4, I(5))):
+        lit_arch(p, cx + X, base - I(29), 1, I(6))
+    lit_arch(p, cx, base, I(5), I(16))
+    R, H = I(17), I(22)
+    for j in range(H):
+        ww = R * np.sqrt(max(0, 1 - ((H - 1 - j) / H) ** 2))
+        for i in range(int(-ww), int(ww) + 1):
+            e = i / max(1, ww)
+            rib = abs((np.arcsin(np.clip(e, -1, 1)) / np.pi * 8) % 1 - 0.5) > 0.42
+            k_ = 0.45 + 0.42 * e * side + 0.2 * (1 - j / H)
+            put_px(p, cx + i, base - I(39) - H + j, pick(GOLD if rib and ww > 5 else VERD, k_, cx + i, j))
+    block(p, cx - 2, cx + 3, base - I(39) - H - 6, base - I(39) - H + 1, side, PAINT[4])
+    onion(p, cx, base - I(39) - H - 6, 3, 6, side, GOLD)
+    for sd in (-1, 1):
+        q = cx + sd * I(26)
+        block(p, q - 3, q + 4, base - I(33), base - I(26), side, PAINT[4])
+        onion(p, q, base - I(33), I(4), I(8), side, VERD)
+    # the bell tower
+    q = cx - side * I(41)
+    block(p, q - 5, q + 6, base - I(62), base, side, PAINT[0])
+    for j in (18, 34, 50, 62):
+        block(p, q - 6, q + 7, base - I(j), base - I(j) + 2, side, PAINT[4])
+    for i in (-2, 2):
+        lit_arch(p, q + i, base - I(52), 1, I(7))
+    for j in range(I(16)):
+        ww = 6 * j / I(16)
+        for i in range(int(-ww), int(ww) + 1):
+            put_px(p, q + i, base - I(62) - I(16) + j, VERD[4 if i * side > 1 else 2])
+    p.dot(q, base - I(78) - 1, 0xF6D880)
+    mirrored(p, 2, p.w - 2, foot, I(56), LANDS["velaquara"]["lake"][1], 0.72)
+    # two boats, with a lamp each
+    for bx, by, z in ((cx + side * I(12), hor + 41, 15), (cx + side * I(36), hor + 25, 9)) if p.w < 300 else ((cx - side * I(42), hor + 21, 14), (cx + side * I(30), hor + 17, 9)):
+        for i in range(-z, z + 1):
+            u = abs(i / z)
+            t = by - 6 * u ** 4 * z / 15
+            for Y in range(int(t), int(by + 3 * (1 - u ** 3)) + 1):
+                p.dot(bx + i, Y, 0xC87848 if Y == int(t) else 0x1C1428)
+        a = -side * int(z * 0.55)
+        for j in range(int(z * 0.9)):  # he who rows
+            for i in range(-1, 2 if j < z * 0.6 else 1):
+                p.dot(bx + a + i, by - j, 0x181024 if j < z * 0.62 else 0xB06848)
+        for j in range(int(z * 1.5)):
+            p.dot(bx + a - side * (3 - j * 0.28), by + 4 - j, 0x8C6450)
+        for i in range(-3, 4):
+            p.dot(bx + side * int(z * 0.3) + i, by - 5 + (abs(i) == 3), 0xC84848)
+        p.dot(bx + side * int(z * 0.8), by - 5, 0xFFF0B0)
+        p.dot(bx + side * int(z * 0.8), by - 4, 0xF0A040)
+        for j in range(6):
+            p.dot(bx + side * int(z * 0.8) + (j % 2), by + 5 + j, 0xF0A040 if j % 3 else 0xFFE090)
+
+
+# -------------------------------------------------------------------- China
+ROSEWOOD = ramp(0x1C0C18, 0x481820, 0x8C2C28, 0xC84C34, 0xF08850)
+JADE = ramp(0x0A1C20, 0x123630, 0x1E5848, 0x3C8464, 0x7CB884, 0xC8E8A8)
+
+
+def karst(p, hor):
+    """Peaks like fingers, rank behind rank, with their feet in the mist."""
+    for rank, (n, high, wide, r, seed) in enumerate([
+            (p.w // 17, 74, 15, ramp(0x3C7078, 0x4C8484, 0x68A090, 0x90BC9C), 5),
+            (p.w // 22, 56, 17, ramp(0x1C4C58, 0x2C6464, 0x44806F, 0x74A47C), 9),
+            (p.w // 34, 32, 17, ramp(0x0E2E3A, 0x184448, 0x286050, 0x588C60), 14)]):
+        high *= 1.0 if p.h > 300 else 0.72
+        for k in range(n):
+            cx = (k + 0.2 + 0.6 * hash2(k, seed)) * p.w / n
+            H = high * (0.5 + 0.5 * hash2(k, seed, 3))
+            W = wide * (0.7 + 0.5 * hash2(k, seed, 4))
+            u = (p.x - cx + 3 * (noise(p.y / 5, p.y * 0 + k, seed) - 0.5)) / W
+            t = hor + 6 - H * np.clip(1 - np.abs(u) ** 2.6, 0, 1) ** 0.6 * (0.93 + 0.14 * noise(p.x / 2.5, p.x * 0, k + seed))
+            on = (p.y >= t) & (np.abs(u) < 1) & (p.y < hor + 6)
+            d = p.y - t
+            f = noise(p.x / 2.6, p.y / 9, k + 20) - noise(p.x / 2.6 + 0.6, p.y / 9, k + 20)
+            p.lay(on, r, 0.36 + 0.26 * u + f * 0.7 + np.where(d < 3, 0.3, 0) + np.clip((p.y - hor + 22) / 40, 0, 1) * 0.5, 0.8)
+        mist(p, hor - 6 + rank * 3, 11 - rank * 2, 0xD8D8A8 if rank < 2 else 0xA8C4A0, 0.62)
+
+
+def china_there(p, at, s, hor, mx):
+    """A pagoda on its rock, the Wall over the hills, and a junk."""
+    cx, cy = at
+    x, y = p.x, p.y
+    I = lambda v: int(round(v * s))
+    side = 1 if mx > cx else -1
+    foot = hor + 10
+    # the Wall: up hill and down, with a tower wherever it turns
+    r = LANDS["china"]["mid"]
+    line = lambda X: hor - 7 - 15 * noise(X / 38.0, 0.3, 47) - 5 * noise(X / 13.0, 0.7, 48)
+    L = np.array([line(X) for X in range(p.w)])
+    on = (y >= L[None, :]) & (y < hor + 3)
+    p.lay(on, r, 0.42 + (noise(x / 4, y / 4, 49) - 0.5) * 0.8 - (y - L[None, :]) / 60, 0.8)
+    for X in range(p.w):
+        t = int(L[X])
+        for j in range(6):
+            put_px(p, X, t - 4 + j, pick(MARBLE_G, 0.66 - 0.09 * j, X, j) if j else MARBLE_G[5])
+        if X % 3:
+            put_px(p, X, t - 5, MARBLE_G[4])
+        if X % 37 == 20:
+            block(p, X - 4, X + 5, t - 13, t + 2, side, MARBLE_G)
+            for i in range(-5, 6):
+                p.dot(X + i, t - 14, 0xF0E4B8 if i * side > 0 else 0x6C7868)
+                if i % 3:
+                    p.dot(X + i, t - 15, 0xA8A888)
+            p.dot(X - 1, t - 8, 0xFFC860)
+            p.dot(X + 2, t - 8, 0xFFC860)
+    # the rock
+    top = cy + 5 + np.clip(np.abs(x[0] - cx) - I(24), 0, None) ** 1.3 * 0.5 + (fbm(x[0] / 6, 0 * x[0], 71, 3) - 0.5) * 7
+    d = y - top[None, :]
+    f = fbm(x / 6 + d / 15 * side, d / 10, 75, 3)
+    f2 = fbm((x + side * 1.6) / 6 + d / 15 * side, d / 10, 75, 3)
+    on = (d >= 0) & (y < foot + 2 * noise(x / 5, x * 0, 73))
+    p.lay(on, STONE_G, 0.30 + (f - f2) * 3.2, 0.6)
+    p.lay(on & ((d < 3 + 7 * noise(x / 4, x * 0, 78)) | (noise(x / 5, y / 4, 79) > 0.74)), JADE, 0.5 + (noise(x / 2, y / 2, 80) - 0.5) * 0.7 - d / 50, 0.6)
+    base = cy + 8
+    def tier(X0, Y0, half, wall, eave, high):
+        """Walls, and a roof whose corners turn up."""
+        block(p, X0 - half, X0 + half + 1, Y0 - wall, Y0, side, ROSEWOOD)
+        for i in range(-half + 1, half, 3):
+            for j in range(1, wall - 1):
+                p.dot(X0 + i, Y0 - wall + j, 0xFFD070 if hash2(i, Y0) > 0.25 else 0x481820)
+        ww = half + eave
+        for i in range(-ww, ww + 1):
+            u = abs(i / ww)
+            low = Y0 - wall - 3.4 * u ** 4
+            hi = Y0 - wall - high * min(1, (1 - u) * 1.5) ** 0.7 - 3.4 * u ** 4 - 1
+            for Y in range(int(hi), int(low) + 1):
+                e = 0.42 + 0.34 * (i / ww) * side + (0.2 if Y == int(hi) else 0) - (0.16 if i % 3 == 0 else 0)
+                put_px(p, X0 + i, Y, pick(JADE, e, X0 + i, Y, 0.7))
+            put_px(p, X0 + i, low + 1, rgb(0xE0A848 if i * side > 0 else 0x84501C))
+        for sd in (-1, 1):  # a little lamp under each corner
+            p.dot(X0 + sd * ww, Y0 - wall - 1, 0xF04838)
+            p.dot(X0 + sd * ww, Y0 - wall, 0xFFC060)
+    # a hall on either hand, and the seven roofs
+    tier(cx - I(21), base + 1, I(9), I(8), 3, I(6))
+    tier(cx + I(21), base + 1, I(9), I(8), 3, I(6))
+    Y0 = base
+    for k in range(7):
+        wall = I(6) if k else I(8)
+        tier(cx, Y0, I(11) - k * 1 - (k > 3), wall, 4, I(4))
+        Y0 -= wall + I(4) - 1
+    for j in range(I(12)):
+        p.dot(cx, Y0 - j, 0xF6D880 if j % 3 else 0xB47C2C)
+        if j in (2, 5):
+            p.dot(cx - 1, Y0 - j, 0xB47C2C)
+            p.dot(cx + 1, Y0 - j, 0xF6D880)
+    lit_arch(p, cx, base, 2, I(7))
+    mist(p, foot - 1, 3.2, 0xC0D0A4, 0.55)
+    mirrored(p, cx - I(60), cx + I(60), foot + 1, I(46), LANDS["china"]["lake"][1], 0.55)
+    # the junk
+    sx, sy = (cx - side * I(46), hor + 21) if p.w > 300 else (cx + side * I(14), hor + 42)
+    z = 19
+    for i in range(-z, z + 1):
+        u = i / z * side
+        t = sy - (5 * max(0, u) ** 2.5) - (9 * max(0, -u) ** 3)
+        for Y in range(int(t), int(sy + 5 * (1 - abs(u) ** 3)) + 1):
+            p.dot(sx + i, Y, [0xE0A060, 0x7C4034, 0xA85C40, 0x542830, 0x7C4034, 0x2C1824][min(5, int(Y - t))])
+    for mx_, hh, ww in ((-side * 5, 31, 11), (side * 9, 22, 7)):
+        for j in range(hh + 3):
+            p.dot(sx + mx_, sy - 2 - j, 0x2C1824)
+        for j in range(hh):
+            t = j / hh
+            a, b = -ww * (0.5 + 0.35 * t), ww * (0.25 + 0.8 * np.sin(min(1, t * 1.25) * np.pi / 2) ** 0.8)
+            for i in range(int(a), int(b) + 1):
+                e = (i - a) / (b - a)
+                c = SAIL[int(np.clip(1.2 + e * 3.2 + BAYER[j % 4, i % 4] - (1.6 if j % 5 == 4 else 0), 0, 4))]
+                put_px(p, sx + mx_ + i * side, sy - hh - 1 + j - (e * 2 if j < 6 else 0), c)
+    p.dot(sx - side * (z - 2), sy - 10, 0xF04838)
+    p.dot(sx - side * (z - 2), sy - 9, 0xFFC060)
+    for i in range(-z - 5, z + 4):
+        for j in range(2):
+            if hash2(i // 3, j, 17) > 0.45:
+                p.dot(sx + i, sy + 6 + j, 0xC8D8B0 if j == 0 else 0x1C4C50)
+    # cranes, going home
+    for bx, by in ((-46, -58), (-38, -63), (-53, -65), (-30, -69)):
+        X, Y = cx + I(bx), cy + I(by)
+        for i, j in ((-4, -2), (-3, -2), (-2, -1), (-1, 0), (0, 0), (1, 0), (2, -1), (3, -2), (4, -2)):
+            p.dot(X + i, Y + j, 0x182430 if abs(i) > 2 else 0xF4F0DC)
+        p.dot(X + 2, Y, 0xF4F0DC)
+
+
+MARBLE_G = ramp(0x2C3C40, 0x445450, 0x6C7868, 0xA8A888, 0xD8CCA0, 0xF8ECC4)
+STONE_G = ramp(0x0A1620, 0x122630, 0x1E3A40, 0x345850, 0x5C7C64, 0xA0AC80)
+SAIL = ramp(0x642830, 0x9C4034, 0xCC6C3C, 0xECA054, 0xFFD48C)
+
+
+def bamboo(p, X, base, ht, lit, leaf):
+    """Three or four canes, and their leaves hanging."""
+    for q in range(3):
+        X0 = X + (q - 1) * 5 + int(hash2(X, q) * 3)
+        H = int(ht * (1.25 + 0.5 * hash2(X, q, 2)))
+        lean = (hash2(X, q, 3) - 0.5) * 0.5
+        for j in range(H):
+            t = j / H
+            fx = X0 + lean * H * t ** 2.2
+            node = j % 9 == 0
+            for i in range(3 if t < 0.6 else 2):
+                c = leaf[3] * 1.12 if node else leaf[3 if (i > 0) == (lit > 0) else 1]
+                put_px(p, fx + i, base + q * 3 - j, c * (0.45 + 0.55 * min(1, j / (H * 0.45))))
+            if t > 0.38 and j % 4 == q:
+                for sd in (-1, 1):
+                    ln = 7 + int(hash2(j, X0, sd) * 8)
+                    for i in range(ln):
+                        for g in range(1 + (0.15 < i / ln < 0.7)):
+                            put_px(p, fx + sd * i, base - j + i * i * 0.055 + g - 1, leaf[(4 if sd == lit and g == 0 else 2) if hash2(j, sd, q) > 0.3 else 1])
+
+
+# ------------------------------------------------------------------- Nyanza
+FALL = ramp(0x5C4468, 0x94688C, 0xCC94A0, 0xF4C4A8, 0xFFECCC)
+CLIFF = ramp(0x160E1C, 0x2A1828, 0x4A2832, 0x743C38, 0xA85C40, 0xE0945C)
+WOODS = ramp(0x0A0E14, 0x10201C, 0x1C3826, 0x34582C, 0x64803C, 0xB0A850)
+
+
+def crown(p, X, Y, rx, ry, side, r, seed=0):
+    """A head of leaves, lit on one side."""
+    for j in range(-int(ry) - 1, int(ry) + 2):
+        for i in range(-int(rx) - 1, int(rx) + 2):
+            u, v = i / rx, j / ry
+            if u * u + v * v < 0.8 + 0.4 * (noise(i / 2.3, j / 2.3, seed + X) - 0.2):
+                k = 0.36 + 0.24 * u * side - 0.3 * v + (noise((X + i) / 1.8, (Y + j) / 1.8, 6) - 0.5) * 0.6
+                put_px(p, X + i, Y + j, pick(r, k, X + i, Y + j, 0.6))
+
+
+GIRAFFE = [
+    "k.k.......", ".Yk.......", "YYYk......", "..Yk......", "..Yk......", "..YYk.....", "..Yyk.....", "...Yk.....", "...YYk....",
+    "...YyYYYk.", "....YYyYYk", "....yYYyYk", "....YYyYYk", "....YkkkYk", "....Yk..Yk", "....Yk..Yk", "....Yk..Yk", "....Yk..Yk",
+]
+HIPPO = ["...kk....kk..", "..kHHkkkkHhk.", ".kHHHHHHHHHhk", "kHHhHHHHHHhhk", "kHHHHHHhhhhk."]
+
+
+def nyanza_there(p, at, s, hor, mx):
+    """The Smoke that Sings, and who comes to the water of an evening."""
+    cx, cy = at
+    x, y = p.x, p.y
+    I = lambda v: int(round(v * s))
+    side = 1 if mx > cx else -1
+    foot = hor + 5
+    mid = cx - side * I(12)
+    # the cliff: high on the one hand, coming down to the plain on the other
+    far = (x[0] - mid) * side
+    top = hor - I(47) + np.clip(far - I(46), 0, None) ** 1.35 * 0.62 + (fbm(x[0] / 8, 0 * x[0], 71, 3) - 0.5) * 8
+    top = top + np.where(np.abs(far) < I(26), 4, 0)
+    top = np.minimum(top, foot + 2)
+    d = y - top[None, :]
+    f = fbm(x / 5, d / 26, 75, 3) - fbm((x + side * 1.5) / 5, d / 26, 75, 3)
+    on = (d >= 0) & (y < foot + 1)
+    p.lay(on, CLIFF, 0.36 + f * 3.4 - 0.12 * (np.sin(d / 2.3) > 0.7) - np.where(np.abs(far) < I(32), 0.14, 0)[None, :], 0.7)
+    # the water coming down it, in three
+    for a, b in ((-25, -7), (-4, 15), (18, 25)):
+        q = (x - mid) * side / s
+        e = 1.6 * (noise(y / 5, y * 0 + a, 81) - 0.5)
+        w_ = on & (q > a + e) & (q < b - e)
+        run = noise(x / 1.4, d / 15, 82) * 0.7 + noise(x / 3.1, d / 34, 83) * 0.5
+        p.lay(w_, FALL, 0.12 + run * 0.72 + np.where(d < 2.5, 0.35, 0) + np.clip((d - 18) / 60, 0, 0.3), 0.8)
+    # woods along the top
+    for k in range(int(p.w / 3)):
+        X = int(hash2(k, 86) * p.w)
+        q = (X - mid) * side / s
+        if top[X] < foot - 3 and not (-25 < q < 25):
+            crown(p, X, int(top[X] - 2 - hash2(k, 87) * 5), 4 + 4 * hash2(k, 88), 3 + 3 * hash2(k, 89), side, WOODS, k)
+    for k in range(int(p.w / 5)):  # and at the foot
+        X = int(hash2(k, 90) * p.w)
+        q = (X - mid) * side / s
+        if q > 27 or q < -27:
+            crown(p, X, foot - 2, 4 + 5 * hash2(k, 91), 2 + 2.5 * hash2(k, 92), side, WOODS, k)
+    # the smoke of it
+    q = np.hypot((x - mid) / I(34), (y - foot + 2) / 15)
+    v = np.exp(-q * q * 1.4) * (0.45 + 0.9 * fbm(x / 9, y / 7, 93, 3))
+    up = np.exp(-((x - mid + side * (foot - y) * 0.16) / I(20)) ** 2) * np.clip((foot - y) / 60, 0, 1) * np.exp(-np.clip(foot - y - I(52), 0, None) / 14) * fbm(x / 10, y / 14, 94, 3) * 0.62
+    v = np.floor(np.clip(v + up, 0, 0.9) * 8 + p.b) / 8
+    p.px = p.px * (1 - v[..., None]) + rgb(0xFFDCB4) * v[..., None]
+    # an umbrella thorn on the plain, black against the light, and giraffes
+    tx = cx + side * (I(62) if p.w < 300 else I(84))
+    th = I(30)
+    for j in range(th):
+        t = j / th
+        for i in range(-1, 1 + (t < 0.5)):
+            p.dot(tx + i + side * 3 * np.sin(t * 2.4), foot - j, 0x1C1018)
+        if t > 0.5:
+            for sd in (-1, 1):
+                p.dot(tx + side * 2 + sd * (t - 0.5) * 30, foot - j, 0x1C1018)
+    for a, b, rx in ((-9, 0, 11), (10, 1, 11), (1, -4, 13)):
+        crown(p, tx + a, foot - th + b, rx, 3.4, side, WOODS, b)
+    G = {"k": 0x4A2830, "Y": 0xE0984C, "y": 0x844034}
+    for i, (gx, up_) in enumerate(((-15, 0), (17, 1)) if p.w > 300 else ((-15, 0),)):
+        p.sprite(tx + gx - 5, foot - 17 + up_, [q[::-1] for q in GIRAFFE] if i else GIRAFFE, G)
+    mirrored(p, 2, p.w - 2, foot + 1, I(50), LANDS["nyanza"]["lake"][1], 0.5)
+    # hippos, with the light on their backs; flamingos in the shallows and over the falls
+    HP = {"k": 0x140A18, "H": 0xD08C80, "h": 0x7C4C5C}
+    for hx, hy in ((2, 26), (20, 34), (32, 21)) if p.w < 300 else ((-52, 17), (-30, 13), (22, 21), (42, 14)):
+        X, Y = cx + side * I(hx), hor + hy
+        p.sprite(X - 6, Y - 4, HIPPO, HP)
+        for i in range(-10, 11):
+            if hash2(i // 2, hx) > 0.35:
+                p.dot(X + i, Y + 1, 0xFFC890)
+    for k in range(7):
+        X = cx + side * I((-2 if p.w < 300 else 0) + k * 10 + 5 * hash2(k, 4))
+        Y = hor + 10 + int(hash2(k, 5) * 7)
+        for i, j, c in ((0, 0, 0xF47C84), (1, 0, 0xF47C84), (-1, 0, 0xFFB4A8), (0, -1, 0xFFB4A8), (2, -1, 0xF47C84), (2, -2, 0xFFB4A8), (3, -3, 0xFFB4A8), (4, -2, 0x2A1828), (0, 1, 0xB84C60), (0, 2, 0xB84C60)):
+            p.dot(X + i * (1 if k % 3 else -1), Y + j, c)
+    for k in range(9):
+        X, Y = cx + side * I(8 + k * 6), cy - I(48) - int(abs(k - 3) * 2.2) - I(8)
+        for i, j in ((-2, -1), (-1, 0), (0, 0), (1, 0), (2, -1)):
+            p.dot(X + i, Y + j, 0xE0586C if abs(i) < 2 else 0x34182C)
+
+
+def jungle_tree(p, X, base, ht, lit, leaf):
+    """A great one: a buttressed foot, crown over crown, and lianas."""
+    H = int(ht * 1.25)
+    for j in range(H):
+        ww = 1.6 + 5 * np.exp(-j / 5)
+        for i in range(int(-ww), int(ww) + 1):
+            p.dot(X + i, base - j, 0x5C3830 if i * lit > 0.4 else 0x2A1820 if (i + j // 3) % 3 else 0x180E18)
+    for k in range(7):
+        a = hash2(k, X) * 2 - 1
+        Y = base - H * (0.62 + 0.42 * hash2(k, X, 2))
+        rx = ht * (0.2 + 0.1 * hash2(k, X, 3))
+        Xc = int(X + a * ht * 0.3)
+        crown(p, Xc, int(Y), rx, rx * 0.55, lit, leaf, k)
+        if k % 2:
+            for j in range(int(ht * (0.3 + 0.4 * hash2(k, X, 5)))):
+                p.dot(Xc + rx * 0.5 + 1.5 * np.sin(j / 7), Y + j, 0x34582C if j % 4 else 0x64803C)
+
+
 LANDS = {
     "ardun": dict(sky=SKY, moon=MOON, far=FAR, mid=MID, lake=LAKE, grass=GRASS, road=ROAD),
     "lotus": dict(
@@ -607,6 +1028,26 @@ LANDS = {
         lake=ramp(0x060E20, 0x0A1830, 0x122644, 0x1C3C58, 0x30606C, 0x5C949C, 0xA4CCD0, 0xF0FCFC),
         grass=ramp(0x121C34, 0x1C2A48, 0x2A3E62, 0x426084, 0x6C8CAC, 0xA0BED2, 0xE4F2F8),
         road=ramp(0x141C30, 0x243048, 0x3C4C68, 0x5C708C, 0x90A4B8), there=hrimland_there),
+    "velaquara": dict(
+        sky=ramp(0x0C1034, 0x141846, 0x1E2458, 0x30306C, 0x4C3C7C, 0x704A88, 0x9C5A8C, 0xC87088, 0xEC8C7C, 0xFCB080, 0xFFD89C),
+        moon=ramp(0xE88C80, 0xF4AC90, 0xFFC8A4, 0xFFE4C4, 0xFFF6E4), far=FAR, mid=MID,
+        lake=ramp(0x0C1C44, 0x142C5C, 0x204478, 0x40588C, 0x7C6494, 0xC87C90, 0xF8AC84, 0xFFE4B0),
+        grass=ramp(0x080E1C, 0x0C1828, 0x102834, 0x1A3E40, 0x2C5C4C, 0x4C8858, 0x98B860),
+        road=ramp(0x241C34, 0x3C3048, 0x5C4C60, 0x887080, 0xC0A098), leaf=ramp(0x08101C, 0x0C2028, 0x143834, 0x246048, 0x58985C), there=velaquara_there),
+    "china": dict(
+        sky=ramp(0x081828, 0x0C2438, 0x123448, 0x1C4858, 0x2E6068, 0x4A7C78, 0x709884, 0x9CB48C, 0xC8C890, 0xE8D898, 0xFCECB4),
+        moon=ramp(0xD8C890, 0xE8DCA8, 0xF4ECC4, 0xFCF6DC, 0xFFFFF4), far=FAR,
+        mid=ramp(0x0C2630, 0x143A3C, 0x1E5048, 0x386C50, 0x6C9460),
+        lake=ramp(0x0A2634, 0x103A48, 0x1C5258, 0x3C7470, 0x709888, 0xA4B890, 0xDCD49C, 0xFFF4C8),
+        grass=ramp(0x060E12, 0x0A1A1C, 0x102C28, 0x1C4434, 0x346440, 0x5C8C50, 0xA4B864),
+        road=ramp(0x1C2024, 0x343434, 0x54504A, 0x7C7460, 0xB0A47C), leaf=ramp(0x081414, 0x10302A, 0x1C503C, 0x3C7C48, 0x90B85C), there=china_there),
+    "nyanza": dict(
+        sky=ramp(0x180C28, 0x281234, 0x401A40, 0x602448, 0x86304C, 0xAC4048, 0xD05840, 0xEC7C3C, 0xFCA444, 0xFFC85C, 0xFFE88C),
+        moon=ramp(0xF48040, 0xFCA04C, 0xFFC064, 0xFFDC8C, 0xFFF4C0),
+        far=ramp(0x50284C, 0x6C3450, 0x8C4450, 0xB05C50, 0xD88054), mid=ramp(0x34203C, 0x482840, 0x643444, 0x884848, 0xB4684C),
+        lake=ramp(0x24183C, 0x38224C, 0x583058, 0x844458, 0xB45C50, 0xE08448, 0xFCB45C, 0xFFE8A0),
+        grass=ramp(0x080A10, 0x0E1616, 0x16261C, 0x243C22, 0x405828, 0x70782E, 0xC0A444),
+        road=ramp(0x24101C, 0x401C20, 0x682C24, 0x984830, 0xD07C48), leaf=ramp(0x0A0E14, 0x10201C, 0x1C3C28, 0x345C2C, 0x64843C, 0xB0A850), there=nyanza_there),
 }
 
 def scene(w, h, moon, hor, gate, man, castle, scale, land="ardun"):
@@ -660,6 +1101,12 @@ def scene(w, h, moon, hor, gate, man, castle, scale, land="ardun"):
         return line
     if land == "desert":
         range_(hor - 2, 22 * scale, 1, L["far"], 60, 34)
+    elif land == "velaquara":
+        skyline(p, hor)
+    elif land == "china":
+        karst(p, hor)
+    elif land == "nyanza":
+        range_(hor + 2, 20 * scale, 1, L["far"], 90, 31)
     elif land == "lotus":
         range_(hor + 2, 30 * scale, 1, L["far"], 90, 31)
         range_(hor + 8, 15 * scale, 1, L["mid"], 60, 57)
@@ -697,7 +1144,7 @@ def scene(w, h, moon, hor, gate, man, castle, scale, land="ardun"):
     v = v + 0.3 * np.exp(-np.hypot(x - ax + 7, (y - ay - 24) * 1.7) / 17)
     p.lay(d >= 0, L["grass"], v, 0.7)
     for c in range(w):  # blades along the edge
-        for j in range(int(hash2(c, 5) * 4) if land in ("ardun", "lotus") else 0):
+        for j in range(int(hash2(c, 5) * 4) if land not in ("desert", "hrimland") else 0):
             p.px[int(np.clip(hill[c] - j, 0, h - 1)), c] = L["grass"][5 if j == 0 else 4]
     t = np.clip((y - hill.min()) / (h - hill.min()), 0, 1)
     rx = ax + 8 + (gx - ax - 8) * np.clip(1 - (y - gy) / max(1, (ay + 27 - gy)), 0, 1) ** 1.6 + np.sin(t * 5.2) * 14 * np.clip((y - ay - 27) / 40, 0, 1)
@@ -774,8 +1221,21 @@ def scene(w, h, moon, hor, gate, man, castle, scale, land="ardun"):
     for b, X, ht in sorted(trees):
         if land in ("ardun", "hrimland"):
             pine(int(X), int(b), ht, b > ay + 34)
-        elif hash2(X, 3) > (0.3 if land == "lotus" else 0.5):
+        elif land == "china":
+            if hash2(X, 3) > 0.35:
+                bamboo(p, int(X), int(b), ht, 1 if mx > X else -1, L["leaf"])
+        elif land == "nyanza" and hash2(X, 7) > 0.35:
+            if hash2(X, 3) > 0.2:
+                # (their heads are broad: they stand back from the gate)
+                X += (16 if w < 300 else 8) * (1 if X > gx else -0.4)
+                jungle_tree(p, int(X), int(b), ht, 1 if mx > X else -1, L["leaf"])
+        elif hash2(X, 3) > (0.5 if land == "desert" else 0.3):
             palm(p, int(X), int(b), int(ht * 1.15), 1 if mx > X else -1, L["leaf"])
+    if land == "china":  # petals, from a plum tree one cannot see
+        for k in range(int(w * h / 2300)):
+            X, Y = hash2(k, 81) * w, h * 0.35 + hash2(k, 82) * h * 0.5
+            p.dot(X, Y, 0xFFC8C0 if k % 3 else 0xF08C98)
+            p.dot(X + 1, Y, 0xF08C98)
     if land == "hrimland":  # it snows, a little
         for k in range(int(w * h / 900)):
             p.dot(hash2(k, 81) * w, hash2(k, 82) * h, 0xE8F4FC if k % 3 == 0 else 0x7C98B8)
@@ -786,7 +1246,7 @@ def scene(w, h, moon, hor, gate, man, castle, scale, land="ardun"):
     # --- fireflies over the grass; and he who walks, with his dog
     p.sprite(ax - 8, ay, WANDERER, W_PAL)
     p.sprite(ax + 13, ay + 18, DOG, D_PAL)
-    for k in range(9 if land in ("ardun", "lotus") else 0):
+    for k in range(9 if land not in ("desert", "hrimland") else 0):
         X, Y = hash2(k, 44) * w, ay + 10 + hash2(k, 45) * (h - ay) * 0.4
         if abs(X - ax) > 22:
             p.dot(X, Y, 0xD8D070 if k % 2 else 0x7C8440)
