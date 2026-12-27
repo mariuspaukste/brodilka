@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1a140e">
 <title>Brodilka — a realm of virtue and steel</title>
+<meta name="description" content="A dark, old-fashioned world to wander in, in the browser.">
+<link rel="icon" type="image/png" href="title/icon.png">
+<link rel="apple-touch-icon" href="title/icon-192.png">
+<meta property="og:title" content="Brodilka: The Waning North">
+<meta property="og:image" content="https://mariuspaukste.github.io/brodilka/title/share.png">
+<link rel="preload" as="image" href="title/tall.png" media="(max-aspect-ratio: 62/100)">
+<link rel="preload" as="image" href="title/wide.png" media="(min-aspect-ratio: 62/100)">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -73,7 +80,7 @@
 
 <div id="create" class="hidden">
   <div class="gump create">
-    <h1>Brodilka</h1>
+    <h1><img class="logo" src="title/logo.png" alt="Brodilka: The Waning North"></h1>
     <p class="sub">A realm of virtue and steel</p>
     <div id="cont" class="hidden">
       <button id="bcontinue" class="big">Continue as <b id="contname"></b></button>
@@ -116,8 +123,10 @@
 </div>
 <div id="fps" class="hidden"></div>
 <div id="loading">
+  <!-- painted by tools/title/paint.py -->
+  <div class="ldart"><i class="ldmoon"></i><i class="ldgate"></i><i class="ldlamp"></i></div>
+  <h1><span>Brodilka</span></h1>
   <div class="ld">
-    <h1>Brodilka</h1>
     <p id="ldtext">Loading the realm…</p>
     <div class="ldbar"><i id="ldfill"></i></div>
   </div>

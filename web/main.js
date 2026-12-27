@@ -988,7 +988,8 @@ async function usePack() {
   if (!packInfo) packInfo = JSON.parse(outStr(ex.pack_info()));
   if (packInfo.id !== 'brodilka') SAVE_KEY += '.' + packInfo.id;
   document.title = packInfo.subtitle ? `${packInfo.name} — ${packInfo.subtitle}` : packInfo.name;
-  document.querySelector('.create h1').textContent = packInfo.name;
+  // (the logo has the name of our own world in it; another's is written out)
+  if (packInfo.name !== 'The Waning North') document.querySelector('.create h1').textContent = packInfo.name;
   document.querySelector('.create .sub').textContent = packInfo.subtitle;
 }
 // ------------------------------------------------------------ decision server

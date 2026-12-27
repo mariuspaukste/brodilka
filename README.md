@@ -1022,6 +1022,10 @@ edition of both by the Emperor's Counting House.
 The great portraits are painted by code: `docs/portraits.md` tells how, and
 `tools/portraits/look.sh` shows them.
 
+The logo, the loading screen and the icon are painted by `tools/title/paint.py`,
+which writes them to `web/title/` (they are pictures because they are looked at
+before the wasm has come).
+
 ### The Bonemarch
 
 The land where the giants lay down, by a moongate in the north-east of the
