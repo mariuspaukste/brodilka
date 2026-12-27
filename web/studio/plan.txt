@@ -8919,9 +8919,9 @@ lua   say "\"Find out what it IS,\" says Ishkeva. \"Ask him; he will talk to any
 lua end)
 # The Hour That Was Struck Out, on the Lotus Isle and in Reckoning: written in
 # Lua. Two old tales (`src/books/lotus.txt`), and two people whom they are about.
-folk npc:6 194 1877 0 | Old Bhanu | 6 194 1877 | Three-and-twenty. It is in the book. | There is a frog in it. He is very fair. | One drop; and one drop. People think that there is more to it. | $face 5 | $dress e8d8b0 8c5c30
-folk npc:6 190 1874 0 | Kamakshi | 6 190 1874 | Hast thou eaten? Do not say yes. I can SEE. | I was her nurse. I am her nurse. | She has not got her shawl on, up there. I can feel it. | $face 2 | $dress 2c8c64 c8a040
-folk npc:6 36 1874 0 | Under-clerk Pim | 6 36 1874 | Shh! | I am Number Nine. I was Number Twelve; there have been some changes. | They will not keep STILL. | $face 5 | $dress 74787c d8d8d0
+folk npc:6 194 1877 0 | Old Bhanu | 6 194 1877 | Three-and-twenty. It is in the book. | There is a frog in it. He is very fair. | One drop; and one drop. People think that there is more to it. | $face 6 | $dress d88c34 ece8e0
+folk npc:6 190 1874 0 | Kamakshi | 6 190 1874 | Hast thou eaten? Do not say yes. I can SEE. | I was her nurse. I am her nurse. | She has not got her shawl on, up there. I can feel it. | $face 1 | $dress 2c8c64 c8a040
+folk npc:6 36 1874 0 | Under-clerk Pim | 6 36 1874 | Shh! | I am Number Nine. I was Number Twelve; there have been some changes. | They will not keep STILL. | $face 1 | $dress 74787c d8d8d0
 quest 36 The Hour That Was Struck Out
 lua -- The Hour That Was Struck Out: why supper is late on the Lotus Isle.
 lua about("Old Bhanu", "by the water-clock of the Lotus Isle, in the Sundered Sea",

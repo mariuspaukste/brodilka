@@ -319,6 +319,15 @@ body.studio #c { cursor: crosshair !important; }
 #win.talk.tale .head div + div { margin-top: 7px; }
 #win.talk.tale .foot button, body.painted #win.talk.tale .foot button { text-transform: none; font-size: 15px; letter-spacing: 0; white-space: normal; text-align: left; }
 
+/* (a phone on its side: the portrait on the left, and the talk beside it) */
+@media (max-height: 560px) {
+  #win.talk.tale:has(> canvas.upright) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, auto) auto; column-gap: 12px; top: calc(8px + var(--safe-t)); bottom: auto; width: min(94vw, 660px); max-height: calc(100vh - 110px - var(--safe-b)); overflow-y: auto; }
+  #win.talk.tale:has(> canvas.upright).hidden { display: none; }
+  #win.talk.tale > canvas.upright { grid-column: 1; grid-row: 1 / 4; margin: 0; height: min(56vh, 240px); align-self: start; }
+  #win.talk.tale:has(> canvas.upright) .wt, #win.talk.tale:has(> canvas.upright) .head, #win.talk.tale:has(> canvas.upright) .foot { grid-column: 2; }
+  #win.talk.tale:has(> canvas.upright) .foot { flex-wrap: wrap; flex-direction: row; column-gap: 18px; }
+}
+
 /* a scene (src/game/scene.rs) */
 body.scene #hud, body.scene #win { display: none !important; }
 #scene { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: space-between; touch-action: none; user-select: none; -webkit-user-select: none; }

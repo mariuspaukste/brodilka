@@ -74,10 +74,22 @@ impl Game {
         let day = Sim::day(self.time);
         let on = near && !self.is_night() && self.moss_day(day);
         let out = !self.moss.ents.is_empty();
-        if on == out {
+        // (a money-changer has put his table on the heron: they move along)
+        let trade = |g: &Game, x: i32, y: i32| {
+            let near = |e: &Ent| g.in_street(e.id) && e.dist(x as f32, y as f32) < 4.0;
+            g.ents.iter().any(near)
+        };
+        let moved = on && out && {
+            let at = self.find(self.moss.ents[0]).map(|i| self.ents[i].tile());
+            at.is_some_and(|(x, y)| trade(self, x, y))
+        };
+        if moved {
+            let ids = std::mem::take(&mut self.moss.ents);
+            self.despawn(&ids);
+        } else if on == out {
             return;
         }
-        if out {
+        if out && !moved {
             let ids = std::mem::take(&mut self.moss.ents);
             self.despawn(&ids);
             self.moss.say = None;
@@ -104,7 +116,7 @@ impl Game {
         let mut best: Option<(i32, (i32, i32))> = None;
         for y in y0..y1 {
             for x in x0..x1 {
-                if free(self, x, y) && free(self, x + 1, y) {
+                if free(self, x, y) && free(self, x + 1, y) && !trade(self, x, y) {
                     let d = (x - mx).abs() + (y - my).abs() + if wet(self, x, y) { 0 } else { 30 };
                     if best.is_none_or(|b| d < b.0) {
                         best = Some((d, (x, y)));
@@ -123,6 +135,9 @@ impl Game {
             e.anim.vdir = 3;
             self.ents.push(e);
             self.moss.ents.push(id);
+        }
+        if moved {
+            return;
         }
         self.msg("There is a stranger in Hollowbrook, boiling a kettle by herself; or not quite by herself: there is a heron.", C_LORE);
         if self.sim.powers.sway[VILLAGE] == COUNTED {
