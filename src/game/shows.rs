@@ -400,6 +400,7 @@ impl Game {
     pub fn in_show(&self, id: u32) -> bool {
         (self.shows.iter()).any(|s| s.cast.iter().any(|c| c.0 == id))
             || (self.fair.as_ref()).is_some_and(|f| f.cast.iter().any(|c| c.0 == id))
+            || self.revel.has(id)
     }
     /// The picture of a thing that goes along in one.
     pub(super) fn show_prop(&self, id: u32) -> Option<usize> {
@@ -408,6 +409,7 @@ impl Game {
             .find(|c| c.0 == id)
             .and_then(|c| c.3)
             .or_else(|| self.fair.as_ref()?.cast.iter().find(|c| c.0 == id)?.1)
+            .or_else(|| self.revel.prop(id))
     }
 
     fn show_road(&mut self, w: What) -> Vec<(i32, i32)> {

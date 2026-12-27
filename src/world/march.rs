@@ -367,7 +367,8 @@ impl Map {
             let (x, y) = p(dx, dy);
             self.m_try(x, y, k, turn);
         }
-        for (dx, dy) in [(15, 21), (25, 20)] {
+        // (round the second they have their feasts: `game/revel.rs`)
+        for (dx, dy) in [(15, 21), (26, 19)] {
             let (x, y) = p(dx, dy);
             self.emp_put(x, y, O_FIRE, 0);
         }

@@ -178,8 +178,9 @@ impl Game {
             return;
         }
         // one of the props (`game/feast.rs`): a raft, a garland and its lamps
-        if k >> 8 == 5 {
-            self.fair_prop(c, 256 + (k & 255), e, sx, sy, z, t, lights);
+        if matches!(k >> 8, 5 | 7) {
+            let k = if k >> 8 == 7 { 512 } else { 256 } + (k & 255);
+            self.fair_prop(c, k, e, sx, sy, z, t, lights);
             return;
         }
         // a dancer, in the figure that the music has come to

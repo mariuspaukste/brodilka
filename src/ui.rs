@@ -1007,7 +1007,10 @@ impl Game {
                 }
                 // the two thrones, the pirates, and who is only passing through
                 // (`game/thrones.rs`, `game/moss.rs`)
-                if let Some((lines, asks)) = self.throne_talk(i).or_else(|| self.moss_talk(i)) {
+                if let Some((lines, asks)) = (self.throne_talk(i))
+                    .or_else(|| self.moss_talk(i))
+                    .or_else(|| self.revel_talk(id))
+                {
                     w.id = "tale";
                     if let Some(who) = self.throne_who(i) {
                         w.plate = self.throne_plate(who);
@@ -2099,6 +2102,10 @@ impl Game {
             "race" => {
                 let what = arg(1).to_string();
                 self.race_cmd(&what, num(2), num(3))
+            }
+            "revel" => {
+                let what = arg(2).to_string();
+                self.revel_cmd(num(1) as u32, &what)
             }
             "hup" => self.hup(),
             "mam" => {

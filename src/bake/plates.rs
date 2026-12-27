@@ -5,6 +5,7 @@ use std::f32::consts::{PI, TAU};
 
 mod brood;
 mod clay;
+mod drowned;
 mod erg;
 mod fetes;
 mod lost;
@@ -319,7 +320,7 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 99] = [
+const PLATES: [(&str, fn() -> Art); 103] = [
     ("one of them has turned round", clay::yard),
     ("what the spade turned up", clay::ring),
     ("forty on the north road", clay::road),
@@ -419,6 +420,11 @@ const PLATES: [(&str, fn() -> Art); 99] = [
     ("twelve on a string", lotus::twelve),
     ("an hour with nothing in it", lotus::empty),
     ("two of them and a bowl", lotus::two),
+    // (`plates/drowned.rs`)
+    ("two lamps", drowned::both),
+    ("a dark window", drowned::dark),
+    ("boots on the step", drowned::boots),
+    ("violets", drowned::violets),
     ("the manager speaks", manager),
     ("the doe and the moon", doe),
 ];

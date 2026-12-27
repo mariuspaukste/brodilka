@@ -1,7 +1,7 @@
 //! The year's celebrations (`game/fetes.rs`): the things of them that stand
 //! or are carried, what is in the air, and the lanterns in the sky.
 use super::*;
-use crate::bake::{P_FEAST, P_FETE};
+use crate::bake::{P_FEAST, P_FETE, P_REVEL};
 use crate::game::fetes::{CARNIVAL, HARVEST, MAYPOLE};
 
 impl Game {
@@ -51,6 +51,8 @@ impl Game {
         );
         let light = match k {
             _ if k == P_FEAST + 2 => Some((18.0, 70.0, 0xffb058ff)),
+            _ if k == P_REVEL => Some((34.0, 100.0, 0xffc070ff)),
+            _ if k == P_REVEL + 3 => Some((60.0, 120.0, 0xffa048ff)),
             _ if k == P_FEAST + 3 => Some((34.0, 85.0, 0xffb058ff)),
             _ => match n {
                 1 => Some((34.0, 250.0 + (t * 11.0).sin() * 14.0, 0xff9040ff)),

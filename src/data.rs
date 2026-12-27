@@ -1194,6 +1194,15 @@ static ITEMS_DEF: &[ItemDef] = &[
         color: 0x6c5038ff,
         ..B
     },
+    // out of Hroc's own hand, at the Boar's Table (`game/revel.rs`)
+    ItemDef {
+        id: "drinkhorn",
+        name: "Hroc's own drinking horn",
+        k: K::Resource,
+        price: 90,
+        icon: "📯",
+        ..B
+    },
     ItemDef {
         id: "signet",
         name: "tarnished signet ring",

@@ -84,6 +84,7 @@ pub mod mammoth;
 pub mod moss;
 pub mod pit;
 pub mod race;
+pub mod revel;
 pub mod saltgrave;
 pub mod shadow;
 pub mod shows;
@@ -1095,6 +1096,8 @@ pub struct Game {
     pub mam: mammoth::Mam,
     /// the race from Hargath to Zhurr (`game/race.rs`)
     pub race: race::Race,
+    /// the clan's feast for whoever won it (`game/revel.rs`)
+    pub revel: revel::Revel,
     /// the two thrones, and what one does for them (`game/thrones.rs`)
     pub thrones: thrones::Thrones,
     /// she who is only passing through (`game/moss.rs`)
@@ -1392,6 +1395,7 @@ impl Game {
             fury: Default::default(),
             mam: Default::default(),
             race: Default::default(),
+            revel: Default::default(),
             thrones: Default::default(),
             moss: Default::default(),
             patrol: dolgrim::Patrol::default(),
@@ -1917,6 +1921,7 @@ impl Game {
         self.ents.retain(|e| e.tame() != 1);
         self.mam = Default::default();
         self.race = Default::default();
+        self.revel = Default::default();
         self.thrones = Default::default();
         self.moss = Default::default();
         self.settle_herd();
@@ -2160,6 +2165,7 @@ impl Game {
         self.fury_tick(dt);
         self.mammoth_tick(dt);
         self.race_tick(dt);
+        self.revel_tick(dt);
         self.thrones_tick(dt);
         self.moss_tick(dt);
         self.hunters_tick();
@@ -2229,7 +2235,8 @@ impl Game {
             if !self.street.ents.is_empty() && self.in_street(self.ents[i].id) {
                 continue;
             }
-            if (!self.shows.is_empty() || self.fair.is_some()) && self.in_show(self.ents[i].id) {
+            let show = !self.shows.is_empty() || self.fair.is_some() || self.revel.on();
+            if show && self.in_show(self.ents[i].id) {
                 continue;
             }
             // (one on a journey may have far to go)

@@ -32,6 +32,7 @@ mod panda;
 pub mod plates;
 pub mod portraits;
 mod rest;
+mod revel;
 pub mod revue;
 pub mod road;
 mod rooms;
@@ -4370,7 +4371,19 @@ pub const N_RACE: usize = 2;
 /// the Sundered Sea's (`bake/isles.rs`; which is which: `world/isles.rs`)
 pub const P_ISLE: usize = P_RACE + N_RACE;
 pub const N_ISLE: usize = 18;
-pub const N_PROPS: usize = P_ISLE + N_ISLE;
+/// the Boar's Table (`bake/revel.rs`): a table, casks, a chair, shields
+pub const P_REVEL: usize = P_ISLE + N_ISLE;
+pub const N_REVEL: usize = 4;
+pub const N_PROPS: usize = P_REVEL + N_REVEL;
+/// One of the props from 256 on, as the picture of somebody who is a thing
+/// (`Game::show_prop`).
+pub const fn as_pic(k: usize) -> usize {
+    if k < 512 {
+        5 << 8 | (k - 256)
+    } else {
+        7 << 8 | (k - 512)
+    }
+}
 
 /// flames licking up from `base`, varied by animation frame `f`
 fn flames(p: &mut Vec<Prim>, base: V3, size: f32, f: usize) {
@@ -4444,6 +4457,7 @@ fn prop(kind: usize) -> Figure {
         || rest::build(kind, &mut p, &mut b)
         || night::build(kind, &mut p, &mut b)
         || march::build(kind, &mut p, &mut b)
+        || revel::build(kind, &mut p, &mut b)
         || isles::build(kind, &mut p, &mut b)
         || witch::build(kind, &mut p, &mut b)
         || fetes::build(kind, &mut p, &mut b)

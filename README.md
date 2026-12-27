@@ -484,7 +484,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Thirty-six come with the game (`web/studio/plan.txt`), to be played and to be taken
+Thirty-seven come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -536,6 +536,9 @@ scripts can ask that: `player().thief`);
 their slips to the letter, and one who has begun to argue;
 *The Hour That Was Struck Out*, on the Lotus Isle and in Reckoning, of a water-clock, two
 sums and a pearl;
+*The Man Who Drowned Twice*, Inspector Quitéria's second case (for whoever has told the
+first), of a man whom she buried two years ago: what people say is noted, and two things
+that cannot both be so are laid side by side;
 and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The journal's second tab lists them all (`src/game/ledger.rs`): those under
@@ -836,6 +839,13 @@ grows, as the three do, with every race won; and the first time, flowers. What t
 clan's do is reckoned by the clock and costs next to nothing; a race under way is
 not saved, and what was paid for it comes back. In the console, `race` puts one at
 the string, and `race watch` beside it.
+
+**The Boar's Table** (`src/game/revel.rs`, `src/bake/revel.rs`) is what the clan does
+when somebody has won the race: a feast by the stone at Hargath, on the first night
+that the winner is there. Eat, propose a toast, dance in the ring (Dagr), hear how it
+was with the giants (Old Sunniva; three tales, a night each), and drink against Hroc,
+who can take from three to six horns and does not know which. Too many, and it is
+morning. The first time he goes under, his own horn is thine. In the console, `revel`.
 
 The tropics are a realm of their own, reached by the moongate below the
 southern range (see The realms and the moongates). Its two cities are built

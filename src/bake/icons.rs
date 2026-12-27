@@ -119,6 +119,7 @@ pub const ICONS: &[&str] = &[
     "greataxe",
     "furmantle",
     "redpot",
+    "drinkhorn",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -1784,6 +1785,20 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 0xd8b060ff,
                 Mat::Matte,
             );
+        }
+        "drinkhorn" => {
+            // a horn with gold at its mouth and at its point, and flowers
+            let at = |t: f32| (0.34 - 0.7 * t, 0.26 - 0.62 * (t * 1.9).sin() + 0.5 * t * t);
+            for j in 0..12 {
+                let (t, u) = (j as f32 / 12.0, (j + 1) as f32 / 12.0);
+                let r = |t: f32| 0.17 - 0.13 * t;
+                let c = [0xf0e4c4ff, 0xdcccA4ff, 0xb89c70ff][j / 3 % 3];
+                m.seg(at(t), at(u), r(t), r(u), c, Mat::Bone);
+            }
+            for (t, r) in [(0.0f32, 0.19f32), (0.45, 0.13), (0.96, 0.055)] {
+                m.seg(at(t), at(t + 0.035), r, r, 0xe0b048ff, Mat::Metal);
+            }
+            m.ball(at(0.0), 0.12, 0xb87020ff, Mat::Matte);
         }
         "redpot" => {
             // out of the Kiln, with a handle on either side of it

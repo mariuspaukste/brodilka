@@ -808,6 +808,7 @@ impl Game {
                 },
                 C_GOOD,
             );
+            self.revel_owed();
         } else {
             if place == 1 {
                 self.pl.gold += ENTRY;

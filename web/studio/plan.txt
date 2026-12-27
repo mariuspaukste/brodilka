@@ -9160,3 +9160,449 @@ lua     return
 lua   end
 lua   say "\"That is what I am ASKING,\" says Old Bhanu. \"Look at the cup; I am too old to bend. Kamakshi was there, by the tank; she was the nurse. And whoever struck it out has signed for it. They sign for everything, over THERE.\" He does not look to the west. He only moves his ear."
 lua end)
+# The Man Who Drowned Twice, in Velaquara: written in Lua. Inspector Quitéria's
+# second case, for whoever has seen the first (`The Heron's Mask`) to its end.
+# What people say is kept as notes; and two that cannot both be so, or that are
+# one thing seen from both ends, are laid side by side.
+folk npc:6 196 859 0 | Dona Inês Pires | 7 196 859 | By the yard, or by the bow? | Blue is for a christening. Everybody wants blue. | It is only that one gets used to a light. | $face 1 | $dress 3c4468 c8b070
+folk npc:6 181 864 0 | Old Benta of the Hives | 7 181 864 | Sixty-one stairs. I have had them counted. | No cooking, no goats. | Third floor? He was no trouble. | $face 6 | $dress 6c4c3c a89078
+folk npc:6 134 831 0 | Silvestre Couto | 7 134 831 | The Fishermen's Mutual, at thy service. A violet? | One pays in; and one is paid out. It is quite like the tide. | I have the greatest sympathy. There is a form. | $face 5 | $dress 5c3c70 e8dcc0
+folk npc:6 218 835 0 | Zé Fundo, who digs | 7 218 835 | Everybody comes to me. Nobody comes twice. | Sand. It keeps falling in. One has to be quick. | $face 7 | $dress 54504c 8c7c5c
+folk npc:6 186 859 0 | Quim the lamplighter | 7 186 859 | Forty-four lamps, and the wind. | I light them from this end. It gets dark from that one. | $face 4 | $dress 4c5c3c d8a848
+quest 37 The Man Who Drowned Twice
+lua -- The Man Who Drowned Twice: Inspector Quitéria's second case.
+lua about("Inspector Quitéria", "by the Mirror Basin, in Velaquara (when thou hast told *The Heron's Mask*)",
+lua   "There is a man in the Mirror Basin again. The Inspector knows him. She ought to: she buried him two years ago, and has the receipt.",
+lua   "lamp=At nine o'clock=two lamps", "stranger=A stranger, then=a dark window", "violets=Violets=violets", "hanged=For the one thing he had not done=boots on the step")
+lua
+lua local watch = person "Inspector Quitéria"
+lua local ines  = person "Dona Inês Pires"
+lua local benta = person "Old Benta of the Hives"
+lua local couto = person "Silvestre Couto"
+lua local ze    = person "Zé Fundo, who digs"
+lua local quim  = person "Quim the lamplighter"
+lua
+lua local BASIN = spot(117, 833)
+lua local STEPS = spot(184, 863)
+lua
+lua -- What has been said, and what has been seen. In the order in which they
+lua -- are read out; each as short as it can be.
+lua local NOTES = {
+lua   { "finger", "The drowned man lacks the ring finger of his left hand" },
+lua   { "hawser", "Inês: a hawser took that finger, the year we married" },
+lua   { "ring",   "Couto: I drew the ring from his left hand myself" },
+lua   { "box",    "Zé: the box came to me nailed. It clinked" },
+lua   { "lamp",   "Benta: my lodger lit a green lamp, at nine every night" },
+lua   { "window", "Inês: a light over the water, at nine every night" },
+lua   { "rent",   "Benta: his rent was paid by a man who smelt of violets" },
+lua   { "never",  "Couto: I never set foot in the Hives in my life" },
+lua   { "boots",  "Boots, side by side on the step, and a coat, folded" },
+lua   { "pushed", "Couto: some ruffian threw him in" },
+lua }
+lua local PAIRS = { "nobody", "lodger", "keeper", "swam" }
+lua
+lua local function open() return stage() == 1 end
+lua local function notes()
+lua   local n = 0
+lua   for _, w in ipairs(NOTES) do if keep[w[1]] then n = n + 1 end end
+lua   return n
+lua end
+lua local function pairs_found()
+lua   local n = 0
+lua   for _, k in ipairs(PAIRS) do if keep[k] then n = n + 1 end end
+lua   return n
+lua end
+lua local function task()
+lua   journal("Lourenço Pires was drowned two years ago, and buried. He was drowned again last night. Ask those who knew him, and bring the Inspector two things that will not lie down together. (" .. notes() .. " things noted; " .. pairs_found() .. " of 4 put together)")
+lua end
+lua local function note(k)
+lua   if keep[k] or not open() then return end
+lua   keep[k] = true
+lua   sound "gain"
+lua   task()
+lua end
+lua local function ask(list)
+lua   while true do
+lua     local words, follow = {}, {}
+lua     for _, q in ipairs(list) do
+lua       if not q[3] or q[3]() then
+lua         words[#words + 1] = q[1]
+lua         follow[#follow + 1] = q[2]
+lua       end
+lua     end
+lua     words[#words + 1] = "That is all, for now"
+lua     local n = choose(words)
+lua     if not follow[n] or follow[n]() then return end
+lua   end
+lua end
+lua local function known(k) return function() return keep[k] end end
+lua
+lua -- --------------------------------------------------------- the Inspector
+lua
+lua local side_by_side, what_happened
+lua
+lua watch:topic(function()
+lua   if not done "The Heron's Mask" then return nil end
+lua   if done() then return "The man who drowned twice" end
+lua   if stage() == 0 then return "There is a man in the Basin again" end
+lua   return stage() == 2 and "Somebody has to tell her" or "The man thou hast buried"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "lamp" and "\"I go home that way now,\" says Quitéria. \"It is longer. One can see them both from the bridge.\" She looks at thee as if somebody else had said it."
+lua       or keep.ending == "stranger" and "\"A stranger,\" says Quitéria. \"It is what I have written.\" She turns a page, and turns it back. \"She came to see the stone. She said that it was good of us, to give one to a stranger.\""
+lua       or keep.ending == "hanged" and "\"He said to the last that he never laid a hand on him. They all say that.\" She has got the boots on her desk. They stand side by side. \"Who takes his boots OFF?\" says Quitéria, not to thee."
+lua       or "\"A stranger, thou sayest; and Couto says it, and it is signed.\" She sniffs, once, and looks at thy collar. \"Violets,\" says the Inspector. \"It is late in the year for them.\"")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     scene(function()
+lua       camera(BASIN)
+lua       say "It is the same place, and the same lamplighter; and he has the look of somebody who will ask for another street."
+lua       watch:say(kept("The Heron's Mask", "wrong") and "Thou again. Well. We have both had time to think about the last one."
+lua         or "Thou again. Good. I had rather it were somebody who looks at things.")
+lua       watch:say "Lourenço Pires. Tallyman, at the Harbour. Drowned off the mole, two years ago, in the great storm. I signed for him. I have the receipt."
+lua       say "And she lifts a corner of the cloth."
+lua       watch:say "And that is Lourenço Pires. Drowned last night. I should like it to stop."
+lua       local n = choose("Is it certain that this is he?", "Is it certain that THAT was he?")
+lua       if n == 1 then
+lua         watch:say "I bought fish beside him for nine years. He has a swallow on his arm, and it has one leg too many."
+lua       else
+lua         watch:say "THAT is the question. It took me until six o'clock this morning to get to it. A sealed box. A signature. It was a bad week; there were thirty of them."
+lua       end
+lua       say "The hand that hangs down has four fingers on it. The one that is gone went a long time ago: the scar is as smooth as a spoon."
+lua       watch:say "His widow sells ribbon, on the quay over against the Hives. She was paid for him by the Fishermen's Mutual: Silvestre Couto, on Lantern Quay. Zé Fundo dug, at the Harbour. Somebody has made a fool of me, and I want to know which of them."
+lua       watch:say "People will tell thee things. Bring me two that will not lie down together."
+lua       stage(1)
+lua       keep.finger = true
+lua       lay("a pair of boots, and a coat", STEPS)
+lua       mark("Dona Inês, on the quay", ines:spot())
+lua       task()
+lua       camera()
+lua     end)
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "\"I have Couto's name, and his chest with nothing in it. That is my work, and I shall enjoy it,\" says Quitéria. \"The other thing is not police work. Somebody has to go over there, and say something to her. I have been trying to write it. I have got as far as: Madam.\""
+lua     return
+lua   end
+lua   say "\"Well? What will not lie down?\""
+lua   ask {
+lua     { "Let me lay two things side by side", function() return side_by_side() end },
+lua     { "What have we put together?", function()
+lua       if pairs_found() == 0 then say "\"Nothing. We have a heap.\"" return end
+lua       if keep.nobody then say "\"There was no man in the first box. Couto swore to a ring off a finger that was not there.\"" end
+lua       if keep.lodger then say "\"He was not dead. He was across the water from her, on the third floor, with a green lamp.\"" end
+lua       if keep.keeper then say "\"Couto paid for the room. He has known it all along.\"" end
+lua       if keep.swam then say "\"Nobody threw him in. He took his boots off first.\"" end
+lua     end },
+lua     { "I can tell thee what happened", function() return what_happened() end },
+lua   }
+lua end)
+lua
+lua function side_by_side()
+lua   local words, ids = {}, {}
+lua   for _, w in ipairs(NOTES) do
+lua     if keep[w[1]] then words[#words + 1] = w[2] ids[#ids + 1] = w[1] end
+lua   end
+lua   if #ids < 2 then say "\"That is one thing,\" says Quitéria. \"It lies down perfectly well by itself.\"" return end
+lua   say "She clears a place on the wall of the Basin with her sleeve. \"The first?\""
+lua   local a = ids[choose(words)]
+lua   say "\"And beside it?\""
+lua   local b = ids[choose(words)]
+lua   if a == b then say "\"They agree remarkably,\" says the Inspector." return end
+lua   local function both(x, y) return (a == x and b == y) or (a == y and b == x) end
+lua   local function put(k, words)
+lua     if keep[k] then say "\"We have had that one. I liked it then, too.\"" return end
+lua     keep[k] = true
+lua     sound "gain"
+lua     say(words)
+lua     task()
+lua     if pairs_found() == 4 then say "She looks at all four of them for some time. \"Then I think that thou canst tell me what happened,\" says Quitéria." end
+lua   end
+lua   if both("ring", "hawser") then
+lua     put("nobody", "\"He drew a ring,\" says Quitéria slowly, \"from a finger that had been at the bottom of the harbour for ten years. No. He drew nothing. He never saw a body at all. He knew that there ought to be a ring, and he said the usual hand.\" She writes it down. The pen goes through the paper.")
+lua   elseif both("lamp", "window") then
+lua     put("lodger", "She does not write for a moment. \"It is one lamp,\" says the Inspector. \"It is only that they each told thee about one end of it.\" The water goes by. \"Two years,\" she says. \"At nine. He could see her put up the shutters.\"")
+lua   elseif both("rent", "never") then
+lua     put("keeper", "\"Violets!\" says Quitéria. \"He offered me one. He offers everybody one.\" She shuts her eyes. \"So he had never set foot there; and he went up sixty-one stairs, on the first of the month, four-and-twenty times. He KEPT him there. Like a coat.\"")
+lua   elseif both("boots", "pushed") then
+lua     put("swam", "\"One throws a man in,\" says the Inspector, \"and then one goes back, and takes off his boots for him, and sets them straight?\" She stands her own two feet side by side, and looks at them. \"No. He folded his coat. He meant to come back for it; or he meant to look tidy when he got there. He was going ACROSS.\"")
+lua   elseif both("ring", "finger") then
+lua     say "\"Better,\" says Quitéria. \"But when did he lose it? If it was last year, then Couto may have had his ring, and be the honestest man in the city. Somebody will know. One notices, if it is one's husband.\""
+lua   elseif both("ring", "box") then
+lua     say "\"It clinked. And he had seen what was in it. Hm! It smells; but I cannot hang a smell on the wall. Is there nobody who knew that hand better than Couto did?\""
+lua   elseif both("lamp", "rent") then
+lua     say "\"The same lodger, yes. So we know that he had a lamp, and a friend. Who was the lamp FOR?\""
+lua   elseif both("finger", "hawser") then
+lua     say "\"So it is he. I was afraid of that,\" says Quitéria. \"Then who has said something that cannot be so?\""
+lua   else
+lua     say(({ "She looks at the one, and at the other. \"They lie down like two old dogs,\" says Quitéria.",
+lua       "\"Both may be true. I know that it is a disappointment.\"",
+lua       "\"And?\" says the Inspector. It is a very long word, as she says it." })[(notes() + #a + #b) % 3 + 1])
+lua   end
+lua end
+lua
+lua function what_happened()
+lua   say "\"Tell it, then. From the end. Who killed him?\""
+lua   local n = choose("Silvestre Couto", "Dona Inês", "Nobody did", "Let me think")
+lua   if n == 4 then return end
+lua   if n == 2 then
+lua     say "\"She was measuring ribbon for the Governor's niece until eleven, before nine people and a bridesmaid,\" says Quitéria. \"And if it were she, he would have been a great deal better drowned the FIRST time.\""
+lua     return
+lua   end
+lua   if n == 1 then
+lua     if keep.swam then
+lua       say "\"I should like it to be,\" says Quitéria. \"But he took his boots off. Thou hast shown me that thyself.\""
+lua       return
+lua     end
+lua     say "\"He had the reason, and he has the face for it. If I put him in the book for this, it is the rope. Art thou certain?\""
+lua     if choose("I am certain", "No. Let me look further") == 2 then say "\"Then look.\"" return end
+lua     couto:hide()
+lua     give("gold", 200) karma(-250) fame(60)
+lua     keep.ending = "hanged"
+lua     finish("Silvestre Couto was hanged for the murder of Lourenço Pires. There were a pair of boots on the steps below the Hives, side by side, that nobody has ever explained.", "hanged")
+lua     say "It takes a week. He offers the hangman a violet. The Mutual's chest is opened after, and there is nothing in it; and nobody is left who can say since when."
+lua     return true
+lua   end
+lua   if pairs_found() < 4 then
+lua     say("\"Nobody!\" She does not laugh. \"It has been known. But then there is a good deal that somebody must explain to me: "
+lua       .. (not keep.nobody and "who was in the first box; " or "") .. (not keep.lodger and "where he has been for two years; " or "")
+lua       .. (not keep.keeper and "who fed him; " or "") .. (not keep.swam and "and how one comes to be in the water, if nobody has put one there. " or "")
+lua       .. "Lay it out for me, two by two.\"")
+lua     return
+lua   end
+lua   scene(function()
+lua     camera(STEPS)
+lua     picture "boots on the step"
+lua     say "\"The chest of the Mutual was empty,\" sayest thou. \"The tallyman had counted it. It was his trade. So Couto told him that he would be ruined with the rest; or else he could be dead, for a week or two, until it was put right. His wife would be paid. There was a storm; there were thirty boxes. One more, with some harbour weights in it.\""
+lua     watch:say "And then it was not a week."
+lua     say "\"It never is. He could not come back without hanging the both of them for the money. So he took a room where he could see her door. And he put up a lamp.\""
+lua     watch:say "And yesterday?"
+lua     say "There was a paper in the coat; a printed one, with a border of doves. *Silvestre Couto, and the Widow Pires. On Sunday.*"
+lua     watch:say "Ah."
+lua     say "\"The bridge has Couto's man on it. But it is not wide, that canal. He had not swum since he was a boy. It was nine o'clock, and she had just lit up.\""
+lua     picture()
+lua     camera(BASIN)
+lua     say "Neither of you says anything for a while. A boat goes by with a dog in it."
+lua     watch:say "I shall go and see about Couto. I am going to be extremely polite."
+lua     watch:say "But she does not know. She thinks that he has been dead for two years. And she is right; she has only got the wrong day."
+lua     stage(2)
+lua     journal "Lourenço Pires was alive for two years, across the water from his wife, and drowned on his way over. Dona Inês does not know it. Somebody has to tell her something. (Couto, on Lantern Quay, would like a word first.)"
+lua     mark("Dona Inês, on the quay", ines:spot())
+lua     camera()
+lua   end)
+lua   return true
+lua end
+lua
+lua -- ------------------------------------------------------------- the widow
+lua
+lua ines:topic(function()
+lua   if done() then return "Good evening" end
+lua   if open() then return "Speak of thy husband" end
+lua   return stage() == 2 and "I have something to tell thee" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "lamp" and "She has a pencil behind her ear, and ribbon to the elbows. There is a green lamp on the sill, and the wick is trimmed. \"One has to do it oneself, now,\" says Dona Inês. \"He never could trim a wick. It used to smoke; I could see it from HERE.\""
+lua       or keep.ending == "hanged" and "\"They all bring me ribbons back,\" says Dona Inês. \"It was to have been Sunday.\" She winds one of them round her hand. \"That is two of them,\" she says. \"I do not think that I shall do it again.\""
+lua       or keep.ending == "violets" and "\"I am Senhora Couto now,\" says Dona Inês. \"He is very kind. He does not like me to have the shutters open, at night, because of the damp.\" She looks at the shutters."
+lua       or "\"It has not come back,\" says Dona Inês. \"The light. I suppose that they have moved. One would think that somebody might have SAID.\" She laughs at herself; and goes on looking over thy shoulder.")
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     tell_her()
+lua     return
+lua   end
+lua   say "\"Lourenço?\" She puts down the scissors. \"It is two years. The Inspector was here, with her hat in her hand; she would not say what for. Ask. I am to be married on Sunday, and everybody is being so careful of me.\""
+lua   ask {
+lua     { "What was he like?", function()
+lua       say "\"He counted things,\" says Dona Inês. \"He could not help it. Steps. Gulls. He told me upon our wedding night how many nails there were in the ceiling. I was so angry; and I have never been able to sleep under any other ceiling since.\""
+lua     end },
+lua     { "He had lost a finger", function()
+lua       say "\"The ring finger! A hawser took it, the year that we were married. It was our joke. He had his ring on the other hand ever after. He used to say that he was married on the wrong side.\""
+lua       note "hawser"
+lua     end, known "finger" },
+lua     { "And the ring?", function()
+lua       say "She has it on a ribbon, inside her collar. \"Silvestre brought it to me himself. He was so kind. It has never been quite the right colour, since. I suppose that it is the sea.\" It is brass."
+lua     end },
+lua     { "It must be quiet here, of an evening", function()
+lua       say "\"One gets used to it. There is a light.\" She nods over the water, at the Hives. \"High up, there; a green one. It comes on at nine o'clock. It began the winter that he died. I do not know who they are. I put mine up when I see it; to be civil. One ought to be civil to a light.\""
+lua       note "window"
+lua       say "She winds up a yard of something blue. \"It did not come on last night,\" says Dona Inês."
+lua     end },
+lua   }
+lua end)
+lua
+lua -- ------------------------------------------------------------- the Hives
+lua
+lua benta:topic(function()
+lua   if done() then return "The room on the third floor" end
+lua   return open() and "Hast thou lost a lodger?" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"Let,\" says Old Benta. \"To a man with a trombone.\" She looks up at the window for a time. \"I do not say that I miss it,\" she says. \"But one could tell what o'clock it was.\""
+lua     return
+lua   end
+lua   say "\"LOST him? He has lost himself. Third floor, two years; and last night down he goes, in his good coat, and says, good evening, Benta, there are sixty-one of these. And has not come back. And he owes me for a pane.\""
+lua   ask {
+lua     { "What sort of a man was he?", function()
+lua       say "\"Senhor Dias. If that was his name, I am the Governor. Nine fingers. He mended clocks, and never went out. No trouble. He had a lamp in the window, with a green glass: nine o'clock, every night, thou couldst have set the cathedral by it. Then he would sit there. I said, what is there to SEE? He said: they are shutting up shop.\""
+lua       note "lamp"
+lua     end },
+lua     { "Who paid for him?", function()
+lua       say "\"A gentleman. On the first of the month; at night, with his collar up. As if one could not SMELL him. Violets! All the way down the stairs. The cat used to sneeze.\""
+lua       note "rent"
+lua     end },
+lua     { "May I see the room?", function()
+lua       if keep.room then say "\"Thou hast seen it. It is still a room.\"" return end
+lua       keep.room = true
+lua       say "A bed, made. Eleven clocks, all right, all together. A chair by the window; and the boards are worn under it, in two places, where one's feet would be. On the wall there are pencil marks, in fives. There are seven hundred and ten of them."
+lua       say "And the lamp. It is out. \"Take it,\" says Benta, \"take it. Who else is going to want it? It is a horrible green.\""
+lua       give "the green lamp"
+lua     end, function() return keep.lamp end },
+lua   }
+lua end)
+lua
+lua on.found("a pair of boots, and a coat", function()
+lua   note "boots"
+lua   scene(function()
+lua     camera(STEPS)
+lua     picture "boots on the step"
+lua     say "On the last step above the water there is a pair of boots. They stand side by side, with the stockings in them. Beside them there is a coat: a good one, brushed, and folded in four, with the sleeves in."
+lua     say "In the pocket is a paper with doves on it. It has been folded and unfolded until it is nearly two papers. *...and the Widow Pires. On Sunday.*"
+lua     picture()
+lua     camera()
+lua   end)
+lua end)
+lua
+lua quim:topic(function() return open() and "Thou didst find him" or nil end, function()
+lua   say "\"I find ALL of them,\" says Quim. \"It is because I am up. I have asked for the street by the bakery.\""
+lua   ask {
+lua     { "Didst thou see him go in?", function()
+lua       say "He is a long time lighting that one. \"I saw something in the water,\" says Quim. \"About nine. I thought that it was a seal. It was going very steadily. It had its head up.\""
+lua       say "\"There is not a seal in this city,\" he says. \"I thought of that afterwards.\""
+lua     end },
+lua     { "Going where?", function()
+lua       say "He points with the pole: from the steps by the Hives, straight over. There is a shop there with ribbon in the window. \"It is where the light is,\" says Quim. \"It is what I should have gone to.\""
+lua     end },
+lua     { "And who stands on the bridge?", function()
+lua       say "\"One of the Mutual's. Since last week. He looks at everybody's hands. I said, what art thou counting? He said, up to nine.\""
+lua     end },
+lua   }
+lua end)
+lua
+lua ze:topic(function() return open() and "Thou didst bury Lourenço Pires" or nil end, function()
+lua   say "\"I buried thirty, that week. I had a blister like an egg.\" He leans upon the spade; it has a place worn in it for that. \"Pires. The tallyman. I remember him.\""
+lua   ask {
+lua     { "Why him, of thirty?", function()
+lua       say "\"The box came nailed. They do not come nailed; people like to look. Senhor Couto had seen to it himself, he said, to spare the widow. And we let it down; and it clinked.\""
+lua       say "\"Clinked?\" \"Like a drawer,\" says Zé Fundo. \"Dost thou know what I thought? I thought: he was a tallyman. They have put his weights in with him. That is a nice thought, I thought.\""
+lua       note "box"
+lua     end },
+lua     { "Didst thou tell anybody?", function()
+lua       say "\"Nobody asks the one with the spade,\" says Zé. \"They all look at the hole.\""
+lua     end },
+lua   }
+lua end)
+lua
+lua -- -------------------------------------------------------------- the Mutual
+lua
+lua couto:topic(function()
+lua   if open() then return "Speak of Lourenço Pires" end
+lua   if done() and keep.ending == "violets" then return "A fine Sunday for it" end
+lua   return stage() == 2 and "The chest is empty, Senhor Couto" or nil
+lua end, function()
+lua   if done() then
+lua     say "\"Ah! Our friend. A violet?\" He holds out the tin, and his hand is quite steady. \"She sleeps very badly,\" says Silvestre Couto. \"She says that it is the ceiling.\""
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "He does not offer thee anything. The tin is open on the desk, and there is one left. \"I kept him alive,\" says Couto. \"Has anybody thought of that? Two years, out of my own pocket. I went up all those STAIRS.\""
+lua     say "\"The Inspector is a just woman. She will want it signed that this was Pires. And if whoever looked into it were to say: no; a stranger, some poor fellow with a hand like his.\" He opens a drawer. \"There are five hundred in that. It is the last of the Mutual. And she would be married on Sunday, and never know. Would that not be kinder?\""
+lua     if choose("Kinder to whom?", "Give me the five hundred") == 1 then
+lua       say "He thinks about that. It takes him longer than one would expect. \"I used to sit there, sometimes,\" says Silvestre Couto. \"On the first of the month. He would say: now watch, she puts the pins away. And she did.\" He eats the last violet. \"I only meant that I had begun to look forward to it,\" he says."
+lua       return
+lua     end
+lua     couto:say "Thou hast a kind heart."
+lua     give("gold", 500) karma(-300)
+lua     take "the green lamp"
+lua     keep.ending = "violets"
+lua     finish("The man in the Basin was a stranger; it is signed. Dona Inês was married on the Sunday, in blue. There is a dark window high up in the Hives, and she has been told that it was nobody.", "violets")
+lua     return
+lua   end
+lua   say "\"Poor Pires! Sit. A violet?\" He holds out a little tin of them, in sugar. The whole room smells of it. \"I am quite upset. To have it all dug up again, and this week of all weeks. I am to marry her on Sunday.\""
+lua   ask {
+lua     { "It was thou who knew him, in the box", function()
+lua       say "\"Somebody had to. The sea is not kind to a face. But I drew the ring from his left hand myself, from the ring finger, and I took it to her. One does what one can.\""
+lua       note "ring"
+lua     end },
+lua     { "And the man in the Basin?", function()
+lua       say "\"A stranger, evidently! Some ruffian has thrown him in, for his purse. One sees it at once.\" \"Hast thou seen him?\" \"One HEARS,\" says Silvestre Couto; and he puts a violet into his mouth."
+lua       note "pushed"
+lua     end },
+lua     { "Dost thou know the Hives?", function()
+lua       say "\"The Hives! My dear sir or madam. I have never set foot there in my life. They tell me that there are STAIRS.\""
+lua       note "never"
+lua     end },
+lua     { "Is the Mutual a rich house?", function()
+lua       say "\"It is as sound as it ever was,\" says Couto; and he moves his chair a little, so that it is between thee and the chest."
+lua     end },
+lua   }
+lua end)
+lua
+lua -- ------------------------------------------------------- at nine o'clock
+lua
+lua function tell_her()
+lua   scene(function()
+lua     fade(1)
+lua     till(21)
+lua     camera(ines:spot())
+lua     fade(0)
+lua     picture "a dark window"
+lua     say "She has shut up the shop. The pins are away. She has her own lamp in her hand, and she has not lit it. She is looking over the water, at the Hives, high up; there is nothing there to see."
+lua     ines:say "It is past nine. I have been standing here like a goose."
+lua     ines:say "They came for Silvestre at five o'clock. She was VERY polite. Nobody will tell me what it is about. Wilt thou?"
+lua     local n = choose("It was Lourenço", "It was a stranger")
+lua     if n == 2 then
+lua       say "Thou sayest that there was money missing. That is true. And that the man in the Basin was somebody from the Hives, whom nobody knew."
+lua       ines:say "Oh. I am glad. No, one is not glad. But I had thought, for a moment, when I saw her hat..."
+lua       ines:say "Was it he who had the lamp?"
+lua       local m = choose("Yes", "I do not know")
+lua       ines:say(m == 1 and "I never waved. I always thought: tomorrow." or "It must have been. I never waved. I always thought: tomorrow.")
+lua       say "She lights hers, all the same, and puts it on the sill. After a while she takes it in."
+lua       picture() camera()
+lua       take "the green lamp"
+lua       give("gold", 400) fame(150) karma(60)
+lua       keep.ending = "stranger"
+lua       finish("Dona Inês has been told that it was a stranger. There was no wedding. At nine o'clock, every night, she looks up from the ribbon, and then remembers that they have moved.", "stranger")
+lua       return
+lua     end
+lua     say "And thou tellest her. The box, and the weights; the week that was not a week. The room. The seven hundred and ten."
+lua     say "She does not say anything until thou hast got to the boots."
+lua     ines:say "Were they straight?"
+lua     hero:say "Quite straight."
+lua     ines:say "He never could go into a house with them ON."
+lua     say "And then she sits down on the step, among the ends of ribbon, and it is a long time. The lamplighter goes by on the other side, and puts out his pole, and goes round by the bakery."
+lua     ines:say "I said good night to it. Every night. I felt such a FOOL."
+lua     if has "the green lamp" then
+lua       if choose("Give her the green lamp", "Say nothing") == 1 then
+lua         take "the green lamp"
+lua         say "She turns it round. It is a horrible green. \"He would have chosen that,\" says Dona Inês. \"He could not tell green from brown. He will have thought that it was TASTEFUL.\" And there is a noise, and it is some time before one can be sure that it is laughing."
+lua       else
+lua         say "She sees it all the same: thou hast it under thy arm. She holds out both her hands."
+lua         take "the green lamp"
+lua       end
+lua       sound "heal"
+lua       picture "two lamps"
+lua       say "She lights it at her own, and stands it upon the sill beside the other. And across the water, on the third floor of the Hives, somebody has just moved in; and they look out, and see it. And they are civil people. They put up theirs."
+lua     else
+lua       say "\"What did he see by?\" she asks; and thou tellest her: a lamp, with a green glass. It is up there yet. She has got her shawl on before thou hast finished. It is sixty-one stairs. She counts them."
+lua       sound "heal"
+lua       picture "two lamps"
+lua       say "In a while there is a light, high up on the third floor; and somebody stands beside it, and looks over at a shop with the shutters up, to see what it was like from there."
+lua     end
+lua     picture() camera()
+lua     give("gold", 400) fame(200) karma(220)
+lua     keep.ending = "lamp"
+lua     finish("Dona Inês knows it all: the box, the room, the seven hundred and ten nights, and how he took his boots off. At nine o'clock there is a green lamp in her window. She lights it herself.", "lamp")
+lua   end)
+lua end

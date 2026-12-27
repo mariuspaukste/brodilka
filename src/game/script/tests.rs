@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (36, 135));
+        assert_eq!((p.quests.len(), p.folk.len()), (37, 140));
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -3697,7 +3697,7 @@ fn nobody_is_steering_is_played() {
     for p in ["lights:01", "lights:35", "lights:95"] {
         assert!(known(p) && plate(p).is_some(), "{p}");
     }
-    assert!(!known("lights:71") && !known("lights:36") && !known("lights:3"));
+    assert!(!known("lights:71") && !known("lights:37") && !known("lights:3"));
 }
 
 /// Every quest, told to each of its ends, can be played again: nothing is
@@ -3716,7 +3716,7 @@ fn a_quest_that_is_told_can_be_played_again() {
             (t.id, t.title.clone(), ends)
         })
         .collect();
-    assert_eq!(all.len(), 36);
+    assert_eq!(all.len(), 37);
     for (id, title, ends) in all {
         for how in ends {
             // (this is asked for twice, and of what is told only)
@@ -4178,4 +4178,157 @@ fn the_hour_that_was_struck_out_is_played() {
         }
         well(&g);
     }
+}
+
+#[test]
+fn the_man_who_drowned_twice_is_played() {
+    const Q: &str = "Inspector Quit\u{e9}ria";
+    const INES: &str = "Dona In\u{ea}s Pires";
+    const BENTA: &str = "Old Benta of the Hives";
+    const COUTO: &str = "Silvestre Couto";
+    const ZE: &str = "Z\u{e9} Fundo, who digs";
+    const QUIM: &str = "Quim the lamplighter";
+    let q = |g: &Game| g.tales.kept[&37].clone();
+    // she has nothing to say of it to one who has not seen the first
+    let mut g = shipped(1997);
+    let i = g.person(Q).unwrap();
+    let topics = |g: &Game, i: usize| {
+        let v = g.tale_topics(i);
+        v.into_iter().map(|t| t.0).collect::<Vec<_>>()
+    };
+    assert!(!topics(&g, i).iter().any(|t| t.contains("again")));
+    let begin = |seed: u32| {
+        let mut g = case(&["ground"]);
+        if seed != 1997 {
+            g = shipped(seed);
+            talk(&mut g, Q);
+            say(&mut g, "Ask about the crowd");
+            say(&mut g, "Tell me");
+            say(&mut g, "Speak of something");
+            say(&mut g, "The drowned man");
+        }
+        say(&mut g, "I know who");
+        say(&mut g, "Caio");
+        say(&mut g, "I am sure");
+        assert_eq!(g.tales.how(2), 2);
+        // (all of them can be come to)
+        let (sx, sy) = g.ents[g.person(Q).unwrap()].home;
+        for who in [INES, BENTA, COUTO, ZE, QUIM] {
+            let (x, y) = g.ents[g.person(who).unwrap()].home;
+            let way = (g.map).find_path_as(sx, sy, x, y, 1, crate::world::PERSON);
+            assert!(way.is_some(), "{seed}: {who}");
+        }
+        talk(&mut g, Q);
+        say(&mut g, "in the Basin again");
+        bye(&mut g);
+        watch(&mut g, &["THAT was he"]);
+        assert_eq!(q(&g).stage, 1);
+        g
+    };
+    let ask = |g: &mut Game, who: &str, about: &str, qs: &[&str]| {
+        talk(g, who);
+        say(g, about);
+        for w in qs {
+            say(g, w);
+        }
+        say(g, "That is all");
+        well(g);
+    };
+    // two and two, whichever way round
+    let lay = |g: &mut Game, a: &str, b: &str| {
+        say(g, "side by side");
+        say(g, a);
+        say(g, b)
+    };
+    let hear = |g: &mut Game| {
+        ask(g, INES, "husband", &["lost a finger", "of an evening"]);
+        ask(
+            g,
+            BENTA,
+            "lodger",
+            &["sort of a man", "Who paid", "see the room"],
+        );
+        ask(
+            g,
+            COUTO,
+            "Pires",
+            &["in the box", "in the Basin", "the Hives", "rich"],
+        );
+        ask(g, ZE, "bury", &["Why him"]);
+        ask(g, QUIM, "find him", &["go in", "Going", "bridge"]);
+        stand(g, 184, 863);
+        watch(g, &[]);
+    };
+    for (seed, how, last) in [
+        (1997, "lamp", vec!["Louren\u{e7}o", "green lamp"]),
+        (640, "stranger", vec!["stranger", "Yes"]),
+        (1997, "violets", vec![]),
+    ] {
+        let mut g = begin(seed);
+        hear(&mut g);
+        assert!(g.tales.carried().any(|c| c.0 == "the green lamp"));
+        talk(&mut g, Q);
+        say(&mut g, "The man thou hast buried");
+        assert!(lay(&mut g, "drew the ring", "lacks the ring").contains("when did he lose"));
+        assert!(lay(&mut g, "clinked", "clinked").contains("agree"));
+        assert!(lay(&mut g, "drew the ring", "hawser").contains("never saw a body"));
+        say(&mut g, "what happened");
+        assert!(say(&mut g, "Nobody did").contains("who fed him"));
+        assert!(lay(&mut g, "light over the water", "green lamp").contains("one lamp"));
+        assert!(lay(&mut g, "never set foot", "violets").contains("Like a coat"));
+        assert!(lay(&mut g, "Boots", "ruffian").contains("ACROSS"));
+        assert!(say(&mut g, "put together").contains("boots off"));
+        say(&mut g, "what happened");
+        assert!(say(&mut g, "Silvestre").contains("boots off"));
+        say(&mut g, "what happened");
+        say(&mut g, "Nobody did");
+        bye(&mut g);
+        watch(&mut g, &[]);
+        assert_eq!(q(&g).stage, 2);
+        let gold = g.pl.gold;
+        talk(&mut g, COUTO);
+        say(&mut g, "chest is empty");
+        if how == "violets" {
+            say(&mut g, "five hundred");
+            assert_eq!(g.pl.gold, gold + 500);
+        } else {
+            assert!(say(&mut g, "Kinder to whom").contains("last violet"));
+            talk(&mut g, INES);
+            say(&mut g, "something to tell");
+            bye(&mut g);
+            watch(&mut g, &last);
+            assert_eq!(g.pl.gold, gold + 400);
+        }
+        assert_eq!(g.tales.how(37), 2, "{how}");
+        assert!(g.tales.carried().all(|c| c.0 != "the green lamp"));
+        // and what they say of it after
+        let line = g.save();
+        let mut h = shipped(seed);
+        assert!(h.load(&line));
+        run(&mut h, 0.3);
+        for who in [Q, INES, BENTA] {
+            talk(&mut h, who);
+            let t = topics(&h, h.person(who).unwrap());
+            let t = t.iter().find(|t| {
+                ["drowned twice", "Good evening", "third floor"]
+                    .iter()
+                    .any(|w| t.contains(w))
+            });
+            assert!(!say(&mut h, t.unwrap_or_else(|| panic!("{who}"))).is_empty());
+        }
+        well(&h);
+    }
+    // or it is got wrong, by whoever has not found the boots
+    let mut g = begin(1997);
+    talk(&mut g, Q);
+    say(&mut g, "The man thou hast buried");
+    assert!(say(&mut g, "side by side").contains("one thing"));
+    say(&mut g, "what happened");
+    assert!(say(&mut g, "In\u{ea}s").contains("ribbon"));
+    say(&mut g, "what happened");
+    say(&mut g, "Silvestre");
+    assert!(say(&mut g, "I am certain").contains("violet"));
+    assert_eq!(g.tales.how(37), 2);
+    let c = g.person(COUTO).unwrap();
+    assert!(g.tales.away.contains(&g.ents[c].id));
 }
