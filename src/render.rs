@@ -3501,7 +3501,8 @@ impl Game {
         {
             s
         } else {
-            return false;
+            // (an elephant or a mammoth is not shown as a man meanwhile)
+            return look.body_type == bake::Body::Elephant;
         };
         let Some(info) = self.sprites.ids.get(&look.key()) else {
             return false;
