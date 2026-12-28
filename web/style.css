@@ -370,6 +370,16 @@ body.studio #c { cursor: crosshair !important; }
 }
 #win.talk.tale .foot button, body.painted #win.talk.tale .foot button { text-transform: none; font-size: 15px; letter-spacing: 0; white-space: normal; text-align: left; }
 
+/* (held upright, with a good deal to say: the portrait gives way, and the name stays on) */
+@media (min-height: 561px) {
+  #win.talk.tale:has(> canvas.upright):not(.hidden) { display: flex; flex-direction: column; max-height: calc(100vh - 252px - var(--safe-t) - var(--safe-b)); }
+  #win.talk.tale:has(> canvas.upright) > .wt, #win.talk.tale:has(> canvas.upright) > .foot { flex: none; }
+  #win.talk.tale:has(> canvas.upright) > .head { flex: 0 1 auto; min-height: 96px; }
+  #win.talk.tale > canvas.upright { flex: 0 1000 min(34vh, 279px); min-height: 132px; height: auto; width: auto; align-self: center; margin: 4px 0 8px; }
+}
+@media (min-height: 561px) and (max-height: 720px) {
+  #win.talk.tale:has(> canvas.upright):not(.hidden) { bottom: calc(84px + var(--safe-b)); max-height: calc(100vh - 106px - var(--safe-t) - var(--safe-b)); }
+}
 /* (a phone on its side: the portrait on the left, and the talk beside it) */
 @media (max-height: 560px) {
   #win.talk.tale:has(> canvas.upright) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, auto) auto; column-gap: 12px; top: calc(8px + var(--safe-t)); bottom: auto; width: min(94vw, 660px); max-height: calc(100vh - 110px - var(--safe-b)); overflow-y: auto; }

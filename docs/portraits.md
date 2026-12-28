@@ -157,3 +157,16 @@ Made { back: 26, skin: DEEP, iris: 0x7c4c20, lips: ROSE, brow: 2, thick: 1.0, te
     push: &[(67.0, 116.0, 34.0, 0.0, 2.6, 0.95, 1.02), (49.0, 101.0, 9.0, 0.6, 2.0, 1.0, 1.0), (81.0, 103.6, 9.0, -0.6, 2.0, 1.0, 1.0), (65.0, 106.4, 14.0, 0.0, 0.0, 0.9, 1.26), (64.0, 88.0, 17.0, 0.0, 0.0, 0.84, 1.0), (52.0, 71.0, 13.0, 0.0, 0.0, 1.14, 1.12), (84.0, 76.6, 14.0, 0.0, 0.0, 1.14, 1.12)] }
 ```
 
+## Elves
+
+`src/bake/portraits_elves.rs`: the same `Look`, but painted by `face()`, for elves are to
+be beautiful. What makes them so, learnt by getting it wrong first:
+
+- No lines and no weariness: light is laid on softly, and nothing dark goes under the eyes.
+- Large almond eyes that turn up at the end; the iris a little hidden by the lid (a whole
+  circle stares), dark above and lit from below, with two lights in it.
+- One tapering stroke for a brow, and that at rest; high ones look surprised.
+- A small nose, that is nearly all light; full lips, shut, and turned up a very little.
+- An oval, with a round chin. Slim ears, close to the head: big ones make a goblin.
+- Hair is most of it: `strands()` draws it lock by lock between two edges, with the light
+  across all of them at the one place. The top of the head is round, the hairline low.

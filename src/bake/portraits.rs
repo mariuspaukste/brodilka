@@ -540,7 +540,7 @@ fn palette(px: &[C], n: usize) -> Vec<C> {
     pal
 }
 
-pub const PORTRAITS: [&str; 23] = [
+pub const PORTRAITS: [&str; 31] = [
     "sujavani",
     "kamakshi",
     "vanth",
@@ -564,6 +564,14 @@ pub const PORTRAITS: [&str; 23] = [
     "luz",
     "tito",
     "nilza",
+    "nimlothiel",
+    "istiriel",
+    "telemmar",
+    "ailinel",
+    "silme",
+    "aelindra",
+    "liriel",
+    "faelar",
 ];
 pub fn portrait(name: &str) -> Option<Vec<u8>> {
     Some(match name {
@@ -583,6 +591,14 @@ pub fn portrait(name: &str) -> Option<Vec<u8>> {
         "luz" => of_velaquara(&LUZ),
         "tito" => of_velaquara(&TITO),
         "nilza" => of_velaquara(&NILZA),
+        "nimlothiel" => of_velaquara(&elves::NIMLOTHIEL),
+        "istiriel" => of_velaquara(&elves::ISTIRIEL),
+        "telemmar" => of_velaquara(&elves::TELEMMAR),
+        "ailinel" => of_velaquara(&elves::AILINEL),
+        "silme" => of_velaquara(&elves::SILME),
+        "aelindra" => of_velaquara(&elves::AELINDRA),
+        "liriel" => of_velaquara(&elves::LIRIEL),
+        "faelar" => of_velaquara(&elves::FAELAR),
         "vanth" => vanth(),
         "fathom" => fathom(),
         "moss" => moss(),
@@ -4988,6 +5004,9 @@ fn sitting(m: &Made) -> Vec<u8> {
 
 // ---------------------------------------------- those of Velaquara, and theirs
 
+#[path = "portraits_elves.rs"]
+mod elves;
+
 /// What somebody does: it decides their clothes, and what is behind them.
 #[derive(Clone, Copy, PartialEq)]
 enum Trade {
@@ -5007,6 +5026,21 @@ enum Trade {
     Lute,
     /// oilcloth, straw, and the harbour
     Ferry,
+    // ---- and elves: under the golden tree; the stars; a white ship; the well
+    // that has no moon in it; the moon; the twelfth game; swans; the watch
+    Leaves,
+    Stars,
+    Yard,
+    Well,
+    Moon,
+    Board,
+    Swans,
+    Guard,
+}
+impl Trade {
+    fn elven(self) -> bool {
+        self as u8 >= Trade::Leaves as u8
+    }
 }
 #[derive(Clone, Copy, PartialEq)]
 enum Hair {
@@ -5619,6 +5653,7 @@ const NILZA: Look = Look {
 fn of_velaquara(l: &Look) -> Vec<u8> {
     let trade = l.trade;
     let mut p = Paint::new(|x, y| match trade {
+        t if t.elven() => elves::far_off(t, x, y),
         Trade::Watch => c(evening(x, y)),
         Trade::Lute => mix(c(0x141838), c(0x44305c), ease(0.0, 170.0, y)),
         Trade::Ferry => mix(c(0x90b4bc), c(0xf0dcb8), ease(0.0, 96.0, y)),
@@ -5630,6 +5665,7 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
         Trade::Watch => behind_the_watch(&mut p),
         Trade::Ribbon => behind_the_counter(&mut p),
         Trade::Mutual => behind_the_desk(&mut p),
+        t if t.elven() => elves::behind(&mut p, t),
         t => behind_the_five(&mut p, t),
     }
     let (body, head) = ((1.16, (-12.5, -9.0)), (1.34, (75.0, 82.0)));
@@ -5638,12 +5674,22 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
         p.tilt = l.tilt;
     };
     as_head(&mut p);
-    hair_behind(&mut p, l);
+    if trade.elven() {
+        elves::hair_behind(&mut p, l);
+    } else {
+        hair_behind(&mut p, l);
+    }
     // ---- the neck, the shoulders, and what is on them
     (p.zoom, p.at, p.tilt) = (body.0, body.1, 0.0);
     let skin = l.skin;
     let stout = if l.shape[5].0 > 24.5 && trade == Trade::Mutual {
         4.0
+    } else if trade.elven() {
+        if l.lash < 0.5 {
+            -0.6
+        } else {
+            -3.6
+        }
     } else {
         0.0
     };
@@ -5671,12 +5717,14 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
             )
         },
         |p| {
-            p.soft(76.0, 132.0, 32.0, 17.0, 0.05, skin.deep, 0.95);
-            p.soft(90.0, 140.0, 9.0, 18.0, -0.1, skin.deep, 0.5);
+            let under = if trade.elven() { skin.dark } else { skin.deep };
+            p.soft(76.0, 132.0, 32.0, 17.0, 0.05, under, 0.95);
+            p.soft(90.0, 140.0, 9.0, 18.0, -0.1, under, 0.5);
         },
     );
     match trade {
         Trade::Watch | Trade::Ribbon | Trade::Mutual => clothes(&mut p, trade, &skin),
+        t if t.elven() => elves::clothes(&mut p, t),
         t => clothes_of_the_five(&mut p, t),
     }
     as_head(&mut p);
@@ -5686,9 +5734,15 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
         jaw: 1.0,
         turn: l.turn,
     });
-    countenance(&mut p, l);
-    p.bones = None;
-    hair_before(&mut p, l);
+    if trade.elven() {
+        elves::face(&mut p, l);
+        p.bones = None;
+        elves::worn(&mut p, l);
+    } else {
+        countenance(&mut p, l);
+        p.bones = None;
+        hair_before(&mut p, l);
+    }
     p.finish(120, 4.0, 1)
 }
 

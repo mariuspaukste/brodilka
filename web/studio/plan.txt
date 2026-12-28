@@ -591,9 +591,9 @@ lua   journal "Doctor Luz is dead. Take the Glass Orchid to Inspector Quitéria.
 lua   mark("Inspector Quitéria", watch:spot())
 lua end)
 # The Tree That Forgot, in the elven towns: written in Lua.
-folk npc:12 200 199 0 | Nimlothiel | | Mind the leaves. She counts them. | It is not the season. | $face 2
-folk npc:12 188 76 0 | Istiriel | | The day is only the night with too much light in it. | $face 1
-folk npc:12 222 148 0 | Telemmar | | One more board. | She floats already. I only make sure of it. | $face 0
+folk npc:12 200 199 0 | Nimlothiel | | Mind the leaves. She counts them. | It is not the season. | $face 2 | $portrait nimlothiel
+folk npc:12 188 76 0 | Istiriel | | The day is only the night with too much light in it. | $face 1 | $portrait istiriel
+folk npc:12 222 148 0 | Telemmar | | One more board. | She floats already. I only make sure of it. | $face 0 | $portrait telemmar
 quest 4 The Tree That Forgot
 lua -- The Tree That Forgot: a song in three parts, one in each of the elven
 lua -- towns, and a riddle in the order of it.
@@ -1218,8 +1218,8 @@ lua     finish "The town has a south picket again. There has not been a burglary
 lua   end
 lua end)
 # The Moon Does Not Look Up, at the Moonwell: written in Lua.
-folk npc:12 208 83 0 | Ailinel | | Hush. I am listening to it. | One does get fond of a thing that only looks up. | $face 4 | $dress 9cb4d8 e8c468
-folk npc:12 216 368 0 | Silme | | It goes all the way round! | $face 6 | $dress e8ecf8 c8d8f4
+folk npc:12 208 83 0 | Ailinel | | Hush. I am listening to it. | One does get fond of a thing that only looks up. | $face 4 | $dress 9cb4d8 e8c468 | $portrait ailinel
+folk npc:12 216 368 0 | Silme | | It goes all the way round! | $face 6 | $dress e8ecf8 c8d8f4 | $portrait silme
 quest 7 The Moon Does Not Look Up
 lua -- The Moon Does Not Look Up: the light has gone out of the elves' well, on
 lua -- its own two feet.
@@ -3254,9 +3254,9 @@ lua end)
 # The Twelfth Game, in Starfall Vale: written in Lua. Chess, on boards that
 # are drawn from their positions (`picture "board:<the pieces, as in FEN>"`);
 # every one of them has been checked by a program that knows the rules.
-folk npc:12 195 78 0 | Aelindra | 6 195 78 | It is somebody's move. | They do go so quickly. | $face 3 | $dress c8d4ec e8e8f4
-folk npc:12 169 76 0 | Liriel | 6 169 76 | I am only two hundred and forty. | The swans are in a mood. | $face 1 | $dress 9cc8a4 e8c468
-folk npc:12 195 74 0 | Faelar of the watch | 6 195 74 | Nobody touches the board. | Three hundred years. My feet are fine, thank thee. | $face 5 | $dress 3a5a4c 5a4030
+folk npc:12 195 78 0 | Aelindra | 6 195 78 | It is somebody's move. | They do go so quickly. | $face 3 | $dress c8d4ec e8e8f4 | $portrait aelindra
+folk npc:12 169 76 0 | Liriel | 6 169 76 | I am only two hundred and forty. | The swans are in a mood. | $face 1 | $dress 9cc8a4 e8c468 | $portrait liriel
+folk npc:12 195 74 0 | Faelar of the watch | 6 195 74 | Nobody touches the board. | Three hundred years. My feet are fine, thank thee. | $face 5 | $dress 3a5a4c 5a4030 | $portrait faelar
 quest 17 The Twelfth Game
 lua -- The Twelfth Game: Queen Edlin lost eleven, on purpose. Nobody has
 lua -- finished the twelfth.

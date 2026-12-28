@@ -926,7 +926,10 @@ const Studio = (() => {
     const PAINTED = [['', 'None'], ['quiteria', 'Inspector, grey curls'], ['quiteria-b', 'Inspector, blue eyes'], ['quiteria-c', 'Inspector, black curls'],
       ['ines', 'Red hair, freckles'], ['ines-b', 'Black hair, a red bow'], ['ines-c', 'Brown curls, a gold bow'],
       ['couto', 'Stout, a waxed moustache'], ['couto-b', 'Lean, a thin beard'], ['couto-c', 'A silver beard'], ['beatriz', 'A widow, in black lace'], ['caio', 'An apprentice, with goggles'], ['luz', 'An old doctor, in spectacles'],
-      ['tito', 'A lutenist, a feathered hat'], ['nilza', 'A ferrywoman, a straw hat'], ['moss', 'An old wizard, and a heron'], ['kamakshi', 'An old nurse, in a green veil'],
+      ['tito', 'A lutenist, a feathered hat'], ['nilza', 'A ferrywoman, a straw hat'], ['nimlothiel', 'An elf, crowned with gold leaves'], ['istiriel', 'An elf, crowned with stars'],
+      ['telemmar', 'An elven shipwright'], ['ailinel', 'An elf by the well, at night'], ['silme', 'The moon, in the water'],
+      ['aelindra', 'An elven lady, and chessmen'], ['liriel', 'A young elf, with daisies'], ['faelar', 'An elf of the guard, in a winged helm'],
+      ['moss', 'An old wizard, and a heron'], ['kamakshi', 'An old nurse, in a green veil'],
       ['fathom', 'A pirate captain'], ['sujavani', 'Empress Sujavani'], ['vanth', 'Emperor Vanth'], ['profile', 'The Empress, in a book'],
       ['throne', 'The Empress, on her lotus'], ['poster', 'The Empress, on a poster'], ['elephant', 'The Empress, on an elephant']];
     function person(id, text) {
