@@ -178,11 +178,11 @@ form karma 100
 form end Old Jacinta has her lamp again. It does not go out.
 # The Heron's Mask, by the Mirror Basin: a murder, written in Lua.
 folk npc:5 114 833 0 | Inspector Quitéria | | Back from the water, if thou pleasest. | Everyone in this city saw something, and it was always someone else. | $face 3 | $portrait quiteria
-folk npc:6 50 787 0 | Dona Beatriz | 8 50 787, 17 37 787, 21 50 787 | The house is very quiet. | He never could keep a hat. | $face 0
-folk npc:6 197 788 0 | Caio Brandão | 7 197 788, 19 197 777 | The furnace has gone out. I have not the heart. | $face 2
-folk npc:6 166 817 0 | Doctor Amaro Luz | 9 166 817, 20 164 814 | Sleep, and less wine. That is a florin. | A little camphor keeps off the damp. | $face 4
-folk npc:6 124 871 0 | Tito Reis | | They dance as if they had tomorrow off. | One sees everything from up here. | $face 0
-folk npc:6 227 836 0 | Nilza the ferrywoman | 6 227 836, 14 226 846, 18 227 836 | Any quay, any hour. Mind the wet. | $face 4
+folk npc:6 50 787 0 | Dona Beatriz | 8 50 787, 17 37 787, 21 50 787 | The house is very quiet. | He never could keep a hat. | $face 0 | $portrait beatriz
+folk npc:6 197 788 0 | Caio Brandão | 7 197 788, 19 197 777 | The furnace has gone out. I have not the heart. | $face 2 | $portrait caio
+folk npc:6 166 817 0 | Doctor Amaro Luz | 9 166 817, 20 164 814 | Sleep, and less wine. That is a florin. | A little camphor keeps off the damp. | $face 4 | $portrait luz
+folk npc:6 124 871 0 | Tito Reis | | They dance as if they had tomorrow off. | One sees everything from up here. | $face 0 | $portrait tito
+folk npc:6 227 836 0 | Nilza the ferrywoman | 6 227 836, 14 226 846, 18 227 836 | Any quay, any hour. Mind the wet. | $face 4 | $portrait nilza
 quest 2 The Heron's Mask
 lua -- The Heron's Mask: a murder in Velaquara, for the player to solve.
 lua --

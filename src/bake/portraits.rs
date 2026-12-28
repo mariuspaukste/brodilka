@@ -540,7 +540,7 @@ fn palette(px: &[C], n: usize) -> Vec<C> {
     pal
 }
 
-pub const PORTRAITS: [&str; 18] = [
+pub const PORTRAITS: [&str; 23] = [
     "sujavani",
     "kamakshi",
     "vanth",
@@ -559,6 +559,11 @@ pub const PORTRAITS: [&str; 18] = [
     "couto",
     "couto-b",
     "couto-c",
+    "beatriz",
+    "caio",
+    "luz",
+    "tito",
+    "nilza",
 ];
 pub fn portrait(name: &str) -> Option<Vec<u8>> {
     Some(match name {
@@ -573,6 +578,11 @@ pub fn portrait(name: &str) -> Option<Vec<u8>> {
         "couto" => of_velaquara(&COUTO[0]),
         "couto-b" => of_velaquara(&COUTO[1]),
         "couto-c" => of_velaquara(&COUTO[2]),
+        "beatriz" => of_velaquara(&BEATRIZ),
+        "caio" => of_velaquara(&CAIO),
+        "luz" => of_velaquara(&LUZ),
+        "tito" => of_velaquara(&TITO),
+        "nilza" => of_velaquara(&NILZA),
         "vanth" => vanth(),
         "fathom" => fathom(),
         "moss" => moss(),
@@ -4987,6 +4997,16 @@ enum Trade {
     Ribbon,
     /// a cravat, and violets
     Mutual,
+    /// black lace, and a house that is too quiet
+    Widow,
+    /// a leather apron, and the furnace
+    Glass,
+    /// a good coat, books, and spectacles
+    Physic,
+    /// a feather in his hat, and the feast behind him
+    Lute,
+    /// oilcloth, straw, and the harbour
+    Ferry,
 }
 #[derive(Clone, Copy, PartialEq)]
 enum Hair {
@@ -5000,6 +5020,10 @@ enum Hair {
     Oiled,
     /// what there is of it
     Bald,
+    /// all over the place
+    Mop,
+    /// down to the shoulder
+    Long,
 }
 /// A face, from its bones out. Its places are its own: (0, 0) is between the
 /// eyes, y goes down, and it is lit from the upper left. No two of these come
@@ -5395,16 +5419,218 @@ const COUTO: [Look; 3] = [
     },
 ];
 
+// ---- *The Heron's Mask*
+/// Dona Beatriz, who had one of her heads, and slept till the bells.
+const BEATRIZ: Look = Look {
+    trade: Trade::Widow,
+    skin: Skin {
+        deep: 0x6c3c34,
+        dark: 0xac7c68,
+        mid: 0xd4a88e,
+        lit: 0xeccab0,
+        high: 0xfff0e0,
+        blush: 0xc87c78,
+    },
+    shape: [
+        (0.0, -35.0),
+        (13.0, -33.4),
+        (21.6, -23.0),
+        (24.4, -7.0),
+        (24.6, 5.0),
+        (20.0, 19.0),
+        (12.6, 31.4),
+        (5.8, 38.6),
+        (0.0, 39.8),
+    ],
+    turn: -6.0,
+    tilt: 0.07,
+    eye: (11.8, 7.0, 2.7, 0.4, 4.0),
+    iris: (0x2c2838, 0x6c6c8c),
+    lash: 1.0,
+    brow: (-10.0, 3.4, 2.4, 1.7),
+    brow_col: 0x30201e,
+    nose: (17.2, 2.4, 5.2, 3.0, 0.4),
+    mouth: (25.4, 7.6, -0.8, 2.4, 3.2, 0.0),
+    lips: [0xb0585c, 0x7c3440, 0x883c46],
+    age: 0.45,
+    worn: 0.8,
+    freckles: false,
+    hair: Hair::Knot,
+    hue: [0x1c1214, 0x44302e, 0x8c706c],
+    beard: 0,
+};
+/// Caio Brandão, who quarrelled with his master; and sang till three.
+const CAIO: Look = Look {
+    trade: Trade::Glass,
+    skin: Skin {
+        deep: 0x50280f,
+        dark: 0x8c5430,
+        mid: 0xb87a4c,
+        lit: 0xd89c68,
+        high: 0xf8c890,
+        blush: 0xd06444,
+    },
+    shape: [
+        (0.0, -34.0),
+        (15.0, -32.0),
+        (23.4, -21.0),
+        (25.4, -6.0),
+        (25.2, 7.0),
+        (21.6, 20.0),
+        (14.4, 31.0),
+        (7.4, 38.0),
+        (0.0, 39.4),
+    ],
+    turn: 7.0,
+    tilt: 0.1,
+    eye: (12.4, 6.9, 3.5, 1.6, 2.2),
+    iris: (0x2c1c0c, 0x84602c),
+    lash: 0.35,
+    brow: (-9.6, 1.0, 3.2, 3.0),
+    brow_col: 0x20120e,
+    nose: (15.4, 3.0, 6.6, 4.4, 0.0),
+    mouth: (25.2, 9.0, -1.0, 2.2, 3.4, 0.0),
+    lips: [0xbc6c5c, 0x884840, 0x904e44],
+    age: 0.0,
+    worn: 0.75,
+    freckles: false,
+    hair: Hair::Mop,
+    hue: [0x180e0c, 0x40281e, 0x90603c],
+    beard: 0,
+};
+/// Doctor Amaro Luz. Thou art pale; it is the damp.
+const LUZ: Look = Look {
+    trade: Trade::Physic,
+    skin: Skin {
+        deep: 0x643c34,
+        dark: 0xa47864,
+        mid: 0xcca288,
+        lit: 0xe6c4a8,
+        high: 0xfceada,
+        blush: 0xc47c70,
+    },
+    shape: [
+        (0.0, -40.0),
+        (14.0, -38.0),
+        (22.0, -26.0),
+        (23.6, -8.0),
+        (23.0, 7.0),
+        (20.4, 22.0),
+        (14.6, 35.0),
+        (7.6, 43.6),
+        (0.0, 45.4),
+    ],
+    turn: 6.0,
+    tilt: 0.05,
+    eye: (11.4, 6.2, 2.4, 1.8, 2.6),
+    iris: (0x3c4c50, 0x90a8a4),
+    lash: 0.0,
+    brow: (-9.6, 2.0, 3.6, 3.0),
+    brow_col: 0xa8a09c,
+    nose: (19.2, 2.8, 6.0, 3.8, 0.3),
+    mouth: (28.6, 9.6, 1.8, 1.2, 2.4, 0.0),
+    lips: [0xb87870, 0x8c5450, 0x945a54],
+    age: 1.0,
+    worn: 0.45,
+    freckles: false,
+    hair: Hair::Bald,
+    hue: [0x7c7678, 0xbcb6b4, 0xfcf8f4],
+    beard: 0,
+};
+/// Tito Reis: one sees everything from up here.
+const TITO: Look = Look {
+    trade: Trade::Lute,
+    skin: Skin {
+        deep: 0x28120c,
+        dark: 0x583020,
+        mid: 0x844c34,
+        lit: 0xa86c4a,
+        high: 0xd89c70,
+        blush: 0x9c4838,
+    },
+    shape: [
+        (0.0, -35.0),
+        (14.0, -33.0),
+        (22.6, -22.0),
+        (26.0, -6.0),
+        (25.0, 6.0),
+        (20.0, 19.0),
+        (13.0, 32.0),
+        (6.8, 41.0),
+        (0.0, 42.6),
+    ],
+    turn: -8.0,
+    tilt: -0.1,
+    eye: (12.2, 6.8, 2.7, -1.6, 2.2),
+    iris: (0x241408, 0x8c5c20),
+    lash: 0.3,
+    brow: (-9.0, 3.4, -0.4, 2.6),
+    brow_col: 0x140c0c,
+    nose: (17.4, 3.2, 7.4, 4.4, 0.3),
+    mouth: (26.4, 11.6, 2.2, 2.2, 3.4, 2.6),
+    lips: [0xb0645c, 0x74383a, 0x804240],
+    age: 0.25,
+    worn: 0.3,
+    freckles: false,
+    hair: Hair::Long,
+    hue: [0x100a0e, 0x30201f, 0x7c5848],
+    beard: 3,
+};
+/// Nilza the ferrywoman: any quay, any hour.
+const NILZA: Look = Look {
+    trade: Trade::Ferry,
+    skin: Skin {
+        deep: 0x48200f,
+        dark: 0x844c2a,
+        mid: 0xac7044,
+        lit: 0xcc925c,
+        high: 0xf0c088,
+        blush: 0xc05c3c,
+    },
+    shape: [
+        (0.0, -32.0),
+        (17.0, -30.0),
+        (26.4, -18.0),
+        (28.8, -2.0),
+        (29.8, 11.0),
+        (28.6, 23.0),
+        (21.0, 33.6),
+        (10.4, 38.6),
+        (0.0, 39.4),
+    ],
+    turn: 4.0,
+    tilt: -0.05,
+    eye: (12.8, 6.0, 1.9, 1.0, 2.0),
+    iris: (0x1c2c2c, 0x6c9c94),
+    lash: 0.0,
+    brow: (-7.6, 0.6, 1.4, 2.6),
+    brow_col: 0x5c4c48,
+    nose: (15.0, 4.2, 8.4, 5.4, 0.6),
+    mouth: (26.0, 11.0, -0.4, 1.4, 2.6, 1.8),
+    lips: [0xa86450, 0x78443a, 0x804a3e],
+    age: 1.0,
+    worn: 0.5,
+    freckles: true,
+    hair: Hair::Knot,
+    hue: [0x54484a, 0x94888a, 0xdcd4d0],
+    beard: 0,
+};
+
 fn of_velaquara(l: &Look) -> Vec<u8> {
     let trade = l.trade;
     let mut p = Paint::new(|x, y| match trade {
         Trade::Watch => c(evening(x, y)),
+        Trade::Lute => mix(c(0x141838), c(0x44305c), ease(0.0, 170.0, y)),
+        Trade::Ferry => mix(c(0x90b4bc), c(0xf0dcb8), ease(0.0, 96.0, y)),
+        Trade::Glass => mix(c(0x1c1418), c(0x4c2820), ease(150.0, 20.0, x + y * 0.2)),
+        Trade::Widow => mix(c(0x4c3c50), c(0x302834), ease(0.0, 170.0, y)),
         _ => mix(c(0x3c2c34), c(0x6c4c40), ease(170.0, 10.0, y + x * 0.3)),
     });
     match trade {
         Trade::Watch => behind_the_watch(&mut p),
         Trade::Ribbon => behind_the_counter(&mut p),
         Trade::Mutual => behind_the_desk(&mut p),
+        t => behind_the_five(&mut p, t),
     }
     let (body, head) = ((1.16, (-12.5, -9.0)), (1.34, (75.0, 82.0)));
     let as_head = |p: &mut Paint| {
@@ -5449,7 +5675,10 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
             p.soft(90.0, 140.0, 9.0, 18.0, -0.1, skin.deep, 0.5);
         },
     );
-    clothes(&mut p, trade, &skin);
+    match trade {
+        Trade::Watch | Trade::Ribbon | Trade::Mutual => clothes(&mut p, trade, &skin),
+        t => clothes_of_the_five(&mut p, t),
+    }
     as_head(&mut p);
     p.bones = Some(Bones {
         long: 1.0,
@@ -6166,6 +6395,53 @@ fn hair_behind(p: &mut Paint, l: &Look) {
             ),
             |x, _| mix(c(md), c(dk), 0.6 + x * 0.014),
         ),
+        Hair::Mop => p.fill(
+            &curve(
+                &whole(&[
+                    (0.0, -42.0),
+                    (17.0, -39.0),
+                    (w + 1.0, -26.0),
+                    (w + 3.0, -8.0),
+                    (w, 8.0),
+                    (0.0, 8.0),
+                ]),
+                true,
+            ),
+            |x, _| mix(c(md), c(dk), 0.7 + x * 0.014),
+        ),
+        Hair::Long => {
+            // waves, to the shoulder
+            for s in [-1.0f32, 1.0] {
+                for k in 0..13 {
+                    let u = k as f32 / 12.0;
+                    let x = s * (w * 0.5 + u * (w * 0.62 + 2.0));
+                    let v: Vec<V> = (0..8)
+                        .map(|j| {
+                            let y = -30.0 + j as f32 * 11.0;
+                            (
+                                x + s * (2.4 * (y * 0.13 + u * 3.0).sin() + (y + 30.0) * 0.03),
+                                y,
+                            )
+                        })
+                        .collect();
+                    p.stroke(&v, |_| 5.0, mixed(md, dk, 0.45 + s * 0.2), 1.0);
+                    p.stroke(&v, |_| 1.0, [lt, dk, md][k % 3], 0.7);
+                }
+            }
+            p.fill(
+                &curve(
+                    &whole(&[
+                        (0.0, -42.0),
+                        (16.0, -39.0),
+                        (w + 1.0, -28.0),
+                        (w + 4.0, -6.0),
+                        (0.0, 0.0),
+                    ]),
+                    true,
+                ),
+                |x, _| mix(c(md), c(dk), 0.6 + x * 0.014),
+            );
+        }
         Hair::Bald => p.fill(
             &curve(
                 &whole(&[
@@ -6260,6 +6536,26 @@ fn hair_before(p: &mut Paint, l: &Look) {
                 .collect();
             curls(p, l, &v, 3.8);
         }
+        Hair::Mop => {
+            let mut v: Vec<V> = (0..64)
+                .map(|k| {
+                    let r = |q: f32| noise(k as f32, q);
+                    let a = PI * (-0.08 + 1.16 * r(101.0));
+                    let d = 0.72 + 0.32 * r(102.0);
+                    (a.cos() * (w + 3.0) * d, 4.0 - a.sin() * 42.0 * d)
+                })
+                .filter(|q| q.1 < -21.0 + (q.0 * 0.13).powi(2) * 0.8 || q.0.abs() > w - 1.5)
+                .collect();
+            v.sort_by(|a, b| a.1.total_cmp(&b.1));
+            curls(p, l, &v, 5.0);
+            curls(
+                p,
+                l,
+                &[(-9.0, -21.0), (4.0, -19.4), (13.0, -21.6), (-2.0, -23.0)],
+                3.8,
+            );
+        }
+        Hair::Long => drawn(p, t * 0.9, -24.0, 12.0, (w + 2.0, 4.0)),
         Hair::Knot => drawn(p, t * 0.5, -24.0, 4.0, (w * 0.9, -34.0)),
         Hair::Up => {
             drawn(p, -t * 0.7, -24.0, 6.0, (w * 0.4, -44.0));
@@ -6392,6 +6688,7 @@ fn hair_before(p: &mut Paint, l: &Look) {
             p.pearl(s * (l.shape[4].0 + 1.4), 14.0, 1.9);
         }
         Trade::Mutual => {}
+        _ => worn_by_the_five(p, l),
     }
 }
 /// The cap of the Watch: blue, and it has been rained on; and a lantern on the
@@ -7200,6 +7497,1128 @@ fn clothes(p: &mut Paint, trade: Trade, skin: &Skin) {
                 }
                 p.bead(x, y, 1.1, 0xa87818, 0xf8d850, 0xfff8c0);
             }
+        }
+    }
+}
+
+/// Behind those of *The Heron's Mask*.
+fn behind_the_five(p: &mut Paint, trade: Trade) {
+    let slab = |p: &mut Paint, x: f32, y: f32, w: f32, h: f32, a: u32, b: u32| {
+        p.fill(
+            &[(x, y), (x + w, y), (x + w, y + h), (x, y + h)],
+            |px, _| mix(c(a), c(b), (px - x) / w),
+        );
+    };
+    match trade {
+        Trade::Widow => {
+            // paper with a pattern on it; a tall window, shuttered by day; and
+            // what he made for her, under a glass, the year that they were married
+            for j in 0..60 {
+                let (x, y) = (
+                    (j % 8) as f32 * 21.0 + (j / 8 % 2) as f32 * 10.0,
+                    (j / 8) as f32 * 25.0 + 6.0,
+                );
+                for k in 0..4 {
+                    let a = k as f32 / 4.0 * TAU + 0.78;
+                    p.soft(
+                        x + a.cos() * 3.4,
+                        y + a.sin() * 3.8,
+                        3.2,
+                        3.2,
+                        0.0,
+                        0x7c607c,
+                        0.6,
+                    );
+                }
+                p.soft(x, y, 1.6, 1.6, 0.0, 0xc0a068, 0.8);
+            }
+            slab(p, 104.0, 0.0, 46.0, 150.0, 0x5c4438, 0x3c2c2c);
+            slab(p, 109.0, 0.0, 41.0, 144.0, 0x2c2430, 0x201c28);
+            for k in 0..18 {
+                let y = 3.0 + k as f32 * 8.0;
+                p.stroke(&[(110.0, y), (150.0, y)], |_| 1.7, 0xf4cc84, 0.85);
+                p.stroke(
+                    &[(110.0, y + 3.4), (150.0, y + 3.4)],
+                    |_| 3.6,
+                    0x4c3c3c,
+                    1.0,
+                );
+            }
+            p.stroke(&[(129.0, 0.0), (129.0, 146.0)], |_| 3.4, 0x5c4438, 1.0);
+            // a glass bird, with the light in it
+            slab(p, 0.0, 118.0, 40.0, 5.0, 0x8c6040, 0x5c3c30);
+            p.soft(20.0, 98.0, 20.0, 24.0, 0.0, 0xb8d8dc, 0.32);
+            p.fill(
+                &curve(
+                    &[
+                        (8.0, 100.0),
+                        (15.0, 93.0),
+                        (24.0, 95.0),
+                        (29.0, 86.0),
+                        (34.0, 88.0),
+                        (30.0, 100.0),
+                        (22.0, 108.0),
+                        (13.0, 107.0),
+                    ],
+                    true,
+                ),
+                |x, y| mix(c(0x2c9088), c(0xa8fce0), 0.4 + 0.5 * ((x - y) * 0.3).sin()),
+            );
+            p.stroke(&[(20.0, 107.0), (20.0, 118.0)], |_| 1.4, 0x8ce0d0, 0.9);
+            p.soft(17.0, 97.0, 3.0, 2.0, -0.4, 0xffffff, 0.95);
+        }
+        Trade::Glass => {
+            // the mouth of the furnace, and shelves of what came out of it
+            p.glow(18.0, 126.0, 90.0, 0xd05c28, 0.5);
+            let arch = |w: f32| -> Vec<V> {
+                let mut v: Vec<V> = (0..=14)
+                    .map(|k| {
+                        let a = PI + k as f32 / 14.0 * PI;
+                        (18.0 + a.cos() * w, 104.0 + a.sin() * w)
+                    })
+                    .collect();
+                v.extend([(18.0 + w, 142.0), (18.0 - w, 142.0)]);
+                v
+            };
+            p.fill(&arch(28.0), |x, y| {
+                mix(
+                    c(0x9c5438),
+                    c(0x4c2420),
+                    0.5 + 0.4 * ((x * 0.7).sin() * (y * 0.8).sin()),
+                )
+            });
+            // (it has gone out: he has not the heart)
+            p.fill(&arch(20.0), |x, y| {
+                mix(
+                    c(0x8c2c1c),
+                    c(0x180c10),
+                    (x - 18.0).hypot((y - 144.0) * 0.8) / 32.0,
+                )
+            });
+            for k in 0..22 {
+                let (x, y) = (
+                    1.0 + noise(k as f32, 131.0) * 34.0,
+                    133.0 + noise(k as f32, 132.0) * 8.0,
+                );
+                p.soft(
+                    x,
+                    y,
+                    2.6,
+                    1.8,
+                    0.0,
+                    [0x3c1c1c, 0xc84c1c, 0xffa848, 0x54241c][k % 4],
+                    0.95,
+                );
+            }
+            for (y, n) in [(30.0f32, 6), (66.0, 6), (102.0, 5)] {
+                for k in 0..n {
+                    let x = 146.0 - k as f32 * 13.0;
+                    let r = noise(k as f32, y);
+                    let col = [
+                        (0x1c6c88, 0x88e8f8),
+                        (0x8c2c5c, 0xffa0cc),
+                        (0x9c6c18, 0xffe08c),
+                        (0x2c7848, 0xa4f4b4),
+                        (0x5c3c94, 0xccb0ff),
+                    ][(r * 4.99) as usize];
+                    let h = 13.0 + r * 9.0;
+                    p.fill(
+                        &curve(
+                            &[
+                                (x - 4.0, y),
+                                (x - 5.0, y - h * 0.4),
+                                (x - 1.6, y - h * 0.7),
+                                (x - 2.4, y - h),
+                                (x + 2.4, y - h),
+                                (x + 1.6, y - h * 0.7),
+                                (x + 5.0, y - h * 0.4),
+                                (x + 4.0, y),
+                            ],
+                            true,
+                        ),
+                        |px, py| {
+                            mix(
+                                c(col.1),
+                                c(col.0),
+                                0.25 + (px - x + 4.0) * 0.08 + 0.1 * (py * 0.7).sin(),
+                            )
+                        },
+                    );
+                    p.stroke(
+                        &[(x - 2.6, y - h * 0.5), (x - 2.8, y - 3.0)],
+                        |_| 1.0,
+                        0xffffff,
+                        0.8,
+                    );
+                }
+                slab(p, 84.0, y, 66.0, 3.6, 0x8c5c40, 0x54342c);
+            }
+        }
+        Trade::Physic => {
+            // books, jars, and a lamp that he reads by
+            for row in 0..5 {
+                let y = 6.0 + row as f32 * 34.0;
+                let mut x = 0.0;
+                let mut k = 0.0;
+                while x < 150.0 {
+                    let r = noise(k, row as f32 + 111.0);
+                    let (w, h) = (4.6 + r * 4.0, 20.0 + 8.0 * noise(k, row as f32 + 112.0));
+                    k += 1.0;
+                    if row % 2 == 1 && (96.0..146.0).contains(&x) {
+                        // (a jar, with something in it that was once well)
+                        let (a, b) = [
+                            (0x3c5c40, 0xa8cc94),
+                            (0x6c5030, 0xe8c888),
+                            (0x3c5868, 0xa4d0dc),
+                        ][(r * 2.99) as usize];
+                        slab(p, x, y + 9.0, 10.0, 19.0, b, a);
+                        slab(p, x + 1.0, y + 5.0, 8.0, 4.0, 0xc8a878, 0x745038);
+                        p.fill(
+                            &[
+                                (x + 1.6, y + 15.0),
+                                (x + 8.4, y + 15.0),
+                                (x + 8.4, y + 22.0),
+                                (x + 1.6, y + 22.0),
+                            ],
+                            |_, _| c(0xf4ecd8),
+                        );
+                        x += 12.6;
+                        continue;
+                    }
+                    let col = [0x7c3430, 0x34543c, 0x34486c, 0x74542c, 0x54345c, 0x8c6c48]
+                        [(noise(k, row as f32 + 113.0) * 5.99) as usize];
+                    slab(
+                        p,
+                        x,
+                        y + 28.0 - h,
+                        w,
+                        h,
+                        mixed(col, 0xffffff, 0.18),
+                        mixed(col, 0x100808, 0.5),
+                    );
+                    for q in [0.2f32, 0.75] {
+                        p.stroke(
+                            &[(x + 0.8, y + 28.0 - h * q), (x + w - 0.8, y + 28.0 - h * q)],
+                            |_| 0.9,
+                            0xe0b860,
+                            0.8,
+                        );
+                    }
+                    x += w + 0.5;
+                }
+                slab(p, 0.0, y + 28.0, 150.0, 4.0, 0x9c6c48, 0x4c3028);
+            }
+            p.glow(20.0, 70.0, 74.0, 0xe8a050, 0.6);
+        }
+        Trade::Lute => {
+            // the feast: lanterns, and lanterns, and somebody's fireworks
+            for (x, y, r, col) in [
+                (24.0f32, 30.0f32, 25.0f32, 0xff9cb8),
+                (122.0, 24.0, 29.0, 0xffe08c),
+                (138.0, 70.0, 17.0, 0x90e8f0),
+            ] {
+                for k in 0..18 {
+                    let a = k as f32 / 18.0 * TAU;
+                    for j in 2..6 {
+                        let d = r * j as f32 / 5.0;
+                        p.soft(
+                            x + a.cos() * d,
+                            y + a.sin() * d + d * d * 0.004,
+                            1.3,
+                            1.3,
+                            0.0,
+                            col,
+                            0.3 + 0.13 * j as f32,
+                        );
+                    }
+                }
+                p.glow(x, y, r * 1.3, col, 0.25);
+            }
+            for (row, y) in [96.0f32, 124.0].into_iter().enumerate() {
+                let sag = |x: f32| y + 10.0 * (1.0 - ((x - 75.0) / 78.0).powi(2));
+                p.stroke(
+                    &[
+                        (0.0, sag(0.0)),
+                        (40.0, sag(40.0)),
+                        (75.0, sag(75.0)),
+                        (110.0, sag(110.0)),
+                        (150.0, sag(150.0)),
+                    ],
+                    |_| 0.9,
+                    0x2c2034,
+                    1.0,
+                );
+                for k in 0..9 {
+                    let x = 6.0 + k as f32 * 17.4 + row as f32 * 7.0;
+                    let col = [
+                        (0xb82c2c, 0xffb060),
+                        (0xb87818, 0xfff0a0),
+                        (0x2c7c84, 0xb0fff0),
+                    ][(k + row) % 3];
+                    p.glow(x, sag(x) + 7.0, 13.0, col.1, 0.3);
+                    p.bead(x, sag(x) + 7.0, 5.4, col.0, col.1, 0xffffe8);
+                    p.stroke(
+                        &[(x - 2.6, sag(x) + 2.0), (x + 2.6, sag(x) + 2.0)],
+                        |_| 1.4,
+                        0x3c2430,
+                        1.0,
+                    );
+                }
+            }
+        }
+        _ => {
+            // the harbour, early: masts, and the light coming
+            p.soft(118.0, 74.0, 17.0, 17.0, 0.0, 0xfffbe0, 1.0);
+            p.glow(118.0, 74.0, 50.0, 0xffe0a0, 0.4);
+            for (x, h, col) in [
+                (10.0f32, 74.0f32, 0x6c7c84),
+                (27.0, 58.0, 0x84949a),
+                (139.0, 82.0, 0x748890),
+                (100.0, 46.0, 0x9caaaa),
+            ] {
+                p.stroke(&[(x, 106.0), (x, 106.0 - h)], |t| 2.2 - t, col, 1.0);
+                p.stroke(
+                    &[(x - 9.0, 106.0 - h * 0.72), (x + 9.0, 106.0 - h * 0.76)],
+                    |_| 1.4,
+                    col,
+                    1.0,
+                );
+                p.stroke(&[(x, 106.0 - h), (x + 14.0, 106.0)], |_| 0.6, col, 0.9);
+                p.stroke(&[(x, 106.0 - h), (x - 14.0, 106.0)], |_| 0.6, col, 0.9);
+                p.fill(
+                    &[
+                        (x - 15.0, 100.0),
+                        (x + 15.0, 100.0),
+                        (x + 11.0, 109.0),
+                        (x - 12.0, 109.0),
+                    ],
+                    |_, _| c(col),
+                );
+            }
+            p.fill(
+                &[(0.0, 105.0), (150.0, 105.0), (150.0, 186.0), (0.0, 186.0)],
+                |x, y| {
+                    let w = (y * 1.25 + (x * 0.12 + y * 0.2).sin() * 2.0).sin();
+                    let sun = ease(26.0, 3.0, (x - 118.0).abs());
+                    mix(
+                        mix(c(0x7cb0b0), c(0x285c6c), ease(105.0, 160.0, y)),
+                        c(0xfff0c0),
+                        ease(0.3, 0.95, w) * (0.16 + 0.6 * sun),
+                    )
+                },
+            );
+            for (x, y) in [(44.0f32, 26.0f32), (57.0, 18.0), (92.0, 30.0)] {
+                p.stroke(
+                    &[
+                        (x - 6.0, y - 2.0),
+                        (x - 2.6, y - 3.0),
+                        (x, y),
+                        (x + 2.6, y - 3.0),
+                        (x + 6.0, y - 2.0),
+                    ],
+                    |t| 0.6 + 1.3 * (t * PI).sin(),
+                    0xf8f8f0,
+                    1.0,
+                );
+            }
+        }
+    }
+}
+
+/// What they have on.
+fn clothes_of_the_five(p: &mut Paint, trade: Trade) {
+    let coat = |open: f32| {
+        curve(
+            &[
+                (56.0, 144.0),
+                (40.0, 150.0),
+                (20.0, 158.0),
+                (7.0, 172.0),
+                (2.0, 196.0),
+                (152.0, 196.0),
+                (148.0, 176.0),
+                (134.0, 157.0),
+                (112.0, 148.0),
+                (96.0, 142.0),
+                (88.0, 154.0),
+                (76.0, 158.0 + open),
+                (64.0, 156.0),
+            ],
+            true,
+        )
+    };
+    let cloth = |dk: u32, lt: u32| {
+        move |x: f32, y: f32| {
+            let fold = 0.12 * ((x * 0.3 + y * 0.1).sin() + (x * 0.14 - y * 0.07).sin());
+            mix(
+                c(lt),
+                c(dk),
+                0.2 + (x - 14.0) * 0.0055 + (y - 150.0) * 0.004 + fold,
+            )
+        }
+    };
+    // a lapel on either side, down to the middle
+    let lapels = |p: &mut Paint, dk: u32, lt: u32, edge: u32| {
+        for v in [
+            [
+                (57.0, 139.0),
+                (45.0, 143.0),
+                (41.0, 154.0),
+                (52.0, 174.0),
+                (70.0, 192.0),
+                (62.0, 160.0),
+            ],
+            [
+                (96.0, 137.0),
+                (108.0, 141.0),
+                (112.0, 153.0),
+                (100.0, 174.0),
+                (82.0, 192.0),
+                (91.0, 158.0),
+            ],
+        ] {
+            p.on(
+                &curve(&v, true),
+                |x, y| mix(c(lt), c(dk), 0.2 + (x - 40.0) * 0.008 + (y - 140.0) * 0.01),
+                |_| {},
+            );
+            p.stroke(&v[..5], |_| 1.1, edge, 0.85);
+        }
+    };
+    let linen = |p: &mut Paint| {
+        p.fill(
+            &curve(
+                &[
+                    (50.0, 152.0),
+                    (57.0, 141.0),
+                    (65.0, 150.0),
+                    (76.0, 155.0),
+                    (88.0, 149.0),
+                    (97.0, 139.0),
+                    (104.0, 151.0),
+                    (104.0, 198.0),
+                    (50.0, 198.0),
+                ],
+                true,
+            ),
+            |x, y| {
+                mix(
+                    c(0xf8f0e4),
+                    c(0xa8a0a8),
+                    (x - 52.0) * 0.013 + 0.08 * (y * 0.6).sin(),
+                )
+            },
+        );
+    };
+    match trade {
+        Trade::Widow => {
+            p.on(&coat(-6.0), cloth(0x08080c, 0x3c3840), |p| {
+                for j in 0..70 {
+                    let (x, y) = (
+                        (j % 14) as f32 * 11.0 + (j / 14 % 2) as f32 * 5.5,
+                        148.0 + (j / 14) as f32 * 8.0,
+                    );
+                    p.soft(x, y, 2.4, 1.6, 0.4, 0x605868, 0.6);
+                }
+            });
+            // a high collar, of jet; and one thing of his
+            p.fill(
+                &curve(
+                    &[
+                        (59.0, 134.0),
+                        (75.0, 142.0),
+                        (92.0, 132.0),
+                        (95.0, 144.0),
+                        (76.0, 155.0),
+                        (57.0, 147.0),
+                    ],
+                    true,
+                ),
+                |x, _| mix(c(0x34303c), c(0x08080c), (x - 56.0) / 40.0),
+            );
+            for (y, r) in [(136.0f32, 1.5f32), (145.6, 1.8)] {
+                p.chain(
+                    &[
+                        (57.0, y),
+                        (66.0, y + 6.0),
+                        (76.0, y + 8.0),
+                        (86.0, y + 5.0),
+                        (95.0, y - 1.0),
+                    ],
+                    3.0,
+                    |p, q, _| p.bead(q.0, q.1, r, 0x08080c, 0x2c2c38, 0xc8c8e0),
+                );
+            }
+            p.glow(76.0, 161.0, 9.0, 0x40c0a8, 0.4);
+            for k in 0..5 {
+                let a = k as f32 / 5.0 * TAU - 1.57;
+                p.bead(
+                    76.0 + a.cos() * 3.7,
+                    161.0 + a.sin() * 3.7,
+                    2.9,
+                    0x147068,
+                    0x54d0b8,
+                    0xe0fff4,
+                );
+            }
+            p.bead(76.0, 161.0, 1.9, 0xa0a8c0, 0xf4f8ff, 0xffffff);
+        }
+        Trade::Glass => {
+            linen(p);
+            p.fill(
+                &curve(
+                    &[(64.0, 142.0), (75.0, 172.0), (88.0, 141.0), (76.0, 150.0)],
+                    true,
+                ),
+                |x, y| {
+                    mix(
+                        c(0xc88c5c),
+                        c(0x8c5430),
+                        (x - 64.0) * 0.03 + (y - 142.0) * 0.004,
+                    )
+                },
+            );
+            p.on(&coat(26.0), cloth(0x7c7470, 0xf0e8d8), |_| {});
+            // a collar that has given up; and the apron, scorched
+            for v in [
+                [(58.0, 142.0), (46.0, 148.0), (50.0, 160.0), (66.0, 164.0)],
+                [(95.0, 140.0), (107.0, 147.0), (102.0, 160.0), (85.0, 164.0)],
+            ] {
+                p.on(
+                    &curve(&v, true),
+                    |x, _| mix(c(0xfff8ea), c(0xa89c98), (x - 46.0) / 70.0),
+                    |_| {},
+                );
+            }
+            p.on(
+                &curve(
+                    &[
+                        (36.0, 172.0),
+                        (56.0, 169.0),
+                        (96.0, 169.0),
+                        (118.0, 172.0),
+                        (122.0, 198.0),
+                        (32.0, 198.0),
+                    ],
+                    true,
+                ),
+                |x, y| {
+                    mix(
+                        c(0x9c6438),
+                        c(0x4c2c1c),
+                        0.2 + (x - 36.0) * 0.007 + 0.1 * (x * 0.4 + y * 0.3).sin(),
+                    )
+                },
+                |p| {
+                    p.soft(62.0, 180.0, 8.0, 4.0, 0.3, 0x201410, 0.75);
+                    p.soft(98.0, 176.0, 5.0, 3.0, 0.0, 0x201410, 0.6);
+                },
+            );
+            for (a, b) in [
+                ((38.0, 174.0), (30.0, 153.0)),
+                ((116.0, 174.0), (124.0, 152.0)),
+            ] {
+                p.stroke(&[a, b], |_| 6.0, 0x6c4024, 1.0);
+                p.stroke(
+                    &[(a.0 - 1.6, a.1), (b.0 - 1.6, b.1)],
+                    |_| 1.0,
+                    0xc08850,
+                    0.8,
+                );
+            }
+        }
+        Trade::Physic => {
+            linen(p);
+            p.stroke(
+                &[
+                    (57.0, 138.0),
+                    (65.0, 149.0),
+                    (76.0, 153.0),
+                    (88.0, 148.0),
+                    (97.0, 136.0),
+                ],
+                |_| 8.0,
+                0xf4ece0,
+                1.0,
+            );
+            for (v, k) in [
+                (
+                    [
+                        (75.0, 154.0),
+                        (62.0, 158.0),
+                        (60.0, 170.0),
+                        (68.0, 176.0),
+                        (76.0, 163.0),
+                    ],
+                    0.0,
+                ),
+                (
+                    [
+                        (77.0, 154.0),
+                        (91.0, 157.0),
+                        (94.0, 169.0),
+                        (85.0, 175.0),
+                        (77.0, 163.0),
+                    ],
+                    0.25,
+                ),
+            ] {
+                p.on(
+                    &curve(&v, true),
+                    |x, y| {
+                        mix(
+                            c(0xfff8ec),
+                            c(0xa49c9c),
+                            k + 0.3 + 0.3 * ((x - 76.0) * 0.34 + y * 0.12).sin(),
+                        )
+                    },
+                    |_| {},
+                );
+            }
+            p.on(&coat(30.0), cloth(0x1c2c28, 0x5c7c68), |p| {
+                p.soft(24.0, 160.0, 18.0, 7.0, -0.45, 0xa8c4a8, 0.45)
+            });
+            lapels(p, 0x14201e, 0x44604f, 0x90b09c);
+            // his watch, by its chain
+            p.chain(
+                &[(56.0, 168.0), (50.0, 176.0), (38.0, 176.0)],
+                2.2,
+                |p, q, _| p.gold(q.0, q.1, 1.2),
+            );
+        }
+        Trade::Lute => {
+            linen(p);
+            p.fill(
+                &curve(
+                    &[(62.0, 142.0), (75.0, 178.0), (90.0, 140.0), (76.0, 151.0)],
+                    true,
+                ),
+                |x, _| mix(c(0x9c6040), c(0x5c3020), (x - 62.0) * 0.035),
+            );
+            p.on(&coat(34.0), cloth(0x5c1420, 0xe04848), |p| {
+                for k in 0..9 {
+                    let x = 6.0 + k as f32 * 17.0;
+                    p.stroke(
+                        &[(x + 6.0, 146.0), (x, 170.0), (x - 3.0, 198.0)],
+                        |_| 3.4,
+                        0xf0b040,
+                        0.9,
+                    );
+                    p.stroke(
+                        &[(x + 5.0, 146.0), (x - 1.0, 170.0), (x - 4.0, 198.0)],
+                        |_| 0.9,
+                        0xfff0a8,
+                        0.8,
+                    );
+                }
+            });
+            // ruffles; and the neck of the lute, come up to listen
+            p.chain(
+                &[(57.0, 141.0), (62.0, 158.0), (74.0, 184.0)],
+                4.6,
+                |p, q, _| p.bead(q.0, q.1, 4.4, 0xa89ca0, 0xf4ece0, 0xffffff),
+            );
+            p.chain(
+                &[(96.0, 139.0), (90.0, 156.0), (78.0, 184.0)],
+                4.6,
+                |p, q, _| p.bead(q.0, q.1, 4.4, 0x9c9098, 0xe8dcd4, 0xffffff),
+            );
+            p.stroke(&[(20.0, 196.0), (34.0, 146.0)], |_| 11.0, 0x2c1410, 1.0);
+            p.stroke(&[(19.6, 196.0), (33.6, 146.0)], |_| 8.4, 0xa86c38, 1.0);
+            for k in 0..5 {
+                let u = k as f32 / 5.0;
+                let (x, y) = (22.0 + 12.0 * u, 188.0 - 43.0 * u);
+                p.stroke(
+                    &[(x - 4.4, y - 1.2), (x + 4.4, y + 1.2)],
+                    |_| 1.0,
+                    0xf4e4b8,
+                    0.9,
+                );
+            }
+            for k in -1..=1 {
+                let o = k as f32 * 2.4;
+                p.stroke(
+                    &[(20.0 + o, 196.0), (34.0 + o, 146.0)],
+                    |_| 0.5,
+                    0xfff8e0,
+                    0.9,
+                );
+            }
+            // (the head of it is bent back, as they are)
+            p.fill(
+                &[(28.6, 147.0), (39.4, 150.0), (30.0, 132.0), (21.0, 131.0)],
+                |x, _| mix(c(0x8c5428), c(0x4c2818), (x - 20.0) / 20.0),
+            );
+            for k in 0..3 {
+                let y = 135.0 + k as f32 * 4.6;
+                p.bead(20.6 + k as f32 * 2.6, y, 1.9, 0x5c3810, 0xe8dcc0, 0xffffff);
+                p.bead(
+                    33.0 + k as f32 * 2.6,
+                    y + 1.0,
+                    1.9,
+                    0x5c3810,
+                    0xe8dcc0,
+                    0xffffff,
+                );
+            }
+        }
+        _ => {
+            // a jersey, and oilcloth over it, and a whistle on a string
+            p.on(
+                &curve(
+                    &[
+                        (56.0, 136.0),
+                        (76.0, 146.0),
+                        (96.0, 134.0),
+                        (102.0, 152.0),
+                        (100.0, 198.0),
+                        (52.0, 198.0),
+                        (50.0, 152.0),
+                    ],
+                    true,
+                ),
+                |x, y| {
+                    let band = ((y - (x - 76.0).powi(2) * 0.012) / 6.0).floor() as i32 % 2 == 0;
+                    mix(
+                        c(if band { 0xf0e8dc } else { 0x34587c }),
+                        c(0x181c2c),
+                        (x - 50.0) * 0.008,
+                    )
+                },
+                |_| {},
+            );
+            p.stroke(
+                &[
+                    (57.0, 138.0),
+                    (66.0, 146.4),
+                    (76.0, 149.0),
+                    (87.0, 145.0),
+                    (96.0, 136.0),
+                ],
+                |_| 5.4,
+                0x2c4c6c,
+                1.0,
+            );
+            p.stroke(
+                &[
+                    (57.0, 136.6),
+                    (66.0, 145.0),
+                    (76.0, 147.4),
+                    (87.0, 143.6),
+                    (96.0, 134.6),
+                ],
+                |_| 1.1,
+                0x7ca0c0,
+                0.8,
+            );
+            p.on(&coat(34.0), cloth(0x8c5c14, 0xf8cc50), |p| {
+                p.soft(24.0, 160.0, 18.0, 6.0, -0.45, 0xfff4b8, 0.7)
+            });
+            lapels(p, 0x8c5c14, 0xe8b840, 0xfff0a8);
+            p.stroke(
+                &[
+                    (62.0, 147.0),
+                    (68.0, 160.0),
+                    (76.0, 168.0),
+                    (84.0, 159.0),
+                    (91.0, 146.0),
+                ],
+                |_| 1.0,
+                0xe8dcc0,
+                1.0,
+            );
+            p.bead(76.0, 169.6, 3.2, 0x54606c, 0xb8c4cc, 0xffffff);
+        }
+    }
+}
+
+/// And what is on their heads, or their noses. (In the head's own places.)
+fn worn_by_the_five(p: &mut Paint, l: &Look) {
+    let (w, t) = (l.shape[3].0, l.turn);
+    match l.trade {
+        Trade::Widow => {
+            // a comb, and black lace from it to the shoulder: one sees through it
+            let s = 1.0;
+            for k in -3..=3 {
+                let x = k as f32 * 5.0 + 1.0;
+                let h = 13.0 - (k * k) as f32 * 0.7;
+                p.stroke(&[(x, -39.0), (x * 1.2, -41.0 - h)], |_| 3.0, 0x54301c, 1.0);
+                p.stroke(
+                    &[(x - 0.7, -39.0), (x * 1.2 - 0.7, -41.0 - h)],
+                    |_| 0.9,
+                    0xc08850,
+                    0.9,
+                );
+                p.bead(x * 1.2, -42.0 - h, 2.1, 0x54301c, 0xb07840, 0xf4d090);
+            }
+            for d in [-1.0f32, 1.0] {
+                let v = curve(
+                    &[
+                        (0.0, -47.0),
+                        (d * 17.0, -45.0),
+                        (d * (w + 7.0), -30.0),
+                        (d * (w + 13.0), -4.0),
+                        (d * (w + 17.0), 28.0),
+                        (d * (w + 19.0), 64.0),
+                        (d * (w - 3.0), 66.0),
+                        (d * (w + 1.0), 32.0),
+                        (d * (w - 0.4), 6.0),
+                        (d * (w - 1.6), -14.0),
+                        (d * (w - 9.0), -29.0),
+                        (0.0, -34.0),
+                    ],
+                    true,
+                );
+                p.within(&v, |p| {
+                    p.each((-60.0, -60.0, 60.0, 80.0), |x, y, was| {
+                        // (a net: threads both ways)
+                        let n = ((x + y) * 1.5).sin().abs().min(((x - y) * 1.5).sin().abs());
+                        mix(was, c(0x0c0a10), 0.62 + 0.3 * ease(0.4, 0.1, n))
+                    });
+                    for j in 0..46 {
+                        let (x, y) = (
+                            noise(j as f32, 121.0) * 92.0 - 46.0,
+                            noise(j as f32, 122.0) * 110.0 - 46.0,
+                        );
+                        for k in 0..5 {
+                            let a = k as f32 / 5.0 * TAU;
+                            p.soft(
+                                x + a.cos() * 2.3,
+                                y + a.sin() * 2.3,
+                                1.8,
+                                1.8,
+                                0.0,
+                                0x5c5464,
+                                0.8,
+                            );
+                        }
+                        p.soft(x, y, 1.0, 1.0, 0.0, 0x0c0a10, 1.0);
+                    }
+                });
+                let hem = [
+                    (d * 1.0, -34.0),
+                    (d * (w - 9.0), -29.0),
+                    (d * (w - 1.6), -14.0),
+                    (d * (w - 0.4), 6.0),
+                    (d * (w + 1.0), 32.0),
+                    (d * (w - 3.0), 66.0),
+                ];
+                p.chain(&hem, 3.4, |p, q, _| {
+                    p.bead(q.0, q.1, 2.0, 0x08080c, 0x2c2834, 0x8c8498)
+                });
+            }
+            p.pearl(s * (l.shape[4].0 - 0.6), 15.6, 2.3);
+        }
+        Trade::Glass => {
+            // goggles pushed up; and soot, where he has rubbed his eyes
+            p.smudge(
+                &[(9.0, 9.0), (15.0, 11.0), (20.0, 9.0)],
+                |_| 2.4,
+                0x2c1c18,
+                0.16,
+            );
+            p.smudge(&[(-19.0, 12.0), (-14.0, 15.0)], |_| 2.0, 0x2c1c18, 0.16);
+            p.soft(8.0, -15.0, 5.0, 2.4, -0.4, 0x2c1c18, 0.4);
+            let y = |x: f32| -29.0 + (x * 0.055).powi(2) * 3.0;
+            p.stroke(
+                &[
+                    (-w - 2.6, y(w)),
+                    (-14.0, y(14.0)),
+                    (t, y(0.0)),
+                    (14.0, y(14.0)),
+                    (w + 2.6, y(w)),
+                ],
+                |_| 4.2,
+                0x3c2418,
+                1.0,
+            );
+            for d in [-1.0f32, 1.0] {
+                let x = d * 9.6 + t * 0.7;
+                p.bead(x, y(x), 8.0, 0x5c3810, 0xc08838, 0xffe8a0);
+                p.bead(x, y(x), 6.0, 0x0c1c24, 0x2c5464, 0x70b0b8);
+                p.soft(x - 2.0, y(x) - 2.0, 2.6, 1.5, -0.6, 0xffffff, 0.85);
+                p.soft(x + 2.2, y(x) + 2.4, 2.4, 1.4, -0.6, 0xff9c48, 0.75);
+            }
+        }
+        Trade::Physic => {
+            // spectacles: round, and gold; and the lamp in them
+            let (ex, y) = (l.eye.0, 1.0);
+            for d in [-1.0f32, 1.0] {
+                let x = d * (ex + 0.4) + t * 0.55;
+                let r = 8.8;
+                p.soft(x, y, r, r, 0.0, 0xe8f0e8, 0.16);
+                let ring: Vec<V> = (0..=16)
+                    .map(|k| {
+                        let a = k as f32 / 16.0 * TAU;
+                        (x + a.cos() * r, y + a.sin() * r)
+                    })
+                    .collect();
+                p.stroke(&ring, |_| 1.7, 0x5c3c14, 0.9);
+                p.stroke(&ring, |_| 0.9, 0xf4d078, 1.0);
+                p.stroke(
+                    &[(x - 5.4, y - 1.0), (x - 2.4, y - 5.6)],
+                    |_| 1.3,
+                    0xffffff,
+                    0.6,
+                );
+                p.stroke(
+                    &[(x + d * r, y - 1.6), (d * (w + 1.6), y - 3.6)],
+                    |_| 1.2,
+                    0xd0a048,
+                    1.0,
+                );
+            }
+            p.stroke(
+                &[
+                    (t * 0.55 - 3.4, y - 1.0),
+                    (t * 0.55, y - 3.0),
+                    (t * 0.55 + 3.4, y - 1.0),
+                ],
+                |_| 1.5,
+                0xe0b458,
+                1.0,
+            );
+        }
+        Trade::Lute => {
+            // a hat with a great deal of brim, worn at some risk; and a feather
+            p.tilt += -0.1;
+            p.smudge(
+                &[(-18.0, -17.0), (0.0, -19.0), (18.0, -17.0)],
+                |_| 4.0,
+                l.skin.deep,
+                0.18,
+            );
+            p.on(
+                &curve(
+                    &[
+                        (-20.0, -28.0),
+                        (-21.0, -44.0),
+                        (-9.0, -52.0),
+                        (10.0, -51.0),
+                        (21.0, -43.0),
+                        (20.0, -28.0),
+                    ],
+                    true,
+                ),
+                |x, y| {
+                    mix(
+                        c(0x3c6c60),
+                        c(0x10282c),
+                        0.45 + x * 0.016 + (y + 40.0) * 0.012,
+                    )
+                },
+                |p| p.soft(-9.0, -45.0, 10.0, 4.0, -0.3, 0x80b8a0, 0.5),
+            );
+            p.stroke(
+                &[(-20.6, -31.0), (0.0, -34.0), (20.6, -31.0)],
+                |_| 5.4,
+                0xb83038,
+                1.0,
+            );
+            p.stroke(
+                &[(-20.6, -32.8), (0.0, -35.8), (20.6, -32.8)],
+                |_| 1.0,
+                0xf08068,
+                0.8,
+            );
+            p.on(
+                &curve(
+                    &[
+                        (-43.0, -31.0),
+                        (-30.0, -31.0),
+                        (-14.0, -29.0),
+                        (4.0, -29.6),
+                        (22.0, -30.0),
+                        (40.0, -37.0),
+                        (45.0, -35.0),
+                        (34.0, -24.0),
+                        (15.0, -20.6),
+                        (-6.0, -20.6),
+                        (-26.0, -22.0),
+                        (-40.0, -26.0),
+                    ],
+                    true,
+                ),
+                |x, y| {
+                    mix(
+                        c(0x4c8070),
+                        c(0x10242a),
+                        0.35 + x * 0.008 + (y + 27.0) * 0.07,
+                    )
+                },
+                |_| {},
+            );
+            p.stroke(
+                &[
+                    (-42.0, -28.0),
+                    (-24.0, -22.2),
+                    (0.0, -20.6),
+                    (22.0, -21.6),
+                    (43.0, -34.0),
+                ],
+                |_| 1.1,
+                0xe8c060,
+                0.9,
+            );
+            let q = [
+                (17.0, -33.0),
+                (28.0, -46.0),
+                (24.0, -58.0),
+                (4.0, -60.0),
+                (-13.0, -55.0),
+            ];
+            for k in 0..26 {
+                let v = curve(&q, false);
+                let a = v[k * (v.len() - 1) / 26];
+                let b = v[(k + 1) * (v.len() - 1) / 26];
+                let d = (b.0 - a.0, b.1 - a.1);
+                let n = d.0.hypot(d.1).max(0.1);
+                let r = 6.8 * (k as f32 / 26.0 * PI).sin().sqrt();
+                for z in [-1.0f32, 1.0] {
+                    p.stroke(
+                        &[
+                            a,
+                            (
+                                a.0 + (d.0 * 0.6 - d.1 * z) / n * r,
+                                a.1 + (d.1 * 0.6 + d.0 * z) / n * r,
+                            ),
+                        ],
+                        |t| 2.0 - 1.2 * t,
+                        [0xf8f0e0, 0xd8c8c0, 0xffffff][k % 3],
+                        0.95,
+                    );
+                }
+            }
+            p.stroke(&q, |t| 1.4 - 0.8 * t, 0xa8886c, 1.0);
+            p.tilt += 0.1;
+            p.gold(l.shape[4].0 + 1.0, 14.0, 2.6);
+        }
+        _ => {
+            // a cloth, tied under; straw over that; and a pipe that is not lit
+            for d in [-1.0f32, 1.0] {
+                p.on(
+                    &curve(
+                        &[
+                            (0.0, -33.0),
+                            (d * 18.0, -31.0),
+                            (d * (w + 2.0), -18.0),
+                            (d * (w + 5.0), 0.0),
+                            (d * (w + 3.6), 16.0),
+                            (d * (w - 5.0), 34.0),
+                            (d * (w - 4.0), 24.0),
+                            (d * (w + 0.4), 10.0),
+                            (d * (w - 0.6), -6.0),
+                            (d * (w - 6.0), -21.0),
+                            (0.0, -26.0),
+                        ],
+                        true,
+                    ),
+                    |x, y| {
+                        mix(
+                            c(0xc84c3c),
+                            c(0x5c1c20),
+                            0.35 + x * 0.012 + 0.2 * (y * 0.5 + x * 0.3).sin(),
+                        )
+                    },
+                    |p| {
+                        for j in 0..40 {
+                            let (x, y) = (
+                                (j % 8) as f32 * 10.0 - 36.0 + (j / 8 % 2) as f32 * 5.0,
+                                (j / 8) as f32 * 13.0 - 32.0,
+                            );
+                            p.soft(x, y, 1.5, 1.5, 0.0, 0xffe8c0, 0.95);
+                        }
+                    },
+                );
+            }
+            p.smudge(
+                &[(-21.0, -19.0), (0.0, -22.0), (21.0, -19.0)],
+                |_| 4.0,
+                l.skin.deep,
+                0.2,
+            );
+            let straw = |x: f32, y: f32| {
+                mix(
+                    c(0xf4d488),
+                    c(0x9c6c30),
+                    0.3 + x * 0.009
+                        + 0.16 * (x * 0.9 + y * 2.2).sin()
+                        + 0.12 * (x * 0.9 - y * 2.2).sin(),
+                )
+            };
+            p.fill(
+                &curve(
+                    &[
+                        (-19.0, -30.0),
+                        (-18.0, -44.0),
+                        (-8.0, -50.0),
+                        (9.0, -50.0),
+                        (18.0, -44.0),
+                        (19.0, -30.0),
+                    ],
+                    true,
+                ),
+                straw,
+            );
+            p.stroke(
+                &[(-19.4, -33.0), (0.0, -35.4), (19.4, -33.0)],
+                |_| 4.4,
+                0x34587c,
+                1.0,
+            );
+            p.on(
+                &curve(
+                    &[
+                        (-45.0, -23.0),
+                        (-30.0, -32.0),
+                        (0.0, -34.0),
+                        (30.0, -32.0),
+                        (45.0, -23.0),
+                        (28.0, -22.0),
+                        (0.0, -24.4),
+                        (-28.0, -22.0),
+                    ],
+                    true,
+                ),
+                straw,
+                |p| {
+                    for k in 0..15 {
+                        let x = -42.0 + k as f32 * 6.0;
+                        p.stroke(&[(x * 0.6, -34.0), (x, -21.0)], |_| 0.7, 0x8c5c28, 0.6);
+                    }
+                },
+            );
+            // (it has been sat on)
+            for (x, a) in [(-43.0f32, -0.9f32), (-36.0, -0.5), (41.0, 0.7), (34.0, 0.4)] {
+                p.stroke(&[(x, -23.0), (x + a * 6.0, -18.6)], |_| 0.8, 0xe0b868, 1.0);
+            }
+            let (mx, my) = (l.mouth.1 * 0.66, l.mouth.0 - 0.6);
+            let stem = [(mx, my), (mx + 9.0, my + 6.0), (mx + 18.0, my + 7.0)];
+            p.stroke(&stem, |_| 4.0, 0x1c0e0c, 1.0);
+            p.stroke(&stem, |_| 2.4, 0x5c3424, 1.0);
+            p.stroke(&stem.map(|q| (q.0, q.1 - 0.7)), |_| 0.8, 0xe0a070, 0.9);
+            let bowl = |k: f32| {
+                curve(
+                    &[
+                        (mx + 14.6 - k, my - 3.4 - k),
+                        (mx + 24.4 + k, my - 4.4 - k),
+                        (mx + 23.8 + k, my + 6.0),
+                        (mx + 18.6, my + 9.6 + k),
+                        (mx + 14.6 - k, my + 6.0),
+                    ],
+                    true,
+                )
+            };
+            p.fill(&bowl(1.0), |_, _| c(0x1c0e0c));
+            p.fill(&bowl(0.0), |x, _| {
+                mix(c(0xe08850), c(0x6c2c1c), (x - mx - 14.0) / 10.0)
+            });
+            p.stroke(
+                &[(mx + 15.0, my - 3.8), (mx + 24.0, my - 4.6)],
+                |_| 2.2,
+                0x180c0c,
+                1.0,
+            );
         }
     }
 }

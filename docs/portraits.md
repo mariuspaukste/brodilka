@@ -91,6 +91,9 @@ and let somebody choose.
 - `turn` is which way the nose goes; 5 to 8 is enough, and the ear and what is worn
   in it are on the other side.
 - A woman wants some `lash`, a brow under 3 thick, and lips over 2.
+- What tells people apart at the size of a phone is on their heads: a cap, a comb and
+  lace, goggles, spectacles, a feather, straw. Give each one such thing
+  (`worn_by_the_five()`), and keep a secret out of the picture.
 - `trade` is their clothes and what is behind them; a new one is a few strokes in
   `clothes()` and a `behind_...()`.
 

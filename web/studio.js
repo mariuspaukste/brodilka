@@ -925,7 +925,8 @@ const Studio = (() => {
     // the painted portraits (`bake/portraits.rs`)
     const PAINTED = [['', 'None'], ['quiteria', 'Inspector, grey curls'], ['quiteria-b', 'Inspector, blue eyes'], ['quiteria-c', 'Inspector, black curls'],
       ['ines', 'Red hair, freckles'], ['ines-b', 'Black hair, a red bow'], ['ines-c', 'Brown curls, a gold bow'],
-      ['couto', 'Stout, a waxed moustache'], ['couto-b', 'Lean, a thin beard'], ['couto-c', 'A silver beard'], ['moss', 'An old wizard, and a heron'], ['kamakshi', 'An old nurse, in a green veil'],
+      ['couto', 'Stout, a waxed moustache'], ['couto-b', 'Lean, a thin beard'], ['couto-c', 'A silver beard'], ['beatriz', 'A widow, in black lace'], ['caio', 'An apprentice, with goggles'], ['luz', 'An old doctor, in spectacles'],
+      ['tito', 'A lutenist, a feathered hat'], ['nilza', 'A ferrywoman, a straw hat'], ['moss', 'An old wizard, and a heron'], ['kamakshi', 'An old nurse, in a green veil'],
       ['fathom', 'A pirate captain'], ['sujavani', 'Empress Sujavani'], ['vanth', 'Emperor Vanth'], ['profile', 'The Empress, in a book'],
       ['throne', 'The Empress, on her lotus'], ['poster', 'The Empress, on a poster'], ['elephant', 'The Empress, on an elephant']];
     function person(id, text) {
