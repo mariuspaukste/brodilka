@@ -975,8 +975,13 @@ mod tests {
             for w in ["healpotion", "ga", "herbs", BREWS[two[1]].0] {
                 assert!(g.market_of(&ITEMS[item_idx(w)]).is_some(), "{t} {w}");
             }
+            assert!(g.map.guarded(x, y) && g.map.guarded(x, y + 4), "{t}");
             g.win = Win::Ctx(id);
-            assert!(g.ui_json().contains("WANTED"));
+            let said = g.ui_json();
+            assert!(
+                said.contains("WANTED") && said.contains("portrait:"),
+                "{said}"
+            );
             let c = g.card(i).unwrap();
             let pot = item_idx(BREWS[c.what].0);
             let list = ITEMS[pot].price as i64;

@@ -1011,6 +1011,13 @@ impl Map {
             rock |= (self.t[i] == T_MOUNT) != (c.t == T_MOUNT);
             self.set_cell(i, c);
         }
+        // (a shop outside the walls is on the guards' round)
+        for h in p.houses.iter().filter(|h| h.vendor == V_ALCHEMIST) {
+            let (x, y) = (h.x + h.w / 2, h.y + h.h / 2);
+            if !self.guarded(x, y) || !self.guarded(x, h.y + h.h) {
+                self.posts.push((x, y));
+            }
+        }
         // whatever has been laid over a moongate, it is still there, and can be
         // seen (where they stand is not the same in every world)
         for k in 0..self.gates.len() {

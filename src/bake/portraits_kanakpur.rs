@@ -400,7 +400,7 @@ fn marigold(p: &mut Paint, (x, y): V, r: f32, gold: bool) {
     }
     p.soft(x + r * 0.1, y + r * 0.1, r * 0.22, r * 0.22, 0.0, dk, 0.8);
 }
-fn jasmine(p: &mut Paint, (x, y): V, r: f32, k: usize) {
+pub(super) fn jasmine(p: &mut Paint, (x, y): V, r: f32, k: usize) {
     let a0 = k as f32 * 1.3;
     p.soft(x + 0.6, y + 0.8, r, r, 0.0, 0x3c5434, 0.5);
     for j in 0..5 {
@@ -418,7 +418,7 @@ fn jasmine(p: &mut Paint, (x, y): V, r: f32, k: usize) {
     p.soft(x, y, r * 0.24, r * 0.24, 0.0, 0xe8d070, 1.0);
 }
 /// A column, as they are cut there: rings, and a belly, and rings.
-fn column(p: &mut Paint, x: f32, w: f32, dk: u32, lt: u32) {
+pub(super) fn column(p: &mut Paint, x: f32, w: f32, dk: u32, lt: u32) {
     for k in 0..19 {
         let y = k as f32 * 10.0;
         let r = [w, w * 0.8, w * 0.8, w * 1.12, w * 0.92][k % 5];
@@ -458,7 +458,7 @@ fn column(p: &mut Paint, x: f32, w: f32, dk: u32, lt: u32) {
     }
 }
 /// A lamp, with a wick in it.
-fn lamp(p: &mut Paint, x: f32, y: f32) {
+pub(super) fn lamp(p: &mut Paint, x: f32, y: f32) {
     p.glow(x, y - 7.0, 26.0, 0xffb848, 0.55);
     p.fill(
         &curve(
@@ -1660,7 +1660,7 @@ pub(super) fn clothes(p: &mut Paint, t: Trade) {
 }
 
 /// What the years have done; and it is all to the good.
-fn years(p: &mut Paint, l: &Look) {
+pub(super) fn years(p: &mut Paint, l: &Look) {
     let skin = l.skin;
     let (ex, ew, eh, down, _) = l.eye;
     let (nl, nw, my, mw, up) = (l.nose.0, l.nose.2, l.mouth.0, l.mouth.1, l.mouth.2);
@@ -1746,7 +1746,7 @@ fn years(p: &mut Paint, l: &Look) {
 }
 
 /// White, at the sides of the head.
-fn sides(p: &mut Paint, l: &Look) {
+pub(super) fn sides(p: &mut Paint, l: &Look) {
     let w = l.shape[3].0;
     for s in [-1.0f32, 1.0] {
         strands(
@@ -1769,7 +1769,7 @@ fn sides(p: &mut Paint, l: &Look) {
     }
 }
 /// A moustache: how large; and whether it goes up at the ends, or down.
-fn whiskers(p: &mut Paint, l: &Look, r: f32, up: f32) {
+pub(super) fn whiskers(p: &mut Paint, l: &Look, r: f32, up: f32) {
     let (mx, my) = (l.turn * 0.8, l.mouth.0 - 3.8);
     for s in [-1.0f32, 1.0] {
         for k in 0..18 {
@@ -1792,22 +1792,8 @@ fn whiskers(p: &mut Paint, l: &Look, r: f32, up: f32) {
     }
 }
 
-pub(super) fn worn(p: &mut Paint, l: &Look) {
-    let (w, t) = (l.shape[3].0, l.turn);
-    if l.age > 0.0 {
-        p.bones = Some(Bones {
-            long: 1.0,
-            wide: 1.0,
-            jaw: 1.0,
-            turn: t,
-        });
-        years(p, l);
-        p.bones = None;
-    }
-    if l.hair != Hair::Bald {
-        super::elves::hair_before(p, l);
-    }
-    // ears, round
+/// Ears, round.
+pub(super) fn round_ears(p: &mut Paint, l: &Look) {
     for s in [-1.0f32, 1.0] {
         let x = l.shape[4].0 - 1.0;
         let q = |a: f32, b: f32| (s * (x + a), b);
@@ -1838,6 +1824,24 @@ pub(super) fn worn(p: &mut Paint, l: &Look) {
             },
         );
     }
+}
+
+pub(super) fn worn(p: &mut Paint, l: &Look) {
+    let (w, t) = (l.shape[3].0, l.turn);
+    if l.age > 0.0 {
+        p.bones = Some(Bones {
+            long: 1.0,
+            wide: 1.0,
+            jaw: 1.0,
+            turn: t,
+        });
+        years(p, l);
+        p.bones = None;
+    }
+    if l.hair != Hair::Bald {
+        super::elves::hair_before(p, l);
+    }
+    round_ears(p, l);
     let nose = |s: f32| (s * l.nose.2 * 0.84 + t * 0.84, l.nose.0 - 2.2);
     let bindi = |p: &mut Paint, r: f32| p.bead(t * 0.96, -10.0, r, 0x7c0814, 0xd81c30, 0xff7068);
     let ear = |s: f32| (s * (l.shape[4].0 + 0.6), 12.0);

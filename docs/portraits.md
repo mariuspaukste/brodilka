@@ -177,3 +177,11 @@ be beautiful. What makes them so, learnt by getting it wrong first:
 and with round ears. `years()` is laid on afterwards, by `age`: laughter first (beside the
 mouth, at the ends of the eyes), and the brow only over 0.6. An old face keeps bright eyes.
 What tells them apart: how the jasmine is worn, the gold, the turban; and the place behind.
+
+## The alchemists
+
+`src/bake/portraits_alchemy.rs`: eight, from as many lands, painted as in Kanakpur. One
+thing on the head for each (a jade pin, a comb and one eyebrow, a cap, hair that has been
+blown up, cinnamon, a tower of curls, a turban, a tied cloth), and one thing at the back
+that is only theirs. They are shown in the shop, and not in quests alone: anybody whose
+talk window is a `tale` one can be, by `portrait_of()` in `src/ui.rs`.

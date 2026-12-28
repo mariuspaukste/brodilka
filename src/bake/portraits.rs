@@ -540,7 +540,7 @@ fn palette(px: &[C], n: usize) -> Vec<C> {
     pal
 }
 
-pub const PORTRAITS: [&str; 43] = [
+pub const PORTRAITS: [&str; 51] = [
     "sujavani",
     "kamakshi",
     "vanth",
@@ -584,6 +584,14 @@ pub const PORTRAITS: [&str; 43] = [
     "mohan",
     "mallappa",
     "noor",
+    "shen",
+    "violante",
+    "marrable",
+    "quill",
+    "zubaida",
+    "pomponia",
+    "jabir",
+    "nyokabi",
 ];
 pub fn portrait(name: &str) -> Option<Vec<u8>> {
     Some(match name {
@@ -623,6 +631,14 @@ pub fn portrait(name: &str) -> Option<Vec<u8>> {
         "mohan" => of_velaquara(&kanakpur::MOHAN),
         "mallappa" => of_velaquara(&kanakpur::MALLAPPA),
         "noor" => of_velaquara(&kanakpur::NOOR),
+        "shen" => of_velaquara(&alchemy::SHEN),
+        "violante" => of_velaquara(&alchemy::VIOLANTE),
+        "marrable" => of_velaquara(&alchemy::MARRABLE),
+        "quill" => of_velaquara(&alchemy::QUILL),
+        "zubaida" => of_velaquara(&alchemy::ZUBAIDA),
+        "pomponia" => of_velaquara(&alchemy::POMPONIA),
+        "jabir" => of_velaquara(&alchemy::JABIR),
+        "nyokabi" => of_velaquara(&alchemy::NYOKABI),
         "vanth" => vanth(),
         "fathom" => fathom(),
         "moss" => moss(),
@@ -5028,6 +5044,8 @@ fn sitting(m: &Made) -> Vec<u8> {
 
 // ---------------------------------------------- those of Velaquara, and theirs
 
+#[path = "portraits_alchemy.rs"]
+mod alchemy;
 #[path = "portraits_elves.rs"]
 mod elves;
 #[path = "portraits_kanakpur.rs"]
@@ -5077,17 +5095,30 @@ enum Trade {
     Stage,
     Stone,
     Mirrors,
+    // ---- the alchemists: eight hundred drawers; one eyebrow; a pot without a
+    // bottom; a new roof; pepper; sixty-four things; a still; leaves
+    Drawers,
+    Tongue,
+    Pot,
+    Roof,
+    Spice,
+    Phials,
+    Still,
+    Herbs,
 }
 impl Trade {
     fn elven(self) -> bool {
         (Trade::Leaves as u8..=Trade::Brush as u8).contains(&(self as u8))
     }
     fn kanakpur(self) -> bool {
-        self as u8 >= Trade::Steps as u8
+        (Trade::Steps as u8..=Trade::Mirrors as u8).contains(&(self as u8))
+    }
+    fn boils(self) -> bool {
+        self as u8 >= Trade::Drawers as u8
     }
     /// (whose light is laid on softly)
     fn soft(self) -> bool {
-        self.elven() || self.kanakpur()
+        self.elven() || self.kanakpur() || self.boils()
     }
 }
 #[derive(Clone, Copy, PartialEq)]
@@ -5703,6 +5734,7 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
     let mut p = Paint::new(|x, y| match trade {
         t if t.elven() => elves::far_off(t, x, y),
         t if t.kanakpur() => kanakpur::far_off(t, x, y),
+        t if t.boils() => alchemy::far_off(t, x, y),
         Trade::Watch => c(evening(x, y)),
         Trade::Lute => mix(c(0x141838), c(0x44305c), ease(0.0, 170.0, y)),
         Trade::Ferry => mix(c(0x90b4bc), c(0xf0dcb8), ease(0.0, 96.0, y)),
@@ -5716,6 +5748,7 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
         Trade::Mutual => behind_the_desk(&mut p),
         t if t.elven() => elves::behind(&mut p, t),
         t if t.kanakpur() => kanakpur::behind(&mut p, t),
+        t if t.boils() => alchemy::behind(&mut p, t),
         t => behind_the_five(&mut p, t),
     }
     let (body, head) = ((1.16, (-12.5, -9.0)), (1.34, (75.0, 82.0)));
@@ -5778,6 +5811,7 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
         Trade::Watch | Trade::Ribbon | Trade::Mutual => clothes(&mut p, trade, &skin),
         t if t.elven() => elves::clothes(&mut p, t),
         t if t.kanakpur() => kanakpur::clothes(&mut p, t),
+        t if t.boils() => alchemy::clothes(&mut p, t),
         t => clothes_of_the_five(&mut p, t),
     }
     as_head(&mut p);
@@ -5790,7 +5824,9 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
     if trade.soft() {
         elves::face(&mut p, l);
         p.bones = None;
-        if trade.elven() {
+        if trade.boils() {
+            alchemy::worn(&mut p, l);
+        } else if trade.elven() {
             elves::worn(&mut p, l);
         } else {
             kanakpur::worn(&mut p, l);

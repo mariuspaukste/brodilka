@@ -227,21 +227,21 @@ row 1538 40 3.19.0.0.0.176.12
 row 1538 43 3.17.0.0.0.30.12
 row 1538 45 3.20.0.0.0.248.12
 sign 105 1017 The Eight Hundred Drawers
-folk npc:29 104 1013 0 | Apothecary Shen Rulan | | There are eight hundred drawers. I know where everything is. Do not move the ladder. | Cold for the hot, and hot for the cold. The rest is handwriting. | $face 3 | $dress 3c6a5c 1c181c
+folk npc:29 104 1013 0 | Apothecary Shen Rulan | | There are eight hundred drawers. I know where everything is. Do not move the ladder. | Cold for the hot, and hot for the cold. The rest is handwriting. | $face 3 | $dress 3c6a5c 1c181c | $portrait shen
 sign 220 859 Violante Sá, Alchemist
-folk npc:29 219 855 0 | Doutora Violante Sá | | That one? That one is soup. It is MY soup. Put it down. | I sold a man a silver tongue, last week. He talked me out of paying for it. | $face 2 | $dress 5c3c74 5a3018
+folk npc:29 219 855 0 | Doutora Violante Sá | | That one? That one is soup. It is MY soup. Put it down. | I sold a man a silver tongue, last week. He talked me out of paying for it. | $face 2 | $dress 5c3c74 5a3018 | $portrait violante
 sign 76 107 Goody Marrable, Alchemist
-folk npc:29 75 103 0 | Goody Marrable | | Everything in here is either very good for thee, or labelled. | My mother had this pot; and her mother. Nobody has ever seen the bottom of it. | $face 5 | $dress 5c7c4c b8602c
+folk npc:29 75 103 0 | Goody Marrable | | Everything in here is either very good for thee, or labelled. | My mother had this pot; and her mother. Nobody has ever seen the bottom of it. | $face 5 | $dress 5c7c4c b8602c | $portrait marrable
 sign 105 53 B. Quill, Alchemist. New roof
-folk npc:29 104 49 0 | Balthazar Quill | | I was looking for gold. I found out how to make a very good cough mixture. One is asked for more often. | The roof is new. It is generally new. | $face 4 | $dress 34405c c8c0b8
+folk npc:29 104 49 0 | Balthazar Quill | | I was looking for gold. I found out how to make a very good cough mixture. One is asked for more often. | The roof is new. It is generally new. | $face 4 | $dress 34405c c8c0b8 | $portrait quill
 sign 156 279 Hakima Zubaida: simples and compounds
-folk npc:29 155 275 0 | Hakima Zubaida | | Smell. No: with thine eyes shut. Now thou canst say that thou hast smelt it. | Pepper is a medicine that people have mistaken for a pleasure. | $face 0 | $dress b86c2c 1c1418
+folk npc:29 155 275 0 | Hakima Zubaida | | Smell. No: with thine eyes shut. Now thou canst say that thou hast smelt it. | Pepper is a medicine that people have mistaken for a pleasure. | $face 0 | $dress b86c2c 1c1418 | $portrait zubaida
 sign 66 661 Pomponia Galla, Alchemist
-folk npc:29 65 657 0 | Pomponia Galla | | Marcus Aurelius took it every morning. Look at him! Well; one cannot, now. | It has sixty-four things in it. I have never dared to leave one out. | $face 6 | $dress e0d0b0 5a3820
+folk npc:29 65 657 0 | Pomponia Galla | | Marcus Aurelius took it every morning. Look at him! Well; one cannot, now. | It has sixty-four things in it. I have never dared to leave one out. | $face 6 | $dress e0d0b0 5a3820 | $portrait pomponia
 sign 58 1342 Jabir of the Still, Alchemist
-folk npc:29 57 1338 0 | Jabir of the Still | | It goes up as steam, and it comes down as something that has thought about it. | People ask me what tomorrow will be like. Dry, I say. It is always right; and there is no charge. | $face 1 | $dress d8b04c 2c2018
+folk npc:29 57 1338 0 | Jabir of the Still | | It goes up as steam, and it comes down as something that has thought about it. | People ask me what tomorrow will be like. Dry, I say. It is always right; and there is no charge. | $face 1 | $dress d8b04c 2c2018 | $portrait jabir
 sign 43 1538 Mama Nyokabi, Alchemist
-folk npc:29 42 1534 0 | Mama Nyokabi | | I asked the bark. The bark said Tuesday. | There is a frog in it. He is not an ingredient. He lives there. | $face 3 | $dress 2c7c84 140c0c
+folk npc:29 42 1534 0 | Mama Nyokabi | | I asked the bark. The bark said Tuesday. | There is a frog in it. He is not an ingredient. He lives there. | $face 3 | $dress 2c7c84 140c0c | $portrait nyokabi
 #
 # A Letter to Velaquara, by the square where the game begins: made with the
 # form. It leads to the city.

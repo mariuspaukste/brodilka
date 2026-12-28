@@ -2610,6 +2610,19 @@ pub(super) fn face(p: &mut Paint, l: &Look) {
             false,
         );
         p.stroke(&fold, |t| 0.3 + 0.6 * (t * PI).sin(), skin.deep, 0.5);
+        if l.trade == Trade::Tongue && s > 0.0 {
+            // (that one is growing back)
+            for k in 0..6 {
+                let x = s * (7.0 + k as f32 * 2.4);
+                p.stroke(
+                    &[(x, l.brow.0 - 0.6), (x + 0.8, l.brow.0 - 2.4)],
+                    |_| 0.8,
+                    l.brow_col,
+                    0.5,
+                );
+            }
+            continue;
+        }
         // one stroke for the brow
         let (by, arch, end, thick) = l.brow;
         let b = curve(

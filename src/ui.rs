@@ -1102,6 +1102,17 @@ impl Game {
                 }
                 if v == V_ALCHEMIST {
                     let (said, asks) = self.alchemy_asks(i);
+                    // (one with a name has words of their own, and has sat
+                    // for a portrait)
+                    let own = self.info(i).filter(|f| !f.says.is_empty());
+                    if let Some(f) = own {
+                        let k = (self.clock as usize / 4) % f.says.len();
+                        w.head[0] = format!("\"{}\"", f.says[k]);
+                    }
+                    w.plate = self.portrait_of(i);
+                    if w.plate.is_some() {
+                        w.id = "tale";
+                    }
                     w.head.extend(said);
                     for (l, cmd) in asks {
                         w.foot(&l, &cmd);

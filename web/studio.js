@@ -932,7 +932,9 @@ const Studio = (() => {
       ['mirewen', 'An elven lady, and lamps'], ['ithwen', 'An elf who sews, with pins'], ['caelion', 'An elven painter, by night'],
       ['savitri', 'An old dancer, by moonlight'], ['kamala', 'A temple dancer'], ['phulmati', 'A garland-seller'], ['nandu', 'A boatman, in a turban'],
       ['revati', 'A keeper of the sundial'], ['govind', 'A drummer'], ['mohan', 'An old player, as a king'], ['mallappa', 'A blind stone-cutter'],
-      ['noor', 'A lady of the Hall of Mirrors'], ['moss', 'An old wizard, and a heron'], ['kamakshi', 'An old nurse, in a green veil'],
+      ['noor', 'A lady of the Hall of Mirrors'], ['shen', 'An apothecary, and drawers'], ['violante', 'An alchemist, with one eyebrow'], ['marrable', 'A goodwife, and a pot'],
+      ['quill', 'An old man, lately blown up'], ['zubaida', 'A lady among spices'], ['pomponia', 'A Roman lady, and phials'],
+      ['jabir', 'A man with a still'], ['nyokabi', 'A herb-wife, and a frog'], ['moss', 'An old wizard, and a heron'], ['kamakshi', 'An old nurse, in a green veil'],
       ['fathom', 'A pirate captain'], ['sujavani', 'Empress Sujavani'], ['vanth', 'Emperor Vanth'], ['profile', 'The Empress, in a book'],
       ['throne', 'The Empress, on her lotus'], ['poster', 'The Empress, on a poster'], ['elephant', 'The Empress, on an elephant']];
     function person(id, text) {
