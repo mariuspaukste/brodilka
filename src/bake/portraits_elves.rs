@@ -316,6 +316,124 @@ pub(super) const FAELAR: Look = Look {
     beard: 0,
 };
 
+/// Aunt Mirewen, at the door of the Hall. She has no daughter.
+pub(super) const MIREWEN: Look = Look {
+    trade: Trade::Hall,
+    skin: Skin {
+        deep: 0x84503c,
+        dark: 0xc08c6c,
+        mid: 0xe8b890,
+        lit: 0xfcdcb8,
+        high: 0xfff6e0,
+        blush: 0xe48c78,
+    },
+    shape: [
+        (0.0, -40.0),
+        (13.0, -38.4),
+        (21.4, -26.0),
+        (23.8, -10.0),
+        (24.0, 4.0),
+        (21.0, 16.0),
+        (15.0, 28.0),
+        (6.8, 37.8),
+        (0.0, 40.4),
+    ],
+    turn: 3.6,
+    tilt: 0.05,
+    eye: (12.0, 8.4, 3.5, -1.5, 3.4),
+    iris: (0x1c3c74, 0x74b0f0),
+    lash: 1.0,
+    brow: (-10.2, 3.0, 0.2, 1.6),
+    brow_col: 0xa47838,
+    nose: (16.4, 1.9, 4.5, 2.6, 0.0),
+    mouth: (25.4, 8.0, 1.0, 2.5, 3.5, 0.0),
+    lips: [0xd46c70, 0x983c4c, 0xb04c58],
+    age: 0.0,
+    worn: 0.0,
+    freckles: false,
+    hair: Hair::Up,
+    hue: [0xa06c28, 0xe8bc60, 0xfff4b8],
+    beard: 0,
+};
+/// Ithwen, with her mouth full of pins.
+pub(super) const ITHWEN: Look = Look {
+    trade: Trade::Needle,
+    skin: Skin {
+        deep: 0x643820,
+        dark: 0xa06c44,
+        mid: 0xcc9868,
+        lit: 0xecc090,
+        high: 0xffe8bc,
+        blush: 0xd87858,
+    },
+    shape: [
+        (0.0, -39.0),
+        (14.0, -37.4),
+        (22.8, -25.0),
+        (25.0, -9.0),
+        (25.4, 4.0),
+        (22.8, 16.0),
+        (16.8, 26.8),
+        (8.0, 34.6),
+        (0.0, 37.0),
+    ],
+    turn: -4.0,
+    tilt: -0.1,
+    eye: (12.5, 8.5, 4.0, -0.9, 2.2),
+    iris: (0x4c2810, 0xc07c38),
+    lash: 1.0,
+    brow: (-10.6, 2.6, 0.2, 2.1),
+    brow_col: 0x3c201c,
+    nose: (14.8, 2.0, 4.7, 2.8, 0.0),
+    mouth: (23.6, 7.6, 1.4, 2.3, 3.3, 0.8),
+    lips: [0xc8645c, 0x8c383c, 0xa04844],
+    age: 0.0,
+    worn: 0.0,
+    freckles: false,
+    hair: Hair::Up,
+    hue: [0x30161c, 0x6c3430, 0xd08858],
+    beard: 0,
+};
+/// Caelion, and one bit of water.
+pub(super) const CAELION: Look = Look {
+    trade: Trade::Brush,
+    skin: Skin {
+        deep: 0x30180f,
+        dark: 0x5c3424,
+        mid: 0x885438,
+        lit: 0xb07c54,
+        high: 0xe4b484,
+        blush: 0xa8543c,
+    },
+    shape: [
+        (0.0, -40.0),
+        (13.0, -38.4),
+        (21.6, -26.0),
+        (24.0, -10.0),
+        (24.0, 4.0),
+        (22.4, 16.0),
+        (16.8, 28.0),
+        (8.8, 38.6),
+        (0.0, 40.8),
+    ],
+    turn: 3.0,
+    tilt: 0.12,
+    eye: (12.0, 7.8, 3.2, 0.0, 2.8),
+    iris: (0x44546c, 0xd0e4f4),
+    lash: 0.4,
+    brow: (-9.0, 2.2, 1.0, 2.5),
+    brow_col: 0x1c1018,
+    nose: (16.8, 2.2, 5.4, 3.0, 0.0),
+    mouth: (26.4, 8.6, 0.5, 2.0, 3.2, 0.0),
+    lips: [0xb06c58, 0x743c38, 0x8c4c44],
+    age: 0.0,
+    worn: 0.0,
+    freckles: false,
+    hair: Hair::Long,
+    hue: [0x100c1c, 0x2c2840, 0x8088b4],
+    beard: 0,
+};
+
 /// What is at the back of it all, before anything is put there.
 pub(super) fn far_off(t: Trade, x: f32, y: f32) -> C {
     let down = |a: u32, b: u32, d: f32| mix(c(a), c(b), ease(0.0, d, y));
@@ -331,6 +449,9 @@ pub(super) fn far_off(t: Trade, x: f32, y: f32) -> C {
         Trade::Moon => down(0x101848, 0x5870b0, 170.0),
         Trade::Board => down(0x7c94c4, 0xf4d8d0, 130.0),
         Trade::Swans => down(0x94c8ec, 0xe8f4e0, 90.0),
+        Trade::Hall => down(0x141c4c, 0x34508c, 150.0),
+        Trade::Needle => down(0xc88c78, 0x7c4858, 170.0),
+        Trade::Brush => down(0x101c40, 0x4c6c98, 92.0),
         _ => down(0x5c7ca0, 0xe8c8a0, 130.0),
     }
 }
@@ -1009,6 +1130,277 @@ pub(super) fn behind(p: &mut Paint, t: Trade) {
                 }
             }
         }
+        Trade::Hall => {
+            // the window that the star is seen in
+            let bow = |x: f32, w: f32, top: f32| {
+                curve(
+                    &[
+                        (x - w, 190.0),
+                        (x - w, top + w * 1.3),
+                        (x - w * 0.7, top + w * 0.5),
+                        (x, top),
+                        (x + w * 0.7, top + w * 0.5),
+                        (x + w, top + w * 1.3),
+                        (x + w, 190.0),
+                    ],
+                    true,
+                )
+            };
+            p.fill(&bow(118.0, 28.0, 2.0), |x, _| {
+                mix(c(0xc8d4f0), c(0x5c6ca4), (x - 90.0) / 56.0)
+            });
+            p.fill(&bow(118.0, 23.0, 8.0), |_, y| {
+                mix(c(0x24206c), c(0xe898a8), ease(20.0, 140.0, y))
+            });
+            p.stroke(&[(118.0, 8.0), (118.0, 186.0)], |_| 1.8, 0xa8b4dc, 1.0);
+            star(p, (130.0, 36.0), 12.0, 0xfff0d0);
+            // she, in the gold one; she was six hundred
+            slab(p, (3.0, 38.0, 36.0, 62.0), 0xf0cc68, 0x9c6c20);
+            slab(p, (6.0, 41.0, 30.0, 56.0), 0x34246c, 0x1c1444);
+            p.glow(21.0, 62.0, 20.0, 0xf0b850, 0.6);
+            p.fill(
+                &curve(
+                    &[
+                        (20.0, 58.0),
+                        (23.0, 58.0),
+                        (24.0, 70.0),
+                        (33.0, 92.0),
+                        (21.0, 95.0),
+                        (9.0, 92.0),
+                        (18.0, 70.0),
+                    ],
+                    true,
+                ),
+                |x, y| {
+                    mix(
+                        c(0xfff0a0),
+                        c(0xb07818),
+                        0.4 + 0.4 * ((x - 21.0) * 1.1 + y * 0.1).sin(),
+                    )
+                },
+            );
+            p.stroke(
+                &curve(&[(21.0, 60.0), (28.0, 54.0), (30.0, 46.0)], false),
+                |_| 1.6,
+                0xf4d0a8,
+                1.0,
+            );
+            p.stroke(
+                &curve(&[(21.0, 60.0), (14.0, 58.0), (10.0, 51.0)], false),
+                |_| 1.6,
+                0xf4d0a8,
+                1.0,
+            );
+            p.soft(21.0, 53.0, 2.8, 3.2, 0.0, 0xf4d0a8, 1.0);
+            p.soft(21.0, 50.6, 3.2, 2.2, 0.0, 0xf0c860, 1.0);
+            // lamps, on long chains: they know how she is
+            for (x, y) in [(14.0f32, 22.0f32), (44.0, 12.0), (74.0, 9.0), (8.0, 122.0)] {
+                p.stroke(&[(x, 0.0), (x, y)], |_| 0.8, 0x98a8d8, 0.9);
+                p.glow(x, y + 5.0, 19.0, 0xffe8b0, 0.5);
+                p.fill(
+                    &[
+                        (x, y - 2.0),
+                        (x + 4.4, y + 5.0),
+                        (x, y + 13.0),
+                        (x - 4.4, y + 5.0),
+                    ],
+                    |px, _| mix(c(0xffffff), c(0xf0c070), 0.3 + (px - x) * 0.1),
+                );
+            }
+        }
+        Trade::Needle => {
+            // stuff for the walls, and a rail; and upon it four hooks
+            for k in 0..15 {
+                p.stroke(
+                    &[(k as f32 * 11.0, 0.0), (k as f32 * 11.0, 186.0)],
+                    |_| 2.0,
+                    0xe0a88c,
+                    0.3,
+                );
+            }
+            slab(p, (0.0, 14.0, 150.0, 7.0), 0xb07848, 0x6c4030);
+            p.stroke(&[(0.0, 15.0), (150.0, 15.0)], |_| 1.0, 0xf0c088, 0.9);
+            for (x, dk, lt) in [
+                (13.0f32, 0x9c2c54, 0xff9cb8),
+                (39.0, 0xa06c14, 0xffe07c),
+                (112.0, 0x1c5c78, 0x90e0ec),
+            ] {
+                p.fill(
+                    &curve(
+                        &[
+                            (x - 5.0, 27.0),
+                            (x, 31.0),
+                            (x + 5.0, 27.0),
+                            (x + 9.0, 36.0),
+                            (x + 5.0, 52.0),
+                            (x + 15.0, 112.0),
+                            (x + 9.0, 134.0),
+                            (x, 129.0),
+                            (x - 9.0, 134.0),
+                            (x - 15.0, 112.0),
+                            (x - 5.0, 52.0),
+                            (x - 9.0, 36.0),
+                        ],
+                        true,
+                    ),
+                    |px, y| {
+                        mix(
+                            c(lt),
+                            c(dk),
+                            0.42 + 0.38 * ((px - x) * (1.5 - y * 0.008)).sin(),
+                        )
+                    },
+                );
+                p.stroke(&[(x - 5.4, 52.0), (x + 5.4, 52.0)], |_| 2.2, 0xfff4d8, 0.9);
+                for j in 0..14 {
+                    let (a, b) = (noise(j as f32, x), noise(j as f32, x + 1.0));
+                    p.soft(
+                        x + (a - 0.5) * 18.0,
+                        62.0 + b * 60.0,
+                        1.2,
+                        1.2,
+                        0.0,
+                        0xffffff,
+                        0.9,
+                    );
+                }
+                p.stroke(
+                    &curve(&[(x, 21.0), (x + 3.0, 24.0), (x, 28.0)], false),
+                    |_| 1.4,
+                    0xf0d070,
+                    1.0,
+                );
+            }
+            // (that one, one does not mend)
+            p.glow(139.0, 26.0, 16.0, 0xfff0c0, 0.55);
+            p.stroke(
+                &curve(
+                    &[(139.0, 20.0), (139.0, 28.0), (143.0, 31.0), (146.0, 27.0)],
+                    false,
+                ),
+                |_| 1.8,
+                0xffe890,
+                1.0,
+            );
+            // thread
+            slab(p, (118.0, 122.0, 40.0, 4.0), 0xb07848, 0x6c4030);
+            for (k, (dk, lt)) in [
+                (0xa82c34, 0xff8c78),
+                (0x2c6c44, 0x98e098),
+                (0x34489c, 0xa0b8ff),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let x = 124.0 + k as f32 * 10.0;
+                slab(p, (x - 4.0, 108.0, 8.0, 12.0), lt, dk);
+                for j in 0..4 {
+                    p.stroke(
+                        &[
+                            (x - 4.0, 110.0 + j as f32 * 3.0),
+                            (x + 4.0, 111.0 + j as f32 * 3.0),
+                        ],
+                        |_| 0.6,
+                        dk,
+                        0.7,
+                    );
+                }
+                slab(p, (x - 5.0, 106.0, 10.0, 2.4), 0xf0cc94, 0x9c6c40);
+                slab(p, (x - 5.0, 119.6, 10.0, 2.4), 0xf0cc94, 0x9c6c40);
+            }
+        }
+        Trade::Brush => {
+            for k in 0..50 {
+                let r = |q: f32| noise(k as f32, q);
+                p.soft(
+                    r(261.0) * 150.0,
+                    r(262.0) * 70.0,
+                    0.9,
+                    0.9,
+                    0.0,
+                    0xe0ecff,
+                    0.3 + 0.7 * r(263.0),
+                );
+            }
+            p.glow(116.0, 78.0, 44.0, 0xffd890, 0.4);
+            hills(
+                p,
+                &[
+                    (0.0, 84.0),
+                    (30.0, 70.0),
+                    (70.0, 82.0),
+                    (104.0, 74.0),
+                    (150.0, 66.0),
+                ],
+                0x2c4468,
+                0x18284c,
+            );
+            // the Hall, with all its lamps lit, over the water
+            p.fill(
+                &[
+                    (98.0, 96.0),
+                    (98.0, 66.0),
+                    (120.0, 48.0),
+                    (142.0, 66.0),
+                    (142.0, 96.0),
+                ],
+                |x, _| mix(c(0xb8c4e8), c(0x5c689c), (x - 98.0) / 44.0),
+            );
+            p.fill(
+                &[(94.0, 68.0), (120.0, 42.0), (146.0, 68.0), (120.0, 54.0)],
+                |_, _| c(0x34488c),
+            );
+            for x in [104.0f32, 113.0, 127.0, 136.0] {
+                p.fill(
+                    &curve(
+                        &[
+                            (x - 2.6, 94.0),
+                            (x - 2.6, 78.0),
+                            (x, 73.0),
+                            (x + 2.6, 78.0),
+                            (x + 2.6, 94.0),
+                        ],
+                        true,
+                    ),
+                    |_, _| c(0xffe49c),
+                );
+            }
+            star(p, (120.0, 34.0), 9.0, 0xfff0d0);
+            water(p, 96.0, 0x4c7ca8, 0x142c58, 0xf4f8ff, 120.0);
+            // the picture; there are three of them in it, and he put what there is
+            p.stroke(&[(6.0, 190.0), (20.0, 60.0)], |_| 3.4, 0x7c5434, 1.0);
+            slab(p, (0.0, 70.0, 34.0, 50.0), 0xf0f0f4, 0xb0b8cc);
+            slab(p, (0.0, 73.0, 31.0, 44.0), 0x5c84b8, 0x34548c);
+            p.fill(
+                &[(0.0, 96.0), (31.0, 96.0), (31.0, 117.0), (0.0, 117.0)],
+                |x, y| {
+                    mix(
+                        c(0xe8f4ff),
+                        c(0x5c88b8),
+                        0.5 + 0.5 * (y * 1.6 + (x * 0.3).sin()).sin(),
+                    )
+                },
+            );
+            for (x, col) in [(5.0f32, 0xff9cb8), (12.0, 0xffe07c), (19.0, 0x9ce8e0)] {
+                p.fill(
+                    &[
+                        (x - 0.8, 86.0),
+                        (x + 0.8, 86.0),
+                        (x + 3.4, 101.0),
+                        (x - 3.4, 101.0),
+                    ],
+                    |_, _| c(col),
+                );
+                p.soft(x, 84.0, 1.4, 1.6, 0.0, 0xffe4cc, 1.0);
+                p.stroke(
+                    &[(x - 3.2, 82.0), (x, 87.0), (x + 3.2, 82.0)],
+                    |_| 0.9,
+                    0xffe4cc,
+                    1.0,
+                );
+            }
+            p.stroke(&[(0.0, 121.0), (37.0, 121.0)], |_| 3.0, 0x7c5434, 1.0);
+        }
         _ => {
             // the street of the Vale, at evening, and the banners that he stands between
             hills(
@@ -1441,6 +1833,147 @@ pub(super) fn clothes(p: &mut Paint, t: Trade) {
                 );
             }
             p.gold(76.0, 157.0, 1.9);
+        }
+        Trade::Hall => {
+            p.on(&gown(9.0), cloth(0x101c54, 0x5878d0), |p| {
+                for k in 0..60 {
+                    let r = |q: f32| noise(k as f32, q);
+                    p.soft(
+                        4.0 + r(264.0) * 144.0,
+                        148.0 + r(265.0) * 40.0,
+                        1.0,
+                        1.0,
+                        0.0,
+                        0xf0f4ff,
+                        0.9,
+                    );
+                }
+            });
+            trim(p, &edge(9.0), 0x7484b0, 0xe4ecfc, 0xffffff, 3.6);
+            // a stole, as thin as breath
+            for d in [-1.0f32, 1.0] {
+                let q = |x: f32, y: f32| (76.0 + d * x, y);
+                for k in 0..9 {
+                    let k = k as f32 * 1.7;
+                    p.stroke(
+                        &curve(
+                            &[
+                                q(21.0 + k, 142.0),
+                                q(40.0 + k * 1.4, 150.0),
+                                q(52.0 + k * 1.6, 168.0),
+                                q(50.0 + k * 1.8, 198.0),
+                            ],
+                            false,
+                        ),
+                        |_| 2.4,
+                        [0xd8e4f8, 0x9cb0e0, 0xc0d0f0][(k as usize) % 3],
+                        0.8,
+                    );
+                }
+            }
+            star(p, (76.0, 157.0), 9.0, 0xfff0c8);
+        }
+        Trade::Needle => {
+            p.on(&gown(5.0), cloth(0x44502c, 0xb8c484), |_| {});
+            trim(p, &edge(5.0), 0x8c7448, 0xf4e8c8, 0xffffff, 3.4);
+            // stitches, very small ones
+            for d in [-1.0f32, 1.0] {
+                for k in 0..9 {
+                    let (x, y) = (76.0 + d * (24.0 + k as f32 * 2.2), 149.0 + k as f32 * 4.6);
+                    p.stroke(&[(x, y), (x + d * 0.8, y + 2.4)], |_| 1.1, 0xfff4d0, 0.9);
+                }
+            }
+            // the tape, round her neck: she would be lost without it
+            for v in [
+                [(56.0, 139.0), (50.0, 152.0), (51.0, 172.0), (48.0, 198.0)],
+                [
+                    (96.0, 137.0),
+                    (103.0, 151.0),
+                    (101.0, 172.0),
+                    (105.0, 198.0),
+                ],
+            ] {
+                let v = curve(&v, false);
+                p.stroke(&v, |_| 6.6, 0x9c6c1c, 1.0);
+                p.stroke(&v, |_| 5.4, 0xffdc70, 1.0);
+                p.chain(&v, 3.4, |p, q, k| {
+                    p.stroke(
+                        &[
+                            (q.0 - 2.4, q.1),
+                            (q.0 + if k % 3 == 0 { 2.0 } else { -0.4 }, q.1),
+                        ],
+                        |_| 0.8,
+                        0x4c2c18,
+                        1.0,
+                    )
+                });
+            }
+            // and a heart to put pins in
+            p.fill(
+                &curve(
+                    &[
+                        (76.0, 170.0),
+                        (69.0, 163.0),
+                        (70.0, 157.0),
+                        (76.0, 159.0),
+                        (82.0, 157.0),
+                        (83.0, 163.0),
+                    ],
+                    true,
+                ),
+                |x, y| {
+                    mix(
+                        c(0xf06868),
+                        c(0x8c2030),
+                        (x - 68.0) * 0.04 + (y - 157.0) * 0.02,
+                    )
+                },
+            );
+            for (x, y, col) in [
+                (73.0f32, 154.0f32, 0xa0e8f0),
+                (77.0, 153.0, 0xffe88c),
+                (81.0, 154.6, 0xffffff),
+            ] {
+                p.stroke(
+                    &[(x, y), (76.0 + (x - 76.0) * 0.6, 161.0)],
+                    |_| 0.7,
+                    0xe8ecf4,
+                    1.0,
+                );
+                p.bead(x, y, 1.4, 0x5c6878, col, 0xffffff);
+            }
+        }
+        Trade::Brush => {
+            p.on(&gown(18.0), cloth(0x7c7c98, 0xf4f0ec), |p| {
+                for k in 0..26 {
+                    // (he does not stop to wipe them)
+                    let r = |q: f32| noise(k as f32, q);
+                    let col = [0x5c98d0, 0xe8a048, 0xd86c84, 0x58a884, 0xa8b8d8]
+                        [(r(266.0) * 4.99) as usize];
+                    p.soft(
+                        8.0 + r(267.0) * 136.0,
+                        152.0 + r(268.0) * 36.0,
+                        1.2 + 2.4 * r(269.0),
+                        1.0 + 1.6 * r(270.0),
+                        r(271.0) * 3.0,
+                        col,
+                        1.0,
+                    );
+                }
+            });
+            p.stroke(&edge(18.0), |_| 2.0, 0xb0a8b8, 1.0);
+            p.chain(
+                &[
+                    (60.0, 142.0),
+                    (70.0, 158.0),
+                    (76.0, 160.0),
+                    (83.0, 157.0),
+                    (92.0, 141.0),
+                ],
+                3.0,
+                |p, q, _| p.soft(q.0, q.1, 1.0, 1.0, 0.0, 0x1c1420, 1.0),
+            );
+            p.bead(76.0, 162.0, 3.4, 0x6c84a8, 0xe0ecf8, 0xffffff);
         }
         _ => {
             // plates, like leaves, one over another; and a green cloak, that he folds himself
@@ -2325,6 +2858,223 @@ pub(super) fn worn(p: &mut Paint, l: &Look) {
                     p.soft(x + b.cos() * 3.4, y + b.sin() * 3.2, 2.1, 2.1, 0.0, pt, 1.0);
                 }
                 p.bead(x, y, 1.9, 0x9c6410, m, 0xffffff);
+            }
+        }
+        Trade::Hall => {
+            // wound up, and wound again; and the star that the place is called for
+            p.fill(
+                &(0..20)
+                    .map(|j| {
+                        let a = j as f32 / 20.0 * TAU;
+                        (1.0 + a.cos() * 14.0, -46.0 + a.sin() * 8.4)
+                    })
+                    .collect::<Vec<V>>(),
+                |x, _| mix(c(l.hue[1]), c(l.hue[0]), 0.6 + x * 0.02),
+            );
+            for (r, n) in [(12.4f32, 17), (7.0, 11), (2.4, 5)] {
+                for j in 0..n {
+                    // (from the back of it to the front)
+                    let a =
+                        -PI * 0.5 + j as f32 / n as f32 * PI * if j % 2 == 0 { 1.0 } else { -1.0 };
+                    let q = (
+                        1.0 + a.cos() * r * if j % 4 < 2 { 1.0 } else { -1.0 },
+                        -47.0 + a.sin() * r * 0.6,
+                    );
+                    leaf(
+                        p,
+                        q,
+                        5.6,
+                        (q.1 + 47.0).atan2(q.0 - 1.0) + 1.0,
+                        l.hue[0],
+                        l.hue[2],
+                    );
+                }
+            }
+            let v = brow(-28.0);
+            for (k, q) in v.iter().enumerate().step_by(3) {
+                if q.0.abs() < w - 1.0 {
+                    p.pearl(q.0, q.1, if k % 2 == 0 { 1.6 } else { 1.1 });
+                }
+            }
+            star(p, (-w * 0.66, -35.0), 11.0, 0xfff0c0);
+            for s in [-1.0f32, 1.0] {
+                // what has got loose; it knew where to
+                let x = s * (w - 0.4);
+                let v = curve(
+                    &[
+                        (x, 8.0),
+                        (x + s * 3.4, 16.0),
+                        (x + s * 0.2, 26.0),
+                        (x + s * 3.0, 36.0),
+                        (x - s * 0.4, 45.0),
+                    ],
+                    false,
+                );
+                p.stroke(&v, |t| 3.0 * (1.0 - t) + 0.5, l.hue[1], 1.0);
+                p.stroke(&v, |t| 1.0 * (1.0 - t) + 0.3, l.hue[2], 0.9);
+                star(p, (s * (l.shape[4].0 + 0.6), 10.0), 4.6, 0xfff0c0);
+            }
+        }
+        Trade::Needle => {
+            // a knot, that was done in a hurry; and two of the long ones, to hold it
+            for (a, b, col) in [
+                ((-16.0f32, -58.0f32), (17.0f32, -41.0f32), 0xf0c868),
+                ((21.0, -58.0), (-12.0, -41.0), 0xe8ecf4),
+            ] {
+                p.stroke(&[a, b], |_| 2.2, 0x4c3424, 1.0);
+                p.stroke(&[a, b], |_| 1.2, col, 1.0);
+                p.bead(a.0, a.1, 2.6, 0x7c2430, 0xf07868, 0xffffff);
+            }
+            let knot: Vec<V> = (0..18)
+                .map(|j| {
+                    let a = j as f32 / 18.0 * TAU;
+                    (2.0 + a.cos() * 13.5, -48.5 + a.sin() * 9.0)
+                })
+                .collect();
+            p.fill(&knot, |x, y| {
+                mix(c(l.hue[1]), c(l.hue[0]), 0.3 + (x + y + 48.0) * 0.02)
+            });
+            for k in 0..8 {
+                let r = 2.4 + k as f32 * 1.4;
+                let v: Vec<V> = (0..9)
+                    .map(|j| {
+                        let a = j as f32 / 8.0 * 3.6 + k as f32 * 0.9;
+                        (2.0 + a.cos() * r, -48.5 + a.sin() * r * 0.66)
+                    })
+                    .collect();
+                p.stroke(
+                    &v,
+                    |t| 0.4 + 1.0 * (t * PI).sin(),
+                    l.hue[[2, 0][k % 2]],
+                    0.85,
+                );
+            }
+            for s in [-1.0f32, 1.0] {
+                for k in 0..3 {
+                    let k = k as f32;
+                    let x = s * (w - 2.0 + k);
+                    let v = curve(
+                        &[
+                            (x, 7.0),
+                            (x + s * (4.0 - k), 15.0),
+                            (x + s * (0.4 + k), 25.0),
+                            (x + s * (4.0 - k * 2.0), 36.0 - k * 4.0),
+                        ],
+                        false,
+                    );
+                    p.stroke(&v, |t| 2.2 * (1.0 - t) + 0.4, l.hue[1], 1.0);
+                    p.stroke(&v, |t| 0.8 * (1.0 - t) + 0.2, l.hue[2], 0.8);
+                }
+            }
+            strands(
+                p,
+                l,
+                &[
+                    (9.0, -33.0),
+                    (-3.0, -25.0),
+                    (-15.0, -17.0),
+                    (-w - 0.6, -7.0),
+                ],
+                &[
+                    (7.0, -42.0),
+                    (-9.0, -37.0),
+                    (-w + 1.0, -27.0),
+                    (-w - 3.0, -10.0),
+                ],
+                13,
+                0.0,
+                0.0,
+            );
+            strands(
+                p,
+                l,
+                &[(8.0, -33.0), (14.0, -24.0), (w - 3.0, -15.0)],
+                &[(8.0, -42.0), (18.0, -35.0), (w + 1.0, -19.0)],
+                9,
+                0.0,
+                0.16,
+            );
+            // a blue thread, that she is keeping there for the present
+            p.stroke(
+                &curve(
+                    &[
+                        (w + 8.0, -15.0),
+                        (w + 1.0, -8.0),
+                        (w + 3.0, 4.0),
+                        (w + 9.0, 16.0),
+                        (w + 4.0, 30.0),
+                        (w + 9.0, 44.0),
+                    ],
+                    false,
+                ),
+                |_| 1.1,
+                0x70c0f0,
+                1.0,
+            );
+            // "There are three," says Ithwen
+            let (mx, my) = (-l.mouth.1 * 0.5 + t * 0.6, l.mouth.0);
+            for (k, col) in [0xf05c5c, 0xffe070, 0x74c8f0].into_iter().enumerate() {
+                let k = k as f32;
+                let (a, b) = (
+                    (mx - k * 1.6, my + 0.4),
+                    (mx - 5.6 - k * 3.0, my + 7.6 - k * 2.6),
+                );
+                p.stroke(&[a, b], |_| 1.7, 0x5c4c50, 0.8);
+                p.stroke(&[a, b], |_| 0.9, 0xf8fcff, 1.0);
+                p.bead(b.0, b.1, 1.8, 0x5c3038, col, 0xffffff);
+            }
+        }
+        Trade::Brush => {
+            // moonsilver: on his cheek, and in his hair, for he pushes it back
+            p.stroke(
+                &curve(&[(-19.0, 11.0), (-14.0, 13.4), (-9.6, 13.0)], false),
+                |u| 0.6 + 2.0 * (u * PI).sin(),
+                0xc8dcf4,
+                0.95,
+            );
+            p.stroke(
+                &curve(&[(-17.6, 15.4), (-14.0, 16.8), (-11.6, 16.6)], false),
+                |u| 0.4 + 1.3 * (u * PI).sin(),
+                0xc8dcf4,
+                0.9,
+            );
+            for k in 0..7 {
+                let x = -9.0 - k as f32 * 2.0;
+                p.stroke(
+                    &curve(
+                        &[
+                            (x, -44.0 + k as f32 * 1.6),
+                            (x - 6.0, -35.0 + k as f32 * 1.5),
+                            (x - 9.0, -22.0 + k as f32),
+                        ],
+                        false,
+                    ),
+                    |u| 1.5 * (u * PI).sin(),
+                    [0xe8f4ff, 0xa8c0e0][k % 2],
+                    0.95,
+                );
+            }
+            // two brushes, that he has been looking for
+            for (a, b, col) in [
+                ((w + 14.0, -27.0), (w - 2.6, 3.0), 0xe8f4ff),
+                ((w + 6.0, -34.0), (w - 6.0, -4.0), 0x6cb0e0),
+            ] {
+                let at = |u: f32| (a.0 + (b.0 - a.0) * u, a.1 + (b.1 - a.1) * u);
+                p.stroke(&[at(0.2), b], |_| 3.0, 0x2c1814, 1.0);
+                p.stroke(&[at(0.3), b], |_| 1.8, 0xc8743c, 1.0);
+                p.stroke(&[at(0.16), at(0.34)], |_| 3.0, 0xd8dce8, 1.0);
+                p.stroke(
+                    &[at(0.18), at(-0.16)],
+                    |u| 4.4 * (1.0 - u * u) + 0.3,
+                    0x3c2c34,
+                    1.0,
+                );
+                p.stroke(
+                    &[at(0.06), at(-0.18)],
+                    |u| 3.6 * (1.0 - u * u) + 0.3,
+                    col,
+                    1.0,
+                );
             }
         }
         _ => {

@@ -71,7 +71,7 @@ row 217 189 0.0.0.1.0.77.0 0.110.0.1.0.73.94 0.0.0.1.0.19.0 0.0.0.1.0.73.0 0.109
 row 218 190 0.0.0.1.0.179.0 0.0.0.1.0.53.0 0.0.0.1.0.11.0 0.0.0.1.0.217.0 0.0.0.1.0.139.0 0.0.0.1.0.113.0 4.0.0.1.0.31.0 4.0.0.1.0.77.0 0.0.0.1.0.19.0 0.0.0.1.0.73.0 0.0.0.1.0.91.0 0.0.0.1.0.97.0 0.0.0.1.0.99.0 0.0.0.1.0.173.0 0.0.0.1.0.51.0
 row 219 191 0.0.0.1.0.157.0 0.110.0.1.0.77.215 0.0.0.1.0.119.0 0.0.0.1.0.33.0 0.110.0.1.0.99.94 4.0.0.1.0.151.0 4.0.0.1.0.117.0 0.0.0.1.0.179.0 0.110.0.1.0.173.215 0.0.0.1.0.53.0 0.110.0.1.0.157.94 0.0.0.1.0.11.0
 row 220 193 0.0.0.1.0.217.0 0.0.0.1.0.139.0 0.0.0.1.0.113.0 4.0.0.1.0.31.0 4.0.0.1.0.77.0 0.0.0.1.0.19.0 0.0.0.1.0.73.0 0.0.0.1.0.91.0
-folk npc:6 199 214 0 | Aunt Mirewen | 6 199 214 | Come in quietly. If thou canst not, come in; and be quiet afterwards. | That is I, in the gold one. Everybody says how like my daughter I look. I have no daughter. | It begins at noon. It ends when it is over. Sometimes there is a bit of the next day left. | $face 4 | $dress 28408c d8e4f8
+folk npc:6 199 214 0 | Aunt Mirewen | 6 199 214 | Come in quietly. If thou canst not, come in; and be quiet afterwards. | That is I, in the gold one. Everybody says how like my daughter I look. I have no daughter. | It begins at noon. It ends when it is over. Sometimes there is a bit of the next day left. | $face 4 | $dress 28408c d8e4f8 | $portrait mirewen
 folk npc:3 203 211 0 | Tamsil | 6 203 211 | Cold tea of moonpetals. It tastes of nothing at all, and then one remembers it for a week. | Somebody asked me for ale, once. We still talk of him. | $face 2 | $dress 4c8c78 f0f0d8 | $sells rosetea,bread,moonpetal
 # The dancers' floors, before the great temple of Kanakpur and in the quiet
 # south square of Suryagarh (`game/shows.rs`).
@@ -6930,8 +6930,8 @@ lua end)
 # The dance is drawn from letters (`picture "steps:htul"`): what the fourth
 # does in each of four beats, a hand, a turn, under an arm, a leap, or - for
 # nobody knows.
-folk npc:12 203 209 0 | Ithwen who mends | 6 203 209 | Petals, by the hundred. They will sit down in them. | Hold still. No: that was not to thee. It was to the sleeve. | $face 3
-folk npc:12 196 219 0 | Caelion the painter | 6 196 219 | I have been doing this one bit of water since the thaw. Not this thaw. | Do not look at the picture. Look at what it is looking at. | $face 1
+folk npc:12 203 209 0 | Ithwen who mends | 6 203 209 | Petals, by the hundred. They will sit down in them. | Hold still. No: that was not to thee. It was to the sleeve. | $face 3 | $portrait ithwen
+folk npc:12 196 219 0 | Caelion the painter | 6 196 219 | I have been doing this one bit of water since the thaw. Not this thaw. | Do not look at the picture. Look at what it is looking at. | $face 1 | $portrait caelion
 folk npc:6 191 212 0 | Borin at the back | 6 191 212 | *is asleep* | *is asleep, but with great attention* | Zzz. Three. Zzz. | $face 1 | $size 78 | $dress 7c3420 c87830
 folk npc:6 38 82 0 | Old Linnet | 6 38 82 | They lay better if one sings. They lay best if one stops. | I was going to sit down, a while ago. I have been going to for some time. | $face 5 | $dress 4870a8 f0ece0
 folk npc:6 40 81 0 | Pippa | 6 40 81 | Gran says mind the brown one. She says it of every one of them. | *goes round the hen, on her toes, without seeming to notice it* | $face 6 | $dress 6c94c0 f0ece0
