@@ -39,7 +39,7 @@ row 296 117 5.47.41.1.0.75.0 5.0.41.1.0.112.0 5.0.41.1.0.149.0 5.0.41.1.0.186.0 
 row 297 120 4.17.0.1.0.120.0 4.0.0.1.0.120.0 4.109.132.1.0.120.15 4.0.0.1.0.120.0 4.0.0.1.0.120.0 4.109.132.1.0.120.15
 row 297 117 4.109.4.1.0.120.19
 row 297 131 4.109.132.1.0.120.17
-folk npc:6 127 297 0 | Begum Noor | 6 127 297 | Come in, come in. Shoes by the door; one of them always comes back. | I danced here for twenty years. Now I count the lamp-oil, and my knees thank me. | The pictures are not for sale. I have been asked by two princes and a dentist. | $face 4 | $dress 7030a0 e8c468
+folk npc:6 127 297 0 | Begum Noor | 6 127 297 | Come in, come in. Shoes by the door; one of them always comes back. | I danced here for twenty years. Now I count the lamp-oil, and my knees thank me. | The pictures are not for sale. I have been asked by two princes and a dentist. | $face 4 | $dress 7030a0 e8c468 | $portrait noor
 folk npc:3 130 294 0 | Chhotu | 6 130 294 | Rose sherbet! Mango! Rose AND mango! | They drink more than an elephant, after the turning. I have measured. | $face 2 | $dress e08828 1c1014 | $sells rosetea,bread
 # The Hall of the Evening Star, in Amberwood, under the golden tree: the elves'
 # house of dancers (`game/shows.rs`, `bake/moonhall.rs`), and four paintings.
@@ -2932,9 +2932,9 @@ lua end)
 # The Short Noon, at Kanakpur: written in Lua. Three shadows give three
 # bearings, and they cross where somebody is drinking the daylight. What the
 # library has (`read`) opens one of its ends; `eclipse` puts out the sun.
-folk npc:6 128 268 0 | Revati Joshi | | Do not lean on the hours. | Late. Everyone is late. I have it to the breath. | $face 2 | $dress 2c5a7c 1c181c
-folk npc:6 129 297 0 | Govind the drummer | | Weddings. It is all weddings, now. | Dha. Dhin. Dhin. Dha. | $face 1 | $dress b84a34 1c181c
-folk npc:6 134 291 0 | Old Mohan the player | | I have been a king for thirty years, and my feet hurt. | A pause, that is the whole of it. A PAUSE. | $face 4 | $dress 3a5a9c e0dcd0
+folk npc:6 128 268 0 | Revati Joshi | | Do not lean on the hours. | Late. Everyone is late. I have it to the breath. | $face 2 | $dress 2c5a7c 1c181c | $portrait revati
+folk npc:6 129 297 0 | Govind the drummer | | Weddings. It is all weddings, now. | Dha. Dhin. Dhin. Dha. | $face 1 | $dress b84a34 1c181c | $portrait govind
+folk npc:6 134 291 0 | Old Mohan the player | | I have been a king for thirty years, and my feet hurt. | A pause, that is the whole of it. A PAUSE. | $face 4 | $dress 3a5a9c e0dcd0 | $portrait mohan
 quest 16 The Short Noon
 lua -- The Short Noon: there are four minutes gone out of the middle of the day.
 lua
@@ -4757,7 +4757,7 @@ place 156 293 Mallappa's yard
 row 291 155 4.109.4.1.0.120.23 4.0.0.1.0.120.0 4.109.4.1.0.120.18 4.0.0.1.0.120.0 4.109.4.1.0.120.23
 row 293 159 4.109.4.1.0.120.15
 row 292 157 4.109.4.1.0.120.24
-folk npc:6 156 293 0 | Mallappa the stone-cutter | 6 156 293 | *runs his thumb along an edge, and frowns* | Granite argues. Soapstone listens. | Stand out of my light. Not that it matters. | $face 5 | $dress 8c7450 d8d0c0
+folk npc:6 156 293 0 | Mallappa the stone-cutter | 6 156 293 | *runs his thumb along an edge, and frowns* | Granite argues. Soapstone listens. | Stand out of my light. Not that it matters. | $face 5 | $dress 8c7450 d8d0c0 | $portrait mallappa
 quest 23 The One Who Stepped Down
 lua -- The One Who Stepped Down: a dancer of stone has left her place.
 lua about("Begum Noor", "at the door of the Hall of Mirrors, in Kanakpur",

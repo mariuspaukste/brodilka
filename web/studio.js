@@ -931,7 +931,8 @@ const Studio = (() => {
       ['aelindra', 'An elven lady, and chessmen'], ['liriel', 'A young elf, with daisies'], ['faelar', 'An elf of the guard, in a winged helm'],
       ['mirewen', 'An elven lady, and lamps'], ['ithwen', 'An elf who sews, with pins'], ['caelion', 'An elven painter, by night'],
       ['savitri', 'An old dancer, by moonlight'], ['kamala', 'A temple dancer'], ['phulmati', 'A garland-seller'], ['nandu', 'A boatman, in a turban'],
-      ['moss', 'An old wizard, and a heron'], ['kamakshi', 'An old nurse, in a green veil'],
+      ['revati', 'A keeper of the sundial'], ['govind', 'A drummer'], ['mohan', 'An old player, as a king'], ['mallappa', 'A blind stone-cutter'],
+      ['noor', 'A lady of the Hall of Mirrors'], ['moss', 'An old wizard, and a heron'], ['kamakshi', 'An old nurse, in a green veil'],
       ['fathom', 'A pirate captain'], ['sujavani', 'Empress Sujavani'], ['vanth', 'Emperor Vanth'], ['profile', 'The Empress, in a book'],
       ['throne', 'The Empress, on her lotus'], ['poster', 'The Empress, on a poster'], ['elephant', 'The Empress, on an elephant']];
     function person(id, text) {
