@@ -170,3 +170,10 @@ be beautiful. What makes them so, learnt by getting it wrong first:
 - An oval, with a round chin. Slim ears, close to the head: big ones make a goblin.
 - Hair is most of it: `strands()` draws it lock by lock between two edges, with the light
   across all of them at the one place. The top of the head is round, the hairline low.
+
+## Kanakpur
+
+`src/bake/portraits_kanakpur.rs`: people, painted with the elves' soft light (`elves::face()`)
+and with round ears. `years()` is laid on afterwards, by `age`: laughter first (beside the
+mouth, at the ends of the eyes), and the brow only over 0.6. An old face keeps bright eyes.
+What tells them apart: how the jasmine is worn, the gold, the turban; and the place behind.

@@ -457,7 +457,7 @@ pub(super) fn far_off(t: Trade, x: f32, y: f32) -> C {
 }
 
 /// A leaf: it lies along `a`, and there is a line down it.
-fn leaf(p: &mut Paint, (x, y): V, r: f32, a: f32, dk: u32, lt: u32) {
+pub(super) fn leaf(p: &mut Paint, (x, y): V, r: f32, a: f32, dk: u32, lt: u32) {
     let at = |u: f32, v: f32| {
         (
             x + (u * a.cos() - v * a.sin()) * r,
@@ -482,7 +482,7 @@ fn leaf(p: &mut Paint, (x, y): V, r: f32, a: f32, dk: u32, lt: u32) {
     p.stroke(&[at(-1.2, 0.0), at(1.0, 0.0)], |_| 0.6, dk, 0.8);
 }
 /// A star with four points; the long ones up and down.
-fn star(p: &mut Paint, (x, y): V, r: f32, col: u32) {
+pub(super) fn star(p: &mut Paint, (x, y): V, r: f32, col: u32) {
     p.glow(x, y, r * 1.6, col, 0.35);
     for (dx, dy) in [(0.0, 1.0f32), (0.62, 0.0)] {
         p.stroke(
@@ -493,14 +493,14 @@ fn star(p: &mut Paint, (x, y): V, r: f32, col: u32) {
         );
     }
 }
-fn slab(p: &mut Paint, (x, y, w, h): (f32, f32, f32, f32), a: u32, b: u32) {
+pub(super) fn slab(p: &mut Paint, (x, y, w, h): (f32, f32, f32, f32), a: u32, b: u32) {
     p.fill(
         &[(x, y), (x + w, y), (x + w, y + h), (x, y + h)],
         |px, _| mix(c(a), c(b), (px - x) / w),
     );
 }
 /// Water, from `y` down: rows of light.
-fn water(p: &mut Paint, y0: f32, near: u32, deep: u32, lit: u32, at: f32) {
+pub(super) fn water(p: &mut Paint, y0: f32, near: u32, deep: u32, lit: u32, at: f32) {
     p.fill(
         &[(0.0, y0), (150.0, y0), (150.0, 186.0), (0.0, 186.0)],
         |x, y| {
@@ -514,7 +514,7 @@ fn water(p: &mut Paint, y0: f32, near: u32, deep: u32, lit: u32, at: f32) {
         },
     );
 }
-fn hills(p: &mut Paint, v: &[V], lit: u32, dk: u32) {
+pub(super) fn hills(p: &mut Paint, v: &[V], lit: u32, dk: u32) {
     let mut v = v.to_vec();
     v.extend([(150.0, 186.0), (0.0, 186.0)]);
     p.fill(&v, |x, y| {
@@ -2096,7 +2096,7 @@ fn ears(p: &mut Paint, l: &Look) {
 
 /// Hair, between two edges, from the root to the end: every strand of it by
 /// itself, and the light across them all at the one place.
-fn strands(p: &mut Paint, l: &Look, a: &[V], b: &[V], n: usize, wave: f32, shade: f32) {
+pub(super) fn strands(p: &mut Paint, l: &Look, a: &[V], b: &[V], n: usize, wave: f32, shade: f32) {
     let [dk, md, lt] = l.hue;
     let (a, b) = (curve(a, false), curve(b, false));
     let m = a.len().min(b.len());
@@ -2238,7 +2238,7 @@ pub(super) fn hair_behind(p: &mut Paint, l: &Look) {
 }
 
 /// And before: from a parting, over the temples, and down.
-fn hair_before(p: &mut Paint, l: &Look) {
+pub(super) fn hair_before(p: &mut Paint, l: &Look) {
     let (w, part) = (l.shape[3].0, l.turn * 0.8);
     for s in [1.0f32, -1.0] {
         let sh = if s < 0.0 { -0.08 } else { 0.12 };

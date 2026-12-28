@@ -540,7 +540,7 @@ fn palette(px: &[C], n: usize) -> Vec<C> {
     pal
 }
 
-pub const PORTRAITS: [&str; 34] = [
+pub const PORTRAITS: [&str; 38] = [
     "sujavani",
     "kamakshi",
     "vanth",
@@ -575,6 +575,10 @@ pub const PORTRAITS: [&str; 34] = [
     "mirewen",
     "ithwen",
     "caelion",
+    "savitri",
+    "kamala",
+    "phulmati",
+    "nandu",
 ];
 pub fn portrait(name: &str) -> Option<Vec<u8>> {
     Some(match name {
@@ -605,6 +609,10 @@ pub fn portrait(name: &str) -> Option<Vec<u8>> {
         "mirewen" => of_velaquara(&elves::MIREWEN),
         "ithwen" => of_velaquara(&elves::ITHWEN),
         "caelion" => of_velaquara(&elves::CAELION),
+        "savitri" => of_velaquara(&kanakpur::SAVITRI),
+        "kamala" => of_velaquara(&kanakpur::KAMALA),
+        "phulmati" => of_velaquara(&kanakpur::PHULMATI),
+        "nandu" => of_velaquara(&kanakpur::NANDU),
         "vanth" => vanth(),
         "fathom" => fathom(),
         "moss" => moss(),
@@ -5012,6 +5020,8 @@ fn sitting(m: &Made) -> Vec<u8> {
 
 #[path = "portraits_elves.rs"]
 mod elves;
+#[path = "portraits_kanakpur.rs"]
+mod kanakpur;
 
 /// What somebody does: it decides their clothes, and what is behind them.
 #[derive(Clone, Copy, PartialEq)]
@@ -5046,10 +5056,22 @@ enum Trade {
     Hall,
     Needle,
     Brush,
+    // ---- in Kanakpur: the temple steps, the dancers' door, a stall, the river
+    Steps,
+    Dance,
+    Garland,
+    River,
 }
 impl Trade {
     fn elven(self) -> bool {
-        self as u8 >= Trade::Leaves as u8
+        (Trade::Leaves as u8..=Trade::Brush as u8).contains(&(self as u8))
+    }
+    fn kanakpur(self) -> bool {
+        self as u8 >= Trade::Steps as u8
+    }
+    /// (whose light is laid on softly)
+    fn soft(self) -> bool {
+        self.elven() || self.kanakpur()
     }
 }
 #[derive(Clone, Copy, PartialEq)]
@@ -5664,6 +5686,7 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
     let trade = l.trade;
     let mut p = Paint::new(|x, y| match trade {
         t if t.elven() => elves::far_off(t, x, y),
+        t if t.kanakpur() => kanakpur::far_off(t, x, y),
         Trade::Watch => c(evening(x, y)),
         Trade::Lute => mix(c(0x141838), c(0x44305c), ease(0.0, 170.0, y)),
         Trade::Ferry => mix(c(0x90b4bc), c(0xf0dcb8), ease(0.0, 96.0, y)),
@@ -5676,6 +5699,7 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
         Trade::Ribbon => behind_the_counter(&mut p),
         Trade::Mutual => behind_the_desk(&mut p),
         t if t.elven() => elves::behind(&mut p, t),
+        t if t.kanakpur() => kanakpur::behind(&mut p, t),
         t => behind_the_five(&mut p, t),
     }
     let (body, head) = ((1.16, (-12.5, -9.0)), (1.34, (75.0, 82.0)));
@@ -5684,8 +5708,10 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
         p.tilt = l.tilt;
     };
     as_head(&mut p);
-    if trade.elven() {
-        elves::hair_behind(&mut p, l);
+    if trade.soft() {
+        if l.hair != Hair::Bald {
+            elves::hair_behind(&mut p, l);
+        }
     } else {
         hair_behind(&mut p, l);
     }
@@ -5694,8 +5720,8 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
     let skin = l.skin;
     let stout = if l.shape[5].0 > 24.5 && trade == Trade::Mutual {
         4.0
-    } else if trade.elven() {
-        if l.lash < 0.5 {
+    } else if trade.soft() {
+        if l.lash < 0.5 || l.shape[5].0 > 24.5 {
             -0.6
         } else {
             -3.6
@@ -5727,7 +5753,7 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
             )
         },
         |p| {
-            let under = if trade.elven() { skin.dark } else { skin.deep };
+            let under = if trade.soft() { skin.dark } else { skin.deep };
             p.soft(76.0, 132.0, 32.0, 17.0, 0.05, under, 0.95);
             p.soft(90.0, 140.0, 9.0, 18.0, -0.1, under, 0.5);
         },
@@ -5735,6 +5761,7 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
     match trade {
         Trade::Watch | Trade::Ribbon | Trade::Mutual => clothes(&mut p, trade, &skin),
         t if t.elven() => elves::clothes(&mut p, t),
+        t if t.kanakpur() => kanakpur::clothes(&mut p, t),
         t => clothes_of_the_five(&mut p, t),
     }
     as_head(&mut p);
@@ -5744,10 +5771,14 @@ fn of_velaquara(l: &Look) -> Vec<u8> {
         jaw: 1.0,
         turn: l.turn,
     });
-    if trade.elven() {
+    if trade.soft() {
         elves::face(&mut p, l);
         p.bones = None;
-        elves::worn(&mut p, l);
+        if trade.elven() {
+            elves::worn(&mut p, l);
+        } else {
+            kanakpur::worn(&mut p, l);
+        }
     } else {
         countenance(&mut p, l);
         p.bones = None;

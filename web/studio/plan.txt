@@ -4513,10 +4513,10 @@ lua end)
 # What the Hands Said, at Kanakpur: written in Lua. The dancers' signs are
 # drawn from letters (`picture "hands:cba"`): a the lotus, b the deer, c the
 # half moon, d the bee, e the flag, f the river.
-folk npc:6 150 268 0 | Savitri Amma | 6 150 268 | *beats time upon her knee, with one finger* | *shuts her eyes; the third girl is late* | $face 5 | $dress 8c3040 d8d4cc
-folk npc:6 140 264 0 | Kamala the dancer | 6 140 264 | Ta ka di mi. Ta ka jo nu. | One takes the bells off last. | $face 6 | $dress 14705c 140c0c
-folk npc:6 130 281 0 | Phulmati the garland-seller | 6 130 281 | Jasmine for the hair, marigold for the god. | They were awake before thee. Smell. | $face 3 | $dress e08828 1c1014 | $sells rosetea
-folk npc:6 140 297 0 | Nandu the boatman | 6 140 297 | Over, or back? | She is low, for the month. | $face 1 | $dress d8d0c0 1c1014
+folk npc:6 150 268 0 | Savitri Amma | 6 150 268 | *beats time upon her knee, with one finger* | *shuts her eyes; the third girl is late* | $face 5 | $dress 8c3040 d8d4cc | $portrait savitri
+folk npc:6 140 264 0 | Kamala the dancer | 6 140 264 | Ta ka di mi. Ta ka jo nu. | One takes the bells off last. | $face 6 | $dress 14705c 140c0c | $portrait kamala
+folk npc:6 130 281 0 | Phulmati the garland-seller | 6 130 281 | Jasmine for the hair, marigold for the god. | They were awake before thee. Smell. | $face 3 | $dress e08828 1c1014 | $sells rosetea | $portrait phulmati
+folk npc:6 140 297 0 | Nandu the boatman | 6 140 297 | Over, or back? | She is low, for the month. | $face 1 | $dress d8d0c0 1c1014 | $portrait nandu
 quest 22 What the Hands Said
 lua -- What the Hands Said: three signs, every evening, at moonrise.
 lua about("Kamala the dancer", "by the dancing-floor of the great temple, in Kanakpur",
