@@ -30,7 +30,7 @@ fn hex(c: u32) -> String {
 }
 
 /// a baked icon ("#k" into the icon sheet), or the item's emoji
-fn icon(d: &ItemDef) -> String {
+pub(crate) fn icon(d: &ItemDef) -> String {
     match crate::bake::icons::icon_index(d.id) {
         Some(k) => format!("#{k}"),
         None => d.icon.to_string(),
@@ -38,16 +38,16 @@ fn icon(d: &ItemDef) -> String {
 }
 
 #[derive(Default)]
-struct Row {
-    icon: String,
-    text: String,
-    sub: String,
-    bar: f32,
-    btns: Vec<(String, String)>,
-    dim: bool,
+pub(crate) struct Row {
+    pub(crate) icon: String,
+    pub(crate) text: String,
+    pub(crate) sub: String,
+    pub(crate) bar: f32,
+    pub(crate) btns: Vec<(String, String)>,
+    pub(crate) dim: bool,
 }
 impl Row {
-    fn new(icon: &str, text: &str, sub: &str) -> Row {
+    pub(crate) fn new(icon: &str, text: &str, sub: &str) -> Row {
         Row {
             icon: icon.into(),
             text: text.into(),
@@ -56,11 +56,11 @@ impl Row {
             ..Default::default()
         }
     }
-    fn btn(mut self, l: &str, cmd: &str) -> Row {
+    pub(crate) fn btn(mut self, l: &str, cmd: &str) -> Row {
         self.btns.push((l.into(), cmd.into()));
         self
     }
-    fn json(&self) -> String {
+    pub(crate) fn json(&self) -> String {
         let mut s = format!(
             "{{\"i\":{},\"t\":{},\"s\":{}",
             esc(&self.icon),
@@ -85,24 +85,24 @@ impl Row {
     }
 }
 
-struct WinJ {
-    id: &'static str,
-    title: String,
-    head: Vec<String>,
-    rows: Vec<Row>,
-    foot: Vec<(String, String)>,
-    tabs: Vec<(String, String, bool)>,
+pub(crate) struct WinJ {
+    pub(crate) id: &'static str,
+    pub(crate) title: String,
+    pub(crate) head: Vec<String>,
+    pub(crate) rows: Vec<Row>,
+    pub(crate) foot: Vec<(String, String)>,
+    pub(crate) tabs: Vec<(String, String, bool)>,
     /// a baked figure to show: atlas id, frame, frame size, anchor
-    doll: Option<(u32, usize, usize, usize, f32, f32)>,
+    pub(crate) doll: Option<(u32, usize, usize, usize, f32, f32)>,
     /// a teller's portrait: its place on the sheet of faces (`bake/faces.rs`)
-    face: Option<usize>,
+    pub(crate) face: Option<usize>,
     /// a book's plate, to be had of `book_plate`
-    plate: Option<String>,
+    pub(crate) plate: Option<String>,
     /// a month of the calendar, as it is written
-    grid: Option<String>,
+    pub(crate) grid: Option<String>,
 }
 impl WinJ {
-    fn new(id: &'static str, title: &str) -> WinJ {
+    pub(crate) fn new(id: &'static str, title: &str) -> WinJ {
         WinJ {
             id,
             title: title.into(),
@@ -116,10 +116,10 @@ impl WinJ {
             grid: None,
         }
     }
-    fn foot(&mut self, l: &str, c: &str) {
+    pub(crate) fn foot(&mut self, l: &str, c: &str) {
         self.foot.push((l.into(), c.into()));
     }
-    fn json(&self) -> String {
+    pub(crate) fn json(&self) -> String {
         let mut s = format!(
             "{{\"id\":{},\"title\":{},\"head\":[",
             esc(self.id),
@@ -1100,6 +1100,13 @@ impl Game {
                 for (l, cmd) in self.heart_asks(i) {
                     w.foot(&l, &cmd);
                 }
+                if v == V_ALCHEMIST {
+                    let (said, asks) = self.alchemy_asks(i);
+                    w.head.extend(said);
+                    for (l, cmd) in asks {
+                        w.foot(&l, &cmd);
+                    }
+                }
                 let spurns = self.spurns(i);
                 if !spurns && !self.wares(i).is_empty() {
                     w.foot("Buy", &format!("vendor:{}:buy", id));
@@ -1739,25 +1746,7 @@ impl Game {
                 }
                 w
             }
-            Win::Alchemy => {
-                let mut w = WinJ::new("alchemy", "Alchemy");
-                w.head.push(format!("Alchemy {:.1}", pl.sk(ALCHEMY)));
-                for &(id, regs, min) in crate::game::alchemy::BREWS {
-                    let d = &ITEMS[item_idx(id)];
-                    let ch = self.brew_chance(min);
-                    let names: Vec<&str> = regs.iter().map(|r| ITEMS[item_idx(r)].name).collect();
-                    let have = regs.iter().all(|r| pl.count(item_idx(r)) > 0);
-                    let mut r = Row::new(
-                        &icon(d),
-                        d.name,
-                        &format!("{} · {:.0}% success", names.join(" + "), ch * 100.0),
-                    )
-                    .btn("Brew", &format!("brew:{id}"));
-                    r.dim = !have || ch <= 0.0;
-                    w.rows.push(r);
-                }
-                w
-            }
+            Win::Alchemy => self.alchemy_window(),
             // the host puts the game itself up for this one (web/lines98)
             Win::Lines => {
                 let mut w = WinJ::new("lines", "Lines");
@@ -2188,7 +2177,16 @@ impl Game {
                 }
             }
             "craft" => self.craft(arg(1)),
-            "brew" => self.brew(arg(1)),
+            "brew" => self.brew(arg(1), arg(2).parse().unwrap_or(1)),
+            "alch" => {
+                self.pl.mixing = arg(1) == "1";
+                self.touch_ui();
+            }
+            "mortar" if arg(1).is_empty() => self.mortar_empty(),
+            "mortar" => self.mortar_add(arg(1)),
+            "grind" => self.grind(),
+            "card" => self.bring_card(arg(1).parse().unwrap_or(0)),
+            "learnmix" => self.learn_mix(arg(1).parse().unwrap_or(0), arg(2).parse().unwrap_or(99)),
             "fletch" => self.fletch(arg(1)),
             "sew" => self.sew(arg(1)),
             "scribe" => self.scribe(arg(1)),

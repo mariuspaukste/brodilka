@@ -36,6 +36,12 @@ impl Game {
                 v.extend(VENDORS[V_PROV].sells);
                 v
             }
+            EK::Npc(V_ALCHEMIST) => {
+                // (and what they are known for)
+                let mut v = VENDORS[V_ALCHEMIST].sells.to_vec();
+                v.extend(self.known_for(i));
+                v
+            }
             EK::Npc(v) => VENDORS[v].sells.to_vec(),
             _ => vec![],
         }
@@ -219,13 +225,7 @@ mod tests {
         at_prov(&mut g, 0);
         assert!(g.market_of(sword).is_some());
         assert!(g.buy_price(sword) < sword.price, "Chang'an makes them well");
-        for id in [
-            "mythrilsword",
-            "jian",
-            "scroll_recall",
-            "healpotion",
-            "ruby",
-        ] {
+        for id in ["mythrilsword", "jian", "scroll_recall", "spellbook", "ruby"] {
             assert!(g.market_of(&ITEMS[item_idx(id)]).is_none(), "{id}");
         }
         let mut it = Item::new(item_idx("longsword"), 1);

@@ -2428,14 +2428,44 @@ again moves it. Mark it in your house and home is always a spell away.
 
 ## Alchemy
 
-**Alchemy** is a skill: buy a **mortar and pestle** from the mage and use it
-from the pack for its window, where each potion shows its reagents and the
-chance of it; the skill decides whether the mixture takes or curdles (the
-reagents are spent either way), and rises with brewing. A **heal potion**
-is ginseng and garlic; a blue **mana potion** (black pearl and nightshade)
-gives mana back; a green **nightsight potion** (mandrake root and spiders'
-silk) thins the dark about you for about a night, as if your eyes were a
-cat's. The mage sells the finished potions too.
+**Alchemy** is a skill (`src/game/alchemy.rs`): buy a **mortar and pestle** from
+an alchemist or a mage and use it from the pack. Its window has two pages. Under
+**Recipes** each mixture thou knowest shows what goes into it and the chance of it;
+the skill decides whether it takes or curdles (what went in is spent either way),
+and rises with brewing. By a **cauldron** it goes better.
+
+Six everybody knows: **heal** (ginseng and garlic), **cure**, **mana**, **nightsight**
+(the dark thins for about a night), **poison** and the **explosion** potion. Seven are
+to be **found out**: under **Mix something**, put two or three things into the mortar
+and grind them. If it is a mixture, it is thine from then on; if not, the smell of
+it says how many of those things belong together. They want goods from far away
+besides reagents: pepper, tea, salt, wine, emberspice, moonpetals.
+
+| Potion | What it does |
+|---|---|
+| swiftness | the arm is quicker, and the feet, for two minutes |
+| strength | a quarter more harm done, for three |
+| stoneskin | twelve more armour, for two and a half |
+| greater heal | closes deep wounds |
+| silver-tongue | a little off every price, and a little on what one sells, for five minutes |
+| the unseen | one is not there |
+| foresight | shows which goods from this town would fetch most, and where |
+
+**Eight alchemists** keep shop: in Chang'an, Velaquara, the Town, outside the walls
+of Duskhold, in Kanakpur, Roma, Zafaran and Samaki. They sell reagents, **bundles of
+herbs** (to be sorted: use one from the pack) and potions, buy what thou brewest,
+and each will teach two of the seven for gold. In the window is a **card** for what
+the town is short of; it pays better than the counter, and there is a new one every
+three days.
+
+**It is all on the towns' books** (`src/economy.rs`): *herbs* and *potions* are the
+twenty-seventh and twenty-eighth goods. Herbs grow at Jingdezhen, the Village, in
+Amberwood, at Kanakpur and Dzimba; the alchemists of the greater towns boil them with
+wood, and with glass where there is glass; and the caravans carry both. A **fever**
+in a town empties its shelves and sends the price up, a **blight** in the herb
+gardens is felt in every shop that they send to, and what one sells is there the next
+day, and cheaper. A studio builder can put up an alchemist's shop (*Shops*) and set
+what each town grows and boils (*Trade*).
 
 ## Treasure maps
 

@@ -523,6 +523,88 @@ static ITEMS_DEF: &[ItemDef] = &[
         ..B
     },
     ItemDef {
+        id: "greaterheal",
+        name: "greater heal potion",
+        k: K::Consumable,
+        price: 60,
+        stack: true,
+        icon: "🧪",
+        color: 0xe8487aff,
+        ..B
+    },
+    ItemDef {
+        id: "strength",
+        name: "strength potion",
+        k: K::Consumable,
+        price: 45,
+        stack: true,
+        icon: "🧪",
+        color: 0xe0a020ff,
+        ..B
+    },
+    ItemDef {
+        id: "swiftness",
+        name: "swiftness potion",
+        k: K::Consumable,
+        price: 45,
+        stack: true,
+        icon: "🧪",
+        color: 0x38b8e0ff,
+        ..B
+    },
+    ItemDef {
+        id: "stoneskin",
+        name: "stoneskin potion",
+        k: K::Consumable,
+        price: 55,
+        stack: true,
+        icon: "🧪",
+        color: 0x8c94a0ff,
+        ..B
+    },
+    ItemDef {
+        id: "unseen",
+        plural: "potions of the unseen",
+        name: "potion of the unseen",
+        k: K::Consumable,
+        price: 65,
+        stack: true,
+        icon: "🧪",
+        color: 0x4c3c8cff,
+        ..B
+    },
+    ItemDef {
+        id: "silvertongue",
+        name: "silver-tongue potion",
+        k: K::Consumable,
+        price: 70,
+        stack: true,
+        icon: "🧪",
+        color: 0xd8dcecff,
+        ..B
+    },
+    ItemDef {
+        id: "foresight",
+        name: "foresight potion",
+        k: K::Consumable,
+        price: 90,
+        stack: true,
+        icon: "🧪",
+        color: 0xb05ce0ff,
+        ..B
+    },
+    // a bundle, as it comes from the hills: to be sorted (`game/alchemy.rs`)
+    ItemDef {
+        id: "herbs",
+        name: "bundle of herbs",
+        k: K::Resource,
+        price: 24,
+        stack: true,
+        icon: "🌿",
+        plural: "bundles of herbs",
+        ..B
+    },
+    ItemDef {
         id: "boat",
         name: "small boat",
         k: K::Resource,
@@ -3286,6 +3368,8 @@ pub const V_POWDER: usize = 26;
 pub const V_ENGINE: usize = 27;
 /// a witch of the woods (`game/witches.rs`)
 pub const V_WITCH: usize = 28;
+/// the alchemists of the trading towns (`game/alchemy.rs`)
+pub const V_ALCHEMIST: usize = 29;
 
 /// What each kind of market stall sells, by its style.
 pub const STALL_WARES: [&[&str]; 6] = [
@@ -4018,6 +4102,55 @@ static VENDORS_DEF: &[VendorDef] = &[
             "Something is about to boil over. It is either the pot or the weather.",
             "Thou hast stood on a toadstool. Somebody lived there.",
             "The cat has heard of thee.",
+        ],
+    },
+    // the alchemists; what they teach, and what they ask for, is in
+    // `game/alchemy.rs`
+    VendorDef {
+        title: "the alchemist",
+        names: &["Perenelle", "Balthazar Quill", "Ottoline"],
+        sells: &[
+            "mortar",
+            "herbs",
+            "ga",
+            "gi",
+            "mr",
+            "ns",
+            "bm",
+            "bp",
+            "ss",
+            "sa",
+            "healpotion",
+            "curepotion",
+            "manapotion",
+            "nightsight",
+        ],
+        buys: &[K::Reagent],
+        buys_ids: &[
+            "herbs",
+            "healpotion",
+            "curepotion",
+            "manapotion",
+            "nightsight",
+            "poisonpotion",
+            "explopotion",
+            "greaterheal",
+            "strength",
+            "swiftness",
+            "stoneskin",
+            "unseen",
+            "silvertongue",
+            "foresight",
+            "moonpetal",
+            "emberspice",
+        ],
+        robe: 0x3c5c54ff,
+        chatter: &[
+            "Do not sniff that one. Nor that one.",
+            "Grind it finer. No; finer. When thine arm hurts, begin counting.",
+            "It is not the colour that matters. It is what it does to the spoon.",
+            "If it goes green, stand back. If it goes quiet, run.",
+            "I had eyebrows, once. One gets used to it.",
         ],
     },
 ];
@@ -4984,7 +5117,7 @@ pub const HAIR: [u32; 6] = [
 
 // ---------------------------------------------------------------- world packs
 /// Vendor ids as a world pack names them in `[vendor.<id>]`, by V_* index.
-pub const VENDOR_IDS: [&str; 29] = [
+pub const VENDOR_IDS: [&str; 30] = [
     "smith",
     "mage",
     "provisioner",
@@ -5014,6 +5147,7 @@ pub const VENDOR_IDS: [&str; 29] = [
     "powdermaster",
     "enginemaster",
     "witch",
+    "alchemist",
 ];
 
 /// A game table built once from the engine's data and the active world pack

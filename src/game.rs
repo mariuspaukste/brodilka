@@ -793,6 +793,14 @@ pub struct Pl {
     pub house: Option<(i32, i32)>,
     /// seconds of a nightsight potion left (`game/alchemy.rs`)
     pub nightsight: f32,
+    /// alchemy: the mixtures found out, one to a bit; what is in the mortar, and
+    /// whether one is trying things; seconds left of what one has drunk; and the
+    /// alchemists' cards one has seen to (`game/alchemy.rs`)
+    pub recipes: u32,
+    pub mortar: Vec<&'static str>,
+    pub mixing: bool,
+    pub tonics: [f32; alchemy::TONICS],
+    pub carded: Vec<(usize, i64)>,
     /// the place marked on the player's recall rune (`game/runes.rs`)
     pub rune: Option<(i32, i32)>,
     /// afloat in the boat (`game/boat.rs`)
@@ -894,6 +902,11 @@ impl Pl {
             starlamp: false,
             house: None,
             nightsight: 0.0,
+            recipes: 0,
+            mortar: vec![],
+            mixing: false,
+            tonics: [0.0; alchemy::TONICS],
+            carded: vec![],
             rune: None,
             sailing: false,
             driving: None,
@@ -986,6 +999,7 @@ impl Pl {
     pub fn ar(&self) -> i32 {
         self.armor.as_ref().map(|a| a.ar()).unwrap_or(0)
             + self.shield.as_ref().map(|a| a.ar()).unwrap_or(0)
+            + if self.tonic(alchemy::STONE) { 12 } else { 0 }
     }
     pub fn title(&self) -> String {
         let mut best = 0;
@@ -2543,7 +2557,12 @@ impl Game {
         let speed = speed
             * PACE
             * if wood { crate::world::WOOD_PACE } else { 1.0 }
-            * if i == 0 { self.dev.speed } else { 1.0 };
+            * if i == 0 { self.dev.speed } else { 1.0 }
+            * if i == 0 && self.pl.tonic(alchemy::SWIFT) {
+                1.12
+            } else {
+                1.0
+            };
         let step = speed * dt;
         let sdx = dx - dy;
         if sdx.abs() > 0.01 {
@@ -2990,6 +3009,7 @@ impl Game {
         }
         self.pl.potion_cd = (self.pl.potion_cd - dt).max(0.0);
         self.pl.nightsight = (self.pl.nightsight - dt).max(0.0);
+        self.tonics_tick(dt);
         self.lamp_tick(dt);
         self.fleece_tick(dt);
         self.poison_tick(dt);
@@ -3146,6 +3166,9 @@ impl Game {
         if self.furious() {
             delay /= 1.5;
         }
+        if self.pl.tonic(alchemy::SWIFT) {
+            delay /= 1.3;
+        }
         self.ents[0].combat.swing = delay;
         self.ents[0].anim.atk = 1.0;
         if !bow {
@@ -3192,6 +3215,9 @@ impl Game {
         dmg += magic::magic_dmg(self.pl.weapon.as_ref().map_or(0, |w| w.magic)) as f32;
         dmg *= 0.5 + self.pl.sk(TACTICS) / 100.0;
         dmg *= 1.0 + self.pl.str_ as f32 / 200.0;
+        if self.pl.tonic(alchemy::STRONG) {
+            dmg *= 1.25;
+        }
         if exc {
             dmg *= 1.2;
         }
@@ -5581,6 +5607,10 @@ impl Game {
             self.read_map();
             return;
         }
+        if d.id == "herbs" {
+            self.sort_herbs();
+            return;
+        }
         if d.id == "deed" {
             self.use_deed();
             return;
@@ -5674,6 +5704,12 @@ impl Game {
                 "healpotion" => self.drink_potion(),
                 "manapotion" => self.drink_mana(),
                 "nightsight" => self.drink_nightsight(),
+                "greaterheal" => self.drink_greater(),
+                "unseen" => self.drink_unseen(),
+                "foresight" => self.drink_foresight(),
+                id @ ("strength" | "swiftness" | "stoneskin" | "silvertongue") => {
+                    self.drink_tonic(id)
+                }
                 "emberspice" => self.taste_spice(),
                 "curepotion" => self.drink_cure(),
                 "gravedust" => self.use_grave_dust(),
@@ -7365,15 +7401,15 @@ mod tests {
     fn prices_of_what_the_towns_do_not_make_follow_the_roads() {
         let mut g = Game::new(7);
         g.create("Sim", false, 0, "warrior", [0, 0, 0]);
-        let potion = &ITEMS[item_idx("healpotion")];
+        let tome = &ITEMS[item_idx("spellbook")];
         g.sim.trade = 50.0;
-        assert_eq!(g.buy_price(potion), potion.price);
+        assert_eq!(g.buy_price(tome), tome.price);
         g.sim.trade = 90.0;
-        assert!(g.buy_price(potion) < potion.price);
+        assert!(g.buy_price(tome) < tome.price);
         g.sim.caravan_lost();
         assert_eq!(g.sim.trade, 80.0);
         g.sim.trade = 0.0;
-        assert!(g.buy_price(potion) > potion.price);
+        assert!(g.buy_price(tome) > tome.price);
         // and what they do, the town's own store
         let sword = &ITEMS[item_idx("katana")];
         let was = g.buy_price(sword);

@@ -100,6 +100,8 @@ const SPOILS: [&str; economy::GOODS] = [
     "dwarfclock",
     "whaleoil",
     "redpot",
+    "herbs",
+    "healpotion",
 ];
 
 /// What is left of a wagon.

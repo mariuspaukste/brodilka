@@ -24,7 +24,7 @@ pub const PRICE: i64 = 500;
 pub const ROOM: f32 = 8.0;
 /// what is traded by the load, and the share of a town's own price that it
 /// brings in there, and is had for by the load (`Game::load_cost`)
-pub(super) const BULK: [&str; 26] = [
+pub(super) const BULK: [&str; 28] = [
     "bread",
     "tea",
     "silk",
@@ -51,6 +51,8 @@ pub(super) const BULK: [&str; 26] = [
     "dwarfclock",
     "whaleoil",
     "redpot",
+    "herbs",
+    "healpotion",
 ];
 const SHARE: f32 = 0.95;
 /// the carter's wage for a journey, and a guard's
@@ -816,9 +818,9 @@ mod tests {
     fn what_is_in_the_pack_goes_aboard_and_comes_off_again() {
         let (mut g, _) = trader(0);
         g.pl.add(Item::new(item_idx("silk"), 5));
-        g.pl.add(Item::new(item_idx("healpotion"), 5));
+        g.pl.add(Item::new(item_idx("bandage"), 5));
         g.ui_cmd("van:load:1:5");
-        assert!(g.pl.vans[0].load.is_empty(), "potions are no cargo");
+        assert!(g.pl.vans[0].load.is_empty(), "bandages are no cargo");
         g.ui_cmd("van:load:0:5");
         assert_eq!(
             (g.pl.count(item_idx("silk")), g.pl.vans[0].load[0].1),

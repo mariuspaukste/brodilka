@@ -49,6 +49,12 @@ impl Game {
             self.msg("You can't seem to hide here.", C_WARN);
             return;
         }
+        self.vanish("You have hidden yourself well.");
+    }
+
+    /// Out of sight, however it was come by.
+    pub(crate) fn vanish(&mut self, said: &str) {
+        let pid = self.ents[0].id;
         self.pl.hidden = true;
         self.ents[0].path.clear();
         // those that were after the player lose them
@@ -59,7 +65,7 @@ impl Game {
                 e.path.clear();
             }
         }
-        self.msg("You have hidden yourself well.", C_GOOD);
+        self.msg(said, C_GOOD);
         self.hud_ver += 1;
         self.touch_ui();
     }

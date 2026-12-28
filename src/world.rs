@@ -1618,6 +1618,19 @@ impl Map {
                 ((bx + 6, by + 4, false), O_PLANT),
                 (back(bx + 4), O_CANDLES),
             ],
+            V_ALCHEMIST => vec![
+                // the cauldron, that anybody may use who asks; and jars, jars
+                (back(bx + 1), O_JARS),
+                (back(bx + 2), O_SHELF),
+                (back(bx + 4), O_CAULDRON),
+                (back(bx + 5), O_HERBS),
+                (back(bx + 6), O_JARS),
+                (side(by + 2), O_DESK),
+                (side(by + 3), O_ORRERY),
+                (side(by + 4), O_HERBS),
+                ((bx + 6, by + 3, false), O_WORKTABLE),
+                ((bx + 6, by + 4, false), O_SKULLS),
+            ],
             V_SMITH => vec![
                 (back(bx + 1), O_CHEST),
                 (back(bx + 6), O_BARREL),

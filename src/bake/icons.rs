@@ -120,6 +120,16 @@ pub const ICONS: &[&str] = &[
     "furmantle",
     "redpot",
     "drinkhorn",
+    "curepotion",
+    "poisonpotion",
+    "greaterheal",
+    "strength",
+    "swiftness",
+    "stoneskin",
+    "unseen",
+    "silvertongue",
+    "foresight",
+    "herbs",
 ];
 
 pub fn icon_index(id: &str) -> Option<usize> {
@@ -558,7 +568,53 @@ fn model(name: &str, color: u32) -> (Figure, f32) {
                 Mat::Matte,
             );
         }
-        "potion" | "healpotion" | "manapotion" | "nightsight" => {
+        "herbs" => {
+            // as they come down from the hill: heads up, and a string round
+            for j in 0..15 {
+                let t = j as f32 / 14.0 * 2.0 - 1.0;
+                let top = (
+                    t * 0.34,
+                    0.3 - t.abs() * 0.12 + 0.07 * ((j * 7) % 4) as f32 * 0.5,
+                );
+                m.seg((t * 0.09, -0.12), top, 0.02, 0.016, 0x4c7030ff, Mat::Matte);
+                let c = [0x6c9c40ff, 0x88b850ff, 0xb090d8ff, 0x5c8838ff, 0xe8d880ff][j % 5];
+                for k in 0..4 {
+                    let u = 0.62 + k as f32 * 0.12;
+                    let (x, y) = (
+                        t * 0.09 + (top.0 - t * 0.09) * u,
+                        -0.12 + (top.1 + 0.12) * u,
+                    );
+                    m.ball(
+                        (x + if k % 2 == 0 { 0.03 } else { -0.03 }, y),
+                        0.045,
+                        c,
+                        Mat::Matte,
+                    );
+                }
+                m.seg(
+                    (t * 0.08, -0.12),
+                    (t * 0.2, -0.44),
+                    0.02,
+                    0.018,
+                    0x7c8848ff,
+                    Mat::Matte,
+                );
+            }
+            for k in 0..3 {
+                let y = -0.16 + k as f32 * 0.045;
+                m.seg3(
+                    [-0.11, y, 0.1],
+                    [0.11, y + 0.02, 0.1],
+                    0.024,
+                    0.024,
+                    0xc8a060ff,
+                    Mat::Matte,
+                );
+            }
+        }
+        "potion" | "healpotion" | "manapotion" | "nightsight" | "curepotion" | "poisonpotion"
+        | "greaterheal" | "strength" | "swiftness" | "stoneskin" | "unseen" | "silvertongue"
+        | "foresight" => {
             let liquid = if name == "potion" || name == "healpotion" {
                 0xc02818ff
             } else {

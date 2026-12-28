@@ -74,6 +74,7 @@ impl Game {
         kv("fury", self.fury_line());
         kv("mammoth", self.mam_line());
         kv("race", self.race_line());
+        kv("alchemy", self.alchemy_line());
         kv("revel", self.revel_line());
         kv("thrones", self.thrones_line());
         kv("karma", pl.karma.to_string());
@@ -337,6 +338,7 @@ impl Game {
                 "fury" => fury = Game::fury_from(v),
                 "mammoth" => mam = Game::mam_from(v),
                 "race" => race = Game::race_from(v),
+                "alchemy" => Game::alchemy_from(&mut pl, v),
                 "revel" => revel = Game::revel_from(v),
                 "thrones" => thrones = Game::thrones_from(v),
                 "kiss" => {

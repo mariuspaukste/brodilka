@@ -727,7 +727,12 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (37, 140));
+        assert_eq!((p.quests.len(), p.folk.len()), (37, 148));
+        // (nothing built hides a moongate)
+        for &(x, y) in &g.map.gates {
+            assert_eq!(g.map.obj(x, y), O_MOONGATE, "{seed}: the gate at {x}, {y}");
+            assert!(g.map.reach[idx(x, y)]);
+        }
         for q in &p.quests {
             assert_eq!(check(&script_of(q).unwrap()), "", "{}", q.title);
         }
@@ -755,6 +760,8 @@ fn the_shipped_quests_stand_in_both_worlds() {
                 "Piers, who copies",
             ]
             .contains(&&*f.info.name)
+                // (or behind their own counter)
+                || f.who == format!("npc:{V_ALCHEMIST}")
             {
                 assert!(g.map.passable(f.x, f.y));
                 continue;

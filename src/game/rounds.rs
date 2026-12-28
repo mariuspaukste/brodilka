@@ -33,7 +33,7 @@ const UP: f32 = 25.0;
 const LEAP: f32 = 0.03;
 
 /// The trades that sleep where they work.
-const KEEPS: [usize; 7] = [
+const KEEPS: [usize; 8] = [
     V_SMITH,
     V_MAGE,
     V_PROV,
@@ -41,6 +41,7 @@ const KEEPS: [usize; 7] = [
     V_BANKER,
     V_LIBRARIAN,
     V_STABLE,
+    V_ALCHEMIST,
 ];
 
 const WOKEN: [&str; 8] = [

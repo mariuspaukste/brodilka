@@ -63,7 +63,15 @@ impl Game {
         // (the fallen pay more: `karma.rs`)
         let p = ((d.price as f32 * self.sim.price_factor()).round() as i32).max(1);
         // (and whoever sells may think well of one, or ill: `hearts.rs`)
-        self.heart_price(d, self.karma_price(p) as i64) as i32
+        self.silver(self.heart_price(d, self.karma_price(p) as i64)) as i32
+    }
+    /// Somebody who can talk has a little off (`game/alchemy.rs`).
+    fn silver(&self, gp: i64) -> i64 {
+        if self.pl.tonic(alchemy::SILVER) {
+            (gp * 93 / 100).max(1)
+        } else {
+            gp
+        }
     }
     pub fn sell_for(&self, it: &Item) -> i32 {
         if it.magic == 0 && self.market_of(it.def()).is_some() {
@@ -93,7 +101,7 @@ impl Game {
             return self.buy_price(d) as i64 * n as i64;
         };
         let p = d.price as f32 * self.sim.economy.quote(t, g, size, n as i32);
-        self.heart_price(d, self.karma_price((p.ceil() as i32).max(n as i32)) as i64)
+        self.silver(self.heart_price(d, self.karma_price((p.ceil() as i32).max(n as i32)) as i64))
     }
     /// And what `n` fetch.
     pub fn sell_gain(&self, it: &Item, n: u32) -> i64 {
@@ -106,7 +114,13 @@ impl Game {
                 } else {
                     it.sell_price() as f32
                 };
-                ((one * p) as i64).max(1)
+                // (and a little more is given to a silver tongue)
+                let more = if self.pl.tonic(alchemy::SILVER) {
+                    1.06
+                } else {
+                    1.0
+                };
+                ((one * p * more) as i64).max(1)
             }
             None => self.sell_for(it) as i64 * n as i64,
         }

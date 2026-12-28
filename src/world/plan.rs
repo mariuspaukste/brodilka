@@ -1011,6 +1011,17 @@ impl Map {
             rock |= (self.t[i] == T_MOUNT) != (c.t == T_MOUNT);
             self.set_cell(i, c);
         }
+        // whatever has been laid over a moongate, it is still there, and can be
+        // seen (where they stand is not the same in every world)
+        for k in 0..self.gates.len() {
+            let (x, y) = self.gates[k];
+            for (a, b) in (-1..=2).flat_map(|b| (-1..=2).map(move |a| (x + a, y + b))) {
+                if inb(a, b) && self.o[idx(a, b)] == O_TREE {
+                    self.o[idx(a, b)] = O_NONE;
+                }
+            }
+            self.o[idx(x, y)] = O_MOONGATE;
+        }
         if rock {
             self.rock_depths();
         }

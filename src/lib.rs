@@ -414,6 +414,7 @@ pub fn shop_icon(vendor: usize, style: u8) -> Option<&'static str> {
         (V_BARKEEP, _) => "\u{1f37a}",
         (V_LIBRARIAN, _) => "\u{1f4da}",
         (V_STABLE, _) => "\u{1f40e}",
+        (V_ALCHEMIST, _) => "\u{2697}\u{fe0f}",
         _ => return None,
     })
 }

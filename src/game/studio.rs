@@ -711,6 +711,7 @@ pub fn catalog() -> &'static [Thing] {
                 ("General store", Act::Shop(V_PROV)),
                 ("Mage's shop", Act::Shop(V_MAGE)),
                 ("Healer", Act::Shop(V_HEALER)),
+                ("Alchemist", Act::Shop(V_ALCHEMIST)),
                 ("Bank", Act::Shop(V_BANKER)),
                 ("Pub", Act::Shop(V_BARKEEP)),
                 ("Library", Act::Shop(V_LIBRARIAN)),
@@ -929,13 +930,14 @@ pub fn catalog() -> &'static [Thing] {
                 .trim_start_matches("a ");
             cap(s)
         };
-        const TRADES: [(usize, &str); 19] = [
+        const TRADES: [(usize, &str); 20] = [
             (V_FOLK, "Townsfolk"),
             (V_GUARD, "Guard"),
             (V_SMITH, "Blacksmith"),
             (V_PROV, "Provisioner"),
             (V_MAGE, "Mage"),
             (V_HEALER, "Healer"),
+            (V_ALCHEMIST, "Alchemist"),
             (V_BANKER, "Banker"),
             (V_BARKEEP, "Barkeep"),
             (V_MINSTREL, "Minstrel"),
