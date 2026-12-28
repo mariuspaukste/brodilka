@@ -24,6 +24,8 @@
 //!                                     them, rrggbb, or - for their own;
 //!                                     `$as <creature>`: with its figure;
 //!                                     `$size <n>`: so many hundredths as tall;
+//!                                     `$portrait <name>`: painted, and shown when
+//!                                     they speak in a quest (`bake/portraits.rs`);
 //!                                     `$sells <item>,...`: their own wares)
 //! quest <id> <title>                  a quest (`game/script.rs`): as filled in
 //! form <key> <words>                  on the form it was made with, or as
@@ -137,6 +139,8 @@ pub struct Info {
     pub guise: String,
     /// how tall, in hundredths (a child); 0 for as they come
     pub size: u8,
+    /// the painted portrait that is shown when they speak in a quest, if any
+    pub portrait: String,
     /// what they sell, by the items' ids, in place of their trade's wares
     pub sells: Vec<String>,
 }
@@ -174,6 +178,9 @@ impl Info {
         if self.size > 0 {
             let _ = write!(s, " | $size {}", self.size);
         }
+        if !self.portrait.is_empty() {
+            let _ = write!(s, " | $portrait {}", self.portrait);
+        }
         if !self.sells.is_empty() {
             let _ = write!(s, " | $sells {}", self.sells.join(","));
         }
@@ -203,7 +210,7 @@ impl Info {
         day.dedup_by_key(|d| d.0);
         day.truncate(DAY_N);
         let (mut says, mut face, mut sells, mut dress) = (vec![], 0, vec![], [0; 2]);
-        let (mut guise, mut size) = (String::new(), 0);
+        let (mut guise, mut size, mut portrait) = (String::new(), 0, String::new());
         for l in p.filter(|l| !l.is_empty()) {
             if let Some(n) = l.strip_prefix("$face ") {
                 face = n.trim().parse().ok()?;
@@ -217,6 +224,12 @@ impl Info {
                 guise = MONS.iter().find(|m| m.id == v.trim())?.id.to_string();
             } else if let Some(v) = l.strip_prefix("$size ") {
                 size = v.trim().parse().ok().filter(|n| (15..=130).contains(n))?;
+            } else if let Some(v) = l.strip_prefix("$portrait ") {
+                // (one that there is no more is left out)
+                let mut all = crate::bake::portraits::PORTRAITS.iter();
+                portrait = all
+                    .find(|p| **p == v.trim())
+                    .map_or(String::new(), |p| p.to_string());
             } else if let Some(v) = l.strip_prefix("$sells ") {
                 // (an item there is no more is left out)
                 let v = v.split(',').map(str::trim);
@@ -234,6 +247,7 @@ impl Info {
             dress,
             guise,
             size,
+            portrait,
             sells,
         })
     }
@@ -1389,6 +1403,7 @@ mod tests {
                 dress: [0, 0xf0e0a0ff],
                 guise: "orc".into(),
                 size: 66,
+                portrait: "ines".into(),
                 sells: vec!["bread".into(), "healpotion".into()],
             },
         });

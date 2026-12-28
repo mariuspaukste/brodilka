@@ -75,8 +75,28 @@ Copy a `Made`, change it, and give it a name in `portrait()` and `PORTRAITS`:
   (91, 94), the nose (64, 88), the eyes (52, 71) and (84, 76.6), the mouth
   (65, 106)
 
+## Somebody who is not like her
+
+A `Made` always has the Empress's bones, however it is pushed: put three side by
+side and they are sisters. For anybody else there is `Look`, and `of_velaquara()`,
+which build a face from nothing: its outline, how the eyes are cut, the length and
+the bend of the nose, the mouth, years, weariness, freckles, hair, a beard. All of
+it is numbers, so three faces for one person cost little; paint them, number them,
+and let somebody choose.
+
+- **Change the bones first**: `shape`, `nose` and `eye` make somebody else; skin and
+  hair only make a cousin.
+- Eyes: how far apart (10.4 to 13), half as wide, how open (2 to 3.5), `+` for down
+  at the far end, and how much lid is seen (tired, or old: over 3).
+- `turn` is which way the nose goes; 5 to 8 is enough, and the ear and what is worn
+  in it are on the other side.
+- A woman wants some `lash`, a brow under 3 thick, and lips over 2.
+- `trade` is their clothes and what is behind them; a new one is a few strokes in
+  `clothes()` and a `behind_...()`.
+
 To show one: a window's `plate` of `"portrait:<name>"`, or in a quest
-`picture "portrait:<name>"`.
+`picture "portrait:<name>"`. To give one to somebody who speaks in quests: `$portrait
+<name>` at the end of their `folk` line, or *Their portrait* in the studio.
 
 A man, a child or an old face with other bones wants its own outline and its own
 measurements: begin at step 3. Vanth, Fathom and Moss are painted by hand like

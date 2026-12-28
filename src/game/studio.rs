@@ -1843,6 +1843,12 @@ impl Game {
         Some(&set.0.info)
     }
 
+    /// The painted portrait of townsman `i`, if they have one: as a plate.
+    pub(crate) fn portrait_of(&self, i: usize) -> Option<String> {
+        let f = self.info(i).filter(|f| !f.portrait.is_empty())?;
+        Some(format!("portrait:{}", f.portrait))
+    }
+
     /// What a plan calls townsman `i`, by trade and home.
     fn word_for(&self, i: usize) -> Option<PlanFolk> {
         let e = &self.ents[i];

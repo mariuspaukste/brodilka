@@ -999,6 +999,10 @@ impl Game {
                 // in the midst of a quest's conversation (`game/script.rs`)
                 if let Some((lines, asks)) = self.tale_window(id) {
                     w.id = "tale";
+                    // (where there is a great deal to choose from, that has the room)
+                    if asks.len() < 7 {
+                        w.plate = self.portrait_of(i);
+                    }
                     w.head = lines;
                     for (l, cmd) in asks {
                         w.foot(&l, &cmd);

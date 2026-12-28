@@ -540,13 +540,39 @@ fn palette(px: &[C], n: usize) -> Vec<C> {
     pal
 }
 
-pub const PORTRAITS: [&str; 9] = [
-    "sujavani", "kamakshi", "vanth", "fathom", "moss", "profile", "throne", "poster", "elephant",
+pub const PORTRAITS: [&str; 18] = [
+    "sujavani",
+    "kamakshi",
+    "vanth",
+    "fathom",
+    "moss",
+    "profile",
+    "throne",
+    "poster",
+    "elephant",
+    "quiteria",
+    "quiteria-b",
+    "quiteria-c",
+    "ines",
+    "ines-b",
+    "ines-c",
+    "couto",
+    "couto-b",
+    "couto-c",
 ];
 pub fn portrait(name: &str) -> Option<Vec<u8>> {
     Some(match name {
         "sujavani" => sitting(&SUJAVANI),
         "kamakshi" => sitting(&KAMAKSHI),
+        "quiteria" => of_velaquara(&QUITERIA[0]),
+        "quiteria-b" => of_velaquara(&QUITERIA[1]),
+        "quiteria-c" => of_velaquara(&QUITERIA[2]),
+        "ines" => of_velaquara(&INES[0]),
+        "ines-b" => of_velaquara(&INES[1]),
+        "ines-c" => of_velaquara(&INES[2]),
+        "couto" => of_velaquara(&COUTO[0]),
+        "couto-b" => of_velaquara(&COUTO[1]),
+        "couto-c" => of_velaquara(&COUTO[2]),
         "vanth" => vanth(),
         "fathom" => fathom(),
         "moss" => moss(),
@@ -561,6 +587,7 @@ pub fn portrait(name: &str) -> Option<Vec<u8>> {
 }
 
 /// Skin, from its deepest shadow to its light.
+#[derive(Clone, Copy)]
 struct Skin {
     deep: u32,
     dark: u32,
@@ -4947,4 +4974,2245 @@ fn sitting(m: &Made) -> Vec<u8> {
         }
     }
     p.finish(120, 4.0, 1)
+}
+
+// ---------------------------------------------- those of Velaquara, and theirs
+
+/// What somebody does: it decides their clothes, and what is behind them.
+#[derive(Clone, Copy, PartialEq)]
+enum Trade {
+    /// a cap and a blue coat
+    Watch,
+    /// lace, and ribbon by the yard
+    Ribbon,
+    /// a cravat, and violets
+    Mutual,
+}
+#[derive(Clone, Copy, PartialEq)]
+enum Hair {
+    /// short, and it curls
+    Curls,
+    /// drawn back, into a knot
+    Knot,
+    /// up, and coming down
+    Up,
+    /// oiled, and parted
+    Oiled,
+    /// what there is of it
+    Bald,
+}
+/// A face, from its bones out. Its places are its own: (0, 0) is between the
+/// eyes, y goes down, and it is lit from the upper left. No two of these come
+/// from one another: change the bones first, and the paint last.
+#[derive(Clone, Copy)]
+struct Look {
+    trade: Trade,
+    skin: Skin,
+    /// one side of it, from the brow down to the chin
+    shape: [V; 9],
+    turn: f32,
+    tilt: f32,
+    /// the eyes: how far apart, half as wide, how open, how much lower at the
+    /// far end, how much of the lid is seen, their colour, lashes
+    eye: (f32, f32, f32, f32, f32),
+    iris: (u32, u32),
+    lash: f32,
+    /// the brows: how high, how arched, lower or higher at the end, how thick
+    brow: (f32, f32, f32, f32),
+    brow_col: u32,
+    /// the nose: how long, its bridge, its wings, its end, how it is hooked
+    nose: (f32, f32, f32, f32, f32),
+    /// the mouth: how low, half as wide, up at the ends, upper and lower lip,
+    /// and up at the one end only
+    mouth: (f32, f32, f32, f32, f32, f32),
+    lips: [u32; 3],
+    /// years; weariness; freckles
+    age: f32,
+    worn: f32,
+    freckles: bool,
+    /// the hair, dark, middle and lit; the beard: 0 none, 1 a moustache waxed,
+    /// 2 a full one, 3 a thin one
+    hair: Hair,
+    hue: [u32; 3],
+    beard: u8,
+}
+
+const QUITERIA: [Look; 3] = [
+    // long and bony, a nose like a paper-knife, grey curls; nothing surprises her
+    Look {
+        trade: Trade::Watch,
+        skin: Skin {
+            deep: 0x2c140c,
+            dark: 0x5c341e,
+            mid: 0x865034,
+            lit: 0xa8704a,
+            high: 0xd49c70,
+            blush: 0xa04c3c,
+        },
+        shape: [
+            (0.0, -35.0),
+            (14.0, -33.0),
+            (22.4, -22.0),
+            (24.6, -6.0),
+            (25.0, 6.0),
+            (21.4, 20.0),
+            (16.0, 33.0),
+            (8.4, 43.0),
+            (0.0, 45.4),
+        ],
+        turn: -5.0,
+        tilt: 0.05,
+        eye: (11.6, 6.6, 2.5, 0.8, 3.6),
+        iris: (0x2c160c, 0x7c4c24),
+        lash: 0.0,
+        brow: (-9.4, 2.4, 1.6, 2.6),
+        brow_col: 0x4c4244,
+        nose: (19.6, 2.8, 6.2, 3.4, 1.0),
+        mouth: (28.4, 11.4, 0.6, 1.5, 2.6, 2.2),
+        lips: [0x9c5448, 0x6c3430, 0x743c34],
+        age: 0.95,
+        worn: 0.9,
+        freckles: false,
+        hair: Hair::Curls,
+        hue: [0x3c383c, 0x88848a, 0xdcd8d8],
+        beard: 0,
+    },
+    // square, broad in the cheek, a broken nose; she has laughed, and it shows
+    Look {
+        trade: Trade::Watch,
+        skin: Skin {
+            deep: 0x5c2c1c,
+            dark: 0x945a3c,
+            mid: 0xbc8058,
+            lit: 0xd8a074,
+            high: 0xf4cca0,
+            blush: 0xc8604c,
+        },
+        shape: [
+            (0.0, -33.0),
+            (16.0, -31.0),
+            (25.0, -20.0),
+            (28.0, -4.0),
+            (28.4, 9.0),
+            (24.6, 21.0),
+            (17.0, 31.6),
+            (8.4, 37.6),
+            (0.0, 38.6),
+        ],
+        turn: 5.0,
+        tilt: -0.05,
+        eye: (12.4, 6.8, 2.9, -0.4, 2.6),
+        iris: (0x24303c, 0x6c8ca0),
+        lash: 0.55,
+        brow: (-8.4, 2.0, 1.2, 2.3),
+        brow_col: 0x3c2c28,
+        nose: (15.6, 4.0, 8.0, 5.0, 0.7),
+        mouth: (25.0, 10.8, 1.8, 2.4, 3.6, 0.0),
+        lips: [0xb87060, 0x8c4c44, 0x945048],
+        age: 0.8,
+        worn: 0.5,
+        freckles: false,
+        hair: Hair::Knot,
+        hue: [0x2c2022, 0x5c4a4a, 0xb0a4a4],
+        beard: 0,
+    },
+    // younger, very dark, full in the lip, eyes wide open: she has seen it already
+    Look {
+        trade: Trade::Watch,
+        skin: Skin {
+            deep: 0x1c0e0c,
+            dark: 0x40241a,
+            mid: 0x643c2a,
+            lit: 0x86563c,
+            high: 0xbc8860,
+            blush: 0x7c3834,
+        },
+        shape: [
+            (0.0, -36.0),
+            (15.0, -34.0),
+            (23.6, -23.0),
+            (25.8, -7.0),
+            (25.8, 7.0),
+            (22.0, 20.0),
+            (15.0, 31.0),
+            (7.0, 38.0),
+            (0.0, 39.6),
+        ],
+        turn: -7.0,
+        tilt: -0.04,
+        eye: (12.0, 6.8, 3.5, -1.6, 2.6),
+        iris: (0x140a08, 0x54301c),
+        lash: 0.6,
+        brow: (-9.8, 2.8, -0.6, 2.4),
+        brow_col: 0x140c0c,
+        nose: (15.4, 3.6, 8.2, 4.8, 0.0),
+        mouth: (25.0, 10.6, 0.2, 3.8, 4.8, 1.0),
+        lips: [0x94484c, 0x54282c, 0x5c2c30],
+        age: 0.3,
+        worn: 0.45,
+        freckles: false,
+        hair: Hair::Curls,
+        hue: [0x0c080a, 0x241a1c, 0x54444a],
+        beard: 0,
+    },
+];
+const INES: [Look; 3] = [
+    // round, freckled; eyes that go down at the ends; hair like copper wire
+    Look {
+        trade: Trade::Ribbon,
+        skin: Skin {
+            deep: 0x84483c,
+            dark: 0xc08870,
+            mid: 0xe2b296,
+            lit: 0xf4d0b4,
+            high: 0xfff0dc,
+            blush: 0xe88878,
+        },
+        shape: [
+            (0.0, -34.0),
+            (16.0, -32.0),
+            (25.6, -20.0),
+            (28.2, -3.0),
+            (28.4, 10.0),
+            (24.6, 22.0),
+            (16.0, 32.0),
+            (7.0, 36.8),
+            (0.0, 37.6),
+        ],
+        turn: 6.0,
+        tilt: 0.09,
+        eye: (12.6, 6.8, 3.4, 1.8, 2.2),
+        iris: (0x34483c, 0x8cb08c),
+        lash: 0.8,
+        brow: (-9.6, 1.4, 3.0, 1.7),
+        brow_col: 0x8c4c2c,
+        nose: (13.0, 2.8, 5.8, 4.0, -0.7),
+        mouth: (22.6, 7.6, 0.8, 2.4, 3.4, 0.6),
+        lips: [0xdc7c74, 0xac5450, 0xb85c58],
+        age: 0.25,
+        worn: 0.4,
+        freckles: true,
+        hair: Hair::Up,
+        hue: [0x54200f, 0xa8502a, 0xf09c58],
+        beard: 0,
+    },
+    // long, olive, a high nose with a bend in it, black hair drawn tight
+    Look {
+        trade: Trade::Ribbon,
+        skin: Skin {
+            deep: 0x5c3020,
+            dark: 0x9c6c48,
+            mid: 0xc4946a,
+            lit: 0xdeb488,
+            high: 0xf8dcb4,
+            blush: 0xcc7058,
+        },
+        shape: [
+            (0.0, -35.0),
+            (13.0, -33.0),
+            (21.4, -22.0),
+            (24.0, -6.0),
+            (23.4, 8.0),
+            (19.6, 22.0),
+            (13.0, 35.0),
+            (6.0, 42.4),
+            (0.0, 43.6),
+        ],
+        turn: -8.0,
+        tilt: -0.07,
+        eye: (11.4, 6.6, 3.0, 0.8, 3.4),
+        iris: (0x28160c, 0x74481c),
+        lash: 0.9,
+        brow: (-9.8, 2.6, 1.8, 2.3),
+        brow_col: 0x20161a,
+        nose: (18.8, 2.6, 5.4, 3.2, 0.8),
+        mouth: (27.0, 8.6, -0.2, 2.0, 3.6, 1.2),
+        lips: [0xb8605c, 0x843c40, 0x903f44],
+        age: 0.5,
+        worn: 0.65,
+        freckles: false,
+        hair: Hair::Knot,
+        hue: [0x140e14, 0x342a32, 0x74687c],
+        beard: 0,
+    },
+    // a broad, brown, open face, a gap where she is about to smile; dark curls
+    Look {
+        trade: Trade::Ribbon,
+        skin: Skin {
+            deep: 0x44200f,
+            dark: 0x804c2c,
+            mid: 0xac7046,
+            lit: 0xcc925f,
+            high: 0xf0c08c,
+            blush: 0xbc5844,
+        },
+        shape: [
+            (0.0, -33.0),
+            (17.0, -31.0),
+            (26.6, -19.0),
+            (28.6, -3.0),
+            (28.0, 9.0),
+            (23.0, 21.0),
+            (15.6, 30.4),
+            (7.6, 36.0),
+            (0.0, 37.0),
+        ],
+        turn: 7.0,
+        tilt: -0.08,
+        eye: (13.0, 7.0, 3.3, -0.6, 2.2),
+        iris: (0x201008, 0x5c3418),
+        lash: 0.7,
+        brow: (-9.0, 2.0, 1.2, 2.9),
+        brow_col: 0x201412,
+        nose: (13.6, 3.4, 7.4, 4.8, -0.2),
+        mouth: (23.6, 10.4, 2.2, 3.0, 4.2, 0.0),
+        lips: [0xc46c60, 0x8c4440, 0x984c46],
+        age: 0.35,
+        worn: 0.25,
+        freckles: false,
+        hair: Hair::Up,
+        hue: [0x140c0c, 0x3c2620, 0x845c48],
+        beard: 0,
+    },
+];
+const COUTO: [Look; 3] = [
+    // stout: jowls, a small wet eye, a nose that has cost a good deal
+    Look {
+        trade: Trade::Mutual,
+        skin: Skin {
+            deep: 0x783830,
+            dark: 0xb87864,
+            mid: 0xdea48c,
+            lit: 0xf0c4a8,
+            high: 0xffe6d0,
+            blush: 0xdc6458,
+        },
+        shape: [
+            (0.0, -37.0),
+            (17.0, -34.0),
+            (25.6, -22.0),
+            (27.6, -5.0),
+            (29.6, 10.0),
+            (32.0, 24.0),
+            (27.0, 36.0),
+            (14.0, 43.0),
+            (0.0, 44.0),
+        ],
+        turn: 5.0,
+        tilt: 0.04,
+        eye: (10.8, 5.0, 2.0, 0.8, 1.6),
+        iris: (0x34444c, 0x8ca4ac),
+        lash: 0.0,
+        brow: (-8.6, 3.6, 1.6, 1.8),
+        brow_col: 0x3c2824,
+        nose: (15.2, 3.8, 8.0, 6.0, 0.0),
+        mouth: (27.0, 8.0, 0.8, 1.6, 3.4, 0.0),
+        lips: [0xd07870, 0xa04c4c, 0xa85450],
+        age: 0.6,
+        worn: 0.55,
+        freckles: false,
+        hair: Hair::Bald,
+        hue: [0x2c1c1c, 0x5c4440, 0xa08c88],
+        beard: 1,
+    },
+    // lean, and hollow, and very well brushed; one eyebrow is always sorry
+    Look {
+        trade: Trade::Mutual,
+        skin: Skin {
+            deep: 0x4c2c20,
+            dark: 0x8c6048,
+            mid: 0xb88a6c,
+            lit: 0xd4ac8c,
+            high: 0xf0d4b4,
+            blush: 0xb06858,
+        },
+        shape: [
+            (0.0, -38.0),
+            (13.0, -36.0),
+            (21.6, -24.0),
+            (23.4, -6.0),
+            (22.6, 9.0),
+            (18.4, 24.0),
+            (12.0, 38.0),
+            (5.6, 45.4),
+            (0.0, 46.6),
+        ],
+        turn: -7.0,
+        tilt: -0.07,
+        eye: (10.4, 6.0, 2.1, 0.8, 3.0),
+        iris: (0x201810, 0x5c4c30),
+        lash: 0.0,
+        brow: (-8.0, 3.0, 2.8, 1.9),
+        brow_col: 0x18100e,
+        nose: (20.4, 2.4, 5.2, 2.8, 0.9),
+        mouth: (30.4, 8.8, -0.6, 1.0, 2.2, 1.8),
+        lips: [0xa86458, 0x7c4440, 0x844a42],
+        age: 0.7,
+        worn: 0.7,
+        freckles: false,
+        hair: Hair::Oiled,
+        hue: [0x0e0a0e, 0x2c242c, 0x8c849c],
+        beard: 3,
+    },
+    // big, handsome, silver, with a beard like a bishop's; one would trust him
+    Look {
+        trade: Trade::Mutual,
+        skin: Skin {
+            deep: 0x542c1c,
+            dark: 0x94603f,
+            mid: 0xc08a62,
+            lit: 0xdcac80,
+            high: 0xf8d8ac,
+            blush: 0xc46850,
+        },
+        shape: [
+            (0.0, -36.0),
+            (16.0, -34.0),
+            (25.0, -22.0),
+            (27.4, -5.0),
+            (27.2, 9.0),
+            (25.0, 23.0),
+            (19.0, 35.0),
+            (9.6, 42.0),
+            (0.0, 43.4),
+        ],
+        turn: 6.0,
+        tilt: 0.0,
+        eye: (12.0, 6.2, 2.6, 1.0, 2.2),
+        iris: (0x1c3044, 0x5c8cb0),
+        lash: 0.0,
+        brow: (-7.8, 1.6, 1.8, 3.6),
+        brow_col: 0x74686a,
+        nose: (17.0, 3.6, 7.0, 4.4, 0.4),
+        mouth: (27.6, 9.4, 1.0, 1.8, 3.0, 0.6),
+        lips: [0xb87468, 0x8c5048, 0x94544c],
+        age: 0.6,
+        worn: 0.3,
+        freckles: false,
+        hair: Hair::Oiled,
+        hue: [0x54505c, 0xa09ca8, 0xf0ecf0],
+        beard: 2,
+    },
+];
+
+fn of_velaquara(l: &Look) -> Vec<u8> {
+    let trade = l.trade;
+    let mut p = Paint::new(|x, y| match trade {
+        Trade::Watch => c(evening(x, y)),
+        _ => mix(c(0x3c2c34), c(0x6c4c40), ease(170.0, 10.0, y + x * 0.3)),
+    });
+    match trade {
+        Trade::Watch => behind_the_watch(&mut p),
+        Trade::Ribbon => behind_the_counter(&mut p),
+        Trade::Mutual => behind_the_desk(&mut p),
+    }
+    let (body, head) = ((1.16, (-12.5, -9.0)), (1.34, (75.0, 82.0)));
+    let as_head = |p: &mut Paint| {
+        (p.zoom, p.at) = head;
+        p.tilt = l.tilt;
+    };
+    as_head(&mut p);
+    hair_behind(&mut p, l);
+    // ---- the neck, the shoulders, and what is on them
+    (p.zoom, p.at, p.tilt) = (body.0, body.1, 0.0);
+    let skin = l.skin;
+    let stout = if l.shape[5].0 > 24.5 && trade == Trade::Mutual {
+        4.0
+    } else {
+        0.0
+    };
+    p.on(
+        &curve(
+            &[
+                (60.0 - stout, 104.0),
+                (91.0 + stout, 104.0),
+                (90.0 + stout, 138.0),
+                (104.0, 148.0),
+                (134.0, 158.0),
+                (148.0, 192.0),
+                (6.0, 192.0),
+                (22.0, 158.0),
+                (50.0, 149.0),
+                (61.0 - stout, 138.0),
+            ],
+            true,
+        ),
+        |x, _| {
+            mix(
+                c(skin.dark),
+                c(skin.lit),
+                0.74 - (x - 60.0).max(0.0) * 0.011,
+            )
+        },
+        |p| {
+            p.soft(76.0, 132.0, 32.0, 17.0, 0.05, skin.deep, 0.95);
+            p.soft(90.0, 140.0, 9.0, 18.0, -0.1, skin.deep, 0.5);
+        },
+    );
+    clothes(&mut p, trade, &skin);
+    as_head(&mut p);
+    p.bones = Some(Bones {
+        long: 1.0,
+        wide: 1.0,
+        jaw: 1.0,
+        turn: l.turn,
+    });
+    countenance(&mut p, l);
+    p.bones = None;
+    hair_before(&mut p, l);
+    p.finish(120, 4.0, 1)
+}
+
+/// The face itself: light and shade, and hardly a line.
+fn countenance(p: &mut Paint, l: &Look) {
+    let skin = l.skin;
+    let chin = l.shape[8].1;
+    let (ex, ew, eh, down, lid) = l.eye;
+    let (nl, nb, nw, nt, hook) = l.nose;
+    let (my, mw, up, lt, lb, wry) = l.mouth;
+    // the ears: the one that is turned to us is seen
+    for s in [-1.0f32, 1.0] {
+        let x = l.shape[4].0 - 1.0;
+        let e = curve(
+            &[
+                (s * (x - 1.0), -5.0),
+                (s * (x + 3.6), -7.4),
+                (s * (x + 5.8), -1.0),
+                (s * (x + 4.0), 8.0),
+                (s * (x + 1.0), 13.0),
+                (s * (x - 2.0), 10.0),
+            ],
+            true,
+        );
+        p.on(
+            &e,
+            |x, y| mix(c(skin.mid), c(skin.dark), 0.35 + x * 0.014 + y * 0.012),
+            |p| p.soft(s * (x + 1.6), 1.0, 2.4, 6.0, 0.0, skin.deep, 0.6),
+        );
+    }
+    let half = curve(&l.shape, false);
+    p.on(
+        &whole(&half),
+        |x, y| {
+            let q = (x / 32.0, (y - 4.0) / 47.0);
+            let z = (1.0 - q.0 * q.0 - q.1 * q.1).max(0.0).sqrt();
+            let n = -0.36 * q.0 - 0.28 * q.1 + 0.85 * z;
+            if n < 0.55 {
+                mix(c(skin.dark), c(skin.mid), ease(-0.1, 0.55, n))
+            } else {
+                mix(c(skin.mid), c(skin.lit), ease(0.55, 0.88, n))
+            }
+        },
+        |p| {
+            p.soft(-6.0, -19.0, 15.0, 9.0, -0.1, skin.high, 0.5);
+            p.soft(10.0, -19.0, 10.0, 7.0, 0.1, skin.lit, 0.4);
+            for s in [-1.0f32, 1.0] {
+                let k = if s < 0.0 { 1.0 } else { 0.7 };
+                p.soft(s * 15.6, 10.6, 9.0, 7.0, s * 0.35, skin.high, 0.55 * k);
+                p.soft(s * 17.0, 13.6, 9.6, 7.4, s * 0.3, skin.blush, 0.42);
+                // the hollow under the bone, in those who have one
+                p.soft(
+                    s * 18.0,
+                    23.0,
+                    6.0,
+                    11.0,
+                    s * 0.5,
+                    skin.deep,
+                    0.1 + 0.34 * l.age * ease(27.0, 22.0, l.shape[5].0),
+                );
+                // the hollows of the eyes
+                p.soft(s * ex, -3.4, 10.0, 5.6, s * 0.1, skin.dark, 0.62);
+                p.soft(s * 5.4, -2.0, 3.2, 6.0, 0.0, skin.dark, 0.6);
+                p.soft(
+                    s * (ex - 0.6),
+                    eh + 3.0,
+                    8.0,
+                    2.6,
+                    s * 0.12,
+                    skin.deep,
+                    0.16 + 0.34 * l.worn,
+                );
+                p.soft(
+                    s * ex,
+                    eh + 6.6,
+                    8.4,
+                    2.6,
+                    s * 0.12,
+                    skin.high,
+                    0.28 + 0.2 * l.worn,
+                );
+                p.soft(s * 24.6, -16.0, 6.0, 18.0, 0.0, skin.dark, 0.5);
+            }
+            p.soft(27.0, 12.0, 9.0, 30.0, 0.05, skin.deep, 0.5);
+            p.soft(4.0, chin + 1.0, 26.0, 7.0, 0.0, skin.dark, 0.7);
+            p.soft(-1.0, chin - 6.0, 7.6, 4.6, 0.0, skin.high, 0.5);
+            // ---- the nose
+            let tip = nl - nt * 0.5;
+            p.smudge(
+                &[
+                    (nb + 0.8, -4.0),
+                    (nb + 0.6, tip * 0.4),
+                    (nb + 1.4, tip * 0.75),
+                    (nw * 0.8, tip),
+                ],
+                |t| 2.0 + 1.6 * t,
+                skin.dark,
+                0.3,
+            );
+            p.smudge(
+                &[
+                    (nb + 1.4, 0.0),
+                    (nb + 1.4, tip * 0.5),
+                    (nw * 0.8, tip * 0.92),
+                ],
+                |t| 1.2 + 1.4 * t,
+                skin.deep,
+                0.1,
+            );
+            p.smudge(
+                &[(-nb - 0.8, -4.0), (-nb - 0.8, tip * 0.5), (-nw * 0.8, tip)],
+                |t| 1.8 + 1.0 * t,
+                skin.dark,
+                0.15,
+            );
+            p.smudge(
+                &[(-0.6, -6.0), (-0.8, tip * 0.4), (-0.8, tip - 2.0)],
+                |t| 1.4 + nb * 0.3 + 0.5 * t,
+                skin.high,
+                0.3,
+            );
+            if hook > 0.0 {
+                // it has a bend in it
+                p.soft(-0.6, tip * 0.4, nb + 0.4, 3.2, 0.0, skin.high, 0.75 * hook);
+                p.soft(nb + 1.0, tip * 0.42, 1.8, 3.6, 0.0, skin.deep, 0.42 * hook);
+                p.soft(0.0, tip * 0.7, nb + 0.6, 2.2, 0.0, skin.dark, 0.32 * hook);
+            }
+            p.soft(0.0, tip, nt + 1.6, nt + 0.8, 0.0, skin.lit, 0.65);
+            for s in [-1.0f32, 1.0] {
+                p.soft(
+                    s * nw * 0.82,
+                    nl - 1.6,
+                    nw * 0.4,
+                    2.9,
+                    0.0,
+                    if s < 0.0 { skin.lit } else { skin.mid },
+                    0.75,
+                );
+                p.smudge(
+                    &[
+                        (s * nw * 0.92, nl - 4.4),
+                        (s * (nw + 0.6), nl - 1.6),
+                        (s * nw * 0.9, nl + 0.8),
+                    ],
+                    |_| 1.2,
+                    skin.deep,
+                    0.18,
+                );
+            }
+            p.soft(-1.0, tip - 0.8, nt * 0.62, nt * 0.52, 0.0, skin.high, 0.95);
+            if l.trade == Trade::Mutual && nt > 5.0 {
+                p.soft(0.0, tip + 0.4, nt + 1.0, nt * 0.8, 0.0, skin.blush, 0.55);
+                p.soft(-1.6, tip - 1.4, 1.8, 1.5, 0.0, skin.high, 0.9);
+            }
+            p.smudge(
+                &[
+                    (-nw * 0.9, nl + 0.6),
+                    (-nw * 0.45, nl + 1.4),
+                    (0.0, nl + 2.4 + hook),
+                    (nw * 0.45, nl + 1.4),
+                    (nw * 0.9, nl + 0.6),
+                ],
+                |t| 0.7 + 0.8 * (t * PI).sin(),
+                skin.deep,
+                0.3,
+            );
+            for s in [-1.0f32, 1.0] {
+                p.soft(
+                    s * nw * 0.46,
+                    nl + 0.7,
+                    nw * 0.3,
+                    1.25,
+                    s * -0.25,
+                    mixed(skin.deep, 0x100404, 0.5),
+                    0.95,
+                );
+            }
+            p.soft(0.6, nl + 3.6, nw, 2.2, 0.0, skin.dark, 0.6);
+            p.soft(0.0, (nl + my) * 0.5 + 0.6, 1.2, 2.2, 0.0, skin.dark, 0.5);
+            // ---- what years do
+            for s in [-1.0f32, 1.0] {
+                let lift = if s > 0.0 { wry } else { 0.0 };
+                p.smudge(
+                    &[
+                        (s * (nw + 1.2), nl - 1.6),
+                        (s * (mw * 0.86 + 3.4), (nl + my) * 0.5),
+                        (s * (mw + 3.6), my - up - lift + 1.0),
+                    ],
+                    |t| 0.9 + 0.7 * (t * PI).sin(),
+                    skin.deep,
+                    0.05 + 0.17 * l.age,
+                );
+                p.smudge(
+                    &[(s * (mw * 0.95 + 5.4), nl), (s * (mw + 6.4), my - 3.0)],
+                    |_| 1.8,
+                    skin.high,
+                    0.1 * l.age,
+                );
+                if l.age > 0.4 {
+                    for k in 0..3 {
+                        let d = k as f32 - 1.0;
+                        p.stroke(
+                            &[
+                                (s * (ex + ew + 1.6), down + d * 1.2),
+                                (s * (ex + ew + 5.2), down + d * 3.2 + 0.4),
+                            ],
+                            |t| 0.8 * (1.0 - t),
+                            skin.deep,
+                            0.5 * l.age,
+                        );
+                    }
+                    for k in 0..2 {
+                        let y = -20.0 - k as f32 * 5.0;
+                        p.stroke(
+                            &[(s * 1.0, y), (s * 7.0, y - 1.2), (s * 14.0, y + 0.6)],
+                            |t| 0.8 * (1.0 - t * 0.8),
+                            skin.deep,
+                            0.32 * l.age,
+                        );
+                    }
+                    p.stroke(
+                        &[(s * 1.9, -5.0), (s * 2.5, -8.6), (s * 2.1, -11.6)],
+                        |t| 0.8 * (t * PI).sin(),
+                        skin.deep,
+                        0.5 * l.age,
+                    );
+                }
+                if l.shape[5].0 > 30.0 {
+                    // jowls
+                    p.smudge(
+                        &[
+                            (s * 15.0, my + 2.0),
+                            (s * 19.0, my + 8.0),
+                            (s * 15.0, my + 14.0),
+                        ],
+                        |_| 1.7,
+                        skin.deep,
+                        0.14,
+                    );
+                    p.soft(s * 23.0, my + 5.0, 6.6, 7.6, 0.0, skin.lit, 0.45);
+                }
+            }
+            if l.freckles {
+                for k in 0..54 {
+                    let r = |q: f32| noise(k as f32, q);
+                    let (x, y) = (
+                        (r(81.0) - 0.5) * 46.0,
+                        3.0 + r(82.0) * 16.0 - (r(83.0) * 6.0),
+                    );
+                    p.soft(x, y, 0.9, 0.8, 0.0, 0xb86c48, 0.35 + 0.45 * r(84.0));
+                }
+            }
+            if l.beard > 0 {
+                p.soft(
+                    0.0,
+                    my + 7.0,
+                    20.0,
+                    12.0,
+                    0.0,
+                    mixed(skin.dark, 0x605868, 0.4),
+                    if l.beard == 3 { 0.5 } else { 0.3 },
+                );
+            }
+            // ---- the mouth
+            let corner = |s: f32| (s * mw, my - up - if s > 0.0 { wry } else { 0.0 });
+            let line = [
+                corner(-1.0),
+                (-mw * 0.5, my - up * 0.1),
+                (0.0, my + 0.5),
+                (mw * 0.5, my - up * 0.1 - wry * 0.3),
+                corner(1.0),
+            ];
+            p.soft(0.0, my + lb + 2.6, mw * 0.8, 2.6, 0.0, skin.dark, 0.7);
+            let mut top = curve(&line, false);
+            top.extend(curve(
+                &[
+                    corner(1.0),
+                    (mw * 0.52, my - lt * 0.8 - wry * 0.3),
+                    (mw * 0.17, my - lt),
+                    (0.0, my - lt * 0.62),
+                    (-mw * 0.17, my - lt),
+                    (-mw * 0.52, my - lt * 0.8),
+                    corner(-1.0),
+                ],
+                false,
+            ));
+            p.fill(&top, |x, y| {
+                mix(
+                    c(l.lips[2]),
+                    c(l.lips[1]),
+                    ease(my - lt, my + 0.4, y) * 0.6 + ease(0.0, mw, x) * 0.4,
+                )
+            });
+            let mut low = curve(&line, false);
+            low.extend(curve(
+                &[
+                    corner(1.0),
+                    (mw * 0.55, my + lb * 0.74 - wry * 0.2),
+                    (0.0, my + lb + 0.5),
+                    (-mw * 0.55, my + lb * 0.74),
+                    corner(-1.0),
+                ],
+                false,
+            ));
+            p.on(
+                &low,
+                |x, y| {
+                    mix(
+                        c(l.lips[0]),
+                        c(l.lips[1]),
+                        ease(my + 0.4, my + lb + 0.6, y) * 0.55 + ease(0.0, mw, x) * 0.4,
+                    )
+                },
+                |p| {
+                    p.soft(
+                        -1.4,
+                        my + lb * 0.56,
+                        mw * 0.36,
+                        lb * 0.26,
+                        0.0,
+                        mixed(l.lips[0], 0xffe0d8, 0.45),
+                        0.75,
+                    )
+                },
+            );
+            p.stroke(
+                &line,
+                |t| 0.5 + 0.6 * (t * PI).sin(),
+                mixed(l.lips[1], 0x200808, 0.6),
+                0.9,
+            );
+            for s in [-1.0f32, 1.0] {
+                let q = corner(s);
+                p.soft(q.0 + s * 0.4, q.1 + 0.2, 1.6, 1.4, 0.0, skin.deep, 0.75);
+            }
+        },
+    );
+    // ---- the eyes
+    for s in [-1.0f32, 1.0] {
+        let at = |x: f32, y: f32| (s * (ex + x * ew), y);
+        let top = [
+            at(-1.0, 1.2),
+            at(-0.5, -eh * 0.74),
+            at(0.08, -eh),
+            at(0.62, -eh * 0.62 + down * 0.25),
+            at(1.0, down),
+        ];
+        let low = [
+            at(1.0, down),
+            at(0.5, eh * 0.62 + down * 0.4),
+            at(0.0, eh * 0.82),
+            at(-0.55, eh * 0.66),
+            at(-1.0, 1.2),
+        ];
+        let mut v = curve(&top, false);
+        v.extend(curve(&low, false));
+        // the lid
+        let mut over = curve(&top, false);
+        over.extend(curve(
+            &[
+                at(1.12, down - 0.6),
+                at(0.6, -eh - lid * 0.7),
+                at(0.0, -eh - lid),
+                at(-0.6, -eh * 0.7 - lid * 0.7),
+                at(-1.05, 0.4),
+            ],
+            false,
+        ));
+        p.fill(&over, |x, y| {
+            mix(
+                c(skin.dark),
+                c(skin.lit),
+                0.62 - (x * s - ex).abs() * 0.05 + (y + eh) * 0.05,
+            )
+        });
+        let (ix, iy, r) = (s * (ex - 0.1) - l.turn * 0.12, -eh * 0.1, ew * 0.5);
+        p.on(
+            &v,
+            |x, y| {
+                mix(
+                    c(0xf4e6d8),
+                    c(0xa48478),
+                    ease(0.6, -eh, y) * 0.75 + ((x - s * ex) / ew).powi(2) * 0.45,
+                )
+            },
+            |p| {
+                p.bead(ix, iy, r + 0.5, 0x140c0c, l.iris.0, l.iris.0);
+                p.soft(ix, iy, r * 0.96, r * 0.96, 0.0, l.iris.0, 1.0);
+                p.soft(
+                    ix + 0.4,
+                    iy + r * 0.36,
+                    r * 0.86,
+                    r * 0.66,
+                    0.0,
+                    l.iris.1,
+                    0.95,
+                );
+                for _ in 0..3 {
+                    p.soft(ix, iy, r * 0.5, r * 0.5, 0.0, 0x040202, 1.0);
+                }
+                p.smudge(&top, |_| 1.7, 0x2c1410, 0.3);
+                p.soft(at(-0.9, 1.2).0, 1.2, 1.3, 1.0, 0.0, 0xc87c70, 0.9);
+            },
+        );
+        for _ in 0..2 {
+            p.soft(ix - 1.1, iy - 1.1, 1.1, 1.0, 0.0, 0xffffff, 1.0);
+        }
+        p.stroke(
+            &top,
+            |t| 0.8 + (0.7 + 0.9 * l.lash) * (t * 0.85 * PI).sin().max(0.0),
+            0x1c100e,
+            0.95,
+        );
+        p.smudge(&low[..4], |_| 0.7, skin.deep, 0.24);
+        let fold = [
+            at(-1.0, 0.0),
+            at(-0.55, -eh * 0.7 - lid * 0.8),
+            at(0.0, -eh - lid),
+            at(0.6, -eh * 0.8 - lid * 0.75),
+            at(1.2, down - 1.0),
+        ];
+        p.stroke(&fold, |t| 0.5 + 0.6 * (t * PI).sin(), skin.deep, 0.62);
+        if l.worn > 0.3 {
+            for k in 0..2 {
+                let d = k as f32 * 2.0;
+                p.smudge(
+                    &[
+                        at(-0.9, eh + 1.6),
+                        at(-0.1, eh + 3.8 + d),
+                        at(0.8, eh + 2.0 + d + down * 0.4),
+                    ],
+                    |t| 0.4 + 0.6 * (t * PI).sin(),
+                    skin.deep,
+                    (0.3 - 0.1 * k as f32) * l.worn,
+                );
+            }
+        }
+        if l.lash > 0.3 {
+            for (a, b) in [
+                (
+                    (0.72, -eh * 0.46 + down * 0.4),
+                    (1.06, -eh * 0.9 + down * 0.4),
+                ),
+                ((0.9, down * 0.7 - 0.6), (1.34, down * 0.5 - 1.8)),
+                ((0.45, -eh * 0.8), (0.68, -eh * 1.3)),
+            ] {
+                p.stroke(
+                    &[at(a.0, a.1), at(b.0, b.1)],
+                    |t| 1.0 * (1.0 - t),
+                    0x1c100e,
+                    0.9 * l.lash,
+                );
+            }
+        }
+        // ---- the brow
+        let (by, arch, end, thick) = l.brow;
+        // (one of them is a little higher: it always is)
+        let by = by - if s > 0.0 { 0.9 } else { 0.0 };
+        let b = [
+            (s * 4.6, by + 1.2),
+            (s * 8.4, by - arch * 0.45),
+            (s * 13.4, by - arch),
+            (s * 18.0, by - arch * 0.4 + end * 0.4),
+            (s * 21.8, by + end),
+        ];
+        p.stroke(
+            &b,
+            |t| thick * (0.72 + 0.4 * ease(0.0, 0.35, t) - 0.85 * ease(0.4, 1.0, t)),
+            l.brow_col,
+            0.84,
+        );
+        for k in 0..9 {
+            let t = k as f32 / 9.0;
+            let x = 4.8 + t * 14.0;
+            let y = by + 1.0 - (t * PI * 0.9).sin() * arch * 0.9 + end * 0.3 * t;
+            p.stroke(
+                &[(s * x, y + thick * 0.45), (s * (x + 1.5), y - thick * 0.5)],
+                |_| 0.5,
+                if k % 2 == 0 {
+                    mixed(l.brow_col, 0xffffff, 0.22 * l.age)
+                } else {
+                    0x1c1212
+                },
+                0.6,
+            );
+        }
+    }
+    // ---- and what he will not shave
+    beard(p, l);
+}
+fn mixed(a: u32, b: u32, t: f32) -> u32 {
+    let q = mix(c(a), c(b), t);
+    (q[0] as u32) << 16 | (q[1] as u32) << 8 | q[2] as u32
+}
+fn beard(p: &mut Paint, l: &Look) {
+    let (my, mw, nl) = (l.mouth.0, l.mouth.1, l.nose.0);
+    let [dk, md, lt] = l.hue;
+    let top = (nl + my) * 0.5 + 0.8;
+    match l.beard {
+        1 => {
+            for s in [-1.0f32, 1.0] {
+                let v = [
+                    (s * 0.4, top - 0.6),
+                    (s * 7.0, top + 0.2),
+                    (s * 14.0, top + 4.0),
+                    (s * 20.6, top + 0.2),
+                    (s * 21.6, top - 7.0),
+                ];
+                p.stroke(&v, |t| 6.8 * (1.0 - t).powf(0.7) + 0.7, dk, 1.0);
+                for k in 0..5 {
+                    let o = k as f32 * 1.1 - 2.4;
+                    p.stroke(
+                        &v.map(|q| (q.0, q.1 + o * ease(23.0, 8.0, q.0.abs()))),
+                        |t| 0.7 * (1.0 - 0.5 * t),
+                        [md, lt, dk][k % 3],
+                        0.75,
+                    );
+                }
+            }
+        }
+        2 => {
+            // from ear to ear, combed
+            let j = l.shape[4].0;
+            let v = [
+                (j - 1.0, 4.0),
+                (j + 0.6, 20.0),
+                (j - 2.0, 36.0),
+                (15.0, 50.0),
+                (0.0, 56.0),
+            ];
+            let mut half = curve(&v, false);
+            half.extend(curve(
+                &[
+                    (0.0, 56.0),
+                    (0.0, my + 5.0),
+                    (mw * 0.8, my + 4.4),
+                    (mw + 2.6, my),
+                    (mw + 3.6, top),
+                    (18.0, top + 1.0),
+                    (22.6, 12.0),
+                    (j - 1.0, 4.0),
+                ],
+                false,
+            ));
+            for s in [-1.0f32, 1.0] {
+                let w: Vec<V> = half.iter().map(|q| (q.0 * s, q.1)).collect();
+                p.on(
+                    &w,
+                    |x, y| mix(c(md), c(dk), 0.35 + x * 0.014 + (y - 30.0) * 0.008),
+                    |p| {
+                        for k in 0..16 {
+                            let u = k as f32 / 15.0;
+                            let x = s * (1.0 + u * (j - 1.0));
+                            p.stroke(
+                                &[
+                                    (x, 8.0 + 24.0 * (1.0 - u)),
+                                    (x * 0.96 + (k as f32 * 2.1).sin(), 36.0 - 4.0 * u),
+                                    (x * 0.6, 56.0 - 14.0 * u),
+                                ],
+                                |t| 1.2 - 0.6 * t,
+                                [lt, md, dk, lt][k % 4],
+                                0.75,
+                            );
+                        }
+                    },
+                );
+                let m = [
+                    (s * 0.4, top - 0.8),
+                    (s * 6.0, top),
+                    (s * 12.0, top + 4.6),
+                    (s * 15.0, top + 10.0),
+                ];
+                p.stroke(&m, |t| 6.0 * (1.0 - t).powf(0.6) + 0.6, md, 1.0);
+                for k in 0..4 {
+                    let o = k as f32 * 1.2 - 2.0;
+                    p.stroke(
+                        &m.map(|q| (q.0, q.1 + o)),
+                        |t| 0.8 * (1.0 - 0.6 * t),
+                        [lt, dk][k % 2],
+                        0.7,
+                    );
+                }
+            }
+        }
+        3 => {
+            for s in [-1.0f32, 1.0] {
+                let m = [
+                    (s * 1.2, top + 0.4),
+                    (s * 6.0, top + 0.6),
+                    (s * 11.4, top + 3.6),
+                ];
+                p.stroke(&m, |t| 2.4 * (1.0 - t) + 0.6, dk, 0.95);
+            }
+            let y = my + l.mouth.4;
+            p.stroke(
+                &[(0.0, y + 2.4), (0.2, y + 6.0), (0.0, y + 11.0)],
+                |t| 2.0 + 4.0 * (t * PI).sin(),
+                dk,
+                0.95,
+            );
+            p.stroke(&[(-0.8, y + 4.0), (-0.8, y + 10.0)], |_| 0.7, lt, 0.7);
+        }
+        _ => {}
+    }
+}
+
+/// The hair that is behind the head. (In the head's own places.)
+fn hair_behind(p: &mut Paint, l: &Look) {
+    let [dk, md, lt] = l.hue;
+    let w = l.shape[3].0;
+    match l.hair {
+        Hair::Curls => curls(
+            p,
+            l,
+            &(0..34)
+                .map(|k| {
+                    let a = k as f32 / 33.0 * PI * 1.36 - 0.18 * PI;
+                    (a.cos() * (w + 4.0), 2.0 - a.sin() * 38.0)
+                })
+                .collect::<Vec<V>>(),
+            5.4,
+        ),
+        Hair::Knot => {
+            let s = l.turn.signum();
+            let at = (s * (w + 1.0), -28.0);
+            p.on(
+                &curve(
+                    &(0..12)
+                        .map(|k| {
+                            let a = k as f32 / 12.0 * TAU;
+                            (at.0 + a.cos() * 12.5, at.1 + a.sin() * 11.0)
+                        })
+                        .collect::<Vec<V>>(),
+                    true,
+                ),
+                |x, y| mix(c(md), c(dk), 0.4 + (x - at.0) * 0.03 + (y - at.1) * 0.04),
+                |p| {
+                    for k in 0..8 {
+                        let r = 1.6 + k as f32 * 1.4;
+                        let v: Vec<V> = (0..9)
+                            .map(|j| {
+                                let a = j as f32 / 8.0 * 4.6 + k as f32;
+                                (at.0 + a.cos() * r, at.1 + a.sin() * r * 0.88)
+                            })
+                            .collect();
+                        p.stroke(&v, |_| 0.9, [lt, dk, md][k % 3], 0.7);
+                    }
+                },
+            );
+            p.fill(
+                &curve(
+                    &whole(&[
+                        (0.0, -41.0),
+                        (15.0, -39.0),
+                        (w, -28.0),
+                        (w + 3.4, -8.0),
+                        (w + 1.0, 10.0),
+                        (0.0, 12.0),
+                    ]),
+                    true,
+                ),
+                |x, _| mix(c(md), c(dk), 0.6 + x * 0.014),
+            );
+        }
+        Hair::Up => {
+            let mut v = vec![];
+            for k in 0..46 {
+                let r = |q: f32| noise(k as f32, q);
+                let a = r(91.0) * TAU;
+                v.push((
+                    a.cos() * 19.0 * r(92.0).sqrt() + l.turn * 0.9,
+                    -41.0 + a.sin() * 12.0 * r(92.0).sqrt(),
+                ));
+            }
+            v.sort_by(|a, b| b.1.total_cmp(&a.1));
+            v.reverse();
+            curls(p, l, &v, 6.2);
+            p.fill(
+                &curve(
+                    &whole(&[
+                        (0.0, -42.0),
+                        (16.0, -39.0),
+                        (w + 1.0, -28.0),
+                        (w + 5.0, -8.0),
+                        (w + 2.0, 12.0),
+                        (0.0, 12.0),
+                    ]),
+                    true,
+                ),
+                |x, _| mix(c(md), c(dk), 0.55 + x * 0.014),
+            );
+        }
+        Hair::Oiled => p.fill(
+            &curve(
+                &whole(&[
+                    (0.0, -43.0),
+                    (14.0, -41.0),
+                    (w - 0.4, -30.0),
+                    (w + 2.6, -10.0),
+                    (w + 1.0, 6.0),
+                    (0.0, 8.0),
+                ]),
+                true,
+            ),
+            |x, _| mix(c(md), c(dk), 0.6 + x * 0.014),
+        ),
+        Hair::Bald => p.fill(
+            &curve(
+                &whole(&[
+                    (0.0, -20.0),
+                    (w, -20.0),
+                    (w + 3.6, -10.0),
+                    (w + 3.0, 6.0),
+                    (w - 2.0, 14.0),
+                    (0.0, 14.0),
+                ]),
+                true,
+            ),
+            |x, _| mix(c(md), c(dk), 0.5 + x * 0.014),
+        ),
+    }
+}
+/// Ringlets, one over another: each a turn of the brush, lit above.
+fn curls(p: &mut Paint, l: &Look, at: &[V], r: f32) {
+    let [dk, md, lt] = l.hue;
+    for (k, &(x, y)) in at.iter().enumerate() {
+        let r = r * (0.8 + 0.45 * noise(k as f32, 95.0));
+        let side = ease(-30.0, 30.0, x) * 0.5;
+        p.bead(x, y, r, dk, mixed(md, dk, side), mixed(lt, md, side));
+        let a0 = noise(k as f32, 96.0) * TAU;
+        for (q, col) in [(0.72f32, dk), (0.42, mixed(lt, dk, side))] {
+            let v: Vec<V> = (0..7)
+                .map(|j| {
+                    let a = a0 + j as f32 * 0.72;
+                    (x + a.cos() * r * q, y + a.sin() * r * q)
+                })
+                .collect();
+            p.stroke(&v, |t| 0.4 + 1.0 * (t * PI).sin(), col, 0.8);
+        }
+    }
+}
+/// And the hair that is before it, with whatever is in it or on it.
+fn hair_before(p: &mut Paint, l: &Look) {
+    let [dk, md, lt] = l.hue;
+    let w = l.shape[3].0;
+    let t = l.turn;
+    // from a parting, down either side to the ear
+    let drawn = |p: &mut Paint, part: f32, low: f32, ear: f32, to: V| {
+        for s in [-1.0f32, 1.0] {
+            let v = curve(
+                &[
+                    (part, -42.0),
+                    (s * w * 0.62, -40.0),
+                    (s * (w + 0.8), -28.0),
+                    (s * (w + 3.8), -10.0),
+                    (s * (w + 2.4), ear),
+                    (s * (w - 0.6), ear - 1.0),
+                    (s * (w - 0.8), -10.0),
+                    (s * (w - 5.0), low + 5.0),
+                    (s * w * 0.42 + part * 0.5, low - 2.0),
+                    (part, low - 5.0),
+                ],
+                true,
+            );
+            p.on(
+                &v,
+                |x, _| mix(c(md), c(dk), 0.42 + x * 0.014),
+                |p| {
+                    for k in 0..15 {
+                        let u = k as f32 / 14.0;
+                        let a = (
+                            part + s * u * (w - part.abs() * 0.4),
+                            low - 5.0 + 17.0 * u * u + if u > 0.9 { 6.0 } else { 0.0 },
+                        );
+                        let m = ((a.0 + to.0 * s) * 0.5 + s * 3.0, (a.1 + to.1) * 0.5 - 5.0);
+                        p.stroke(
+                            &[a, m, (to.0 * s, to.1)],
+                            |_| 0.9,
+                            [lt, dk, md, dk][k % 4],
+                            if k % 4 == 0 { 0.55 } else { 0.7 },
+                        );
+                    }
+                    p.soft(-w * 0.5, -35.0, 12.0, 4.0, -0.5, lt, 0.5);
+                },
+            );
+        }
+    };
+    match l.hair {
+        Hair::Curls => {
+            let v: Vec<V> = (0..12)
+                .flat_map(|k| {
+                    let y = -22.0 + k as f32 * 2.6;
+                    [
+                        (-(w + 1.0) - (k % 2) as f32 * 2.4, y),
+                        (w + 1.0 + (k % 2) as f32 * 2.4, y),
+                    ]
+                })
+                .collect();
+            curls(p, l, &v, 3.8);
+        }
+        Hair::Knot => drawn(p, t * 0.5, -24.0, 4.0, (w * 0.9, -34.0)),
+        Hair::Up => {
+            drawn(p, -t * 0.7, -24.0, 6.0, (w * 0.4, -44.0));
+            // what has come down, over the day
+            for (x, y, s) in [
+                (w + 2.0, 2.0, 1.0f32),
+                (-w - 1.6, 0.0, -1.0),
+                (w + 0.4, 6.0, 1.0),
+            ] {
+                let v: Vec<V> = (0..9)
+                    .map(|k| {
+                        let k = k as f32;
+                        (x + s * 1.6 * (k * 1.5 + x).sin(), y + k * 4.0)
+                    })
+                    .collect();
+                p.stroke(&v, |t| 2.6 * (1.0 - 0.7 * t), dk, 1.0);
+                p.stroke(&v, |t| 1.2 * (1.0 - 0.6 * t), lt, 0.8);
+            }
+            curls(
+                p,
+                l,
+                &[
+                    (-14.0, -27.0),
+                    (-20.0, -21.0),
+                    (-6.0, -29.6),
+                    (17.0, -25.0),
+                    (22.0, -18.0),
+                ],
+                3.4,
+            );
+        }
+        Hair::Oiled => {
+            drawn(p, -t * 1.3, -25.0, 7.0, (w + 1.0, -22.0));
+            p.soft(-9.0, -37.0, 13.0, 3.0, -0.2, lt, 0.6);
+        }
+        Hair::Bald => {
+            for s in [-1.0f32, 1.0] {
+                p.on(
+                    &curve(
+                        &[
+                            (s * (w - 2.4), -18.0),
+                            (s * (w + 2.0), -19.0),
+                            (s * (w + 4.4), -8.0),
+                            (s * (w + 3.0), 6.0),
+                            (s * (w + 0.6), 14.0),
+                            (s * (w - 1.4), 6.0),
+                            (s * (w - 1.0), -6.0),
+                        ],
+                        true,
+                    ),
+                    |x, _| mix(c(md), c(dk), 0.4 + x * 0.014),
+                    |p| {
+                        for k in 0..8 {
+                            let y = -18.0 + k as f32 * 3.6;
+                            p.stroke(
+                                &[
+                                    (s * (w - 2.0), y + 3.0),
+                                    (s * (w + 1.4), y),
+                                    (s * (w + 5.0), y + 1.6),
+                                ],
+                                |_| 0.9,
+                                [lt, dk][k % 2],
+                                0.75,
+                            );
+                        }
+                    },
+                );
+            }
+            // and nine more, that are brought over from the one side
+            for k in 0..9 {
+                let o = k as f32 * 1.5;
+                p.stroke(
+                    &[
+                        (-w - 0.4 + o * 0.2, -17.0 - o * 0.9),
+                        (-13.0 + o * 0.4, -31.0 - o * 0.55),
+                        (4.0, -33.6 - o * 0.42),
+                        (19.0 - o * 0.3, -27.0 - o * 0.7),
+                    ],
+                    |t| 1.1 - 0.7 * t,
+                    [dk, md][k % 2],
+                    0.85,
+                );
+            }
+            p.soft(-7.0, -27.0, 7.0, 4.0, -0.2, 0xffffff, 0.4);
+        }
+    }
+    match l.trade {
+        Trade::Watch => cap(p, l, w),
+        Trade::Ribbon => {
+            let s = if t >= 0.0 { -1.0 } else { 1.0 };
+            pencil(p, (s * (w + 13.0), -16.0), (s * (w - 0.6), 5.0), 0xc84838);
+            let (x, y) = (-s * 13.0, -35.0);
+            let (a, b) = if l.hair == Hair::Up && l.hue[1] == 0xa8502a {
+                (0x1c4c8c, 0x78b0ec)
+            } else if l.hair == Hair::Knot {
+                (0x8c2438, 0xf06c78)
+            } else {
+                (0x9c6c14, 0xf8d464)
+            };
+            for v in [
+                [
+                    (x, y),
+                    (x - 11.0, y - 9.0),
+                    (x - 17.0, y - 3.0),
+                    (x - 13.0, y + 5.0),
+                    (x - 5.0, y + 4.0),
+                ],
+                [
+                    (x, y),
+                    (x + 9.0, y - 11.0),
+                    (x + 17.0, y - 9.0),
+                    (x + 16.0, y),
+                    (x + 7.0, y + 4.0),
+                ],
+                [
+                    (x, y),
+                    (x - 6.0, y + 7.0),
+                    (x - 6.0, y + 17.0),
+                    (x - 1.0, y + 14.0),
+                    (x + 1.0, y + 6.0),
+                ],
+            ] {
+                p.on(
+                    &curve(&v, true),
+                    |px, py| mix(c(a), c(b), 0.5 + 0.42 * ((px + py) * 0.45).sin()),
+                    |_| {},
+                );
+            }
+            p.bead(x, y, 4.0, a, mixed(a, b, 0.6), 0xffffff);
+            p.pearl(s * (l.shape[4].0 + 1.4), 14.0, 1.9);
+        }
+        Trade::Mutual => {}
+    }
+}
+/// The cap of the Watch: blue, and it has been rained on; and a lantern on the
+/// front of it, in brass.
+fn cap(p: &mut Paint, l: &Look, w: f32) {
+    let t = l.turn * 0.8;
+    let crown = curve(
+        &[
+            (-w - 3.0, -21.0),
+            (-w - 6.0, -34.0),
+            (-w - 1.0, -46.0),
+            (-10.0, -51.0),
+            (12.0, -51.0),
+            (w + 2.0, -46.0),
+            (w + 6.0, -34.0),
+            (w + 3.0, -21.0),
+            (14.0, -27.0),
+            (0.0, -28.6),
+            (-14.0, -27.0),
+        ],
+        true,
+    );
+    p.on(
+        &crown,
+        |x, y| {
+            mix(
+                c(0x5078b0),
+                c(0x18284c),
+                0.4 + x * 0.013 + (y + 40.0) * 0.012,
+            )
+        },
+        |p| {
+            for k in -2..=2 {
+                let x = k as f32 * 11.0 + t;
+                p.smudge(
+                    &[(x * 1.1, -52.0), (x, -40.0), (x * 0.96, -28.0)],
+                    |_| 2.4,
+                    0x101c3c,
+                    0.13,
+                );
+            }
+            p.soft(-13.0, -45.0, 14.0, 4.6, -0.15, 0x90b4e0, 0.5);
+        },
+    );
+    let band = [
+        (-w - 3.4, -19.6),
+        (-17.0, -24.6),
+        (t * 0.6, -26.8),
+        (17.0, -24.6),
+        (w + 3.4, -19.6),
+    ];
+    p.stroke(&band, |_| 7.0, 0x101c38, 1.0);
+    p.stroke(&band.map(|q| (q.0, q.1 - 3.4)), |_| 1.4, 0xe0b050, 1.0);
+    p.stroke(&band.map(|q| (q.0, q.1 + 3.2)), |_| 0.9, 0xa87828, 1.0);
+    p.smudge(
+        &[(-19.0 + t, -13.0), (t, -13.6), (19.0 + t, -13.0)],
+        |_| 4.4,
+        l.skin.deep,
+        0.22,
+    );
+    p.on(
+        &curve(
+            &[
+                (-22.0 + t * 0.5, -21.0),
+                (-10.0 + t, -24.0),
+                (10.0 + t, -24.0),
+                (22.0 + t * 0.5, -21.0),
+                (20.0 + t, -15.6),
+                (t * 1.4, -12.4),
+                (-20.0 + t, -15.6),
+            ],
+            true,
+        ),
+        |x, y| {
+            mix(
+                c(0x3c3c46),
+                c(0x08080c),
+                ease(-24.0, -13.0, y) + (x - t) * 0.01,
+            )
+        },
+        |p| p.soft(-6.0 + t, -18.6, 11.0, 1.8, 0.08, 0xb4c0d4, 0.6),
+    );
+    let (x, y) = (t * 1.2, -38.6);
+    p.bead(x, y, 7.4, 0x5c3810, 0xd8a03c, 0xfff0b0);
+    p.bead(x, y, 5.4, 0x3c240c, 0x8c5c20, 0xc89038);
+    p.fill(
+        &[
+            (x - 2.4, y - 2.4),
+            (x + 2.4, y - 2.4),
+            (x + 1.8, y + 3.4),
+            (x - 1.8, y + 3.4),
+        ],
+        |_, _| c(0xffe890),
+    );
+    p.stroke(
+        &[(x - 3.0, y - 2.6), (x, y - 4.8), (x + 3.0, y - 2.6)],
+        |_| 1.2,
+        0xfff4c0,
+        1.0,
+    );
+    // (on the side that is turned to us)
+    let s = if l.turn >= 0.0 { -1.0 } else { 1.0 };
+    p.gold(s * (l.shape[4].0 + 1.4), 13.6, 1.7);
+    pencil(p, (s * (w + 15.0), -12.0), (s * (w + 0.6), 7.0), 0xd8a040);
+}
+
+/// The sky over the Basin, when it is nearly dark.
+fn evening(x: f32, y: f32) -> u32 {
+    let t = ease(0.0, 118.0, y + 5.0 * (x * 0.05).sin());
+    let q = if t < 0.55 {
+        mix(c(0x24305c), c(0x7c5484), t / 0.55)
+    } else {
+        mix(c(0x7c5484), c(0xf0a078), (t - 0.55) / 0.45)
+    };
+    (q[0] as u32) << 16 | (q[1] as u32) << 8 | q[2] as u32
+}
+fn behind_the_watch(p: &mut Paint) {
+    for (x, y) in [
+        (14.0, 16.0),
+        (38.0, 34.0),
+        (136.0, 22.0),
+        (118.0, 8.0),
+        (8.0, 52.0),
+    ] {
+        p.soft(x, y, 1.3, 1.3, 0.0, 0xfff0d8, 0.9);
+    }
+    // the city over the water
+    for j in 0..17 {
+        let r = |k: f32| noise(j as f32, k);
+        let (x, w) = (j as f32 * 9.4 - 5.0, 8.0 + r(61.0) * 5.0);
+        let top = 96.0 - r(62.0) * 24.0;
+        let v = [(x, 124.0), (x, top), (x + w, top), (x + w, 124.0)];
+        let col = [0x4c3860, 0x5c4068, 0x443458, 0x684868][(r(63.0) * 3.99) as usize];
+        p.on(
+            &v,
+            |px, _| mix(c(col), c(0xa86c74), ((px - x) / w - 0.6).max(0.0)),
+            |p| {
+                for k in 0..10 {
+                    let (u, q) = (
+                        x + 1.8 + (k % 3) as f32 * 3.0,
+                        top + 4.0 + (k / 3) as f32 * 6.0,
+                    );
+                    if noise(u, q) > 0.5 {
+                        p.fill(
+                            &[(u, q), (u + 1.6, q), (u + 1.6, q + 3.0), (u, q + 3.0)],
+                            |_, _| c(0xffcc78),
+                        );
+                    }
+                }
+            },
+        );
+    }
+    // a dome of green copper; and the water
+    p.on(
+        &curve(
+            &[
+                (6.0, 92.0),
+                (7.0, 78.0),
+                (14.0, 67.0),
+                (22.0, 62.0),
+                (30.0, 67.0),
+                (37.0, 78.0),
+                (38.0, 92.0),
+            ],
+            true,
+        ),
+        |x, _| mix(c(0x2c7078), c(0x8cd8b8), (x - 6.0) / 32.0),
+        |p| {
+            for k in -2..=2 {
+                let u = k as f32;
+                p.stroke(
+                    &[(22.0, 61.0), (22.0 + u * 5.4, 72.0), (22.0 + u * 7.4, 92.0)],
+                    |_| 0.8,
+                    0x1c5060,
+                    0.7,
+                );
+            }
+        },
+    );
+    p.stroke(&[(22.0, 62.0), (22.0, 52.0)], |_| 1.2, 0xf0d080, 1.0);
+    p.gold(22.0, 52.0, 1.8);
+    p.fill(
+        &[(0.0, 118.0), (150.0, 118.0), (150.0, 186.0), (0.0, 186.0)],
+        |x, y| {
+            let w = (y * 1.3 + (x * 0.13 + y * 0.2).sin() * 2.0).sin();
+            mix(
+                mix(c(0xc07c7c), c(0x2c3060), ease(116.0, 160.0, y)),
+                c(0xf8c08c),
+                ease(0.62, 0.95, w) * 0.5 * ease(178.0, 118.0, y),
+            )
+        },
+    );
+}
+/// Rolls of ribbon, shelf over shelf; and a window, and what is in it.
+fn behind_the_counter(p: &mut Paint) {
+    const REELS: [(u32, u32); 7] = [
+        (0x8c2438, 0xec5c6c),
+        (0x24508c, 0x70a8e8),
+        (0x9c701c, 0xf4d068),
+        (0x2c6848, 0x80c88c),
+        (0x6c3478, 0xc084d0),
+        (0xa89c90, 0xfcf4e4),
+        (0xa84c20, 0xf8a060),
+    ];
+    for row in 0..5 {
+        let y = 12.0 + row as f32 * 33.0;
+        for k in 0..8 {
+            let x = 74.0 + k as f32 * 11.4;
+            let (dk, lt) = REELS[(noise(k as f32, row as f32 + 71.0) * 6.99) as usize];
+            p.fill(
+                &[(x, y), (x + 9.8, y), (x + 9.8, y + 22.0), (x, y + 22.0)],
+                |px, py| {
+                    let u = (px - x) / 9.8;
+                    let turn = 0.12 * ((py - y) * 2.4).sin();
+                    mix(c(dk), c(lt), 0.9 - (u - 0.3).abs() * 1.3 + turn)
+                },
+            );
+            for q in [y - 1.0, y + 21.0] {
+                p.fill(
+                    &[
+                        (x - 0.7, q),
+                        (x + 10.5, q),
+                        (x + 10.5, q + 2.2),
+                        (x - 0.7, q + 2.2),
+                    ],
+                    |_, _| c(0xc89c68),
+                );
+            }
+        }
+        p.fill(
+            &[
+                (70.0, y + 23.0),
+                (150.0, y + 23.0),
+                (150.0, y + 28.0),
+                (70.0, y + 28.0),
+            ],
+            |_, py| mix(c(0x9c6c48), c(0x3c2420), (py - y - 23.0) / 5.0),
+        );
+    }
+    // it is night outside, and somebody has put up a lamp, over the water
+    p.on(
+        &[(0.0, 8.0), (58.0, 8.0), (58.0, 134.0), (0.0, 134.0)],
+        |x, y| {
+            mix(
+                c(0x141c40),
+                c(0x34406c),
+                ease(8.0, 134.0, y) + 0.05 * (x * 0.2).sin(),
+            )
+        },
+        |p| {
+            for (x, y, w) in [
+                (-2.0f32, 34.0f32, 20.0f32),
+                (17.0, 48.0, 17.0),
+                (33.0, 28.0, 14.0),
+                (46.0, 56.0, 14.0),
+            ] {
+                p.fill(
+                    &[(x, y), (x + w, y), (x + w, 112.0), (x, 112.0)],
+                    |px, _| mix(c(0x1c1c38), c(0x2c2848), (px - x) / w),
+                );
+                p.fill(
+                    &[
+                        (x - 1.0, y - 2.0),
+                        (x + w + 1.0, y - 2.0),
+                        (x + w + 1.0, y),
+                        (x - 1.0, y),
+                    ],
+                    |_, _| c(0x443c58),
+                );
+            }
+            for (x, y) in [(5.0f32, 74.0f32), (23.0, 84.0), (50.0, 72.0), (38.0, 92.0)] {
+                p.fill(
+                    &[(x, y), (x + 3.4, y), (x + 3.4, y + 5.0), (x, y + 5.0)],
+                    |_, _| c(0x9c7048),
+                );
+            }
+            p.fill(
+                &[(0.0, 112.0), (58.0, 112.0), (58.0, 134.0), (0.0, 134.0)],
+                |x, y| {
+                    let w = (y * 1.5 + (x * 0.2).sin() * 2.0).sin();
+                    let near = ease(9.0, 2.0, (x - 25.0 + (y * 0.9).sin() * 2.0).abs());
+                    mix(
+                        mix(c(0x141c40), c(0x3c4c7c), 0.5 + 0.4 * w),
+                        c(0x58d888),
+                        near * 0.7,
+                    )
+                },
+            );
+            p.glow(25.0, 60.0, 26.0, 0x40c878, 0.9);
+            p.fill(
+                &[(22.4, 56.0), (27.6, 56.0), (27.6, 64.0), (22.4, 64.0)],
+                |_, _| c(0xb0ffc0),
+            );
+            p.soft(25.0, 60.4, 3.0, 4.0, 0.0, 0xf4fff0, 1.0);
+        },
+    );
+    for (a, b, w) in [
+        ((29.0, 8.0), (29.0, 134.0), 2.4),
+        ((0.0, 70.0), (58.0, 70.0), 2.4),
+        ((58.0, 6.0), (58.0, 138.0), 5.0),
+        ((0.0, 8.0), (60.0, 8.0), 4.0),
+        ((0.0, 135.0), (64.0, 135.0), 6.0),
+    ] {
+        p.stroke(&[a, b], |_| w, 0x7c5440, 1.0);
+        p.stroke(
+            &[(a.0 - 0.8, a.1 - 0.8), (b.0 - 0.8, b.1 - 0.8)],
+            |_| 0.8,
+            0xc09070,
+            0.8,
+        );
+    }
+}
+/// The Mutual: panelling, a ship under glass, and the chest.
+fn behind_the_desk(p: &mut Paint) {
+    for k in 0..4 {
+        let x = k as f32 * 40.0 - 6.0;
+        p.fill(
+            &[(x, 0.0), (x + 38.0, 0.0), (x + 38.0, 186.0), (x, 186.0)],
+            |px, py| {
+                mix(
+                    c(0x50302c),
+                    c(0x7c4c38),
+                    0.6 - (px - x) * 0.012 + 0.07 * (px * 1.9 + (py * 0.06).sin() * 3.0).sin(),
+                )
+            },
+        );
+        p.stroke(
+            &[(x + 38.8, 0.0), (x + 38.8, 186.0)],
+            |_| 1.8,
+            0x281818,
+            1.0,
+        );
+        p.stroke(&[(x + 1.0, 0.0), (x + 1.0, 186.0)], |_| 0.8, 0xa87050, 0.7);
+    }
+    // a ship, of the sort that does not come back
+    let f = [(4.0, 18.0), (48.0, 18.0), (48.0, 62.0), (4.0, 62.0)];
+    p.on(
+        &f,
+        |x, y| {
+            if y > 47.0 {
+                mix(
+                    c(0x34707c),
+                    c(0x7cb0ac),
+                    0.5 + 0.5 * (y * 2.0 + (x * 0.5).sin()).sin(),
+                )
+            } else {
+                mix(c(0x8cb0b8), c(0xf0dcb4), ease(18.0, 47.0, y))
+            }
+        },
+        |p| {
+            p.fill(
+                &[(12.0, 44.0), (41.0, 43.0), (36.0, 51.0), (17.0, 51.0)],
+                |_, _| c(0x5c3828),
+            );
+            for (x, h) in [(19.0f32, 17.0f32), (28.0, 21.0), (36.0, 15.0)] {
+                p.stroke(&[(x, 44.0), (x, 43.0 - h)], |_| 0.9, 0x4c3024, 1.0);
+                p.fill(
+                    &curve(
+                        &[
+                            (x - 4.0, 42.0),
+                            (x - 3.2, 44.0 - h),
+                            (x + 3.4, 44.0 - h),
+                            (x + 5.6, 42.0 - h * 0.4),
+                            (x + 4.4, 42.0),
+                        ],
+                        true,
+                    ),
+                    |px, _| mix(c(0xfcf4e0), c(0xb8a894), (px - x + 4.0) / 10.0),
+                );
+            }
+        },
+    );
+    for k in 0..4 {
+        let (a, b) = (f[k], f[(k + 1) % 4]);
+        p.stroke(&[a, b], |_| 3.6, 0x8c5c1c, 1.0);
+        p.stroke(&[a, b], |_| 1.2, 0xf4d078, 0.9);
+    }
+    // the lamp on the wall, turned low
+    p.stroke(
+        &[(138.0, 62.0), (134.0, 70.0), (128.0, 68.0)],
+        |_| 1.8,
+        0xc89438,
+        1.0,
+    );
+    p.glow(136.0, 50.0, 52.0, 0xe89848, 0.55);
+    p.on(
+        &curve(
+            &[
+                (132.0, 62.0),
+                (130.0, 50.0),
+                (134.0, 40.0),
+                (140.0, 40.0),
+                (144.0, 50.0),
+                (142.0, 62.0),
+            ],
+            true,
+        ),
+        |x, y| mix(c(0xfff4c8), c(0xe89c4c), (x - 136.0).hypot(y - 54.0) / 15.0),
+        |_| {},
+    );
+}
+
+fn pencil(p: &mut Paint, a: V, b: V, col: u32) {
+    p.stroke(&[a, b], |_| 3.4, 0x281410, 0.8);
+    p.stroke(&[a, b], |_| 2.6, col, 1.0);
+    p.stroke(
+        &[(a.0 + 0.5, a.1 - 0.6), (b.0 + 0.5, b.1 - 0.6)],
+        |_| 0.7,
+        0xffe8b0,
+        0.8,
+    );
+    let d = ((a.0 - b.0) * 0.12, (a.1 - b.1) * 0.12);
+    p.stroke(
+        &[a, (a.0 + d.0, a.1 + d.1)],
+        |t| 2.6 - 2.0 * t,
+        0xf0d0a0,
+        1.0,
+    );
+}
+
+/// What they have on. (The neck is painted; this goes over it.)
+fn clothes(p: &mut Paint, trade: Trade, skin: &Skin) {
+    let body = |up: f32| {
+        curve(
+            &[
+                (56.0, 146.0 - up),
+                (40.0, 151.0 - up * 0.5),
+                (20.0, 158.0),
+                (7.0, 172.0),
+                (2.0, 196.0),
+                (152.0, 196.0),
+                (148.0, 176.0),
+                (134.0, 157.0),
+                (112.0, 149.0 - up * 0.5),
+                (96.0, 144.0 - up),
+                (88.0, 158.0),
+                (76.0, 172.0),
+                (64.0, 160.0),
+            ],
+            true,
+        )
+    };
+    match trade {
+        Trade::Watch => {
+            // a shirt that was clean yesterday
+            p.fill(
+                &[(52.0, 142.0), (100.0, 140.0), (98.0, 196.0), (54.0, 196.0)],
+                |x, y| {
+                    mix(
+                        c(0xf0e8dc),
+                        c(0xa8a0a8),
+                        0.2 + (x - 60.0) * 0.012 + 0.1 * (y * 0.6).sin(),
+                    )
+                },
+            );
+            p.stroke(
+                &[
+                    (57.0, 143.0),
+                    (66.0, 154.0),
+                    (76.0, 158.0),
+                    (88.0, 153.0),
+                    (96.0, 142.0),
+                ],
+                |_| 5.0,
+                0xe8e0d8,
+                1.0,
+            );
+            p.stroke(
+                &[
+                    (58.0, 146.0),
+                    (66.0, 156.6),
+                    (76.0, 160.6),
+                    (88.0, 155.6),
+                    (96.0, 145.0),
+                ],
+                |_| 1.0,
+                0x887c88,
+                0.8,
+            );
+            // a neckcloth, put on in the dark
+            p.fill(
+                &curve(
+                    &[
+                        (68.0, 156.0),
+                        (84.0, 155.0),
+                        (81.0, 166.0),
+                        (86.0, 190.0),
+                        (74.0, 194.0),
+                        (66.0, 188.0),
+                        (72.0, 166.0),
+                    ],
+                    true,
+                ),
+                |x, y| {
+                    mix(
+                        c(0xa82c34),
+                        c(0x601824),
+                        0.3 + (x - 70.0) * 0.03 + 0.2 * (y * 0.4 + x * 0.3).sin(),
+                    )
+                },
+            );
+            let coat = body(2.0);
+            p.on(
+                &coat,
+                |x, y| {
+                    let fold = 0.12 * ((x * 0.32 + y * 0.1).sin() + (x * 0.13 - y * 0.06).sin());
+                    mix(
+                        c(0x4c74ac),
+                        c(0x141f40),
+                        0.2 + (x - 14.0) * 0.0055 + (y - 150.0) * 0.004 + fold,
+                    )
+                },
+                |p| {
+                    p.soft(24.0, 162.0, 18.0, 7.0, -0.5, 0x90b4e0, 0.5);
+                    // braid on the shoulder
+                    for j in 0..8 {
+                        let x = 6.0 + j as f32 * 3.4;
+                        p.stroke(
+                            &[
+                                (x + 2.0, 163.0 - j as f32 * 0.9),
+                                (x - 1.0, 175.0 - j as f32 * 0.7),
+                            ],
+                            |_| 2.0,
+                            if j % 2 == 0 { 0xe0b050 } else { 0xa87828 },
+                            1.0,
+                        );
+                    }
+                    p.chain(
+                        &[(5.0, 164.0), (18.0, 158.0), (34.0, 154.0)],
+                        2.6,
+                        |p, q, _| p.gold(q.0, q.1, 1.6),
+                    );
+                },
+            );
+            // its collar, turned up against the weather; and buttons
+            for v in [
+                [
+                    (57.0, 140.0),
+                    (46.0, 143.0),
+                    (44.0, 152.0),
+                    (58.0, 176.0),
+                    (68.0, 172.0),
+                    (62.0, 156.0),
+                ],
+                [
+                    (96.0, 138.0),
+                    (107.0, 141.0),
+                    (110.0, 151.0),
+                    (96.0, 176.0),
+                    (84.0, 173.0),
+                    (91.0, 156.0),
+                ],
+            ] {
+                p.on(
+                    &curve(&v, true),
+                    |x, y| {
+                        mix(
+                            c(0x34588c),
+                            c(0x101a38),
+                            0.2 + (x - 50.0) * 0.008 + (y - 140.0) * 0.012,
+                        )
+                    },
+                    |_| {},
+                );
+                let mut w = v.to_vec();
+                w.truncate(5);
+                p.stroke(&w[..4], |_| 1.3, 0xe0b050, 0.95);
+            }
+            for j in 0..3 {
+                p.gold(54.0 - j as f32 * 0.8, 180.0 + j as f32 * 9.0 - 4.0, 2.2);
+                p.gold(99.0 + j as f32 * 0.8, 180.0 + j as f32 * 9.0 - 4.0, 2.2);
+            }
+        }
+        Trade::Ribbon => {
+            // dark blue; a wide collar of lace
+            p.on(
+                &body(-3.0),
+                |x, y| {
+                    let fold = 0.16 * (x * 0.3 + (y * 0.09).sin() * 2.0).sin();
+                    mix(
+                        c(0x5468a0),
+                        c(0x1c2448),
+                        0.3 + (x - 20.0) * 0.004 + (y - 156.0) * 0.004 + fold,
+                    )
+                },
+                |_| {},
+            );
+            let lace = curve(
+                &[
+                    (55.0, 148.0),
+                    (36.0, 153.0),
+                    (26.0, 164.0),
+                    (42.0, 175.0),
+                    (62.0, 178.0),
+                    (76.0, 188.0),
+                    (92.0, 177.0),
+                    (112.0, 173.0),
+                    (124.0, 161.0),
+                    (112.0, 151.0),
+                    (97.0, 147.0),
+                    (88.0, 159.0),
+                    (76.0, 170.0),
+                    (64.0, 161.0),
+                ],
+                true,
+            );
+            p.on(
+                &lace,
+                |x, y| {
+                    mix(
+                        c(0xfcf6ea),
+                        c(0xb8acb0),
+                        (x - 40.0) * 0.007 + 0.12 * (x * 0.5 + y * 0.3).sin(),
+                    )
+                },
+                |p| {
+                    for j in 0..60 {
+                        let (x, y) = (
+                            24.0 + (j % 15) as f32 * 7.0 + (j / 15 % 2) as f32 * 3.5,
+                            152.0 + (j / 15) as f32 * 9.0,
+                        );
+                        p.soft(x, y, 1.5, 1.5, 0.0, 0x8c8498, 0.75);
+                    }
+                },
+            );
+            p.chain(
+                &[
+                    (26.0, 164.0),
+                    (42.0, 175.0),
+                    (62.0, 178.0),
+                    (76.0, 188.0),
+                    (92.0, 177.0),
+                    (112.0, 173.0),
+                    (124.0, 161.0),
+                ],
+                4.2,
+                |p, q, _| p.bead(q.0, q.1, 2.5, 0xa89ca0, 0xf4eee4, 0xffffff),
+            );
+            // a brass ring, on a green ribbon, inside it: or it was
+            p.stroke(
+                &[(57.0, 143.0), (64.0, 150.0), (74.6, 156.6)],
+                |_| 1.7,
+                0x3c9c64,
+                1.0,
+            );
+            p.stroke(
+                &[(95.0, 142.0), (87.0, 150.0), (77.4, 156.6)],
+                |_| 1.7,
+                0x2c7c50,
+                1.0,
+            );
+            p.soft(77.0, 162.0, 7.0, 6.0, 0.0, skin.deep, 0.5);
+            p.gold(76.0, 160.0, 4.8);
+            for _ in 0..4 {
+                p.soft(76.0, 160.2, 3.3, 3.3, 0.0, skin.mid, 1.0);
+            }
+            // and a yard of something, over her shoulder, that she has forgotten
+            for (v, d, l) in [
+                (
+                    [
+                        (112.0, 150.0),
+                        (122.0, 160.0),
+                        (124.0, 176.0),
+                        (118.0, 198.0),
+                    ],
+                    0x8c2438,
+                    0xe85c70,
+                ),
+                (
+                    [
+                        (120.0, 153.0),
+                        (131.0, 164.0),
+                        (133.0, 180.0),
+                        (130.0, 198.0),
+                    ],
+                    0x9c701c,
+                    0xf4d068,
+                ),
+            ] {
+                p.stroke(&v, |_| 7.0, d, 1.0);
+                p.stroke(&v.map(|q| (q.0 - 1.4, q.1)), |_| 2.8, l, 1.0);
+            }
+        }
+        _ => {
+            // linen, and a cravat with a pin in it
+            p.fill(
+                &[(52.0, 134.0), (102.0, 132.0), (104.0, 196.0), (52.0, 196.0)],
+                |x, _| mix(c(0xfaf4ea), c(0xa8a0a8), (x - 54.0) * 0.014),
+            );
+            p.stroke(
+                &[
+                    (56.0, 134.0),
+                    (56.0, 143.0),
+                    (65.0, 151.0),
+                    (78.0, 153.0),
+                    (92.0, 148.0),
+                    (99.0, 139.0),
+                    (100.0, 128.0),
+                ],
+                |_| 9.0,
+                0xf0e8e0,
+                1.0,
+            );
+            p.stroke(
+                &[(58.0, 141.0), (67.0, 149.0), (79.0, 151.0), (92.0, 145.0)],
+                |_| 0.9,
+                0x988c98,
+                0.8,
+            );
+            for (v, k) in [
+                (
+                    [
+                        (74.0, 156.0),
+                        (60.0, 160.0),
+                        (56.0, 174.0),
+                        (66.0, 182.0),
+                        (76.0, 166.0),
+                    ],
+                    0.0,
+                ),
+                (
+                    [
+                        (78.0, 156.0),
+                        (94.0, 159.0),
+                        (99.0, 172.0),
+                        (88.0, 181.0),
+                        (78.0, 166.0),
+                    ],
+                    0.25,
+                ),
+            ] {
+                p.on(
+                    &curve(&v, true),
+                    |x, y| {
+                        mix(
+                            c(0xfffaf0),
+                            c(0xa89ca8),
+                            k + 0.3 + 0.3 * ((x - 76.0) * 0.34 + y * 0.12).sin(),
+                        )
+                    },
+                    |_| {},
+                );
+            }
+            p.on(
+                &body(4.0),
+                |x, y| {
+                    let fold = 0.1 * (x * 0.24 + y * 0.08).sin();
+                    mix(
+                        c(0x7c4c90),
+                        c(0x2c1840),
+                        0.22 + (x - 14.0) * 0.005 + (y - 150.0) * 0.004 + fold,
+                    )
+                },
+                |p| p.soft(24.0, 160.0, 20.0, 7.0, -0.45, 0xc498d8, 0.5),
+            );
+            for v in [
+                [
+                    (56.0, 136.0),
+                    (42.0, 143.0),
+                    (36.0, 156.0),
+                    (47.0, 176.0),
+                    (60.0, 192.0),
+                    (58.0, 164.0),
+                ],
+                [
+                    (98.0, 134.0),
+                    (112.0, 141.0),
+                    (118.0, 155.0),
+                    (108.0, 176.0),
+                    (94.0, 192.0),
+                    (97.0, 162.0),
+                ],
+            ] {
+                p.on(
+                    &curve(&v, true),
+                    |x, y| {
+                        mix(
+                            c(0x54306c),
+                            c(0x180c28),
+                            0.2 + (x - 40.0) * 0.007 + (y - 136.0) * 0.008,
+                        )
+                    },
+                    |_| {},
+                );
+                p.stroke(&v[..5], |_| 1.0, 0xb888cc, 0.8);
+            }
+            p.bead(77.0, 164.0, 3.4, 0x3c1860, 0x9458d0, 0xf0d8ff);
+            // and in his buttonhole: he would be sorry if thou didst not have one
+            for (x, y) in [
+                (38.0f32, 160.0f32),
+                (44.0, 156.0),
+                (45.0, 164.0),
+                (39.0, 168.0),
+            ] {
+                p.soft(x - 4.0, y + 4.0, 5.0, 3.0, 0.7, 0x4c8c44, 0.9);
+                for k in 0..5 {
+                    let a = k as f32 / 5.0 * TAU + x;
+                    p.bead(
+                        x + a.cos() * 2.4,
+                        y + a.sin() * 2.2,
+                        2.3,
+                        0x4c2890,
+                        0x9060d8,
+                        0xd8b8ff,
+                    );
+                }
+                p.bead(x, y, 1.1, 0xa87818, 0xf8d850, 0xfff8c0);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_studio_offers_every_portrait() {
+        let js = include_str!("../../web/studio.js");
+        for p in super::PORTRAITS {
+            assert!(js.contains(&format!("['{p}', ")), "{p}");
+            let px = super::portrait(p).unwrap();
+            assert_eq!(px.len(), super::PW * super::PH * 4);
+        }
+    }
 }

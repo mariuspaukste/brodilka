@@ -387,10 +387,16 @@ body.scene #hud, body.scene #win { display: none !important; }
 @keyframes bar { from { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) { #scene .scbar { animation: none; } }
 #scwords { width: 100%; max-width: 620px; font-size: 17px; line-height: 1.4; color: #f0ead8; }
+/* whoever speaks, beside what they say */
+#scwords.sat { position: relative; padding-left: 128px; min-height: 140px; }
+#scwords canvas { position: absolute; left: 0; top: 0; width: 113px; height: 140px; image-rendering: pixelated; box-sizing: border-box; border: 2px solid #c89a48; animation: plate .4s ease-out; }
+@media (max-height: 480px) { #scwords.sat { padding-left: 94px; min-height: 98px; } #scwords canvas { width: 79px; height: 98px; } }
+@media (prefers-reduced-motion: reduce) { #scwords canvas { animation: none; } }
 #scwords b { display: block; font-weight: normal; font-size: 14px; color: var(--gold); margin-bottom: 2px; }
 #scwords button { display: block; width: 100%; margin: 0 0 7px; min-height: 42px; text-align: left; padding: 6px 12px; font: inherit; color: var(--ink); background: #2a2016; border: 1px solid #6a5028; border-radius: 4px; }
 #skip { position: absolute; right: 12px; top: calc(6px + var(--safe-t)); min-height: 36px; padding: 4px 12px; font: inherit; font-size: 14px; color: #d8ccb0; background: rgba(20,14,8,.7); border: 1px solid #6a5028; border-radius: 4px; }
 .scfig { display: flex; align-items: center; gap: 14px; }
+.scport canvas { width: 75px; height: 93px; }
 .scfig canvas { image-rendering: pixelated; background: #2b3a22; border: 1px solid #6a5028; border-radius: 4px; }
 
 /* people and quests: what is filled in, or written, about them */

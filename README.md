@@ -1031,6 +1031,8 @@ edition of both by the Emperor's Counting House.
 
 The great portraits are painted by code: `docs/portraits.md` tells how, and
 `tools/portraits/look.sh` shows them.
+Somebody in a quest has one with `$portrait <name>` on their `folk` line (*Their
+portrait* in the studio): it is shown while they speak.
 
 The logo, the loading screen and the icon are painted by `tools/title/paint.py`,
 which writes them to `web/title/` (they are pictures because they are looked at

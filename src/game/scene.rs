@@ -243,12 +243,17 @@ impl Game {
             Hold::Choice(v) => ("", "", v.iter().map(|a| esc(a)).collect()),
             _ => ("", "", vec![]),
         };
+        // (whoever has a painted portrait is seen beside what they say)
+        let of = (who != self.pl.name && !who.is_empty())
+            .then(|| self.person(who).and_then(|i| self.portrait_of(i)))
+            .flatten();
         format!(
-            "[{},{},[{}],{}]",
+            "[{},{},[{}],{},{}]",
             esc(who),
             esc(words),
             asks.join(","),
-            esc(&s.pic)
+            esc(&s.pic),
+            esc(of.as_deref().unwrap_or(""))
         )
     }
 }

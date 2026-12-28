@@ -1410,10 +1410,14 @@ function showScene(sc) {
   const box = $('scwords');
   box.textContent = '';
   if (!sc) { $('scpic').textContent = ''; return; }
-  const [who, words, asks, pic] = sc;
+  const [who, words, asks, pic, face] = sc;
   // (a plate held up over it: the last stays till another, or none)
   const up = $('scpic'), cv = pic ? plateOf(pic) : null;
   if (up.firstChild !== cv) { up.textContent = ''; if (cv) up.appendChild(cv); }
+  // (and whoever speaks, if they have sat for a portrait)
+  const by = face ? plateOf(face) : null;
+  box.classList.toggle('sat', !!by);
+  if (by) { const c = el('canvas'); c.width = by.width; c.height = by.height; c.getContext('2d').drawImage(by, 0, 0); box.appendChild(c); }
   if (who) box.appendChild(el('b', '', who));
   if (words) box.appendChild(el('span', '', words));
   asks.forEach((a, n) => box.appendChild(btn(a, `scene:pick:${n}`)));

@@ -177,7 +177,7 @@ form fame 60
 form karma 100
 form end Old Jacinta has her lamp again. It does not go out.
 # The Heron's Mask, by the Mirror Basin: a murder, written in Lua.
-folk npc:5 114 833 0 | Inspector Quitéria | | Back from the water, if thou pleasest. | Everyone in this city saw something, and it was always someone else. | $face 3
+folk npc:5 114 833 0 | Inspector Quitéria | | Back from the water, if thou pleasest. | Everyone in this city saw something, and it was always someone else. | $face 3 | $portrait quiteria
 folk npc:6 50 787 0 | Dona Beatriz | 8 50 787, 17 37 787, 21 50 787 | The house is very quiet. | He never could keep a hat. | $face 0
 folk npc:6 197 788 0 | Caio Brandão | 7 197 788, 19 197 777 | The furnace has gone out. I have not the heart. | $face 2
 folk npc:6 166 817 0 | Doctor Amaro Luz | 9 166 817, 20 164 814 | Sleep, and less wine. That is a florin. | A little camphor keeps off the damp. | $face 4
@@ -9164,9 +9164,9 @@ lua end)
 # second case, for whoever has seen the first (`The Heron's Mask`) to its end.
 # What people say is kept as notes; and two that cannot both be so, or that are
 # one thing seen from both ends, are laid side by side.
-folk npc:6 196 859 0 | Dona Inês Pires | 7 196 859 | By the yard, or by the bow? | Blue is for a christening. Everybody wants blue. | It is only that one gets used to a light. | $face 1 | $dress 3c4468 c8b070
+folk npc:6 196 859 0 | Dona Inês Pires | 7 196 859 | By the yard, or by the bow? | Blue is for a christening. Everybody wants blue. | It is only that one gets used to a light. | $face 1 | $dress 3c4468 c8b070 | $portrait ines
 folk npc:6 181 864 0 | Old Benta of the Hives | 7 181 864 | Sixty-one stairs. I have had them counted. | No cooking, no goats. | Third floor? He was no trouble. | $face 6 | $dress 6c4c3c a89078
-folk npc:6 134 831 0 | Silvestre Couto | 7 134 831 | The Fishermen's Mutual, at thy service. A violet? | One pays in; and one is paid out. It is quite like the tide. | I have the greatest sympathy. There is a form. | $face 5 | $dress 5c3c70 e8dcc0
+folk npc:6 134 831 0 | Silvestre Couto | 7 134 831 | The Fishermen's Mutual, at thy service. A violet? | One pays in; and one is paid out. It is quite like the tide. | I have the greatest sympathy. There is a form. | $face 5 | $dress 5c3c70 e8dcc0 | $portrait couto
 folk npc:6 218 835 0 | Zé Fundo, who digs | 7 218 835 | Everybody comes to me. Nobody comes twice. | Sand. It keeps falling in. One has to be quick. | $face 7 | $dress 54504c 8c7c5c
 folk npc:6 186 859 0 | Quim the lamplighter | 7 186 859 | Forty-four lamps, and the wind. | I light them from this end. It gets dark from that one. | $face 4 | $dress 4c5c3c d8a848
 quest 37 The Man Who Drowned Twice

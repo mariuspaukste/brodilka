@@ -1563,7 +1563,7 @@ impl Game {
     pub(super) fn named(&self, name: &str) -> Option<usize> {
         self.person(name)
     }
-    fn person(&self, name: &str) -> Option<usize> {
+    pub(super) fn person(&self, name: &str) -> Option<usize> {
         let n = name.trim().to_lowercase();
         let is = |i: &usize| {
             let e = &self.ents[*i];

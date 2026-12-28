@@ -922,6 +922,12 @@ const Studio = (() => {
     // ---- someone
     const ROBES = [['', 'Whatever their trade wears'], ['e8ecf8', 'White robe'], ['9cb4d8', 'Pale blue robe'], ['2c4a8c', 'Deep blue robe'], ['6a3a8c', 'Violet robe'], ['9c2c30', 'Red robe'], ['c87830', 'Saffron robe'], ['3c7a4c', 'Green robe'], ['7a5a3c', 'Brown robe'], ['24242c', 'Black robe']];
     const HAIRS = [['', 'Their own'], ['f0ecdc', 'White'], ['c8d8f4', 'Silver'], ['e8c468', 'Fair'], ['c8582c', 'Red'], ['6a4428', 'Brown'], ['1c181c', 'Black'], ['8c8c94', 'Grey']];
+    // the painted portraits (`bake/portraits.rs`)
+    const PAINTED = [['', 'None'], ['quiteria', 'Inspector, grey curls'], ['quiteria-b', 'Inspector, blue eyes'], ['quiteria-c', 'Inspector, black curls'],
+      ['ines', 'Red hair, freckles'], ['ines-b', 'Black hair, a red bow'], ['ines-c', 'Brown curls, a gold bow'],
+      ['couto', 'Stout, a waxed moustache'], ['couto-b', 'Lean, a thin beard'], ['couto-c', 'A silver beard'], ['moss', 'An old wizard, and a heron'], ['kamakshi', 'An old nurse, in a green veil'],
+      ['fathom', 'A pirate captain'], ['sujavani', 'Empress Sujavani'], ['vanth', 'Emperor Vanth'], ['profile', 'The Empress, in a book'],
+      ['throne', 'The Empress, on her lotus'], ['poster', 'The Empress, on a poster'], ['elephant', 'The Empress, on an elephant']];
     function person(id, text) {
       const line = text.split('\n').find((l) => l.startsWith('folk ')) || '';
       const [head, name = '', day = '', ...says] = line.slice(5).split(' | ');
@@ -931,6 +937,9 @@ const Studio = (() => {
         says: says.map((t) => t.trim()).filter((t) => t && t[0] !== '$'),
         face: +((says.find((t) => t.startsWith('$face ')) || '').slice(6)) || 0,
         dress: (says.find((t) => t.startsWith('$dress ')) || '').slice(7).split(' ').concat('', '').slice(0, 2).map((c) => c.replace('-', '')),
+        portrait: (says.find((t) => t.startsWith('$portrait ')) || '').slice(10).trim(),
+        // (what is only written by hand is kept as it was)
+        rest: says.map((t) => t.trim()).filter((t) => /^\$(as|size) /.test(t)),
         sells: (says.find((t) => t.startsWith('$sells ')) || '').slice(7).split(',').map((t) => t.trim()).filter(Boolean),
         day: day.split(',').map((d) => d.trim().split(' ').map(Number)).filter((d) => d.length === 3),
       };
@@ -954,6 +963,14 @@ const Studio = (() => {
         const r = mk('div', 'scfig');
         r.append(cv, step(`Face ${p.face + 1}`, p.face, 0, 40, (v) => { p.face = v; again(draw); }));
         figure();
+        return r;
+      };
+      const portraitRow = () => {
+        const r = mk('div', 'scfig');
+        const at = mk('div', 'scport');
+        const look = () => { at.textContent = ''; const c = p.portrait && plateOf(`portrait:${p.portrait}`); if (c) { const d = mk('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); at.append(d); } };
+        r.append(pick(PAINTED, p.portrait, (v) => { p.portrait = v; look(); }, 'Portrait'), at);
+        look();
         return r;
       };
       const draw = () => {
@@ -992,6 +1009,7 @@ const Studio = (() => {
           field('Their face', faceRow(), 'Every name has its own; there are others for each.'),
           field('Their robe', pick(shades(ROBES, p.dress[0]), p.dress[0], (v) => { p.dress[0] = v; figure(); }, 'Robe')),
           field('Their hair', pick(shades(HAIRS, p.dress[1]), p.dress[1], (v) => { p.dress[1] = v; figure(); }, 'Hair')),
+          field('Their portrait', portraitRow(), 'Painted, and shown when they speak in a quest.'),
           field('What they say', words),
           field('Their day', days, p.day.length ? 'They walk from each place to the next at its hour. Only on the ground floor.' : 'With none, they stay about where they stand.'),
           field('Their own wares', wares, p.sells.length ? 'At the usual prices.' : 'With none, they sell what their trade does, if anything.'),
@@ -1002,7 +1020,7 @@ const Studio = (() => {
         ]);
       };
       const keepIt = () => {
-        const line = `person ${id}\nfolk npc:${p.trade} ${x} ${y} ${fl} | ${p.name} | ${p.day.map((d) => d.slice(0, 3).join(' ')).join(', ')}${p.says.map((t) => ' | ' + t).join('')}${p.face ? ` | $face ${p.face}` : ''}${dress()}${p.sells.some(Boolean) ? ` | $sells ${p.sells.filter(Boolean).join(',')}` : ''}\n`;
+        const line = `person ${id}\nfolk npc:${p.trade} ${x} ${y} ${fl} | ${p.name} | ${p.day.map((d) => d.slice(0, 3).join(' ')).join(', ')}${p.says.map((t) => ' | ' + t).join('')}${p.face ? ` | $face ${p.face}` : ''}${dress()}${p.rest.map((t) => ' | ' + t).join('')}${p.portrait ? ` | $portrait ${p.portrait}` : ''}${p.sells.some(Boolean) ? ` | $sells ${p.sells.filter(Boolean).join(',')}` : ''}\n`;
         const ok = big('studio_take_', line);
         refreshUI(true);
         if (ok) close();
