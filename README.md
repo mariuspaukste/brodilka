@@ -484,7 +484,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Thirty-seven come with the game (`web/studio/plan.txt`), to be played and to be taken
+Thirty-eight come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -539,6 +539,9 @@ sums and a pearl;
 *The Man Who Drowned Twice*, Inspector Quitéria's second case (for whoever has told the
 first), of a man whom she buried two years ago: what people say is noted, and two things
 that cannot both be so are laid side by side;
+*Good for Everything*, in the Town and round the alchemists, of a medicine that is a
+little weaker in each town that it is sold in: whoever tastes it knows one thing of it,
+and a row of bottles says the rest (it wants three cure potions, brewed or bought);
 and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The journal's second tab lists them all (`src/game/ledger.rs`): those under

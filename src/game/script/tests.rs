@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (37, 148));
+        assert_eq!((p.quests.len(), p.folk.len()), (38, 151));
         // (nothing built hides a moongate)
         for &(x, y) in &g.map.gates {
             assert_eq!(g.map.obj(x, y), O_MOONGATE, "{seed}: the gate at {x}, {y}");
@@ -3723,7 +3723,7 @@ fn a_quest_that_is_told_can_be_played_again() {
             (t.id, t.title.clone(), ends)
         })
         .collect();
-    assert_eq!(all.len(), 37);
+    assert_eq!(all.len(), 38);
     for (id, title, ends) in all {
         for how in ends {
             // (this is asked for twice, and of what is told only)
@@ -4338,4 +4338,165 @@ fn the_man_who_drowned_twice_is_played() {
     assert_eq!(g.tales.how(37), 2);
     let c = g.person(COUTO).unwrap();
     assert!(g.tales.away.contains(&g.ents[c].id));
+}
+
+/// *Good for Everything*: what eight people tasted, and what comes of it.
+#[test]
+fn good_for_everything_is_played() {
+    const GOODY: &str = "Goody Marrable";
+    const DOCTOR: &str = "Doctor Fairweather";
+    const TOBIT: &str = "Tobit Crouch";
+    const HOB: &str = "Hob Netherby";
+    const TRADE: [&str; 7] = [
+        "Balthazar Quill",
+        "Doutora Violante S\u{e1}",
+        "Pomponia Galla",
+        "Hakima Zubaida",
+        "Apothecary Shen Rulan",
+        "Jabir of the Still",
+        "Mama Nyokabi",
+    ];
+    let q = |g: &Game| g.tales.kept[&38].clone();
+    let begin = |seed: u32| {
+        let mut g = shipped(seed);
+        let (sx, sy) = g.ents[0].tile();
+        for who in [GOODY, DOCTOR, TOBIT, HOB] {
+            let (x, y) = g.ents[g.person(who).unwrap()].home;
+            let way = (g.map).find_path_as(sx, sy, x, y, 1, crate::world::PERSON);
+            assert!(way.is_some(), "{seed}: {who}");
+        }
+        talk(&mut g, GOODY);
+        say(&mut g, "out of the window");
+        say(&mut g, "What is in it");
+        bye(&mut g);
+        assert_eq!(q(&g).stage, 1);
+        g
+    };
+    let taste = |g: &mut Game, k: usize| {
+        talk(g, TRADE[k]);
+        assert!(!say(g, "A blue bottle").is_empty(), "{k}");
+        bye(g);
+        well(g);
+    };
+    let row = |g: &mut Game, answers: &[&str]| {
+        talk(g, GOODY);
+        say(g, "What is in the bottle");
+        say(g, "in a row");
+        watch(g, answers);
+    };
+    const RIGHT: [&str; 3] = ["good medicine", "all the one barrel", "Both, and neither"];
+    for (seed, how, three) in [
+        (1997, "whole", [0, 1, 2]),
+        (640, "third", [0, 4, 3]),
+        (1997, "price", [5, 6, 0]),
+    ] {
+        let mut g = begin(seed);
+        row(&mut g, &["nothing but water"]);
+        row(&mut g, &["good medicine"]);
+        for k in three {
+            taste(&mut g, k);
+        }
+        // what is not so gets one nowhere; and nothing is lost by it
+        row(&mut g, &["It is poison", "No. Wait"]);
+        row(&mut g, &["good medicine", "worse for each"]);
+        row(&mut g, &["good medicine", "one barrel", "The Doctor"]);
+        row(&mut g, &["good medicine", "one barrel", "who drives"]);
+        assert_eq!(q(&g).stage, 1);
+        row(&mut g, &RIGHT);
+        assert_eq!(q(&g).stage, 2);
+        for (who, about) in [
+            (DOCTOR, "Sovereign"),
+            (TOBIT, "fine barrel"),
+            (HOB, "How art"),
+        ] {
+            talk(&mut g, who);
+            assert!(!say(&mut g, about).is_empty());
+            if who != HOB {
+                say(&mut g, "That is all");
+            }
+            bye(&mut g);
+        }
+        let gold = g.pl.gold;
+        if how == "price" {
+            talk(&mut g, DOCTOR);
+            say(&mut g, "Sovereign");
+            say(&mut g, "It will cost thee");
+            say(&mut g, "Take it");
+            say(&mut g, "Take that one too");
+            assert_eq!(g.pl.gold, gold + 500);
+            for who in [DOCTOR, TOBIT] {
+                let i = g.person(who).unwrap();
+                assert!(g.tales.away.contains(&g.ents[i].id));
+            }
+        } else {
+            if how == "whole" {
+                // (or it is taken, and given back)
+                talk(&mut g, DOCTOR);
+                say(&mut g, "Sovereign");
+                say(&mut g, "It will cost thee");
+                say(&mut g, "Take it");
+                say(&mut g, "Give them back");
+                bye(&mut g);
+                assert_eq!(g.pl.gold, gold);
+            }
+            talk(&mut g, GOODY);
+            say(&mut g, "sit up tonight");
+            say(&mut g, "go and see");
+            // (it is dark, and they are there: nobody waits for them to walk)
+            run(&mut g, 4.0);
+            assert!(matches!(&g.scene.as_ref().unwrap().hold, Hold::Words(..)));
+            watch(&mut g, &[]);
+            assert_eq!(q(&g).stage, 3);
+            talk(&mut g, GOODY);
+            assert!(say(&mut g, "that barrel").contains("CURE POTIONS"));
+            bye(&mut g);
+            let cure = crate::data::item_idx("curepotion");
+            g.pl.add(Item::new(cure, 3));
+            let had = g.pl.count(cure);
+            talk(&mut g, GOODY);
+            say(&mut g, "that barrel");
+            if how == "whole" {
+                say(&mut g, "together");
+                watch(&mut g, &["Turn over"]);
+            } else {
+                say(&mut g, "say nothing");
+                watch(&mut g, &["find out"]);
+            }
+            assert_eq!(g.pl.count(cure), had - 3);
+            assert_eq!(g.pl.gold, gold + 400);
+        }
+        assert_eq!(g.tales.how(38), 2, "{how}");
+        // and what they all say of it after
+        let line = g.save();
+        let mut h = shipped(seed);
+        assert!(h.load(&line));
+        run(&mut h, 0.3);
+        talk(&mut h, GOODY);
+        assert!(!say(&mut h, "The blue cart").is_empty());
+        bye(&mut h);
+        talk(&mut h, HOB);
+        assert!(!say(&mut h, "How art").is_empty());
+        bye(&mut h);
+        if how != "price" {
+            for who in TRADE {
+                talk(&mut h, who);
+                assert!(!say(&mut h, "letter").is_empty(), "{who}");
+                bye(&mut h);
+            }
+            for (who, about) in [(DOCTOR, "trade"), (TOBIT, "barrel")] {
+                talk(&mut h, who);
+                assert!(!say(&mut h, about).is_empty());
+                bye(&mut h);
+            }
+        }
+        well(&h);
+    }
+    // or somebody says a word that cannot be taken back
+    let mut g = begin(640);
+    let (cart, cask) = ((59, 90), (60, 92));
+    assert!(g.map.obj(cart.0, cart.1) != 0 && g.map.obj(cask.0, cask.1) != 0);
+    row(&mut g, &["It is poison", "Ring the bell"]);
+    assert_eq!(g.tales.how(38), 2);
+    assert!(g.map.obj(cart.0, cart.1) == 0 && g.map.obj(cask.0, cask.1) == 0);
+    well(&g);
 }

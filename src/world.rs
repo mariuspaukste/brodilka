@@ -236,6 +236,8 @@ pub const O_PROP: u8 = 109;
 pub const O_PROP_SOFT: u8 = 110;
 /// style bit of the two above: the picture is `res` and 256 more
 pub const PAGE_TWO: u8 = 4;
+/// and of the third, from 512 on
+pub const PAGE_THREE: u8 = 16;
 /// a picture drawn in the studio (`bake/art.rs`; its id in the tile's
 /// `res`), and one that is walked through or over
 pub const O_ART: u8 = 111;

@@ -185,3 +185,8 @@ thing on the head for each (a jade pin, a comb and one eyebrow, a cap, hair that
 blown up, cinnamon, a tower of curls, a turban, a tied cloth), and one thing at the back
 that is only theirs. They are shown in the shop, and not in quests alone: anybody whose
 talk window is a `tale` one can be, by `portrait_of()` in `src/ui.rs`.
+
+Two more in the same file are of *Good for Everything*: Amabel Fairweather (a dead man's
+hat, sat upon, with a bottle in its band; his coat) and Tobit Crouch (a knitted cap with a
+hole in it, a grey beard, the barrel). A hat has to end below y = -58, or its crown is cut off
+by the top of the picture and it reads as a cap.

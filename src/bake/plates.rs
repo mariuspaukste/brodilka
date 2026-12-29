@@ -5,6 +5,7 @@ use std::f32::consts::{PI, TAU};
 
 mod brood;
 mod clay;
+mod cure;
 mod drowned;
 mod erg;
 mod fetes;
@@ -320,7 +321,7 @@ impl Art {
 }
 
 /// The books' plates by their ids, and those held up in quests' scenes.
-const PLATES: [(&str, fn() -> Art); 103] = [
+const PLATES: [(&str, fn() -> Art); 109] = [
     ("one of them has turned round", clay::yard),
     ("what the spade turned up", clay::ring),
     ("forty on the north road", clay::road),
@@ -425,6 +426,13 @@ const PLATES: [(&str, fn() -> Art); 103] = [
     ("a dark window", drowned::dark),
     ("boots on the step", drowned::boots),
     ("violets", drowned::violets),
+    // (`plates/cure.rs`; and `drops:11010000`, below)
+    ("a blue cart", cure::cart),
+    ("two at the barrel", || cure::night(2)),
+    ("three at the barrel", || cure::night(3)),
+    ("under the lid", cure::lid),
+    ("staves", cure::staves),
+    ("two purses", cure::purses),
     ("the manager speaks", manager),
     ("the doe and the moon", doe),
 ];
@@ -450,6 +458,10 @@ pub fn known(id: &str) -> bool {
     // (the parcels under the Midwinter tree)
     if let Some(t) = id.strip_prefix("tags:") {
         return t.len() == 4 && t.bytes().all(|c| b"-jhpm".contains(&c));
+    }
+    // (eight bottles, and which of them have been tasted)
+    if let Some(w) = id.strip_prefix("drops:") {
+        return w.len() == 8 && w.bytes().all(|c| c == b'0' || c == b'1');
     }
     // (the scales in the King's House)
     if let Some(w) = id.strip_prefix("scales:") {
@@ -537,6 +549,9 @@ pub fn plate(id: &str) -> Option<Vec<u8>> {
     }
     if let Some(k) = id.strip_prefix("fete:").filter(|_| known(id)) {
         return Some(fetes::page(k.parse().ok()?).done());
+    }
+    if let Some(w) = id.strip_prefix("drops:").filter(|_| known(id)) {
+        return Some(cure::drops(w).done());
     }
     if let Some(f) = id.strip_prefix("face:").filter(|_| known(id)) {
         return Some(face(f.as_bytes()).done());

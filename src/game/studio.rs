@@ -257,8 +257,8 @@ fn prop(k: usize) -> Act {
 fn stood(k: usize) -> Act {
     Act::Thing {
         o: O_PROP,
-        style: PAGE_TWO,
-        res: (k - 256) as u8,
+        style: if k > 511 { PAGE_THREE } else { PAGE_TWO },
+        res: k as u8,
         turn: true,
         strew: false,
         water: false,
@@ -436,6 +436,8 @@ pub fn catalog() -> &'static [Thing] {
                 ("Pole of masks", stood(P_FETE + 14)),
                 ("Basket of flowers", stood(P_FETE + 16)),
                 ("Lamplighter's cart", stood(P_FETE + 18)),
+                ("Medicine cart", stood(P_CURE)),
+                ("Barrel with a tap", stood(P_CURE + 1)),
                 ("Longship: bow", stood(P_NORSE + 0)),
                 ("Longship: middle", stood(P_NORSE + 1)),
                 ("Longship: mast", stood(P_NORSE + 2)),

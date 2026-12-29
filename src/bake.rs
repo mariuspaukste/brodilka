@@ -13,6 +13,7 @@ mod dolgrim;
 mod elephant;
 pub use elephant::{FRECKLE as ELEPHANT_FRECKLE, MUD as ELEPHANT_MUD};
 pub mod china;
+mod cure;
 mod decked;
 mod empire;
 mod erg;
@@ -4374,7 +4375,10 @@ pub const N_ISLE: usize = 18;
 /// the Boar's Table (`bake/revel.rs`): a table, casks, a chair, shields
 pub const P_REVEL: usize = P_ISLE + N_ISLE;
 pub const N_REVEL: usize = 4;
-pub const N_PROPS: usize = P_REVEL + N_REVEL;
+/// *Good for Everything* (`bake/cure.rs`): the blue cart, and its barrel
+pub const P_CURE: usize = P_REVEL + N_REVEL;
+pub const N_CURE: usize = 2;
+pub const N_PROPS: usize = P_CURE + N_CURE;
 /// One of the props from 256 on, as the picture of somebody who is a thing
 /// (`Game::show_prop`).
 pub const fn as_pic(k: usize) -> usize {
@@ -4458,6 +4462,7 @@ fn prop(kind: usize) -> Figure {
         || night::build(kind, &mut p, &mut b)
         || march::build(kind, &mut p, &mut b)
         || revel::build(kind, &mut p, &mut b)
+        || cure::build(kind, &mut p, &mut b)
         || isles::build(kind, &mut p, &mut b)
         || witch::build(kind, &mut p, &mut b)
         || fetes::build(kind, &mut p, &mut b)

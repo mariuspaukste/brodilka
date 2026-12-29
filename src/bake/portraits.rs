@@ -540,7 +540,7 @@ fn palette(px: &[C], n: usize) -> Vec<C> {
     pal
 }
 
-pub const PORTRAITS: [&str; 51] = [
+pub const PORTRAITS: [&str; 53] = [
     "sujavani",
     "kamakshi",
     "vanth",
@@ -592,6 +592,8 @@ pub const PORTRAITS: [&str; 51] = [
     "pomponia",
     "jabir",
     "nyokabi",
+    "amabel",
+    "tobit",
 ];
 pub fn portrait(name: &str) -> Option<Vec<u8>> {
     Some(match name {
@@ -639,6 +641,8 @@ pub fn portrait(name: &str) -> Option<Vec<u8>> {
         "pomponia" => of_velaquara(&alchemy::POMPONIA),
         "jabir" => of_velaquara(&alchemy::JABIR),
         "nyokabi" => of_velaquara(&alchemy::NYOKABI),
+        "amabel" => of_velaquara(&alchemy::AMABEL),
+        "tobit" => of_velaquara(&alchemy::TOBIT),
         "vanth" => vanth(),
         "fathom" => fathom(),
         "moss" => moss(),
@@ -5105,6 +5109,9 @@ enum Trade {
     Phials,
     Still,
     Herbs,
+    // (and two whom they are all talking about: a blue cart, and a pail)
+    Cart,
+    Pail,
 }
 impl Trade {
     fn elven(self) -> bool {

@@ -318,6 +318,85 @@ pub(super) const NYOKABI: Look = Look {
     beard: 0,
 };
 
+/// Amabel Fairweather, who is not the Doctor. It was his hat.
+pub(super) const AMABEL: Look = Look {
+    trade: Trade::Cart,
+    skin: Skin {
+        deep: 0x6c3828,
+        dark: 0xa86c4c,
+        mid: 0xd8a07c,
+        lit: 0xf8cca4,
+        high: 0xffecd0,
+        blush: 0xdc6c5c,
+    },
+    shape: [
+        (0.0, -39.0),
+        (13.0, -37.0),
+        (21.0, -25.0),
+        (23.8, -9.0),
+        (24.2, 4.0),
+        (21.6, 16.0),
+        (14.6, 28.0),
+        (5.6, 36.6),
+        (0.0, 38.6),
+    ],
+    turn: 5.0,
+    tilt: -0.07,
+    eye: (12.4, 8.2, 3.9, -0.3, 2.4),
+    iris: (0x2c3c54, 0x7ca4c4),
+    lash: 1.0,
+    brow: (-11.2, 3.4, 1.8, 2.0),
+    brow_col: 0x2c1a18,
+    nose: (15.4, 2.2, 5.6, 3.6, 0.0),
+    mouth: (24.6, 9.4, 2.0, 2.4, 3.6, 0.8),
+    lips: [0xd0604c, 0x842c2c, 0xa43c38],
+    age: 0.25,
+    worn: 0.3,
+    freckles: true,
+    hair: Hair::Long,
+    hue: [0x20100f, 0x50281c, 0xa8683c],
+    beard: 0,
+};
+/// Tobit Crouch, who drives the cart. He sleeps beside the barrel.
+pub(super) const TOBIT: Look = Look {
+    trade: Trade::Pail,
+    skin: Skin {
+        deep: 0x5c2c20,
+        dark: 0x985840,
+        mid: 0xc88464,
+        lit: 0xecb08c,
+        high: 0xffdcbc,
+        blush: 0xcc5444,
+    },
+    shape: [
+        (0.0, -39.0),
+        (15.0, -37.0),
+        (24.0, -25.0),
+        (26.6, -9.0),
+        (27.4, 5.0),
+        (27.0, 18.6),
+        (21.0, 31.6),
+        (11.0, 40.0),
+        (0.0, 42.0),
+    ],
+    turn: -4.0,
+    tilt: 0.05,
+    eye: (12.6, 6.8, 2.7, 1.6, 2.8),
+    iris: (0x34281c, 0x8c7048),
+    lash: 0.2,
+    brow: (-9.0, 1.8, 2.4, 4.4),
+    brow_col: 0x8c8078,
+    nose: (17.6, 3.6, 8.2, 5.4, 0.0),
+    mouth: (28.4, 9.0, 0.2, 1.6, 2.8, 0.0),
+    lips: [0xb0604c, 0x743430, 0x8c443c],
+    age: 0.8,
+    worn: 0.5,
+    freckles: false,
+    hair: Hair::Bald,
+    hue: [0x58504c, 0x9c948c, 0xe4dcd0],
+    beard: 0,
+};
+
 pub(super) fn far_off(t: Trade, x: f32, y: f32) -> C {
     let glow =
         |a: u32, b: u32, q: V, r: f32| mix(c(a), c(b), ((x - q.0).hypot(y - q.1) / r).min(1.0));
@@ -329,6 +408,12 @@ pub(super) fn far_off(t: Trade, x: f32, y: f32) -> C {
         Trade::Spice => glow(0xfcdc9c, 0xc87c48, (110.0, 20.0), 160.0),
         Trade::Phials => glow(0xb83c2c, 0x6c1820, (60.0, 40.0), 150.0),
         Trade::Still => glow(0xf0cc84, 0x94603c, (30.0, 30.0), 160.0),
+        Trade::Cart => glow(0x2c5c94, 0x142c5c, (40.0, 50.0), 150.0),
+        Trade::Pail => {
+            // evening, over the green
+            let sky = mix(c(0x34406c), c(0xf0a468), ease(10.0, 104.0, y));
+            mix(sky, c(0x2c4434), ease(104.0, 112.0, y))
+        }
         _ => glow(0xb8c870, 0x3c5c34, (30.0, 30.0), 160.0),
     }
 }
@@ -858,6 +943,124 @@ pub(super) fn behind(p: &mut Paint, t: Trade) {
             }
             // (there was a bust of an emperor. It is being cleaned)
         }
+        Trade::Cart => {
+            // the side of a blue cart: a sun, stars, and a shelf let down
+            for k in 0..6 {
+                let x = k as f32 * 27.0 - 4.0;
+                p.stroke(&[(x, 0.0), (x, 190.0)], |_| 1.2, 0x0c1c40, 0.7);
+                p.stroke(&[(x + 1.4, 0.0), (x + 1.4, 190.0)], |_| 0.7, 0x5c90c8, 0.5);
+            }
+            for k in 0..18 {
+                let a = k as f32 / 18.0 * TAU;
+                let r = if k % 2 == 0 { 34.0 } else { 27.0 };
+                p.stroke(
+                    &[
+                        (124.0 + a.cos() * 18.0, 30.0 + a.sin() * 18.0),
+                        (124.0 + a.cos() * r, 30.0 + a.sin() * r),
+                    ],
+                    |t| 4.2 * (1.0 - t) + 0.5,
+                    if k % 2 == 0 { 0xf4c448 } else { 0xc87c28 },
+                    1.0,
+                );
+            }
+            p.bead(124.0, 30.0, 17.0, 0xb06c1c, 0xf8cc50, 0xfff4b8);
+            for (x, y, r) in [
+                (14.0f32, 18.0f32, 5.0f32),
+                (34.0, 44.0, 3.4),
+                (10.0, 66.0, 4.0),
+                (140.0, 78.0, 4.4),
+            ] {
+                for k in 0..5 {
+                    let a = k as f32 / 5.0 * TAU - PI / 2.0;
+                    p.stroke(
+                        &[(x, y), (x + a.cos() * r * 1.5, y + a.sin() * r * 1.5)],
+                        |t| r * 0.7 * (1.0 - t) + 0.3,
+                        0xf8dc88,
+                        1.0,
+                    );
+                }
+            }
+            // the bottles: each a little bluer than the next
+            for k in 0..9 {
+                let x = 5.0 + k as f32 * 17.6;
+                let u = k as f32 / 8.0;
+                let hue = |a: u32, b: u32| {
+                    let m = mix(c(a), c(b), u);
+                    (m[0] as u32) << 16 | (m[1] as u32) << 8 | m[2] as u32
+                };
+                jar(
+                    p,
+                    (x, 112.0),
+                    5.4,
+                    19.0,
+                    (hue(0x0c2c8c, 0x6c94b0), hue(0x4c9cff, 0xd8f0ff)),
+                    0xb07c48,
+                );
+            }
+            slab(p, (0.0, 112.0, 152.0, 6.0), 0xf0b848, 0x8c5420);
+        }
+        Trade::Pail => {
+            p.soft(30.0, 84.0, 60.0, 5.0, 0.0, 0xffd8a0, 0.7);
+            p.soft(120.0, 66.0, 50.0, 4.0, 0.0, 0x8c5c74, 0.6);
+            // roofs, a long way off; they have all got a fire in
+            for k in 0..8 {
+                let x = -8.0 + k as f32 * 22.0;
+                let h = 10.0 + 9.0 * noise(k as f32, 421.0);
+                p.fill(
+                    &[
+                        (x, 112.0),
+                        (x, 108.0 - h),
+                        (x + 10.0, 98.0 - h),
+                        (x + 20.0, 108.0 - h),
+                        (x + 20.0, 112.0),
+                    ],
+                    |_, y| mix(c(0x5c4458), c(0x382c44), (y - 90.0) / 22.0),
+                );
+                p.soft(x + 10.0, 108.0 - h * 0.5, 1.8, 2.2, 0.0, 0xffd070, 1.0);
+            }
+            // the barrel, nearly as tall as he is
+            let side = |x: f32| {
+                let u = (x - 22.0) / 30.0;
+                mix(c(0xc88850), c(0x4c2818), 0.3 + u * u * 0.4 + u * 0.3)
+            };
+            p.fill(
+                &curve(
+                    &[
+                        (-6.0, 72.0),
+                        (48.0, 72.0),
+                        (55.0, 118.0),
+                        (50.0, 190.0),
+                        (-10.0, 190.0),
+                        (-12.0, 118.0),
+                    ],
+                    true,
+                ),
+                |x, y| {
+                    let g = 0.05 * (x * 1.3 + (y * 0.05).sin() * 2.0).sin();
+                    let m = side(x);
+                    [m[0] * (1.0 + g), m[1] * (1.0 + g), m[2] * (1.0 + g)]
+                },
+            );
+            for k in 1..6 {
+                let x = -8.0 + k as f32 * 10.4;
+                p.stroke(&[(x + 1.0, 74.0), (x, 186.0)], |_| 0.9, 0x34180f, 0.8);
+            }
+            for y in [84.0f32, 104.0, 150.0] {
+                p.stroke(
+                    &curve(&[(-12.0, y), (22.0, y + 3.0), (54.0, y)], false),
+                    |_| 5.0,
+                    0x30343c,
+                    1.0,
+                );
+                p.stroke(
+                    &curve(&[(-12.0, y - 1.0), (18.0, y + 1.8), (40.0, y)], false),
+                    |_| 1.4,
+                    0xa8b0bc,
+                    0.9,
+                );
+            }
+            slab(p, (-8.0, 65.0, 60.0, 9.0), 0xd89c60, 0x6c3c20);
+        }
         Trade::Still => {
             // it goes up as steam
             for j in 0..8 {
@@ -1339,6 +1542,111 @@ pub(super) fn clothes(p: &mut Paint, t: Trade) {
             p.gold(57.0, 146.0, 4.6);
             p.bead(57.0, 146.0, 2.6, 0x14486c, 0x5cb0e8, 0xffffff);
         }
+        Trade::Cart => {
+            // his coat, too. It has been taken in; and let out again
+            p.on(&body(9.0), stuff(0x142458, 0x4c78c0), |p| {
+                for s in [-1.0f32, 1.0] {
+                    for k in 0..4 {
+                        p.gold(76.0 + s * 26.0, 164.0 + k as f32 * 9.0, 2.5);
+                    }
+                }
+            });
+            for s in [-1.0f32, 1.0] {
+                p.on(
+                    &curve(
+                        &[
+                            (76.0 + s * 16.0, 138.0),
+                            (76.0 + s * 34.0, 150.0),
+                            (76.0 + s * 27.0, 165.0),
+                            (76.0 + s * 9.0, 178.0),
+                        ],
+                        true,
+                    ),
+                    |x, _| mix(c(0xf0bc50), c(0x9c5c20), 0.4 + (x - 76.0) * 0.012),
+                    |_| {},
+                );
+            }
+            // a neckcloth, clean this morning; a ring, on a string
+            for s in [-1.0f32, 1.0] {
+                leaf(
+                    p,
+                    (76.0 + s * 8.0, 158.0),
+                    10.0,
+                    1.57 - s * 0.7,
+                    0xb8a89c,
+                    0xfffaf0,
+                );
+            }
+            p.bead(76.0, 151.0, 4.4, 0xb8a89c, 0xfffaf0, 0xffffff);
+            let ring: Vec<V> = (0..=14)
+                .map(|k| {
+                    let a = k as f32 / 14.0 * TAU;
+                    (76.0 + a.cos() * 3.8, 176.0 + a.sin() * 3.8)
+                })
+                .collect();
+            p.stroke(&[(76.0, 160.0), (76.0, 172.0)], |_| 0.8, 0x6c3c20, 1.0);
+            p.stroke(&ring, |_| 2.2, 0x8c5414, 1.0);
+            p.stroke(&ring, |_| 1.0, 0xffe080, 1.0);
+        }
+        Trade::Pail => {
+            p.on(&body(3.0), stuff(0x3c2c20, 0x94704c), |p| {
+                for (x, y) in [(34.0f32, 172.0f32), (118.0, 168.0)] {
+                    // (mended; by himself)
+                    p.fill(
+                        &[
+                            (x, y),
+                            (x + 13.0, y - 2.0),
+                            (x + 14.0, y + 11.0),
+                            (x + 1.0, y + 12.0),
+                        ],
+                        |_, _| c(0x5c6c4c),
+                    );
+                    for k in 0..4 {
+                        let u = k as f32 * 3.6;
+                        p.stroke(
+                            &[(x + 1.0 + u, y - 2.4), (x + 2.0 + u, y + 1.4)],
+                            |_| 0.9,
+                            0xe8dcb8,
+                            1.0,
+                        );
+                    }
+                }
+            });
+            // a red neckerchief, and the yoke for two pails
+            p.on(
+                &curve(
+                    &[
+                        (52.0, 143.0),
+                        (76.0, 153.0),
+                        (99.0, 142.0),
+                        (92.0, 158.0),
+                        (78.0, 172.0),
+                        (62.0, 159.0),
+                    ],
+                    true,
+                ),
+                |x, y| {
+                    mix(
+                        c(0xd85038),
+                        c(0x6c1c1c),
+                        0.3 + 0.2 * (x * 0.4 + y * 0.3).sin() + (x - 60.0) * 0.008,
+                    )
+                },
+                |p| {
+                    for k in 0..12 {
+                        p.soft(
+                            58.0 + (k % 4) as f32 * 11.0,
+                            149.0 + (k / 4) as f32 * 6.0,
+                            1.0,
+                            1.0,
+                            0.0,
+                            0xffe8d0,
+                            0.9,
+                        );
+                    }
+                },
+            );
+        }
         Trade::Still => {
             p.on(&body(9.0), stuff(0x8c5c1c, 0xfcdc80), |p| {
                 for x in [42.0f32, 110.0] {
@@ -1787,6 +2095,138 @@ pub(super) fn worn(p: &mut Paint, l: &Look) {
                 p.bead(e.0, e.1 + 5.0, 2.8, 0x14486c, 0x5cb0e8, 0xffffff);
                 p.pearl(e.0, e.1 + 9.8, 1.6);
             }
+        }
+        Trade::Cart => {
+            // the Doctor's hat: it comes down to her ears, so she wears it back
+            let crown = curve(
+                &[
+                    (-20.0, -34.0),
+                    (-21.0, -47.0),
+                    (-24.0, -56.5),
+                    (0.0, -58.5),
+                    (26.0, -55.5),
+                    (22.0, -47.0),
+                    (22.0, -34.0),
+                    (0.0, -38.0),
+                ],
+                true,
+            );
+            p.on(
+                &crown,
+                |x, y| {
+                    mix(
+                        c(0x6c6478),
+                        c(0x18141f),
+                        0.34 + (x + 6.0) * 0.016 + 0.07 * (y * 0.5 + x * 0.2).sin(),
+                    )
+                },
+                |p| {
+                    p.stroke(&[(-15.0, -55.0), (-13.5, -44.0)], |_| 3.6, 0xa8a0b8, 0.5);
+                    // (it has been sat upon)
+                    p.stroke(
+                        &curve(&[(6.0, -53.0), (14.0, -50.0), (24.0, -51.5)], false),
+                        |t| 1.6 * (t * PI).sin(),
+                        0x0c0a10,
+                        0.8,
+                    );
+                },
+            );
+            let band = curve(&[(-21.0, -38.6), (0.0, -42.0), (22.0, -38.6)], false);
+            p.stroke(&band, |_| 7.0, 0x1c4c9c, 1.0);
+            p.stroke(&band, |_| 3.0, 0x64a8f0, 1.0);
+            // one of the bottles is stuck in the band
+            p.bead(14.0, -45.0, 4.2, 0x0c2c8c, 0x4c9cff, 0xffffff);
+            p.stroke(&[(14.0, -49.0), (14.4, -54.0)], |_| 3.0, 0x64a8f0, 1.0);
+            p.stroke(&[(14.4, -54.0), (14.6, -57.0)], |_| 3.6, 0xb07c48, 1.0);
+            let brim = curve(
+                &[
+                    (-w - 11.0, -34.0),
+                    (-18.0, -34.0),
+                    (0.0, -35.4),
+                    (18.0, -34.0),
+                    (w + 11.0, -34.0),
+                ],
+                false,
+            );
+            p.stroke(&brim, |t| 3.0 + 4.6 * (t * PI).sin(), 0x100c14, 1.0);
+            p.stroke(
+                &brim
+                    .iter()
+                    .map(|q| (q.0 - 0.6, q.1 - 1.4))
+                    .collect::<Vec<V>>(),
+                |t| 1.6 * (t * PI).sin(),
+                0x8c849c,
+                0.9,
+            );
+            for s in [-1.0f32, 1.0] {
+                let e = ear(s);
+                p.bead(e.0, e.1 + 1.0, 2.2, 0x1c4c9c, 0x70b8ff, 0xffffff);
+            }
+        }
+        Trade::Pail => {
+            sides(p, l);
+            // a knitted cap. It has a hole, which is where he scratches
+            let cap = curve(
+                &[
+                    (-w - 1.0, -22.0),
+                    (-w - 1.0, -38.0),
+                    (-15.0, -54.0),
+                    (3.0, -58.0),
+                    (18.0, -53.0),
+                    (w + 1.0, -38.0),
+                    (w + 1.0, -22.0),
+                    (0.0, -30.0),
+                ],
+                true,
+            );
+            p.on(
+                &cap,
+                |x, y| {
+                    let rib = 0.14 * (x * 1.5 + (y * 0.9).sin()).sin();
+                    mix(c(0x6c8c94), c(0x1c3440), 0.34 + x * 0.013 + rib)
+                },
+                |p| {
+                    p.soft(10.0, -46.0, 3.4, 2.4, 0.3, 0xc88464, 1.0);
+                },
+            );
+            roll(
+                p,
+                &[
+                    (-w - 3.0, -21.0),
+                    (-12.0, -32.0),
+                    (12.0, -32.0),
+                    (w + 3.0, -21.0),
+                ],
+                12.0,
+                0x5c2818,
+                0xb0583c,
+                0xe89c74,
+            );
+            // grey; it goes all the way round, and he has never seen what is under it
+            let chin = l.shape[8].1;
+            for s in [-1.0f32, 1.0] {
+                strands(
+                    p,
+                    l,
+                    &[
+                        (s * (w - 2.0), 6.0),
+                        (s * (w - 5.0), 22.0),
+                        (s * 13.0, 34.0),
+                        (0.0, chin - 6.0),
+                    ],
+                    &[
+                        (s * (w + 3.0), 6.0),
+                        (s * (w + 4.0), 24.0),
+                        (s * 22.0, 44.0),
+                        (s * 2.0, chin + 12.0),
+                    ],
+                    17,
+                    0.8,
+                    if s < 0.0 { 0.0 } else { 0.14 },
+                );
+            }
+            whiskers(p, l, 1.4, -0.3);
+            p.soft(t * 0.9, l.nose.0 - 3.0, 4.6, 3.6, 0.0, 0xd8644c, 0.4);
         }
         Trade::Still => {
             sides(p, l);

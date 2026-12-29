@@ -305,7 +305,13 @@ impl Game {
         }
         // the lamps are lit with the rest at dusk
         let lit = self.lamps_lit();
-        let mut k = k + if style & PAGE_TWO != 0 { 256 } else { 0 };
+        let mut k = k + if style & PAGE_THREE != 0 {
+            512
+        } else if style & PAGE_TWO != 0 {
+            256
+        } else {
+            0
+        };
         let mut glow = |c: &mut Canvas, gy: f32, col: u32| {
             c.outline(0, 0.0);
             c.alpha(0.5);

@@ -144,9 +144,12 @@ impl Game {
             return;
         }
         for _ in 0..60 {
+            // (nobody sees who walks in the dark: they are there at once)
+            let dark = self.scene_shade > 0.99;
             let Some(s) = &mut self.scene else {
                 return;
             };
+            let dark = dark && s.fade.0 >= 1.0;
             let skip = s.skip;
             let over = match &mut s.hold {
                 Hold::None => true,
@@ -161,7 +164,7 @@ impl Game {
                 }
                 Hold::Walk(id, at, t) => {
                     *t -= dt;
-                    let (id, at, late) = (*id, *at, *t <= 0.0 || skip);
+                    let (id, at, late) = (*id, *at, *t <= 0.0 || skip || dark);
                     self.scene_walked(id, at, late)
                 }
                 Hold::Camera(t) => {
@@ -238,9 +241,11 @@ impl Game {
         let Some(s) = &self.scene else {
             return "null".into();
         };
+        // (in the words of the world that is played in, as in a conversation)
+        let t = crate::pack::t;
         let (who, words, asks) = match &s.hold {
-            Hold::Words(w, t, _) => (w.as_str(), t.as_str(), vec![]),
-            Hold::Choice(v) => ("", "", v.iter().map(|a| esc(a)).collect()),
+            Hold::Words(w, said, _) => (w.as_str(), said.as_str(), vec![]),
+            Hold::Choice(v) => ("", "", v.iter().map(|a| esc(&t(a))).collect()),
             _ => ("", "", vec![]),
         };
         // (whoever has a painted portrait is seen beside what they say)
@@ -249,8 +254,8 @@ impl Game {
             .flatten();
         format!(
             "[{},{},[{}],{},{}]",
-            esc(who),
-            esc(words),
+            esc(&t(who)),
+            esc(&t(words)),
             asks.join(","),
             esc(&s.pic),
             esc(of.as_deref().unwrap_or(""))

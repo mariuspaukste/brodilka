@@ -934,7 +934,7 @@ const Studio = (() => {
       ['revati', 'A keeper of the sundial'], ['govind', 'A drummer'], ['mohan', 'An old player, as a king'], ['mallappa', 'A blind stone-cutter'],
       ['noor', 'A lady of the Hall of Mirrors'], ['shen', 'An apothecary, and drawers'], ['violante', 'An alchemist, with one eyebrow'], ['marrable', 'A goodwife, and a pot'],
       ['quill', 'An old man, lately blown up'], ['zubaida', 'A lady among spices'], ['pomponia', 'A Roman lady, and phials'],
-      ['jabir', 'A man with a still'], ['nyokabi', 'A herb-wife, and a frog'], ['moss', 'An old wizard, and a heron'], ['kamakshi', 'An old nurse, in a green veil'],
+      ['jabir', 'A man with a still'], ['nyokabi', 'A herb-wife, and a frog'], ['amabel', 'A lady in a doctor’s hat'], ['tobit', 'A carter, and a barrel'], ['moss', 'An old wizard, and a heron'], ['kamakshi', 'An old nurse, in a green veil'],
       ['fathom', 'A pirate captain'], ['sujavani', 'Empress Sujavani'], ['vanth', 'Emperor Vanth'], ['profile', 'The Empress, in a book'],
       ['throne', 'The Empress, on her lotus'], ['poster', 'The Empress, on a poster'], ['elephant', 'The Empress, on an elephant']];
     function person(id, text) {

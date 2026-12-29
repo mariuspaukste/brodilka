@@ -2,7 +2,7 @@ plan 1
 # What has been built in the studio for everyone's world. In the game's
 # console: studio export. Put the file it gives here in place of this one.
 #
-# So far, thirty-four quests to play and to take apart (Quests, in the studio).
+# So far, thirty-eight quests to play and to take apart (Quests, in the studio).
 #
 # Three places to go to for their own sake: the Moonwell, above the elven
 # valley; the Glass Oasis, in the deep desert; and the shore below it.
@@ -9708,4 +9708,481 @@ lua     give("gold", 400) fame(200) karma(220)
 lua     keep.ending = "lamp"
 lua     finish("Dona Inês knows it all: the box, the room, the seven hundred and ten nights, and how he took his boots off. At nine o'clock there is a green lamp in her window. She lights it herself.", "lamp")
 lua   end)
+lua end
+# Good for Everything: a blue cart in the Town, by the west road, and a barrel
+# (`bake/cure.rs`). Whoever goes about it goes to the alchemists.
+row 89 58 2.0.0.1.0.199.12 2.0.0.1.0.105.12 2.0.0.1.0.131.12 2.0.0.1.0.206.12
+row 90 58 2.0.0.1.0.175.12 2.109.16.1.0.47.3 2.0.0.1.0.159.12 2.0.0.1.0.103.12
+row 91 58 2.0.0.1.0.206.12 2.0.0.1.0.53.12 2.0.0.1.0.80.12 2.0.0.1.0.68.12
+row 92 58 2.0.0.1.0.135.12 2.0.0.1.0.160.12 2.109.16.1.0.103.4 2.0.0.1.0.137.12
+row 93 58 2.0.0.1.0.179.12 2.0.0.1.0.66.12 2.0.0.1.0.186.12 2.0.0.1.0.103.12
+folk npc:6 61 90 0 | Doctor Fairweather | | Good for the head; good for the feet; good for whatever there is between them! | And how ARE you? No: really. | $face 2 | $dress 2c5c9c 1c1822 | $portrait amabel
+folk npc:6 61 93 0 | Tobit Crouch | | Mind the wheel. It has just been painted. It has always just been painted. | Half of it goes, in a town. I do not ask. | $face 6 | $dress 6c4c30 3c6470 | $portrait tobit
+folk npc:6 63 88 0 | Hob Netherby | | Never better! | She writes it DOWN. | $face 4 | $dress 8c4434 5c5c64
+quest 38 Good for Everything
+lua -- Good for Everything: a medicine that is sold from town to town.
+lua about("Goody Marrable", "in her shop, south of the green in the Town",
+lua   "A blue cart has come, with a sun on it. Everybody who drinks what is in the bottles feels a great deal better; and nobody gets well.",
+lua   "whole=Boiled=under the lid", "third=Never empty=three at the barrel", "price=Two purses=two purses", "broken=The bell was rung=staves")
+lua
+lua local goody  = person "Goody Marrable"
+lua local amabel = person "Doctor Fairweather"
+lua local tobit  = person "Tobit Crouch"
+lua local hob    = person "Hob Netherby"
+lua
+lua local CART   = spot(59, 90)
+lua local BARREL = spot(60, 92)
+lua
+lua -- The alchemists, in the order of the road: what each found in the bottle, how
+lua -- strong, and whose water it was let down with.
+lua local ROAD = {
+lua   { "Balthazar Quill", "quill", "Duskhold", "whole" },
+lua   { "Doutora Violante Sá", "violante", "Velaquara", "half", "font" },
+lua   { "Pomponia Galla", "pomponia", "Roma", "a quarter", "pump" },
+lua   { "Hakima Zubaida", "zubaida", "Kanakpur", "an eighth", "font" },
+lua   { "Apothecary Shen Rulan", "shen", "Chang'an", "a sixteenth", "pump" },
+lua   { "Jabir of the Still", "jabir", "Zafaran", "one part in thirty-two", "both" },
+lua   { "Mama Nyokabi", "nyokabi", "Samaki", "one part in sixty-four", "font" },
+lua }
+lua
+lua local function open() return stage() == 1 end
+lua local function tasted()
+lua   local n = 0
+lua   for _, r in ipairs(ROAD) do if keep[r[2]] then n = n + 1 end end
+lua   return n
+lua end
+lua local function water(w)
+lua   for _, r in ipairs(ROAD) do
+lua     if keep[r[2]] and (r[5] == w or r[5] == "both") then return true end
+lua   end
+lua   return false
+lua end
+lua local function drops()
+lua   local s = "drops:"
+lua   for _, r in ipairs(ROAD) do s = s .. (keep[r[2]] and "1" or "0") end
+lua   return s .. "1"
+lua end
+lua local function enough() return keep.quill and tasted() >= 3 and water "pump" and water "font" end
+lua local function task()
+lua   if enough() then
+lua     journal("The bottles have been tasted by " .. tasted() .. " alchemists. That is enough to go on. Goody Marrable will want to know what is in them, and how it got there.")
+lua     mark("Goody Marrable", goody:spot())
+lua     return
+lua   end
+lua   journal("The blue cart has sold its drops in eight towns. Ask Balthazar Quill, at Duskhold, what is in them, and any two or three others of the trade: Velaquara, Roma, Kanakpur, Chang'an, Zafaran, Samaki. (" .. tasted() .. " asked"
+lua     .. (keep.quill and "" or "; not Quill yet") .. (tasted() >= 3 and "; one more might know another water" or "") .. ")")
+lua end
+lua
+lua -- ------------------------------------------------------------ the goodwife
+lua
+lua goody:topic(function()
+lua   if done() then return "The blue cart" end
+lua   if stage() == 0 then return "Thou art looking out of the window" end
+lua   if stage() == 1 then return "What is in the bottle" end
+lua   return stage() == 2 and "Shall we sit up tonight?" or "About that barrel"
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "whole" and "\"They were at Duskhold last week, and there was a fever, and then there was not one.\" She stirs. \"She has sent me the hat. I do not know what for. It fits the cat.\""
+lua       or keep.ending == "third" and "\"I have had seven letters,\" says Goody Marrable. \"They all say: DONE; and Quill's is singed. That is eight old fools getting up in the night to fill a barrel.\" She looks into the pot. \"She writes that the drops have never been better. She puts it down to keeping cheerful.\""
+lua       or keep.ending == "price" and "\"They have gone,\" says Goody Marrable. \"In the night. The both of them looked as though they had been robbed; and neither would say a word of it before the other.\" She looks at thee, over the pot, for as long as it takes to stir it round. \"And a new purse,\" she says. \"That is nice.\""
+lua       or "\"I licked my finger, after,\" says Goody Marrable. \"One does. And there was something at the very bottom of it that was GOOD. I have been trying to make it ever since.\" She puts the spoon down. \"Who was it that said poison?\"")
+lua     return
+lua   end
+lua   if stage() == 0 then
+lua     say "\"I am looking at my custom,\" says Goody Marrable. \"There it goes. It is standing in a line on the grass, over by the west road, in front of a blue cart with a SUN on it.\""
+lua     say "She puts a little blue bottle down in front of thee. *Doctor Fairweather's Sovereign Drops. Good for Everything.*"
+lua     say "\"I do not mind being beaten. I mind Hob Netherby. He has had a fever these nine days. It is a plain one, and I could shift it by Thursday. He will not have me. He has had nine bottles of that; and he tells me he has never felt better, and then he falls asleep in the middle of it.\""
+lua     if choose("What is in it?", "He may drink what he likes") == 2 then
+lua       say "\"So he may,\" says Goody Marrable. \"That is the trouble with it.\""
+lua       return
+lua     end
+lua     say "\"In THIS one? Honey. Mint. Water; and somebody's kind regards.\" She turns it to the light. \"But it has been seven other places first. We write to one another, in the trade. Quill had it, at Duskhold, in the spring, when it was new. He wrote to me that it was the best fever-draught he had ever had in his mouth.\""
+lua     say "\"Now either Balthazar Quill cannot taste, or somebody has done something. They have all got a bottle put by. Go and ask him first; and then two or three of the others. I want to know what was in it THERE.\""
+lua     stage(1)
+lua     task()
+lua     mark("Balthazar Quill, at Duskhold", person("Balthazar Quill"):spot())
+lua     return
+lua   end
+lua   if stage() == 1 then
+lua     say(tasted() == 0 and "\"In mine? Nothing,\" says Goody Marrable. \"It is what was in THEIRS that I want.\"" or "She has cleared a shelf for it. \"" .. tasted() .. ", and mine,\" says Goody Marrable. \"Well?\"")
+lua     if choose("Let us look at them in a row", "Not yet") == 1 then in_a_row() end
+lua     return
+lua   end
+lua   if stage() == 2 then
+lua     say "\"I have put a shawl by the door,\" says Goody Marrable, \"and a pasty.\""
+lua     if choose("Let us go and see", "Another night") == 1 then by_night() end
+lua     return
+lua   end
+lua   if not has("curepotion", 3) then
+lua     say "She has the list pinned up over the pot. \"I have the feverfew, and the willow, and the thing that he has spelt three ways. It wants something that cleans the blood to stand it in: three CURE POTIONS. Garlic and silk. There is the mortar, and there is the pot; or I dare say that somebody sells them. I do.\""
+lua     return
+lua   end
+lua   say "\"Three. Good. They are quite clear; that is somebody who washed the mortar,\" says Goody Marrable. In they go."
+lua   say "It goes green, and then brown, and then, all at once, blue. It is the bluest thing in the shop. She puts her finger in it. She does not say anything for a moment. \"Oh, he WAS good,\" says Goody Marrable."
+lua   say "\"There is a barrel of it here; and there is a barrel of rain over there. I can do sums. What I cannot do is tell people things. What is it to be?\""
+lua   local n = choose("Tell them; both of them, together", "Fill it by night, and say nothing", "Let me think")
+lua   if n == 3 then return end
+lua   take("curepotion", 3)
+lua   if n == 1 then told() else third_hand() end
+lua end)
+lua
+lua function in_a_row()
+lua   scene(function()
+lua     camera(goody:spot())
+lua     picture(drops())
+lua     say(tasted() == 0 and "There is one bottle on the shelf, and it is hers. The other seven are only where they would be."
+lua       or "She has set them out in the order of the road; and where nobody has tasted, she has left a gap.")
+lua     for _, r in ipairs(ROAD) do
+lua       if keep[r[2]] then say(r[3] .. ": " .. r[4] .. (r[5] and (r[5] == "both" and "; and in the water both chalk and candle-wax." or r[5] == "pump" and "; and the water is out of a pump." or "; and in the water, a little candle-wax.") or ".")) end
+lua     end
+lua     goody:say "And mine. So: what is it, that they sell?"
+lua     local a = choose("It is poison", "It is nothing but water", "It is good medicine, let down with water", "I must taste more of it")
+lua     if a == 4 then picture() camera() return end
+lua     if a == 1 then
+lua       goody:say "Poison. Hob has had nine; and he is not dead, he is only sleepy. Thou art sure? For if I go out and ring that bell and say POISON, I cannot go out after and say that I meant something else."
+lua       if choose("Ring the bell", "No. Wait") == 2 then
+lua         goody:say "No. I did not like it either."
+lua         picture() camera()
+lua         return
+lua       end
+lua       the_bell()
+lua       return
+lua     end
+lua     if a == 2 then
+lua       goody:say(keep.quill and "Mine is. But Quill's was not. He has had his eyebrows off four times; he does not say BEST about water." or "Mine is. I should like to know what Quill's was. He does not say BEST about water.")
+lua       picture() camera()
+lua       return
+lua     end
+lua     if not enough() then
+lua       goody:say(not keep.quill and "Let down from WHAT? Somebody must have had it whole. Ask Balthazar Quill. He had it first."
+lua         or tasted() < 3 and "Let down; I think so too. By how much, and where? Two is not a row. Go and ask another."
+lua         or "It is very like it. But they have all told thee of the one water; and I have a feeling about that water. Ask one more.")
+lua       picture() camera()
+lua       return
+lua     end
+lua     goody:say "Go on. And how does it come to be so thin?"
+lua     if choose("They make it worse for each town", "It is all the one barrel") == 1 then
+lua       goody:say "By EXACTLY a half? A man who cheats does not get it so even. Look at them. Somebody has sold down to the middle of something, and it has been full again in the morning."
+lua       picture() camera()
+lua       return
+lua     end
+lua     goody:say "One barrel! It was never made but the once. They sell the half of it; and somebody fills it up. And at the next town they sell the half of THAT."
+lua     goody:say "Well: there are two of them on that cart. Who is it?"
+lua     local w = choose("The Doctor", "The man who drives", "Both, and neither has told the other")
+lua     if w < 3 then
+lua       goody:say(w == 1 and "And fetches it from the pump, in those gloves? There is chalk in it. Somebody carried that in a pail."
+lua         or "And where does a carter come by candle-wax? That is out of a font, by night. Somebody has been leaning over with a light.")
+lua       goody:say "It is one or the other in each bottle, or the both of them. I do not think that we have got to the bottom of it."
+lua       picture() camera()
+lua       return
+lua     end
+lua     say "Goody Marrable puts down the spoon. It is the first time that thou hast seen her without it."
+lua     goody:say "Two waters. Two people. They each get up in the night, and pour in what they can carry; and in the morning there is more in it than either of them put there."
+lua     say "\"So what does each of them THINK?\" says Goody Marrable."
+lua     stage(2)
+lua     sound "gain"
+lua     journal "There is only one barrel, and it was good, once. Two people fill it up with water, by night, and neither knows about the other. Sit up with Goody Marrable and see."
+lua     picture() camera()
+lua   end)
+lua end
+lua
+lua -- --------------------------------------------------------------- the trade
+lua
+lua local function asks(k, words)
+lua   local r = ROAD[k]
+lua   local p = person(r[1])
+lua   p:topic(function()
+lua     if done() then return keep.ending ~= "price" and "Goody Marrable's letter" or nil end
+lua     return open() and "A blue bottle: Sovereign Drops" or nil
+lua   end, function()
+lua     if done() then say(words[keep.ending == "third" and "third" or keep.ending == "whole" and "whole" or "broken"]) return end
+lua     if keep[r[2]] then say(words.twice) return end
+lua     say(words[1])
+lua     if words[2] then say(words[2]) end
+lua     keep[r[2]] = true
+lua     sound "gain"
+lua     if k == 1 then unmark() end
+lua     task()
+lua   end)
+lua end
+lua
+lua asks(1, {
+lua   "\"Fairweather's!\" He takes it down from behind something that is ticking. \"I have a thimbleful left. I do not drink it; I look at it. Willow, feverfew; and he has got the bitterness to go round the BACK. In thirty years I never thought of the back.\"",
+lua   "\"It is whole, this. There was a fever here in the spring; and a Doctor, Josias, a big man in a hat, who went from door to door with a jug. He made one barrel. He got as far as the last door, and sat down on the step.\" Quill turns the bottle round. \"He had forgotten to have any himself,\" he says. \"So I do not know who it is that thou hast got THERE.\"",
+lua   twice = "\"Whole. The one barrel; and Josias made it,\" says Quill. \"I wept a little. It was partly the smoke.\"",
+lua   third = "\"I had a letter,\" says Quill. \"'Fill the barrel when they come, and hold thy tongue.' I did. I was so quiet! It was only a SMALL fire.\"",
+lua   whole = "\"She came to the step,\" says Quill, \"the two of them did, and sat on it. Then she asked me if I would like to know about the back of it.\" He is quite pink. \"I have written it on the ceiling. Such as there is.\"",
+lua   broken = "\"Broken up! With axes!\" says Quill. \"And nobody read the LID?\" He puts the thimbleful a little further back upon the shelf.",
+lua })
+lua asks(2, {
+lua   "She lets one drop fall upon the back of her hand; and up goes the eyebrow. \"This was made by somebody who could cook. And then it was made longer, by somebody who could not. It is the half of itself.\"",
+lua   "\"And I will tell thee another thing: that is candle-wax. In the water! It has been dipped out of a font, by night, by somebody who held the light over it to see what they were about.\" She licks her hand clean, all the same.",
+lua   twice = "\"The half; and a font,\" says Violante. \"I should not drink it. I should not mind being given it.\"",
+lua   third = "\"I am to creep about at my age, with a jug, and not be thanked for it,\" says Violante. \"I have not enjoyed anything so much for years.\"",
+lua   whole = "\"It is on the label now,\" says Violante. \"'NOT A DOCTOR.' In red. She has sold twice as many.\"",
+lua   broken = "\"One should always taste a thing before one is frightened of it,\" says Violante. \"I say so to everybody. It is how I lost the other eyebrow.\"",
+lua })
+lua asks(3, {
+lua   "She pours it into a silver spoon, and holds it at the length of her arm. \"There is a quarter of something here. The remainder is water.\" She shuts her lips upon it. \"And NOT off an aqueduct.\"",
+lua   "\"That has been up through chalk, with a handle. It is out of a pump, and it was carried in a pail; one can taste the pail. I have nothing against the medicine. I should have liked to have been introduced to it sooner.\"",
+lua   twice = "\"A quarter; and a PUMP,\" says Pomponia Galla. \"Sixty-four things I put into mine. I have never put in a pail.\"",
+lua   third = "\"I had the garden gate oiled for it,\" says Pomponia Galla. \"I wore dark colours. Marcus Aurelius would have done it exactly so; but he would have written it down.\"",
+lua   whole = "\"FOUR things,\" says Pomponia Galla. \"She showed me the lid. It does it with four.\" She looks along her sixty-four jars; and she looks away.",
+lua   broken = "\"They were frightened, and there were a great many of them,\" says Pomponia Galla. \"We have a word for that, in Latin. We have eleven.\"",
+lua })
+lua asks(4, {
+lua   "\"With thine eyes shut,\" says Hakima Zubaida; and she does it herself. \"Willow. A long way off: one in eight. As when one's neighbour is cooking.\"",
+lua   "\"Then honey, so that one should not mind. And smoke. And wax, a very little. This water has been standing before somebody's god. It was ASKED for.\" She opens her eyes. \"That is not how one cheats,\" says Zubaida. \"I have been cheated by the best people. They do not say please.\"",
+lua   twice = "\"One in eight; and the water had been prayed over,\" says Zubaida. \"It does no harm. It does no good to a fever.\"",
+lua   third = "\"I put in a clove,\" says Zubaida. \"I know that it was not in the letter. She will think that he is getting better at it.\"",
+lua   whole = "\"She makes it herself now,\" says Zubaida. \"She burned the first three. I told her: he will have, too.\"",
+lua   broken = "\"Now they will be afraid of the next one,\" says Zubaida. \"And the next one may be good.\"",
+lua })
+lua asks(5, {
+lua   "She goes to it without the ladder: drawer six hundred and eleven. One drop, in a white cup. She looks at it from the side. \"One part in sixteen. I could sell it as a memory.\"",
+lua   "\"The WATER is more interesting. I drink tea; I know water. This is not a spring, nor is it rain. It is hard. It has been drawn up an iron pipe by a man with a strong arm; and it was allowed to stand in wood. One could not make tea in it. One could mix mortar.\"",
+lua   twice = "\"One in sixteen, and hard water, from a pump,\" says Shen Rulan. \"It has gone back into its drawer.\"",
+lua   third = "\"I filled it at the hour of the ox,\" says Shen Rulan. \"I used spring water. If a thing is to be a secret, it may as well be a good one.\"",
+lua   whole = "\"There is a drawer for it,\" says Shen Rulan. \"I had to take out dragon's bones. Nobody has asked for dragon's bones.\"",
+lua   broken = "\"Drawer six hundred and eleven,\" says Shen Rulan. \"One drop. I have written upon it: DO NOT.\"",
+lua })
+lua asks(6, {
+lua   "\"I boiled it,\" says Jabir. \"One need not guess, if one can boil. It goes up; it leaves behind what it is ashamed of.\" He has it all upon a plate, in five heaps, and the first of them would go on a pin's head. \"One part of medicine, to thirty-one of water.\"",
+lua   "\"And see: chalk. And here: wax. They do not come out of one well. That is two waters. I did it again, I thought it was the plate.\" He strokes his beard. \"Why should ONE man go to two wells?\"",
+lua   twice = "\"One in thirty-two; chalk, and wax,\" says Jabir. \"Two wells. I have been awake over it.\"",
+lua   third = "\"I was behind the date-palm with my jug,\" says Jabir, \"and out he came, with his pail; and I waited; and out SHE came. We were like people at a bath-house.\"",
+lua   whole = "\"Boiled!\" says Jabir. \"It says so on the cart: BOILED. In letters so high. I have never been so moved by a word.\"",
+lua   broken = "\"I would have told them,\" says Jabir. \"I had it all upon a plate.\"",
+lua })
+lua asks(7, {
+lua   "\"I gave it to the frog to look at,\" says Mama Nyokabi. \"He sat in it. If it is medicine, he gets out. He stayed until Thursday.\"",
+lua   "\"So: it is as good as water. There is a little of something: one drop, in sixty-four. He likes that. But he does not like THIS.\" She scrapes the bottle's neck with her nail. \"Candle. Somebody was crying over this one, with a light in their hand. He is a good judge.\"",
+lua   twice = "\"One in sixty-four, and candle,\" says Mama Nyokabi. The frog looks at thee, one eye at a time.",
+lua   third = "\"I sent the frog,\" says Mama Nyokabi. She does not say anything else.",
+lua   whole = "\"He will not go in it at all, now,\" says Mama Nyokabi, very much pleased. \"He says it is far too strong.\"",
+lua   broken = "\"The bark told me: Tuesday,\" says Mama Nyokabi. \"I thought that it was something nice.\"",
+lua })
+lua
+lua -- ---------------------------------------------------------------- the cart
+lua
+lua hob:topic(function() return (stage() > 0 or done()) and "How art thou, Hob?" or nil end, function()
+lua   if done() then
+lua     say(keep.ending == "price" and "\"Goody Marrable sat on me,\" says Hob, \"and held my nose. It was gone by the Thursday.\" He sighs. \"I did like the bottles.\""
+lua       or keep.ending == "broken" and "\"I was POISONED,\" says Hob Netherby, with some pride. \"Nine bottles! I am a wonder. She has given me something horrible since, and I am as right as rain.\""
+lua       or "\"I had the tenth one,\" says Hob Netherby, \"and do you know, that was the one that did it. It only wants keeping up.\" He is eating a pie. He has got his own colour back.")
+lua     return
+lua   end
+lua   say "\"Never better!\" says Hob Netherby. His face is as red as a brick, and he has two coats on, and it is a warm day. \"Nine bottles. It is wonderful stuff. She asks one how one IS. One tells her. She writes it down. Do you know, nobody has ever...\""
+lua   say "And he is asleep. He does it standing up. After a while he goes on from the same place. \"...written it down,\" says Hob."
+lua end)
+lua
+lua amabel:topic(function()
+lua   if done() then return keep.ending ~= "price" and keep.ending ~= "broken" and "How is trade?" or nil end
+lua   return stage() > 0 and "Speak of the Sovereign Drops" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "whole" and "The sun has been painted again; and beneath it there is a line in red. *FAIRWEATHER & CROUCH. NOT DOCTORS. BOILED.* \"One feels so much lighter,\" says Amabel. \"I had no idea how heavy it was. It was only a hat.\""
+lua       or "\"It has never been better,\" says the Doctor. \"A man at Roma got out of his bed, and walked home; it was not even his bed.\" She lays her hand upon the barrel, as one does upon a horse. \"I do not do anything,\" she says, very low. \"I only keep it company.\"")
+lua     return
+lua   end
+lua   say "\"A drop for the lady; two for the gentleman; three, for anybody who has been told that there is nothing the matter with them!\" She sees thee, and leaves off, and smiles. The hat is too big. It is a very good smile."
+lua   local function threat()
+lua     say "\"I know that there is water in it,\" sayest thou; \"and who puts it there.\" The smile stays where it was; it has only been left behind. She looks round: he is seeing to a wheel."
+lua     say "\"Not so loud,\" says Amabel. \"Not before Tobit. He thinks that it fills by itself. It is all that he has got.\" And she has a purse out, a blue one. \"Two hundred and fifty. It was for the winter. Only let him go on thinking so.\""
+lua     if choose("Take it", "Put that away") == 2 then
+lua       say "She does; it takes her three tries to find the pocket. \"Thank you,\" says Amabel. She does not say thou. It is how one speaks to a customer."
+lua       return
+lua     end
+lua     give("gold", 250)
+lua     say "It is heavy, and quite warm. And as thou goest by the wheel, somebody has thee by the sleeve."
+lua     say "\"I heard thee say water,\" says Tobit Crouch, into his beard. \"Not before HER. She thinks it is Josias.\" He has a purse too. It is a brown one; it is exactly the same size. \"There. It is for the winter. Thou hast seen nothing.\""
+lua     if choose("Take that one too", "Give them back, both") == 1 then
+lua       give("gold", 250) karma(-350)
+lua       keep.ending = "price"
+lua       amabel:hide() tobit:hide()
+lua       finish("Two people have each paid thee two hundred and fifty, so that the other should not find out. The cart went in the night. There is water in the barrel; and it is full, every morning.", "price")
+lua       return
+lua     end
+lua     take("gold", 250)
+lua     say "\"She dropped this,\" sayest thou; and he looks at the blue purse, for a long time. \"Aye,\" says Tobit. \"She is always dropping that.\" He puts it back on the shelf, among the bottles, where she will find it."
+lua     karma(40)
+lua   end
+lua   while true do
+lua     local n = stage() >= 2 and choose("Who is it that makes them?", "And how do they work?", "That is all, for now", "I know what is in the barrel. It will cost thee")
+lua       or choose("Who is it that makes them?", "And how do they work?", "That is all, for now")
+lua     if n == 1 then
+lua       say "\"Doctor Fairweather,\" says Doctor Fairweather. \"There is only the one receipt; and it is a secret.\" She touches the hat. \"It is such a secret,\" she says, \"that I should be very much obliged if anybody could tell it to me.\" And she laughs; and so do they all."
+lua     elseif n == 2 then
+lua       say "\"I ask them how they are; and they take a spoonful; and I tell them that it will be better in the morning.\" She has stopped being loud. \"It is, very often. Have you noticed? It is a thing that mornings do.\""
+lua     elseif n == 3 then return
+lua     else threat() return end
+lua   end
+lua end)
+lua
+lua tobit:topic(function()
+lua   if done() then return keep.ending ~= "price" and keep.ending ~= "broken" and "How is the barrel?" or nil end
+lua   return stage() > 0 and "That is a fine barrel" or nil
+lua end, function()
+lua   if done() then
+lua     say(keep.ending == "whole" and "\"Empty,\" says Tobit Crouch, \"by the Friday. And then we make some more.\" He thinks about it. \"It is a great deal of WORK,\" he says; and it is the happiest that thou hast heard him."
+lua       or "\"Full,\" says Tobit. \"I do not hold with it. A pail I can understand.\" He stops. \"I have not said anything about a pail,\" says Tobit Crouch.")
+lua     return
+lua   end
+lua   say "\"Oak,\" says Tobit. \"I have been with it since it was new. I sleep up against it.\" He has a wet knee; and one of his sleeves is wet, as far as the elbow."
+lua   while true do
+lua     local n = choose("How long will it last?", "Who fills it?", "That is all, for now")
+lua     if n == 1 then
+lua       say "\"We sell the half of it, in a town. Always the half. She has a mark on the stick.\" He looks at the barrel sidelong, as at a dog that has once done something clever. \"And the next day it is up to the top. I do not ask.\""
+lua     elseif n == 2 then
+lua       say "\"Nobody!\" says Tobit, much too quickly. And then: \"The Doctor made it. The one before; Josias. He had a way with a barrel.\" He rubs the wet knee. \"SHE knows that it is him,\" he says. \"I would not have her think anything else. Not for anything.\""
+lua     else return end
+lua   end
+lua end)
+lua
+lua -- ------------------------------------------------------------- after dark
+lua
+lua function by_night()
+lua   scene(function()
+lua     fade(1)
+lua     till(23)
+lua     hero:walk(spot(64, 91))
+lua     goody:walk(spot(64, 92))
+lua     tobit:walk(spot(63, 94))
+lua     amabel:hide()
+lua     camera(BARREL)
+lua     fade(0)
+lua     say "It has gone eleven. One can hear the horse, and Hob Netherby, who is asleep somewhere and still telling somebody about it."
+lua     say "And then a pail. It has been wrapped in a stocking, so as not to clank."
+lua     tobit:walk(spot(61, 93))
+lua     tobit:face(BARREL)
+lua     sound "splash"
+lua     tobit:say "There. That is all that I can lift; I am sorry it is not more. She is looking tired. If thou art anywhere about, Josias, thou mightest do a bit thyself."
+lua     say "He puts the lid on, as one would for somebody asleep; and he goes round behind the cart, and one hears him lie down."
+lua     tobit:walk(spot(58, 92))
+lua     goody:say "Wait."
+lua     amabel:show()
+lua     amabel:walk(spot(61, 91))
+lua     amabel:face(BARREL)
+lua     picture "two at the barrel"
+lua     say "She has a candle, and a jug from the font. She has got the hat on: over her nightgown. She lifts the lid, and holds the light over, and looks in."
+lua     amabel:say "Oh! You HAVE been. It is higher. I only sold it down to the mark, and I have not put mine in yet, and it is HIGHER."
+lua     sound "splash"
+lua     amabel:say "I am not really a doctor, you know. I only ever held the jug. But they would keep on asking. And Tobit does so believe in it; it would break his heart."
+lua     say "The candle drips. She does not notice. \"Good night, my dear,\" says Amabel to the barrel, and she shuts it up."
+lua     picture()
+lua     amabel:walk(spot(61, 89))
+lua     goody:say "Well, I shall have to blow my nose; and they will hear it in Duskhold."
+lua     say "It is she who goes over, when it is quiet, and has the lid off, and turns it to the moon. There is writing upon the under side."
+lua     picture "under the lid"
+lua     say "A list, in chalk: willow, feverfew, and two more. The hand is that of somebody in a hurry, with other people waiting. And at the foot of it, another hand; a round one. *BOIL the water, Josias.*"
+lua     goody:say "It has been lying over their heads. Eight towns! Neither of them has ever turned it over. One would not. One is thinking of what is underneath."
+lua     goody:say "I can make that."
+lua     picture()
+lua     camera()
+lua     stage(3)
+lua     journal "The receipt is chalked under the lid. Goody Marrable can make it, if she has three cure potions to stand it in (garlic and spider's silk, at any pot; or an alchemist sells them)."
+lua     mark("Goody Marrable", goody:spot())
+lua     goody:back() tobit:back() amabel:back()
+lua   end)
+lua end
+lua
+lua function told()
+lua   scene(function()
+lua     fade(1)
+lua     hero:walk(spot(63, 91))
+lua     goody:walk(spot(63, 92))
+lua     amabel:walk(spot(61, 91))
+lua     tobit:walk(spot(61, 93))
+lua     camera(BARREL)
+lua     fade(0)
+lua     say "It is early, and there is nobody about. Thou hast asked them to stand on either side of it. They think that it is about the grass."
+lua     goody:say "Show me thy hands. No; the both of you."
+lua     say "His are chalk to the wrist. On hers, there is a little candle-wax, that she has not been able to get off."
+lua     say "It takes them a very long time. They look at their own hands; and then they look at one another's."
+lua     amabel:say "Tobit. The pail?"
+lua     tobit:say "It was only a pail. I thought... it was always more than a pail. I thought that it was him."
+lua     amabel:say "But it was ME."
+lua     tobit:say "Every night?"
+lua     amabel:say "I had to go on tiptoe, not to wake you."
+lua     tobit:say "I had to snore."
+lua     say "Goody Marrable looks at the road, and the sky, and at a duck. And when she looks round they are both sitting on the step of the cart, and the hat is on the grass between them."
+lua     amabel:say "So he was never there at all."
+lua     if choose("Turn over the lid", "Say nothing") == 2 then
+lua       say "But Goody Marrable has got hold of it already. She has never been able to say nothing for as long as that."
+lua     end
+lua     picture "under the lid"
+lua     say "She reads it. She gets as far as the last line. \"That is my writing,\" says Amabel. \"I had forgotten. I was so CROSS with him.\""
+lua     say "And she begins to laugh, and has to be held on to."
+lua     picture()
+lua     sound "splash"
+lua     say "They tip it out, on the west road: all of it, together. It is only rain. And what comes across the green, in Goody Marrable's biggest jug, with a cloth over it, is blue."
+lua     picture "a blue cart"
+lua     say "Hob Netherby is the first in the line. He would like it to be known that this will be his tenth."
+lua     sound "heal"
+lua     picture()
+lua     camera()
+lua     goody:back() tobit:back() amabel:back()
+lua     give("gold", 400) give("greaterheal", 2) fame(200) karma(220)
+lua     keep.ending = "whole"
+lua     finish("Amabel Fairweather is not a doctor, and says so, in red, on the side of the cart. The barrel is empty by every Friday; and then the two of them make some more. They boil the water.", "whole")
+lua   end)
+lua end
+lua
+lua function third_hand()
+lua   scene(function()
+lua     fade(1)
+lua     till(23)
+lua     hero:walk(spot(64, 91))
+lua     goody:walk(spot(64, 92))
+lua     tobit:walk(spot(58, 92))
+lua     amabel:walk(spot(61, 89))
+lua     camera(BARREL)
+lua     fade(0)
+lua     say "The pail has been, and has gone to bed. The jug has been. The candle goes out."
+lua     goody:say "Now."
+lua     hero:walk(spot(61, 92))
+lua     goody:walk(spot(61, 93))
+lua     picture "three at the barrel"
+lua     say "One must let some of the rain out at the tap, first, and make no noise about it. And then in it goes: blue, and smelling of willow. It comes up to the very top."
+lua     goody:say "Look at the three of us. Two who each think that it is somebody else; and one who KNOWS that it is, and has got a wet foot."
+lua     goody:say "They are off to Duskhold on Monday. I have written to Quill. I have written to all of them: seven letters. 'There will be a blue cart. Fill the barrel, and hold thy tongue.'"
+lua     if choose("And if they find out?", "It is a lie, all the same") == 1 then
+lua       goody:say "Then they will have found out that there were eight people. That is not the worst thing one can find at the bottom of a barrel."
+lua     else
+lua       goody:say "It is. I have looked at it from every side. She lies to him, and he lies to her, and I am lying to the pair of them; and Hob Netherby will be well by Thursday. I do not say that it is RIGHT."
+lua     end
+lua     sound "heal"
+lua     picture()
+lua     camera()
+lua     goody:back() tobit:back() amabel:back()
+lua     give("gold", 400) give("greaterheal", 2) fame(80) karma(150)
+lua     keep.ending = "third"
+lua     finish("There is a barrel that is never empty. Three people fill it, in every town, by night. Two of them think that it is a dead man; and the third has promised not to say.", "third")
+lua   end)
+lua end
+lua
+lua function the_bell()
+lua   fade(1)
+lua   picture()
+lua   goody:walk(spot(64, 92))
+lua   hero:walk(spot(64, 91))
+lua   camera(BARREL)
+lua   fade(0)
+lua   sound "bell"
+lua   say "It is a small town, and it does not take long. Somebody has an axe. There is always somebody who has an axe."
+lua   amabel:say "It is only water! Ask anybody! It is only WATER!"
+lua   say "It is the worst thing that she could have said."
+lua   shake()
+lua   sound "boom"
+lua   picture "staves"
+lua   say "Tobit Crouch had got his arms round it. They had to lift him off. It comes to pieces quite easily; and it all runs away down the west road."
+lua   say "She is on her knees in it. She has picked up the lid, and turned it over, and there is something written there, in chalk; and she holds it against her coat to keep it from the wet. And when she takes it away again, it is on the coat."
+lua   picture()
+lua   camera()
+lua   amabel:hide() tobit:hide()
+lua   clear(BARREL) clear(CART)
+lua   goody:back()
+lua   give("gold", 150) karma(-120) fame(40)
+lua   keep.ending = "broken"
+lua   finish("The bell was rung, and the barrel was broken up for poison. There was nothing in it but water, and the last of something else; and what it was had been written under the lid.", "broken")
 lua end
