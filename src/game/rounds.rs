@@ -382,6 +382,14 @@ impl Game {
     }
 
     /// Where somebody with this day is to be now.
+    /// (Those who are down with a fever keep their beds: `halls.rs`.)
+    fn duty_of(&self, i: usize, d: &Day) -> Duty {
+        if self.poorly(i) {
+            Duty::Bed
+        } else {
+            self.duty(d)
+        }
+    }
     fn duty(&self, d: &Day) -> Duty {
         let h = self.clock_hour();
         // (the small hours belong to the evening before)
@@ -510,7 +518,7 @@ impl Game {
             }
             let id = self.ents[i].id;
             let Some(d) = self.day_of(i) else { continue };
-            match self.duty(&d) {
+            match self.duty_of(i, &d) {
                 Duty::Bed => {
                     if !self.abed(id) {
                         self.lie_abed(i, d.bed);
@@ -546,7 +554,7 @@ impl Game {
         let (x, y) = self.ents[i].tile();
         let day = self.rounds.days.get(&id).copied().flatten();
         let fire = (self.blaze.burning.iter()).any(|b| (b.x - x).abs().max((b.y - y).abs()) <= 7);
-        if fire || !self.has_round_abed(i) || day.is_none_or(|d| self.duty(&d) != Duty::Bed) {
+        if fire || !self.has_round_abed(i) || day.is_none_or(|d| self.duty_of(i, &d) != Duty::Bed) {
             self.get_up(i);
             if fire {
                 self.rounds.up.insert(id, self.clock + UP * 3.0);
@@ -638,7 +646,7 @@ impl Game {
         let Some(d) = self.day_of(i) else {
             return false;
         };
-        match self.duty(&d) {
+        match self.duty_of(i, &d) {
             Duty::Bed => {
                 self.rounds.gone.insert(id);
                 if self.win == Win::Ctx(id) {
@@ -706,7 +714,7 @@ impl Game {
         for i in near {
             let id = self.ents[i].id;
             let day = self.day_of(i);
-            let what = match day.map(|d| self.duty(&d)) {
+            let what = match day.map(|d| self.duty_of(i, &d)) {
                 _ if self.abed(id) => {
                     bed += 1;
                     "asleep"

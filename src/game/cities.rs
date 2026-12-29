@@ -47,6 +47,7 @@ impl Game {
             .filter(|&i| self.ents[0].dist(self.ents[i].x, self.ents[i].y) < EARSHOT)
             .filter(|&i| self.post_of(self.ents[i].id).is_none())
             .filter(|&i| self.convoy_of(self.ents[i].id).is_none())
+            .filter(|&i| self.halls_prop(self.ents[i].id).is_none())
             .min_by_key(|&i| (self.ents[0].dist(self.ents[i].x, self.ents[i].y) * 8.0) as i32);
         if let Some(i) = near {
             self.ents[i].talk(&format!("Hear ye! {s}"), 0xf0d890ff);

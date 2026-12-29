@@ -230,6 +230,27 @@ fn main() {
         if let Ok(s) = std::env::var("SHOT_SEASON") {
             g.console(&format!("season {s}"));
         }
+        // SHOT_HALL=town,house,move,ill: that house ruling that town (0 to 3),
+        // its council settled on that (`council::MOVES`), and so many in a
+        // hundred down with a fever; prints what stands where
+        if let Ok(v) = std::env::var("SHOT_HALL") {
+            use brodilka::economy::{council::Seat, fever::FEVER};
+            let n: Vec<usize> = v.split(',').map(|x| x.parse().unwrap()).collect();
+            let e = &mut g.sim.economy;
+            e.polity.halls[n[0]].rules = n[1];
+            e.seats[n[0]] = Seat { on: n[2], until: 1 << 40, advised: false };
+            if n[3] > 0 {
+                e.begin((FEVER, n[0], n[0]), 0);
+                e.fevers[n[0]].ill = n[3] as f32 / 100.0;
+            }
+            let (x, y) = g.map.city_mid(n[0]);
+            (g.ents[0].x, g.ents[0].y) = (x as f32, y as f32);
+            g.halls_dress();
+            for h in &g.halls.ents {
+                let e = g.ents.iter().find(|e| e.id == h.0).unwrap();
+                eprintln!("{:?} at {} {}", h.1, e.x, e.y);
+            }
+        }
         // SHOT_FLASH: the clock set to the next flash of a storm's lightning
         if std::env::var("SHOT_FLASH").is_ok() {
             let mut t = g.clock;

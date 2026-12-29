@@ -127,7 +127,8 @@ impl Game {
     /// a window at a time.
     pub(crate) fn window_lit(&self, x: i32, y: i32, k: usize, share: f32) -> bool {
         let (dark, _) = self.daylight();
-        if dark <= 0.18 {
+        // (nor in a house that is shut up for a fever)
+        if dark <= 0.18 || self.shut_up(x, y) {
             return false;
         }
         let f = (self.time / crate::sim::DAY).fract();

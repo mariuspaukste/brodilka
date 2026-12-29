@@ -75,6 +75,7 @@ pub mod under;
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
 pub mod cities;
+pub mod halls;
 pub mod decked;
 pub mod feast;
 pub mod ferry;
@@ -1080,6 +1081,8 @@ pub struct Game {
     pub posts: Vec<troubles::Post>,
     /// the last day whose news was cried in the street (`game/cities.rs`)
     pub cried: i64,
+    /// what the council and a fever have put in the street (`game/halls.rs`)
+    pub halls: halls::Halls,
     /// what is to be seen of a rich or a poor town (`game/purse.rs`)
     pub street: purse::Street,
     /// what goes on in the streets of Rome, the tropics and the desert
@@ -1397,6 +1400,7 @@ impl Game {
             convoys: vec![],
             posts: vec![],
             cried: i64::MIN,
+            halls: Default::default(),
             street: Default::default(),
             shows: vec![],
             decked: None,
@@ -2253,7 +2257,9 @@ impl Game {
                 continue;
             }
             // (nor does the money-changer leave his table)
-            if !self.street.ents.is_empty() && self.in_street(self.ents[i].id) {
+            if !self.street.ents.is_empty() && self.in_street(self.ents[i].id)
+                || !self.halls.ents.is_empty() && self.in_halls(self.ents[i].id)
+            {
                 continue;
             }
             let show = !self.shows.is_empty() || self.fair.is_some() || self.revel.on();
@@ -3987,6 +3993,7 @@ impl Game {
         self.vans_tick();
         self.troubles_tick();
         self.purse_tick(dt);
+        self.halls_tick(dt);
         self.shows_tick(dt);
         self.deep_tick(dt);
         self.dolgrim_tick(dt);

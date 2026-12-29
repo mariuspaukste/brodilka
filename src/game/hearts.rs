@@ -233,6 +233,7 @@ impl Game {
             // (garlands, bales, a barricade and a stall go by the same name)
             && !(self.fair.iter()).any(|f| f.cast.iter().any(|c| c.0 == e.id))
             && !self.street.ents.iter().any(|s| s.0 == e.id)
+            && !self.in_halls(e.id)
             && !self.posts.iter().any(|p| p.ents.contains(&e.id))
             && self.dance_talk(e.id).is_none()
     }

@@ -321,6 +321,7 @@ impl Game {
         if let Some(k) = (self.post_prop(id))
             .or_else(|| self.show_prop(id))
             .or_else(|| self.street_prop(id))
+            .or_else(|| self.halls_prop(id))
             .or_else(|| self.throne_prop(id))
             .or_else(|| self.moss_prop(id))
         {
@@ -1023,7 +1024,7 @@ impl Game {
         if let Some(t) = self.post_talk(id) {
             return Some(t);
         }
-        if let Some(t) = self.street_talk(id) {
+        if let Some(t) = self.street_talk(id).or_else(|| self.halls_talk(id)) {
             return Some(t);
         }
         if let Some(t) = self.ferry_talk(id) {

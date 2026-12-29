@@ -134,7 +134,7 @@ impl Game {
     }
 
     /// Open places about the middle of a town, one for each group.
-    fn street_spots(&self, t: usize, n: usize) -> Vec<(i32, i32)> {
+    pub(super) fn street_spots(&self, t: usize, n: usize) -> Vec<(i32, i32)> {
         let (cx, cy) = self.map.city_mid(t);
         let mut out: Vec<(i32, i32)> = vec![];
         for r in 2..20i32 {

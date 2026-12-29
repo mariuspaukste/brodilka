@@ -4896,6 +4896,45 @@ impl Game {
         c.outline(INK, self.pix.max(z));
     }
 
+    /// The same window with its shutters to, in a house where there is a fever:
+    /// two boards nailed over them, and now and then the sign for it.
+    fn boarded(&self, c: &mut Canvas, x: i32, y: i32, p: &P, k: u8, z: f32) {
+        let up = k as f32 * STOREY_PX;
+        let at = |u: f32, h: f32| p.at(u - 32.0, u * 0.5 - h - up);
+        let quad = |c: &mut Canvas, u0: f32, u1: f32, h0: f32, h1: f32| {
+            c.poly(&[at(u0, h0), at(u1, h0), at(u1, h1), at(u0, h1)]);
+        };
+        let ink = self.pix.max(z);
+        c.outline(INK, ink);
+        c.fill(0x2a1a10ff);
+        quad(c, 8.0, 24.0, 8.0, 29.0);
+        c.outline(0, 0.0);
+        for (u0, u1, col) in [(9.5, 15.6, 0x4e4238ff), (16.4, 22.5, 0x463a32ff)] {
+            c.fill(col);
+            quad(c, u0, u1, 10.0, 27.0);
+            c.stroke(0x00000050, ink);
+            for h in [13.5, 17.0, 20.5, 24.0] {
+                let (a, b) = (at(u0 + 0.5, h), at(u1 - 0.5, h));
+                c.line(a.0, a.1, b.0, b.1);
+            }
+        }
+        c.outline(INK, ink);
+        c.fill(0x8a6a44ff);
+        c.poly(&[at(6.0, 12.0), at(26.0, 20.0), at(26.0, 23.0), at(6.0, 15.0)]);
+        c.fill(0x7a5c3aff);
+        c.poly(&[at(6.0, 22.0), at(26.0, 13.0), at(26.0, 16.0), at(6.0, 25.0)]);
+        c.outline(0, 0.0);
+        if k == 0 && h2(x, y, 79) < 0.6 {
+            // a cross of yellow paint on the wall beside it, that has run
+            c.fill(0xd8b028ff);
+            quad(c, 28.0, 29.6, 8.0, 24.0);
+            quad(c, 25.8, 31.8, 17.0, 19.0);
+            c.fill(0xb89020c0);
+            quad(c, 28.4, 29.0, 4.0, 8.0);
+        }
+        c.outline(INK, ink);
+    }
+
     /// A window on the left face of a wall, storey `k`: frame, panes lit
     /// warm after dark, shutters, and on a house's ground floor a box of
     /// flowers.
@@ -4918,6 +4957,10 @@ impl Game {
             c.poly(&[at(u0, h0), at(u1, h0), at(u1, h1), at(u0, h1)]);
         };
         let ink = self.pix.max(z);
+        if self.shut_up(x, y) {
+            self.boarded(c, x, y, p, k, z);
+            return;
+        }
         let house = style == 2 || style == 3;
         let lit = self.window_lit(x, y, k as usize, 0.75);
         let h2v = h2(x, y, 71);

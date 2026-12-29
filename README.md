@@ -1609,6 +1609,16 @@ answered. **Follow** a town and letters come of it wherever thou art. In the tow
 itself one may **back** a house with a hundred gold, once a day; and what the
 council settles on is cried out in the street.
 
+**And it is to be seen** (`src/game/halls.rs`, painted in `src/bake/halls.rs`). The
+banners of the house that rules hang in the middle of every town: scales on purple,
+a sheaf on green, a black shield on red, a candle on white. When the gates are shut
+to a fever a striped pole stands at each road out, a fire of herbs smokes by it, and
+two of the guard ask to see thy tongue. A council that pays for medicine has a table
+of it in the street. In a fever there is a yellow flag with a bell; houses are boarded
+up, some with a yellow cross, and dark at night; those who are ill keep their beds
+all day; and when it is bad a cart goes round. Speak to any of it to read how the
+council stands. For a picture: `SHOT_HALL=town,house,move,ill` with the `shot` tool.
+
 **And so have the far lands.** Nine more towns, and four goods that nobody
 else makes: **emberspice** and **gold**, **furs** and **amber**.
 

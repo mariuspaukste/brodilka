@@ -713,6 +713,10 @@ impl Game {
         let up = k as f32 * STOREY_PX;
         let at = |u: f32, h: f32| p.at(u - 32.0, u * 0.5 - h - up);
         let ink = self.pix.max(z);
+        if self.shut_up(x, y) {
+            self.boarded(c, x, y, p, k, z);
+            return;
+        }
         let lit = self.window_lit(x, y, k as usize, 0.67);
         let frame = if style == WALL_HAVELI {
             0xb07a3aff

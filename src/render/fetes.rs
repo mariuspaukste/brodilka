@@ -51,6 +51,8 @@ impl Game {
         );
         let light = match k {
             _ if k == P_FEAST + 2 => Some((18.0, 70.0, 0xffb058ff)),
+            _ if k == bake::P_HALLS + 5 => Some((30.0, 110.0 + (t * 9.0).sin() * 8.0, 0xff9040ff)),
+            _ if k == bake::P_HALLS + 7 => Some((44.0, 80.0, 0xffc060ff)),
             _ if k == P_REVEL => Some((34.0, 100.0, 0xffc070ff)),
             _ if k == P_REVEL + 3 => Some((60.0, 120.0, 0xffa048ff)),
             _ if k == P_FEAST + 3 => Some((34.0, 85.0, 0xffb058ff)),
@@ -65,6 +67,17 @@ impl Game {
         };
         if let Some((up, r, col)) = light {
             lights.push((sx, sy - up * z, r, col));
+        }
+        if k == bake::P_HALLS + 5 {
+            // a fire of herbs: more smoke than flame, going off with the wind
+            c.outline(0, 0.0);
+            for j in 0..7 {
+                let f = (t * 0.22 + j as f32 / 7.0 + e.x * 0.37).fract();
+                let (dx, up) = (f * 13.0 + (f * 7.0 + j as f32).sin() * 2.5, 34.0 + f * 58.0);
+                let r = (2.5 + f * 8.0) * z;
+                c.fill(0xa8a898ff & !0xff | (0x70 as f32 * (1.0 - f) * (f * 8.0).min(1.0)) as u32);
+                c.ell(sx + dx * z, sy - up * z, r, r * 0.8);
+            }
         }
         if n == 8 {
             // (its candles light the ground all round it)

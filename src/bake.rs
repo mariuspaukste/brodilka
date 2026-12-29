@@ -13,6 +13,7 @@ mod dolgrim;
 mod elephant;
 pub use elephant::{FRECKLE as ELEPHANT_FRECKLE, MUD as ELEPHANT_MUD};
 pub mod china;
+mod halls;
 mod cure;
 mod decked;
 mod empire;
@@ -4378,7 +4379,11 @@ pub const N_REVEL: usize = 4;
 /// *Good for Everything* (`bake/cure.rs`): the blue cart, and its barrel
 pub const P_CURE: usize = P_REVEL + N_REVEL;
 pub const N_CURE: usize = 2;
-pub const N_PROPS: usize = P_CURE + N_CURE;
+/// what a council does, in the street (`bake/halls.rs`): the banners of the four
+/// houses, a shut gate, a fire of herbs, the fever's flag and its cart, medicine
+pub const P_HALLS: usize = P_CURE + N_CURE;
+pub const N_HALLS: usize = 9;
+pub const N_PROPS: usize = P_HALLS + N_HALLS;
 /// One of the props from 256 on, as the picture of somebody who is a thing
 /// (`Game::show_prop`).
 pub const fn as_pic(k: usize) -> usize {
@@ -4463,6 +4468,7 @@ fn prop(kind: usize) -> Figure {
         || march::build(kind, &mut p, &mut b)
         || revel::build(kind, &mut p, &mut b)
         || cure::build(kind, &mut p, &mut b)
+        || halls::build(kind, &mut p, &mut b)
         || isles::build(kind, &mut p, &mut b)
         || witch::build(kind, &mut p, &mut b)
         || fetes::build(kind, &mut p, &mut b)
