@@ -24,6 +24,21 @@ test('asks one question for each town, and gives back how likely each move is', 
   assert.deepEqual(Object.keys(asked[1].questions.t9.criteria), ['wait', 'tolls']);
 });
 
+test('a town may have a neighbour before it, and is ruled by somebody', async () => {
+  const neighbour = { name: 'Karak <b>', feeling: -60, rules: 'shields', fever: true, bread: 3, may: ['nothing', 'embargo', 'relief', 'war'] };
+  let asked;
+  const r = await server.fetch(post({ day: 11, towns: [town(5, { rules: 'healers', reign: 12, neighbour }), town(9, { rules: 'kings', neighbour: { may: ['nothing'] } })] }), env(async (m, q) => {
+    asked = q;
+    return { answers: { t5: { choice: 'guards' }, e5: { probabilities: { nothing: 0.3, relief: 0.7, war: 1 } } } };
+  }));
+  assert.deepEqual(await r.json(), { ok: true, day: 11, towns: { 5: { guards: 1 } }, envoys: { 5: { nothing: 0.3, relief: 0.7 } } });
+  assert.deepEqual(Object.keys(asked.questions), ['t5', 'e5', 't9']);
+  assert.deepEqual(Object.keys(asked.questions.e5.criteria), ['nothing', 'embargo', 'relief']);
+  assert.match(asked.state.t5.ruled_by, /Healers/);
+  assert.equal(asked.state.t5.neighbour.terms, 'bitter enemies');
+  assert.ok(!/</.test(asked.state.t5.neighbour.name) && !asked.state.t9.ruled_by);
+});
+
 test('used up: says until when, and asks no more', async () => {
   let n = 0;
   const e = env(async () => { n += 1; throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); });

@@ -18,7 +18,8 @@ they go by the game's own arithmetic and dice.
 From then on it is put online again by itself with each change to the repository.
 If it was made another way it is not: join it to the repository under its
 **Settings → Builds → Connect** (branch `main`), with the same root directory. The page at its address says
-under `asks` what it can be asked; an old one does not say `folk`.
+under `asks` what it can be asked; an old one does not say `envoys`. (The game
+gets on with an old one: it decides for itself what that does not know of.)
 
 ## Join the game to it
 
@@ -40,7 +41,8 @@ billed.
 
 ## What is sent
 
-How the towns stand (their names, money, bread, troubles), and of up to five
+How the towns stand (their names, money, bread, troubles, who rules them, and how
+they are with one neighbour), and of up to five
 townsfolk near the player their name, trade and how much they like the player.
 Nothing says who the player is. Nothing is kept here. Cloudflare sees the player's address, as any
 web server does.

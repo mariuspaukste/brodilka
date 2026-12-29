@@ -74,6 +74,7 @@ pub mod under;
 
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
+pub mod cities;
 pub mod decked;
 pub mod feast;
 pub mod ferry;
@@ -588,6 +589,9 @@ pub enum Win {
     Map,
     /// the date, the powers beyond the map, its hostile places and the news
     Chronicle,
+    /// the towns and who rules them, and one of them (`game/cities.rs`)
+    Cities,
+    City(usize),
     Vendor(u32, bool),
     /// the player's caravan, loaded before this provisioner (`game/vans.rs`)
     Van(u32),
@@ -1074,6 +1078,8 @@ pub struct Game {
     pub convoys: Vec<cargo::Convoy>,
     /// rebels on the roads, relief officers in the towns (`game/troubles.rs`)
     pub posts: Vec<troubles::Post>,
+    /// the last day whose news was cried in the street (`game/cities.rs`)
+    pub cried: i64,
     /// what is to be seen of a rich or a poor town (`game/purse.rs`)
     pub street: purse::Street,
     /// what goes on in the streets of Rome, the tropics and the desert
@@ -1390,6 +1396,7 @@ impl Game {
             travels: vec![],
             convoys: vec![],
             posts: vec![],
+            cried: i64::MIN,
             street: Default::default(),
             shows: vec![],
             decked: None,
@@ -3974,6 +3981,7 @@ impl Game {
                 self.msg(&n.1, C_LORE);
             }
         }
+        self.cities_tick();
         self.travel_tick(dt);
         self.cargo_tick(dt);
         self.vans_tick();
@@ -5158,6 +5166,7 @@ impl Game {
                                     own.extend(e.purse_talk(t).map(String::from));
                                     // (and what their council is about: `economy/council.rs`)
                                     own.extend(e.council_said(t).map(String::from));
+                                    own.extend(e.polity_said(t));
                                 }
                             }
                             if let Some(l) = woken {
@@ -8108,6 +8117,8 @@ region = "dark"
             Win::Res,
             Win::Map,
             Win::Chronicle,
+            Win::Cities,
+            Win::City(5),
         ] {
             g.win = w;
             let j = g.ui_json();

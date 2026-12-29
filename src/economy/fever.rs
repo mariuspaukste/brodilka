@@ -118,6 +118,10 @@ impl Economy {
     pub(super) fn craving(&self, t: usize) -> f32 {
         (self.ill(t) / 0.2).min(1.0)
     }
+    /// Is there a fever in a town with a road to this one?
+    pub fn fever_near(&self, t: usize) -> bool {
+        self.neighbours(t).iter().any(|&o| self.ill(o) > 0.0)
+    }
     /// Would a fever that came to town `t` take hold there?
     pub fn takes(&self, t: usize) -> bool {
         KINDS[FEVER].at.contains(&(t, t))
@@ -134,7 +138,12 @@ impl Economy {
     pub(super) fn infects(&self, from: usize, to: usize) -> bool {
         let ill = self.ill(from);
         let salt = (from * TOWNS + to) as i32;
-        ill > 0.0 && crate::world::hash(self.day as i32, salt, self.seed ^ 0xfe_7e4) < ill * CARRIED
+        // (at a shut gate they look at one's tongue)
+        let kept_out = [from, to]
+            .iter()
+            .any(|&t| self.council(t) == council::QUARANTINE);
+        let most = ill * CARRIED * if kept_out { 0.1 } else { 1.0 };
+        ill > 0.0 && crate::world::hash(self.day as i32, salt, self.seed ^ 0xfe_7e4) < most
     }
     /// A day of it everywhere. `came`: the loads that brought it in today,
     /// from where and to where.
@@ -153,12 +162,14 @@ impl Economy {
             self.fevers[t] = f;
             if f.ill < LAST {
                 out.extend(self.end((FEVER, t, t)).map(|s| (region_of(t), s)));
+                self.note(t, polity::What::FeverOver, t, 0);
             } else {
                 self.troubles[k].until = self.day + f.days(dosed);
             }
         }
         for &(from, to) in came {
             if self.takes(to) && self.begin((FEVER, to, to), 0).is_some() {
+                self.blame(to, from);
                 let s = format!(
                     "A caravan out of {} has brought the fever to {}.",
                     name(from),

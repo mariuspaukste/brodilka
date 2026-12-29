@@ -60,8 +60,10 @@ use crate::data::ItemDef;
 
 pub mod council;
 pub mod fever;
+pub mod polity;
 use council::{Odds, Seat};
 use fever::{Fever, FEVER};
+use polity::Polity;
 
 pub const GOODS: usize = 28;
 /// the towns of the world as it is made, and with room for those founded in
@@ -2215,6 +2217,8 @@ pub struct Economy {
     pub growth: [Growth; TOWNS - FOUNDED],
     /// how each stands with the fever
     pub fevers: [Fever; TOWNS],
+    /// who rules the towns, and what they think of one another
+    pub polity: Polity,
     pub seed: u32,
     /// gold paid back to the player, to be put in the bank (not kept here:
     /// `game/purse.rs` takes it the same moment)
@@ -2267,6 +2271,7 @@ impl Economy {
             troubles: vec![],
             growth: [Growth::NONE; TOWNS - FOUNDED],
             fevers: [Fever::NONE; TOWNS],
+            polity: Polity::new(day),
             seed: 0,
             paid: 0.0,
             war: 0.5,
@@ -2309,6 +2314,7 @@ impl Economy {
             self.day += 1;
             news = self.turn();
         }
+        self.write_letters(&news);
         news
     }
 
@@ -2328,6 +2334,16 @@ impl Economy {
         }
         for l in &mut self.road {
             l.sent -= on;
+        }
+        for h in &mut self.polity.halls {
+            h.since -= on;
+            h.backed = h.backed.saturating_sub(on);
+        }
+        for x in &mut self.polity.ties {
+            x.until -= on;
+        }
+        for n in self.polity.notes.iter_mut().flatten() {
+            n.day -= on;
         }
         for s in &mut self.seats {
             s.until = s.until.saturating_sub(on);
@@ -2378,6 +2394,7 @@ impl Economy {
                 }
             }
         }
+        out.extend(self.politics());
         out.extend(self.sit());
         out.extend(self.step());
         self.sat();
@@ -2451,6 +2468,9 @@ impl Economy {
             until: self.day + days,
         };
         self.troubles.push(t);
+        if key.0 == FEVER {
+            self.note(key.1, polity::What::Fever, key.1, 0);
+        }
         for &(g, part) in t.kind().leaves {
             self.towns[key.1].store[g] *= part;
         }
@@ -3125,7 +3145,7 @@ impl Economy {
             })
             .collect();
         format!(
-            "{}|{}|{}|{shut}|{}|{}|{}|{}|{}",
+            "{}|{}|{}|{shut}|{}|{}|{}|{}|{}|{}",
             self.day,
             towns.join(";"),
             road.join(";"),
@@ -3136,7 +3156,8 @@ impl Economy {
                 .collect::<Vec<_>>()
                 .join(";"),
             self.seats_kept(),
-            self.fevers_kept()
+            self.fevers_kept(),
+            self.polity_kept()
         )
     }
     pub fn load(s: &str) -> Option<Economy> {
@@ -3264,6 +3285,7 @@ impl Economy {
         // (earlier saves knew no councils)
         let seats = Self::seats_from(p.next().unwrap_or(""), day);
         let fevers = Self::fevers_from(p.next().unwrap_or(""), &troubles);
+        let polity = Self::polity_from(&mut p, day);
         Some(Economy {
             day,
             towns: towns.try_into().ok()?,
@@ -3272,6 +3294,7 @@ impl Economy {
             troubles,
             growth,
             fevers,
+            polity,
             seed,
             paid: 0.0,
             war: 0.5,
@@ -3869,7 +3892,8 @@ mod tests {
             }
             println!("{seed}: rich {rich:?} owing {owing:?}");
             // there is always something to see somewhere, and none is always so
-            assert!(rich.iter().sum::<i32>() > n * 3 / 8, "{rich:?}");
+            // (pacts between neighbours spread the money, and fevers cost some)
+            assert!(rich.iter().sum::<i32>() > n / 3, "{rich:?}");
             assert!(rich.iter().chain(&owing).all(|&d| d < n * 7 / 10));
         }
         // a load is paid for when it comes in, and not before

@@ -576,6 +576,13 @@ impl Game {
                     "Thou.".into(),
                 ]);
             }
+            for s in e.polity_said(t) {
+                all.push(vec![
+                    s,
+                    "Not so loud.".into(),
+                    "I AM not loud. That is only my voice.".into(),
+                ]);
+            }
             for x in e.troubles.iter().filter_map(|x| x.said_in(t)).take(2) {
                 all.push(vec![
                     x,

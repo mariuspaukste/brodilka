@@ -1023,7 +1023,9 @@ async function mindTick() {
     if (hear === 'hearts_hear' && r.status === 400) { mind.folk = Date.now() + 36e5; return; }
     if (!a.ok) { until = Math.min(+a.until || 0, Date.now() + 864e5); throw new Error(a.why || r.status); }
     // (a person's comes as `71_danger`: which, and in what case)
-    const rows = Object.entries(a.towns || a.folk || {}).map(([t, o]) => `${t.replace('_', ':')}:${Object.entries(o).map(([m, v]) => `${m}=${v}`).join(',')}`);
+    // (and what a town would do about its neighbour as `e5`)
+    const row = ([t, o]) => `${t.replace('_', ':')}:${Object.entries(o).map(([m, v]) => `${m}=${v}`).join(',')}`;
+    const rows = Object.entries(a.towns || a.folk || {}).map(row).concat(Object.entries(a.envoys || {}).map((e) => 'e' + row(e)));
     if (rows.length) mind[hear] += ex[hear](writeIn([a.day, ...rows].join(';').slice(0, 9000)));
     [mind.wait, mind.last] = [0, ''];
   } catch (e) {

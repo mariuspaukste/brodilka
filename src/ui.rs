@@ -784,7 +784,7 @@ impl Game {
                     ("📖", "Spells need reagents and mana. Buy scrolls from the mage to learn more."),
                     ("☠️", "Death leaves thy belongings on thy corpse. Find a healer or an ankh, then go back for them."),
                     ("🛡️", "Town guards slay any monster that enters the town."),
-                    ("📜", "The world moves without thee: the Chronicle (C, or from the map) tells the date, how strong each dark place is, and the news. Slay its creatures and it weakens; leave it and it grows back. Strong places raid the farms; caravans bring cheaper goods; a dark power's Shadow spreads from its places."),
+                    ("📜", "The world moves without thee: the Chronicle (C, or from the map) tells the date, how strong each dark place is, and the news. Slay its creatures and it weakens; leave it and it grows back. Under Cities is who rules each town, what its council has settled on, and why. Strong places raid the farms; caravans bring cheaper goods; a dark power's Shadow spreads from its places."),
                     ("🐺", "At peace, tap a wild beast to see whether thou canst tame it; Animal Taming rises with trying. Two may follow thee: tap one to bid it follow, stay, or go free. It fights what thou fightest, and what comes at thee."),
                     ("🐎", "The stablemaster east of town sells horses. Tap thy horse to mount, tap thyself to get down; riding is fast, but a heavy blow throws thee."),
                     ("🪷", "Perpetua, by the longship's jetty in the far north, sails to the Sundered Sea: pirates at Port Sorrow, an Empress in the east, an Emperor in the west. Either has work for thee. The Chronicle tells how it goes."),
@@ -816,6 +816,7 @@ impl Game {
                 w.tabs.push(("Places".into(), "open:map".into(), false));
                 w.tabs
                     .push(("Chronicle".into(), "open:chronicle".into(), true));
+                w.tabs.push(("Cities".into(), "open:cities".into(), false));
                 w.head
                     .push(format!("{} · {}", sim.date_str(day), sim.season(day)));
                 const BANDS: [&str; 4] = ["weak", "holding", "strong", "mighty"];
@@ -924,11 +925,14 @@ impl Game {
                 }
                 w
             }
+            Win::Cities => self.cities_window(),
+            Win::City(t) => self.city_window(t)?,
             Win::Map => {
                 let mut w = WinJ::new("map", "Places of note");
                 w.tabs.push(("Places".into(), "open:map".into(), true));
                 w.tabs
                     .push(("Chronicle".into(), "open:chronicle".into(), false));
+                w.tabs.push(("Cities".into(), "open:cities".into(), false));
                 // only what lies in this realm: the others are beyond the
                 // moongates
                 let realm = self.view_realm();
@@ -1887,6 +1891,9 @@ impl Game {
                 self.scene_cmd(&what, num(2) as usize);
             }
             "cargo" => self.hire_on(num(1) as u32),
+            "city" => self.win = Win::City(num(1).max(0) as usize),
+            "follow" => self.follow_city(num(1).max(0) as usize),
+            "back_house" => self.back_house(num(1).max(0) as usize, num(2).max(0) as usize),
             "physic" => self.physic_convoy(num(1) as u32),
             "van" if arg(1) == "open" => self.win = Win::Van(num(2) as u32),
             "back" if arg(1) == "open" => self.win = Win::Back(num(2) as u32),
@@ -1938,6 +1945,7 @@ impl Game {
                     "help" => Win::Help,
                     "map" => Win::Map,
                     "chronicle" => Win::Chronicle,
+                    "cities" => Win::Cities,
                     "bank" => {
                         if self.near_npc(V_BANKER) {
                             self.tab = 0;
@@ -1987,6 +1995,7 @@ impl Game {
                     "calendar" => Win::Calendar(0),
                     "map" => Win::Map,
                     "chronicle" => Win::Chronicle,
+                    "cities" => Win::Cities,
                     _ => Win::Help,
                 };
                 self.win = if self.win == w { Win::None } else { w };

@@ -1580,12 +1580,34 @@ and the corn, Greyhallow the iron and the salt.
 **Every town has a council**, which sits once in five days and settles what the
 town will do till the next time: guards on the roads (a third of the robbers), a
 full granary, new fields, money lent to the workshops, open table for everybody,
-higher tolls at the gate or none. They say so in the street, and `economy council`
+higher tolls at the gate or none; and in a time of fever gates that are shut to the
+sick, or medicine at the council's cost. They say so in the street, and `economy council`
 in the console says what each has settled on. What it settles on is drawn by lot,
 weighted by how the town stands. A **decision server** (`server/`, a small
 Cloudflare Worker with a decision model) may do the weighing instead, if one is
 set up: see `server/README.md`, and `mind` in the console. Nothing waits for it,
 and when it is away or its free day is used up the dice take over.
+
+**Somebody rules it** (`src/economy/polity.rs`). Four houses share each council: the
+**Guild** (open gates, workshops, pacts), the **Commons** (bread, fields, feasts), the
+**Shields** (guards, tolls, embargoes) and the **Healers** (medicine, shut gates, help for
+others). Money, hunger, trouble on the roads and fevers bring them in, in that
+order, and nobody is thanked for long: a house rules for a month or two. What it likes
+is settled on more often.
+
+**The neighbours** think well or ill of one another. Trade brings them closer; tolls,
+quarrels and a fever that came with a caravan do not. At each sitting a council also
+looks at one of them, and may make a **pact** (low tolls between the two), an
+**embargo** (next to nothing goes between them), or send **relief** to one that is hungry
+or sick. The decision server is asked about that too.
+
+**Cities**, beside the Chronicle, lists every town, who rules it and what it is about.
+The page of each says how strong the houses are, how it is with its neighbours, and
+what has happened there of late: what was settled, why, and how the bread and the purse
+stood before and after. "It asked an oracle first" means that the decision server
+answered. **Follow** a town and letters come of it wherever thou art. In the town
+itself one may **back** a house with a hundred gold, once a day; and what the
+council settles on is cried out in the street.
 
 **And so have the far lands.** Nine more towns, and four goods that nobody
 else makes: **emberspice** and **gold**, **furs** and **amber**.

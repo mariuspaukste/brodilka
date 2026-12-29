@@ -18,7 +18,24 @@ const MOVES = {
   feast: 'Pay for open table for everyone. Only for a rich, well-fed, cheerful town.',
   tolls: 'Raise the tolls at the gates. Brings in money, makes trade slower.',
   free: 'Ask no tolls, to draw traders in. Costs money, makes goods cheaper.',
+  quarantine: 'Shut the gates to a fever: caravans are looked over and the sick turned back. Slows trade.',
+  physic: 'Pay for medicine, so that the shelves are full. Right in a fever, or when one is near. Costs money.',
 };
+// Who may rule a council (src/economy/polity.rs), and what they are like.
+const HOUSES = {
+  guild: 'the Guild: merchants, who want open gates, busy workshops and pacts',
+  commons: 'the Commons: plain people, who want bread first, fields and a feast',
+  shields: 'the Shields: soldiers, who want guards and tolls, and take offence at neighbours',
+  healers: 'the Healers: who want medicine and clean wells, shut the gates to fevers and help others',
+};
+// And what a council may do about one neighbour.
+const ENVOYS = {
+  nothing: 'Leave things with the neighbour as they are. Right when there is no strong feeling.',
+  pact: 'Offer a pact with low tolls between the two. For a neighbour one thinks well of.',
+  embargo: 'Turn back everything that comes from the neighbour. For a town one cannot forgive.',
+  relief: 'Send the neighbour medicine or bread for nothing. For a neighbour in need.',
+};
+const thinks = (v) => (v > 45 ? 'fast friends' : v > 15 ? 'on good terms' : v > -15 ? 'civil' : v > -45 ? 'on bad terms' : 'bitter enemies');
 // What one of the townsfolk may do (src/game/hearts.rs): when a monster comes
 // near; when the traveller asks for a better price; and when the traveller,
 // about whom they feel strongly, comes by.
@@ -79,6 +96,24 @@ export function question(body) {
       criteria: Object.fromEntries(moves.map((m) => [m, MOVES[m]])),
     };
     may[key] = moves;
+    if (HOUSES[t.rules]) {
+      state[key].ruled_by = HOUSES[t.rules];
+      state[key].ruled_for_days = Math.trunc(num(t.reign, 0, 9999));
+      questions[key].instructions += ' Mind who rules it.';
+    }
+    const n = t.neighbour;
+    const ways = Object.keys(ENVOYS).filter((m) => Array.isArray(n?.may) && n.may.includes(m));
+    if (ways.length < 2) continue;
+    const other = text(n.name, 40) || 'the neighbour';
+    state[key].neighbour = { name: other, terms: thinks(num(n.feeling, -100, 100)), has_a_fever: n.fever === true, bread_for_days: num(n.bread, 0, 99) };
+    if (HOUSES[n.rules]) state[key].neighbour.ruled_by = HOUSES[n.rules];
+    const e = 'e' + id;
+    questions[e] = {
+      type: 'choice',
+      instructions: `The town council of ${name} (${key}) has its neighbour ${other} before it. What would those who rule ${name} do about ${other}?`,
+      criteria: Object.fromEntries(ways.map((m) => [m, ENVOYS[m]])),
+    };
+    may[e] = ways;
   }
   return { day, state, questions, may };
 }
@@ -139,7 +174,7 @@ export default {
       status,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin', ...(ok ? { 'Access-Control-Allow-Origin': from } : {}) },
     });
-    if (request.method === 'GET') return say(200, { ok: true, what: 'The decision server of Brodilka', version: 2, asks: ['towns', 'folk'], resting: resting > Date.now() ? new Date(resting).toISOString() : null });
+    if (request.method === 'GET') return say(200, { ok: true, what: 'The decision server of Brodilka', version: 3, asks: ['towns', 'envoys', 'folk'], resting: resting > Date.now() ? new Date(resting).toISOString() : null });
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: ok ? { 'Access-Control-Allow-Origin': from, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } : {} });
     }
@@ -165,7 +200,11 @@ export default {
       const r = await env.AI.run(flash ? '@cf/cloudflare/clef-flash' : '@cf/cloudflare/clef', {
         model: flash ? 'clef-flash' : 'clef', state: q.state, questions: q.questions,
       });
-      return say(200, { ok: true, day: q.day, [folk ? 'folk' : 'towns']: odds(q.may, r?.answers) });
+      if (folk) return say(200, { ok: true, day: q.day, folk: odds(q.may, r?.answers) });
+      // (the towns, and what they would do about a neighbour, each by the town's number)
+      const of = (c) => odds(Object.fromEntries(Object.entries(q.may).filter(([k]) => k[0] === c)), r?.answers);
+      const envoys = of('e');
+      return say(200, { ok: true, day: q.day, towns: of('t'), ...(Object.keys(envoys).length ? { envoys } : {}) });
     } catch (e) {
       if (usedUp(e)) {
         resting = midnight(Date.now());
