@@ -215,6 +215,7 @@ pub struct Polity {
     pub letters: Vec<Told>,
     pub strife: war::Strife,
     pub word: plea::Word,
+    pub cases: origin::Cases,
     /// the neighbour the server was asked about, and what it said (not kept)
     asked: [usize; TOWNS],
     pub advice: [Option<(i64, usize, EnvoyOdds)>; TOWNS],
@@ -243,6 +244,7 @@ impl Polity {
             letters: vec![],
             strife: war::Strife::new(),
             word: Default::default(),
+            cases: Default::default(),
             asked: [TOWNS; TOWNS],
             advice: [None; TOWNS],
         }
@@ -836,9 +838,9 @@ impl Economy {
 
     // --------------------------------------------------------- the save
 
-    /// Six fields of the save: the halls; what neighbours think, and what is
+    /// Seven fields of the save: the halls; what neighbours think, and what is
     /// between them; the towns followed; what is written; the
-    /// wars; and what the player has said.
+    /// wars; what the player has said; and whence the fever.
     pub(super) fn polity_kept(&self) -> String {
         let p = &self.polity;
         let halls: Vec<String> = (0..TOWNS)
@@ -882,12 +884,13 @@ impl Economy {
             })
             .collect();
         format!(
-            "{}|{}|{follow}|{}|{}|{}",
+            "{}|{}|{follow}|{}|{}|{}|{}",
             halls.join(";"),
             near.join(";"),
             notes.join(";"),
             self.strife_kept(),
-            self.word_kept()
+            self.word_kept(),
+            self.cases_kept()
         )
     }
     /// (What is not to be made sense of is as it is in a new world.)
@@ -977,6 +980,7 @@ impl Economy {
         }
         out.strife = Self::strife_from(p.next().unwrap_or(""));
         out.word = Self::word_from(p.next().unwrap_or(""));
+        out.cases = Self::cases_from(p.next().unwrap_or(""));
         out
     }
 

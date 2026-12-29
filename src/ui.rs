@@ -928,6 +928,7 @@ impl Game {
             Win::Cities => self.cities_window(),
             Win::City(t) => self.city_window(t)?,
             Win::Speak(t, of) => self.speak_window(t, of)?,
+            Win::Case => self.case_window()?,
             Win::Map => {
                 let mut w = WinJ::new("map", "Places of note");
                 w.tabs.push(("Places".into(), "open:map".into(), true));
@@ -1897,6 +1898,10 @@ impl Game {
                 let n = |k: usize| (a.len() > k).then(|| num(k).max(0) as usize);
                 let (t, of, why) = (num(1).max(0) as usize, n(2), n(3));
                 self.speak_cmd(t, of, why);
+            }
+            "case" => {
+                let what = arg(1).to_string();
+                self.case_cmd(&what, num(2).max(0) as usize);
             }
             "feud" => {
                 let what = arg(1).to_string();

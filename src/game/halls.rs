@@ -47,6 +47,9 @@ pub enum Hung {
     Refugee,
     /// which of the three
     Stranger(usize),
+    /// (`mystery.rs`)
+    Place(usize),
+    Witness(usize),
 }
 use Hung::*;
 /// What the street of the town is dressed for.
@@ -62,6 +65,8 @@ struct Look {
     refugees: bool,
     /// which of the strangers is the spy, if there are any
     spy: Option<usize>,
+    /// what is to be found out here about a fever
+    case: bool,
 }
 #[derive(Default)]
 pub struct Halls {
@@ -90,6 +95,7 @@ impl Game {
             Table => 8,
             Stakes => 9,
             Barrow => 10,
+            Place(k) => 11 + k,
             _ => return None,
         };
         Some(as_pic(P_HALLS + k))
@@ -145,6 +151,7 @@ impl Game {
                     .then(|| {
                         (hash(t as i32, (e.day / SPY_AGAIN) as i32, 0x5b1e) * 3.0) as usize % 3
                     }),
+                case: self.case_stands(t),
             }
         });
         if now == self.halls.of {
@@ -169,16 +176,16 @@ impl Game {
         self.ents.push(e);
         self.halls.ents.push((id, what));
     }
-    /// Places for ten things. (The first three open ones are the purse's:
+    /// Places for sixteen things. (The first three open ones are the purse's:
     /// `purse.rs`; and where there are no more, as under the mountain, any
     /// corner will do that nobody has to squeeze by.)
     fn halls_spots(&self, t: usize) -> Vec<(i32, i32)> {
-        let open = self.street_spots(t, 13);
+        let open = self.street_spots(t, 19);
         let mut out: Vec<(i32, i32)> = open.iter().copied().skip(3).collect();
         let (cx, cy) = self.map.city_mid(t);
         for r in 2..24i32 {
             for (dx, dy) in (-r..=r).flat_map(|dy| (-r..=r).map(move |dx| (dx, dy))) {
-                if out.len() >= 10 {
+                if out.len() >= 16 {
                     return out;
                 }
                 let (x, y) = (cx + dx, cy + dy);
@@ -238,6 +245,18 @@ impl Game {
             if at.len() == 3 {
                 for (k, at) in at.into_iter().enumerate() {
                     self.halls_put(Stranger(k), "a stranger", at, k == 1);
+                }
+            }
+        }
+        if o.case {
+            for k in 0..3 {
+                if let Some((x, y)) = spots.next() {
+                    self.halls_put(Place(k), mystery::PLACES[k].1, (x, y), false);
+                }
+            }
+            for k in 0..3 {
+                if let Some(at) = spots.next() {
+                    self.halls_put(Witness(k), mystery::WITNESSES[k], at, k == 1);
                 }
             }
         }
@@ -351,6 +370,10 @@ impl Game {
                     format!("\"{asks}\""),
                 ]
             }
+            Place(k) => vec![mystery::PLACES[k].2.into()],
+            Witness(k) => {
+                vec![e.case().map_or(String::new(), |c| format!("\"{}\"", c.says(k)))]
+            }
             Table | Healer => vec![
                 "\"The council pays. Take it with water. If there is no water, take it with thy eyes shut.\"".into(),
                 "\"We grind all night. My arm goes round by itself now; at supper, too.\"".into(),
@@ -360,6 +383,13 @@ impl Game {
         match what {
             Stranger(k) => {
                 asks = vec![("Guard! This one is a spy!".into(), format!("spy:{t}:{k}"))]
+            }
+            Place(k) => asks = vec![("Look into it".into(), format!("case:look:{k}"))],
+            Witness(k) => asks = vec![("Bear it in mind".into(), format!("case:hear:{k}"))],
+            Flag | Healer if e.case().is_some_and(|c| c.touches(t)) => {
+                lines.extend(e.fever_said(t));
+                let ask = "Where did it come from?".into();
+                asks.insert(0, (ask, format!("case:ask:{t}")));
             }
             Stakes | Barrow | Refugee => lines.extend(e.war_said(t)),
             _ => lines.extend(e.fever_said(t)),

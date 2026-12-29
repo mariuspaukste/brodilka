@@ -4383,7 +4383,8 @@ pub const N_CURE: usize = 2;
 /// houses, a shut gate, a fire of herbs, the fever's flag and its cart, medicine, and
 /// what a war leaves: stakes, and what people could carry
 pub const P_HALLS: usize = P_CURE + N_CURE;
-pub const N_HALLS: usize = 11;
+/// (and three places to be looked into: `game/mystery.rs`)
+pub const N_HALLS: usize = 14;
 pub const N_PROPS: usize = P_HALLS + N_HALLS;
 /// One of the props from 256 on, as the picture of somebody who is a thing
 /// (`Game::show_prop`).

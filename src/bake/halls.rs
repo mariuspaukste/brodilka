@@ -529,6 +529,234 @@ pub(super) fn build(kind: usize, p: &mut P, b: &mut B) -> bool {
                 M,
             );
         }
+        // a well that has been boarded over
+        11 => {
+            for r in 0..3 {
+                for j in 0..12 {
+                    let a = (j as f32 + r as f32 * 0.5) / 12.0 * TAU;
+                    let c = [0x7c7a74ff, 0x6a6862ff, 0x888680ff, 0x5c6450ff][(j * 5 + r * 3) % 4];
+                    // (one side of it is broken down)
+                    if r == 2 && (2..5).contains(&j) {
+                        continue;
+                    }
+                    bx(
+                        b,
+                        [a.cos() * 0.5, a.sin() * 0.5, 0.12 + r as f32 * 0.2],
+                        [0.09, 0.13, 0.095],
+                        a,
+                        c,
+                        Mat::Stone,
+                    );
+                }
+            }
+            for (y, turn, z) in [
+                (-0.3f32, 0.1f32, 0.63f32),
+                (-0.06, -0.05, 0.64),
+                (0.2, 0.3, 0.67),
+            ] {
+                bx(b, [0.0, y, z], [0.56, 0.1, 0.025], turn, 0x7a5c3aff, W);
+            }
+            for y in [-0.56f32, 0.56] {
+                pr(p, [0.0, y, 0.0], [0.0, y, 1.5], 0.045, 0.04, POLE, W);
+            }
+            pr(
+                p,
+                [0.0, -0.62, 1.42],
+                [0.0, 0.62, 1.42],
+                0.055,
+                0.055,
+                POLE,
+                W,
+            );
+            pr(
+                p,
+                [0.0, 0.62, 1.42],
+                [0.16, 0.66, 1.3],
+                0.022,
+                0.022,
+                IRON,
+                I,
+            );
+            pr(
+                p,
+                [0.0, -0.1, 1.42],
+                [0.0, 0.14, 1.42],
+                0.085,
+                0.085,
+                0xb8a070ff,
+                C,
+            );
+            pr(
+                p,
+                [0.05, 0.04, 1.4],
+                [0.06, 0.1, 0.66],
+                0.014,
+                0.014,
+                0xb8a070ff,
+                C,
+            );
+            // a cross on the boards, in yellow
+            pr(
+                p,
+                [-0.2, -0.24, 0.69],
+                [0.22, 0.16, 0.72],
+                0.03,
+                0.03,
+                0xd8b028ff,
+                M,
+            );
+            pr(
+                p,
+                [-0.2, 0.16, 0.72],
+                [0.22, -0.24, 0.69],
+                0.03,
+                0.03,
+                0xd8b028ff,
+                M,
+            );
+        }
+        // the hatch of a cellar, not quite shut, and somebody's light under it
+        12 => {
+            bx(
+                b,
+                [0.0, 0.0, 0.07],
+                [0.52, 0.62, 0.07],
+                0.0,
+                0x5c5a56ff,
+                Mat::Stone,
+            );
+            bx(b, [0.0, 0.0, 0.15], [0.42, 0.52, 0.012], 0.0, 0xf0b84cff, G);
+            for j in 0..5 {
+                let y = -0.4 + j as f32 * 0.2;
+                let c = [0x5c4028ff, 0x6a4a2cff, 0x523820ff][j % 3];
+                bx(b, [-0.04, y, 0.24], [0.4, 0.092, 0.03], 0.0, c, W);
+            }
+            for x in [-0.28f32, 0.2] {
+                bx(b, [x, 0.0, 0.285], [0.04, 0.49, 0.014], 0.0, IRON, I);
+            }
+            pr(
+                p,
+                [0.28, -0.08, 0.3],
+                [0.28, 0.08, 0.3],
+                0.025,
+                0.025,
+                IRON,
+                I,
+            );
+            bx(b, [0.38, 0.0, 0.3], [0.05, 0.07, 0.05], 0.0, 0xa08038ff, I);
+            // empty bottles beside it, and straw
+            for (x, y, c) in [
+                (-0.3f32, 0.78f32, 0x3c8c5cffu32),
+                (-0.08, 0.84, 0x8c3c5cff),
+                (0.16, 0.76, 0x3c6c9cff),
+            ] {
+                pr(p, [x, y, 0.0], [x, y, 0.2], 0.075, 0.06, c, G);
+                pr(p, [x, y, 0.2], [x, y, 0.32], 0.026, 0.026, c, G);
+            }
+            for j in 0..12 {
+                let a = j as f32 * 2.4;
+                let (x, y) = (0.05 + a.cos() * 0.4, 0.82 + a.sin() * 0.14);
+                pr(
+                    p,
+                    [x, y, 0.02],
+                    [x + a.sin() * 0.14, y + a.cos() * 0.1, 0.05],
+                    0.012,
+                    0.01,
+                    0xd8b860ff,
+                    M,
+                );
+            }
+        }
+        // new graves, and a bell for whoever should wake
+        13 => {
+            for (y, long, c) in [(-0.42f32, 0.62f32, 0x4c3826ffu32), (0.36, 0.56, 0x5a4430ff)] {
+                // (heaped, and not yet sunk)
+                for (k, (l, w)) in [(1.0f32, 0.27f32), (0.9, 0.2), (0.74, 0.12)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let z = 0.04 + k as f32 * 0.07;
+                    bx(
+                        b,
+                        [0.0, y, z],
+                        [long * l, w, 0.045],
+                        0.0,
+                        [c, 0x5c4630ff, 0x6a5238ff][k],
+                        M,
+                    );
+                }
+                for j in 0..22 {
+                    let f = (j as f32 * 0.618).fract();
+                    let side = (j as f32 * 2.1).sin();
+                    let at = [
+                        -long + 2.0 * long * f,
+                        y + side * 0.25,
+                        0.2 - side.abs() * 0.14,
+                    ];
+                    let r = 0.04 + (j % 3) as f32 * 0.014;
+                    ball(p, at, r, [0x3c2c1eff, 0x6c543cff, 0x4c3a28ff][j % 3], M);
+                }
+                pr(
+                    p,
+                    [-long - 0.1, y, 0.0],
+                    [-long - 0.1, y, 0.8],
+                    0.04,
+                    0.035,
+                    0x7a6444ff,
+                    W,
+                );
+                pr(
+                    p,
+                    [-long - 0.1, y - 0.2, 0.58],
+                    [-long - 0.1, y + 0.2, 0.6],
+                    0.035,
+                    0.035,
+                    0x7a6444ff,
+                    W,
+                );
+            }
+            // the bell, on a bent rod, and the string that goes down
+            pr(p, [0.1, 0.0, 0.0], [0.1, 0.0, 0.86], 0.024, 0.02, IRON, I);
+            pr(
+                p,
+                [0.1, 0.0, 0.86],
+                [0.1, -0.22, 0.94],
+                0.02,
+                0.018,
+                IRON,
+                I,
+            );
+            pr(
+                p,
+                [0.1, -0.22, 0.92],
+                [0.1, -0.22, 0.76],
+                0.025,
+                0.095,
+                0xc89c40ff,
+                I,
+            );
+            ball(p, [0.1, -0.22, 0.73], 0.028, IRON, I);
+            pr(
+                p,
+                [0.1, -0.22, 0.74],
+                [0.0, -0.4, 0.14],
+                0.012,
+                0.012,
+                0xe0d4b0ff,
+                C,
+            );
+            // a spade, left standing
+            pr(
+                p,
+                [0.62, 0.02, 0.1],
+                [0.72, 0.06, 1.0],
+                0.026,
+                0.024,
+                0x8a6a44ff,
+                W,
+            );
+            bx(b, [0.6, 0.01, 0.1], [0.02, 0.1, 0.13], 0.1, 0x7c8088ff, I);
+        }
         // medicine, at the council's cost
         _ => {
             bx(b, [0.0, 0.0, 0.62], [0.32, 0.7, 0.035], 0.0, 0x7a5434ff, W);

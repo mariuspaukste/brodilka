@@ -1609,6 +1609,18 @@ answered. **Follow** a town and letters come of it wherever thou art. In the tow
 itself one may **back** a house with a hundred gold, once a day; and what the
 council settles on is cried out in the street.
 
+**Whence a fever came** (`src/economy/origin.rs`, `src/game/mystery.rs`) can be found out.
+Each that begins of itself has a cause, another each time: the spy of a neighbour, an
+alchemist with a full cellar, a foul well, or nobody at all. Ask by the yellow flag, or on
+the page of any town that has it, who brought it; and so go back, by the road that
+the caravans really took, to where nobody did. There, look into the well, the graves
+and the alchemist's cellar (by night, or hidden), and hear the well-keeper, the clerk and
+the porter. What is found is true; one of the three who speak is lying. Then say what it
+was. The council pays, and wants to be shown; the street believes anything, and does
+worse. One may name a neighbour who had nothing to do with it, and there may be war for
+it; but it comes out. Or one is paid to say nothing, and then there will be another. The
+trail is cold after sixty days. For a picture: `SHOT_CASE=1` beside `SHOT_HALL`.
+
 **One may speak to a council** (`src/economy/plea.rs`, `src/game/speak.rs`), in its own
 town, once before each sitting: for one of the things it could do, with one of three
 reasons. A reason is so, or it is not; it can be found out on the town's page and in

@@ -111,6 +111,7 @@ impl Game {
         let hall = &e.polity.halls[t];
         let mine = self.trade_town() == Some(t) && !self.pl.ghost;
         // (a war, and what one has undertaken, before all else)
+        w.rows.extend(self.case_rows(t));
         w.rows.extend(self.war_rows(t));
         for h in 0..N_HOUSES {
             let part = hall.part[h];

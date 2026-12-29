@@ -60,6 +60,7 @@ use crate::data::ItemDef;
 
 pub mod council;
 pub mod fever;
+pub mod origin;
 pub mod plea;
 pub mod polity;
 pub mod war;
@@ -2346,6 +2347,7 @@ impl Economy {
         }
         self.polity.strife.shift(on);
         self.polity.word.shift(on);
+        self.polity.cases.shift(on);
         for n in self.polity.notes.iter_mut().flatten() {
             n.day -= on;
         }
@@ -2474,6 +2476,7 @@ impl Economy {
         self.troubles.push(t);
         if key.0 == FEVER {
             self.note(key.1, polity::What::Fever, key.1, 0);
+            self.open_case(key.1);
         }
         for &(g, part) in t.kind().leaves {
             self.towns[key.1].store[g] *= part;

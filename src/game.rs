@@ -84,6 +84,7 @@ pub mod halls;
 pub mod hearts;
 pub mod mammoth;
 pub mod moss;
+pub mod mystery;
 pub mod pit;
 pub mod race;
 pub mod revel;
@@ -597,6 +598,8 @@ pub enum Win {
     City(usize),
     /// before its council, and what one asks of it (`game/speak.rs`)
     Speak(usize, Option<usize>),
+    /// what one knows of where a fever came from (`game/mystery.rs`)
+    Case,
     Vendor(u32, bool),
     /// the player's caravan, loaded before this provisioner (`game/vans.rs`)
     Van(u32),
@@ -8136,6 +8139,7 @@ region = "dark"
             Win::City(5),
             Win::Speak(5, None),
             Win::Speak(5, Some(0)),
+            Win::Case,
         ] {
             g.win = w;
             let j = g.ui_json();

@@ -238,7 +238,11 @@ fn main() {
             let n: Vec<usize> = v.split(',').map(|x| x.parse().unwrap()).collect();
             let e = &mut g.sim.economy;
             e.polity.halls[n[0]].rules = n[1];
-            e.seats[n[0]] = Seat { on: n[2], until: 1 << 40, advised: false };
+            e.seats[n[0]] = Seat {
+                on: n[2],
+                until: 1 << 40,
+                advised: false,
+            };
             if n[3] > 0 {
                 e.begin((FEVER, n[0], n[0]), 0);
                 e.fevers[n[0]].ill = n[3] as f32 / 100.0;
@@ -254,6 +258,11 @@ fn main() {
             let (x, y) = g.map.city_mid(n[0]);
             (g.ents[0].x, g.ents[0].y) = (x as f32, y as f32);
             g.halls_dress();
+            // (SHOT_CASE: and whoever knows where the fever came from: `mystery.rs`)
+            if std::env::var("SHOT_CASE").is_ok() {
+                g.ui_cmd(&format!("case:ask:{}", n[0]));
+                g.win = brodilka::game::Win::None;
+            }
             for h in &g.halls.ents {
                 let e = g.ents.iter().find(|e| e.id == h.0).unwrap();
                 eprintln!("{:?} at {} {}", h.1, e.x, e.y);

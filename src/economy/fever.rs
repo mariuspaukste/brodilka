@@ -148,7 +148,7 @@ impl Economy {
     /// A day of it everywhere. `came`: the loads that brought it in today,
     /// from where and to where.
     pub(super) fn sick_day(&mut self, came: &[(usize, usize)]) -> Vec<Told> {
-        let mut out = vec![];
+        let mut out = self.cases_day();
         for t in 0..TOWNS {
             let Some(k) = self.fever_at(t) else {
                 self.fevers[t].ill = 0.0;
@@ -168,7 +168,11 @@ impl Economy {
             }
         }
         for &(from, to) in came {
+            // (one that was brought is no new case, but more of the old: `origin.rs`)
+            let case = self.polity.cases.open.clone();
             if self.takes(to) && self.begin((FEVER, to, to), 0).is_some() {
+                self.polity.cases.open = case;
+                self.case_spreads(from, to);
                 self.blame(to, from);
                 let s = format!(
                     "A caravan out of {} has brought the fever to {}.",
