@@ -21,6 +21,9 @@
 //! One may **follow** a town, and is written to of whatever is told of it; and
 //! in the town itself one may **back** a house with gold.
 //!
+//! Hatred may come to **war** (`war.rs`). What the player says to a council, and
+//! what it thinks of him, is in `plea.rs`.
+//!
 //! None of this can ruin a town (`council.rs`, the tests).
 use super::council::*;
 use super::*;
@@ -101,9 +104,12 @@ pub const PEACE: usize = 0;
 pub const PACT: usize = 1;
 pub const EMBARGO: usize = 2;
 pub const RELIEF: usize = 3;
-pub const N_ENVOYS: usize = 4;
+pub const WAR: usize = 4;
+/// to make peace, in a war
+pub const TERMS: usize = 5;
+pub const N_ENVOYS: usize = 6;
 /// by their names in a save, and to the server
-pub const ENVOYS: [&str; N_ENVOYS] = ["nothing", "pact", "embargo", "relief"];
+pub const ENVOYS: [&str; N_ENVOYS] = ["nothing", "pact", "embargo", "relief", "war", "peace"];
 pub type EnvoyOdds = [f32; N_ENVOYS];
 
 /// A pact or an embargo, between two towns; whoever began it is first.
@@ -137,9 +143,28 @@ pub enum What {
     Quarrel,
     Fever,
     FeverOver,
+    /// (`war.rs`)
+    War,
+    Peace,
+    Raids,
+    Raided,
+    Refugees,
+    Holds,
+    Held,
+    Rises,
+    Loses,
 }
 use What::*;
-const WHATS: [(&str, What); 11] = [
+const WHATS: [(&str, What); 20] = [
+    ("atwar", War),
+    ("peacemade", Peace),
+    ("raids", Raids),
+    ("raidedby", Raided),
+    ("refugees", Refugees),
+    ("holds", Holds),
+    ("held", Held),
+    ("rises", Rises),
+    ("loses", Loses),
     ("house", House),
     ("pact", Pact),
     ("pactover", PactOver),
@@ -188,6 +213,8 @@ pub struct Polity {
     /// what is to be written to the player of the towns followed: which part
     /// of the world, and what (not kept)
     pub letters: Vec<Told>,
+    pub strife: war::Strife,
+    pub word: plea::Word,
     /// the neighbour the server was asked about, and what it said (not kept)
     asked: [usize; TOWNS],
     pub advice: [Option<(i64, usize, EnvoyOdds)>; TOWNS],
@@ -214,6 +241,8 @@ impl Polity {
             follow: 0,
             notes: vec![vec![]; TOWNS],
             letters: vec![],
+            strife: war::Strife::new(),
+            word: Default::default(),
             asked: [TOWNS; TOWNS],
             advice: [None; TOWNS],
         }
@@ -263,7 +292,7 @@ const QUARRELS: [&str; 8] = [
 const QUARREL_EVERY: f32 = 16.0;
 
 impl Economy {
-    fn lots(&self, salt: usize) -> f32 {
+    pub(super) fn lots(&self, salt: usize) -> f32 {
         hash(self.day as i32, salt as i32, self.seed ^ 0x90_117)
     }
     /// The towns with a road (or a crossing) to this one.
@@ -277,13 +306,17 @@ impl Economy {
     pub fn feeling(&self, a: usize, b: usize) -> f32 {
         self.polity.feel[a][b]
     }
-    fn warm(&mut self, a: usize, b: usize, by: f32) {
+    pub(super) fn warm(&mut self, a: usize, b: usize, by: f32) {
         let v = (self.polity.feel[a][b] + by).clamp(-1.0, 1.0);
         self.polity.feel[a][b] = v;
         self.polity.feel[b][a] = v;
     }
-    /// What there is between them: `PACT`, `EMBARGO`, or neither (`PEACE`).
+    /// What there is between them: `WAR`, `PACT`, `EMBARGO`, or none (`PEACE`).
     pub fn tie(&self, a: usize, b: usize) -> usize {
+        let at_war = |w: &war::War| (w.a, w.b) == (a, b) || (w.b, w.a) == (a, b);
+        if self.polity.strife.wars.iter().any(at_war) {
+            return WAR;
+        }
         (self.polity.ties.iter())
             .find(|x| (x.a, x.b) == (a, b) || (x.b, x.a) == (a, b))
             .map_or(PEACE, |x| x.kind)
@@ -293,6 +326,9 @@ impl Economy {
         match (self.tie(a, b), self.feeling(a, b)) {
             (PACT, _) => "a pact between them",
             (EMBARGO, _) => "no trade between them",
+            (WAR, _) => "at war",
+            _ if self.lord_of(a) == Some(b) => "it holds this town",
+            _ if self.lord_of(b) == Some(a) => "held by this town",
             (_, v) if v > 0.45 => "fast friends",
             (_, v) if v > 0.15 => "on good terms",
             (_, v) if v > -0.15 => "civil",
@@ -375,7 +411,9 @@ impl Economy {
                 hall.part[h] += (to[h] - hall.part[h]) * 0.05;
             }
             let h = strongest(&hall.part);
-            if h != hall.rules && hall.part[h] > hall.part[hall.rules] + 0.03 {
+            // (a town that is held is ruled from elsewhere: `war.rs`)
+            let held = self.polity.strife.lord[t] < TOWNS;
+            if !held && h != hall.rules && hall.part[h] > hall.part[hall.rules] + 0.03 {
                 (hall.rules, hall.since) = (h, self.day);
                 self.note(t, House, h, 0);
                 let s = HOUSES[h].comes.replace("{t}", &name(t));
@@ -401,6 +439,8 @@ impl Economy {
                 self.warm(a, b, by);
             }
         }
+        out.extend(self.warfare());
+        self.judge();
         let day = self.day;
         let over: Vec<Tie> = (self.polity.ties.iter().copied())
             .filter(|x| x.until <= day)
@@ -442,7 +482,7 @@ impl Economy {
     // --------------------------------------------------- the neighbours
 
     /// Is a town in need: of bread, or with a fever, or in some trouble?
-    fn needy(&self, t: usize) -> bool {
+    pub(super) fn needy(&self, t: usize) -> bool {
         self.ill(t) > 0.0 || self.lean(t) > 0.5 || self.towns[t].short[GRAIN] > 0.05
     }
     /// The neighbour a council will look at when it sits on that day: the one
@@ -453,13 +493,23 @@ impl Economy {
                 + if self.needy(o) { 0.6 } else { 0.0 }
                 + 0.7 * hash(day as i32, (t * TOWNS + o) as i32, self.seed ^ 0x3a7e)
         };
+        // (in a war there is only the one)
+        if let Some(w) = self.war_of(t) {
+            return Some(w.foe(t));
+        }
         (self.neighbours(t).into_iter()).max_by(|&a, &b| weight(a).total_cmp(&weight(b)))
     }
     /// What it may do about that one.
-    fn may_send(&self, t: usize, o: usize, m: usize) -> bool {
+    pub(super) fn may_send(&self, t: usize, o: usize, m: usize) -> bool {
         let (feel, tie) = (self.feeling(t, o), self.tie(t, o));
+        // (those who are held have no dealings of their own)
+        let own = self.lord_of(t).is_none() && self.lord_of(o).is_none();
         match m {
             PEACE => true,
+            TERMS => tie == WAR && self.war_of(t).is_some_and(|w| self.day - w.since > 4),
+            _ if tie == WAR => false,
+            WAR => self.may_war(t, o),
+            PACT | EMBARGO if !own => false,
             PACT => tie == PEACE && feel > 0.05,
             EMBARGO => tie == PEACE && feel < -0.2,
             RELIEF => {
@@ -477,22 +527,51 @@ impl Economy {
     fn own_envoy(&self, t: usize, o: usize) -> EnvoyOdds {
         let feel = self.feeling(t, o);
         let rules = self.polity.halls[t].rules;
-        let mut v = [2.0, 2.0 * feel.max(0.0), 1.5 * (-feel).max(0.0), 1.2 + feel];
+        let mut v = [
+            2.0,
+            2.0 * feel.max(0.0),
+            1.5 * (-feel).max(0.0),
+            1.2 + feel,
+            1.6 * (-feel).max(0.0),
+            0.0,
+        ];
+        if let Some(w) = self.war_of(t) {
+            let days = (self.day - w.since) as f32;
+            v[TERMS] = ((days - 10.0) / 60.0).max(0.0)
+                + 0.8 * (-w.goes(t) - 0.3).max(0.0)
+                + 0.5 * self.lean(t);
+        }
         match rules {
             GUILD => {
                 v[PACT] *= 2.0;
                 v[EMBARGO] *= 0.4;
+                v[WAR] *= 0.5;
+                v[TERMS] *= 1.5;
             }
-            SHIELDS => v[EMBARGO] *= 2.0,
-            HEALERS => v[RELIEF] *= 2.5,
+            SHIELDS => {
+                v[EMBARGO] *= 2.0;
+                v[WAR] *= 2.2;
+                v[TERMS] *= 0.5;
+            }
+            HEALERS => {
+                v[RELIEF] *= 2.5;
+                v[WAR] *= 0.3;
+                v[TERMS] *= 2.0;
+            }
             _ => v[RELIEF] *= 1.4,
         }
         v
     }
     /// The council of `t` has a neighbour before it.
-    pub(super) fn send_envoy(&mut self, t: usize) -> Vec<Told> {
+    /// (`told`: what the player would have it do, if it does as it is told.)
+    pub(super) fn send_envoy(&mut self, t: usize, told: Option<(usize, usize)>) -> Vec<Told> {
         let mut out = vec![];
-        let heard = self.polity.advice[t].take().filter(|a| a.0 == self.day);
+        let mut heard = self.polity.advice[t].take().filter(|a| a.0 == self.day);
+        if let Some((k, o)) = told {
+            let mut odds = [0.0; N_ENVOYS];
+            odds[k] = 1.0;
+            heard = Some((self.day, o, odds));
+        }
         let Some(o) = heard.map(|a| a.1).or_else(|| self.regards(t, self.day)) else {
             return out;
         };
@@ -544,6 +623,8 @@ impl Economy {
                 };
                 out.push((n, two(s, t, o)));
             }
+            WAR => out.push(self.declare(t, o)),
+            TERMS => out.extend(self.make_peace(t)),
             _ => {}
         }
         out
@@ -560,6 +641,9 @@ impl Economy {
         match self.tie(a, b) {
             PACT => 0.7,
             EMBARGO => 3.0,
+            // (bread goes through, by night)
+            WAR => 1.5,
+            _ if self.lord_of(a) == Some(b) || self.lord_of(b) == Some(a) => 0.8,
             _ => 1.0,
         }
     }
@@ -583,12 +667,17 @@ impl Economy {
                 .map(|m| format!("\"{}\"", ENVOYS[m]))
                 .collect();
             s.push_str(&format!(
-                ",\"neighbour\":{{\"name\":{},\"feeling\":{:.0},\"rules\":\"{}\",\"fever\":{},\"bread\":{:.1},\"may\":[{}]}}",
+                ",\"neighbour\":{{\"name\":{},\"feeling\":{:.0},\"rules\":\"{}\",\"fever\":{},\"bread\":{:.1},\"strength\":{:.0},\"war\":{},\"may\":[{}]}}",
                 crate::ui::esc(&name(o)),
                 self.feeling(t, o) * 100.0,
                 HOUSES[self.polity.halls[o].rules].id,
                 self.ill(o) > 0.0,
                 self.bread(o),
+                self.strength(o) / self.strength(t).max(0.05) * 100.0,
+                match self.war_of(t).filter(|w| w.foe(t) == o) {
+                    Some(w) => format!("[{},{:.0}]", self.day - w.since, w.goes(t) * 100.0),
+                    None => "null".into(),
+                },
                 may.join(",")
             ));
         }
@@ -649,6 +738,15 @@ impl Economy {
             Fever if n.with == t => "A fever broke out.",
             Fever => "A caravan from {o} brought the fever.",
             FeverOver => "The fever was over.",
+            War => "War with {o}.",
+            Peace => "Peace with {o}.",
+            Raids => "A raid on {o}: it went well.",
+            Raided => "A raid by {o}: fields and stores were burnt.",
+            Refugees => "People came from {o}, who had nowhere else to go.",
+            Holds => "{o} was taken.",
+            Held => "The town fell to {o}.",
+            Rises => "The town rose against {o}, and was free.",
+            Loses => "{o} rose, and was lost.",
         };
         two(s, t, n.with)
     }
@@ -716,6 +814,7 @@ impl Economy {
             (self.towns[t].people * 100.0).min(100.0)
         ));
         v.extend(self.fever_said(t));
+        v.extend(self.war_said(t));
         v
     }
     /// What they say in the street of who rules them, and of the neighbours.
@@ -724,6 +823,7 @@ impl Economy {
         for o in self.neighbours(t) {
             let s = match (self.tie(t, o), self.feeling(t, o)) {
                 (PACT, _) => "We are friends with {o} now. It was in writing. I have not been told what I think of them.",
+                (WAR, _) => "My boy has gone to fight {o}. He took the good knife. I had wanted to tell him that it slips.",
                 (EMBARGO, _) => "Nothing from {o}, they say. My wife is from {o}. I have not brought it up.",
                 (_, f) if f < -0.45 => "Never lend to anybody out of {o}. Nor a ladder; nor an ear.",
                 (_, f) if f > 0.45 => "They are decent people in {o}. One would hardly know.",
@@ -736,8 +836,9 @@ impl Economy {
 
     // --------------------------------------------------------- the save
 
-    /// Four fields of the save: the halls; what neighbours think, and what is
-    /// between them; the towns followed; and what is written.
+    /// Six fields of the save: the halls; what neighbours think, and what is
+    /// between them; the towns followed; what is written; the
+    /// wars; and what the player has said.
     pub(super) fn polity_kept(&self) -> String {
         let p = &self.polity;
         let halls: Vec<String> = (0..TOWNS)
@@ -781,10 +882,12 @@ impl Economy {
             })
             .collect();
         format!(
-            "{}|{}|{follow}|{}",
+            "{}|{}|{follow}|{}|{}|{}",
             halls.join(";"),
             near.join(";"),
-            notes.join(";")
+            notes.join(";"),
+            self.strife_kept(),
+            self.word_kept()
         )
     }
     /// (What is not to be made sense of is as it is in a new world.)
@@ -872,6 +975,8 @@ impl Economy {
             };
             out.notes[kept_town(k)] = all.split('/').take(KEPT).filter_map(one).collect();
         }
+        out.strife = Self::strife_from(p.next().unwrap_or(""));
+        out.word = Self::word_from(p.next().unwrap_or(""));
         out
     }
 
@@ -897,7 +1002,7 @@ impl Economy {
     }
 }
 /// A sentence with both towns' names in it.
-fn two(s: &str, t: usize, o: usize) -> String {
+pub(super) fn two(s: &str, t: usize, o: usize) -> String {
     cap(&s.replace("{t}", &name(t)).replace("{o}", &name(o)))
 }
 
@@ -1019,11 +1124,11 @@ mod tests {
         let mut e = Economy::new(0);
         e.begin((FEVER, OSTIA, OSTIA), 0);
         let (mine, theirs) = (e.towns[ROMA].store[POTIONS], e.towns[OSTIA].store[POTIONS]);
-        e.polity.advice[ROMA] = Some((e.day, OSTIA, [0.0, 0.0, 0.0, 1.0]));
+        e.polity.advice[ROMA] = Some((e.day, OSTIA, [0.0, 0.0, 0.0, 1.0, 0.0, 0.0]));
         e.towns[ROMA].store[GRAIN] = 900.0;
         e.towns[ROMA].gold = book().par(ROMA);
         e.warm(ROMA, OSTIA, 0.6);
-        let told = e.send_envoy(ROMA);
+        let told = e.send_envoy(ROMA, None);
         assert!(told[0].1.contains("medicine"), "{told:?}");
         assert!(e.towns[ROMA].store[POTIONS] < mine && e.towns[OSTIA].store[POTIONS] > theirs);
         // and closed gates keep a fever out, as a rule
@@ -1065,7 +1170,7 @@ mod tests {
         );
         assert_eq!(e.hear(&format!("11;{t}:wait=1;e{t}:pact=1")), 2);
         assert_eq!(
-            e.hear(&format!("11;e{}:pact=1;e:pact=1;e{t}:war=1", t + 1)),
+            e.hear(&format!("11;e{}:pact=1;e:pact=1;e{t}:gold=1", t + 1)),
             0
         );
         let asked = e.polity.asked[t];

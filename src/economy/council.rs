@@ -215,6 +215,16 @@ impl Economy {
         for t in (0..TOWNS).filter(|&t| there(t) && Self::sits(t, day)) {
             let heard = self.advice[t].take().filter(|a| a.0 == self.day);
             let mut odds = heard.map_or_else(|| self.own(t), |a| a.1);
+            // (and somebody may have talked it into something: `plea.rs`)
+            let mut told = None;
+            match self.heeds(t) {
+                Some(plea::Ask::Move(m)) => {
+                    odds = [0.0; N_MOVES];
+                    odds[m] = 1.0;
+                }
+                Some(plea::Ask::Envoy(k, o)) => told = Some((k, o)),
+                None => {}
+            }
             for (m, o) in odds.iter_mut().enumerate() {
                 if !self.may(t, m) {
                     *o = 0.0;
@@ -234,7 +244,7 @@ impl Economy {
                 let s = MOVES[on].comes.replace("{t}", &name(t));
                 out.push((region_of(t), cap(&s)));
             }
-            out.extend(self.send_envoy(t));
+            out.extend(self.send_envoy(t, told));
         }
         out
     }
@@ -487,7 +497,8 @@ mod tests {
                     taken += (e.council(t) == m) as usize;
                     let w = &e.towns[t];
                     let id = MOVES.get(m).map_or("all", |m| m.id);
-                    assert!(w.people > 0.95, "{id}: {}", e.table(Some(t)));
+                    // (some of what they are told here is to make war)
+                    assert!(w.people > 0.65, "{id}: {}", e.table(Some(t)));
                     assert!(e.wealth(t) > -0.45, "{id}: {}", e.table(Some(t)));
                     for g in 0..GOODS {
                         let k = w.price[g] / book().cost[t][g];

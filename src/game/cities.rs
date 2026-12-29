@@ -8,7 +8,7 @@
 //! - When a council settles on something in the town one stands in, somebody
 //!   there **cries** it out.
 use super::*;
-use crate::economy::polity::{EMBARGO, HOUSES, N_HOUSES, PACT, SHIELDS};
+use crate::economy::polity::{EMBARGO, HOUSES, N_HOUSES, PACT, SHIELDS, WAR};
 use crate::economy::{name, region_of, there, FOUNDED, TOWNS};
 use crate::ui::{Row, WinJ};
 
@@ -69,6 +69,8 @@ impl Game {
             match e.tie(t, o) {
                 PACT => sub.push_str(&format!(" · 🤝 {}", name(o))),
                 EMBARGO => sub.push_str(&format!(" · 🚫 {}", name(o))),
+                WAR => sub.push_str(&format!(" · ⚔️ {}", name(o))),
+                _ if e.lord_of(t) == Some(o) => sub.push_str(&format!(" · ⛓️ held by {}", name(o))),
                 _ => {}
             }
         }
@@ -103,8 +105,13 @@ impl Game {
         let e = &self.sim.economy;
         let mut w = WinJ::new("map", &cap(&name(t)));
         w.head = e.town_page(t);
+        if e.standing(t) != 0.0 {
+            w.head.push(e.standing_word(t).into());
+        }
         let hall = &e.polity.halls[t];
         let mine = self.trade_town() == Some(t) && !self.pl.ghost;
+        // (a war, and what one has undertaken, before all else)
+        w.rows.extend(self.war_rows(t));
         for h in 0..N_HOUSES {
             let part = hall.part[h];
             let rules = if h == hall.rules { " · rules" } else { "" };
@@ -124,6 +131,8 @@ impl Game {
             let icon = match e.tie(t, o) {
                 PACT => "🤝",
                 EMBARGO => "🚫",
+                WAR => "⚔️",
+                _ if e.lord_of(o) == Some(t) || e.lord_of(t) == Some(o) => "⛓️",
                 _ if feel > 0.15 => "🙂",
                 _ if feel < -0.15 => "😠",
                 _ => "😐",
@@ -143,6 +152,9 @@ impl Game {
                 &e.note_line(t, n),
                 &format!("{} · {}", self.sim.date_str(n.day), e.came_of(t, k)),
             ));
+        }
+        if mine && e.may_speak(t) {
+            w.foot("Speak to the council", &format!("speak:{t}"));
         }
         let what = if e.follows(t) { "Leave off" } else { "Follow" };
         w.foot(what, &format!("follow:{t}"));

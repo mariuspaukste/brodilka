@@ -75,12 +75,12 @@ pub mod under;
 /// how far a bow carries, in tiles
 pub const BOW_REACH: f32 = 8.0;
 pub mod cities;
-pub mod halls;
 pub mod decked;
 pub mod feast;
 pub mod ferry;
 pub mod fetes;
 pub mod fury;
+pub mod halls;
 pub mod hearts;
 pub mod mammoth;
 pub mod moss;
@@ -92,6 +92,7 @@ pub mod shadow;
 pub mod shows;
 pub mod shrine;
 pub mod sky;
+pub mod speak;
 pub mod storeys;
 pub mod storm;
 pub mod streets;
@@ -101,6 +102,7 @@ pub mod troubles;
 pub mod vampire;
 pub mod vans;
 pub mod void;
+pub mod wars;
 pub mod watch;
 pub mod witches;
 pub mod worm;
@@ -593,6 +595,8 @@ pub enum Win {
     /// the towns and who rules them, and one of them (`game/cities.rs`)
     Cities,
     City(usize),
+    /// before its council, and what one asks of it (`game/speak.rs`)
+    Speak(usize, Option<usize>),
     Vendor(u32, bool),
     /// the player's caravan, loaded before this provisioner (`game/vans.rs`)
     Van(u32),
@@ -1083,6 +1087,8 @@ pub struct Game {
     pub cried: i64,
     /// what the council and a fever have put in the street (`game/halls.rs`)
     pub halls: halls::Halls,
+    /// the soldiers one is to meet on the road (`game/wars.rs`)
+    pub field: wars::Field,
     /// what is to be seen of a rich or a poor town (`game/purse.rs`)
     pub street: purse::Street,
     /// what goes on in the streets of Rome, the tropics and the desert
@@ -1401,6 +1407,7 @@ impl Game {
             posts: vec![],
             cried: i64::MIN,
             halls: Default::default(),
+            field: Default::default(),
             street: Default::default(),
             shows: vec![],
             decked: None,
@@ -3994,6 +4001,7 @@ impl Game {
         self.troubles_tick();
         self.purse_tick(dt);
         self.halls_tick(dt);
+        self.wars_tick(dt);
         self.shows_tick(dt);
         self.deep_tick(dt);
         self.dolgrim_tick(dt);
@@ -8126,6 +8134,8 @@ region = "dark"
             Win::Chronicle,
             Win::Cities,
             Win::City(5),
+            Win::Speak(5, None),
+            Win::Speak(5, Some(0)),
         ] {
             g.win = w;
             let j = g.ui_json();

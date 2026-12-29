@@ -232,7 +232,7 @@ fn main() {
         }
         // SHOT_HALL=town,house,move,ill: that house ruling that town (0 to 3),
         // its council settled on that (`council::MOVES`), and so many in a
-        // hundred down with a fever; prints what stands where
+        // hundred down with a fever, and (if one likes) at war with that town; prints what stands where
         if let Ok(v) = std::env::var("SHOT_HALL") {
             use brodilka::economy::{council::Seat, fever::FEVER};
             let n: Vec<usize> = v.split(',').map(|x| x.parse().unwrap()).collect();
@@ -242,6 +242,14 @@ fn main() {
             if n[3] > 0 {
                 e.begin((FEVER, n[0], n[0]), 0);
                 e.fevers[n[0]].ill = n[3] as f32 / 100.0;
+            }
+            // (a fifth: at war with that town, and full of refugees)
+            if let Some(&b) = n.get(4) {
+                let (a, since) = (n[0], e.day - 20);
+                e.polity.strife.shelter[a] = e.day + 9;
+                let score = 0.3;
+                let w = brodilka::economy::war::War { a, b, score, since };
+                e.polity.strife.wars.push(w);
             }
             let (x, y) = g.map.city_mid(n[0]);
             (g.ents[0].x, g.ents[0].y) = (x as f32, y as f32);

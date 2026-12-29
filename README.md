@@ -1609,6 +1609,36 @@ answered. **Follow** a town and letters come of it wherever thou art. In the tow
 itself one may **back** a house with a hundred gold, once a day; and what the
 council settles on is cried out in the street.
 
+**One may speak to a council** (`src/economy/plea.rs`, `src/game/speak.rs`), in its own
+town, once before each sitting: for one of the things it could do, with one of three
+reasons. A reason is so, or it is not; it can be found out on the town's page and in
+its streets. Who says what is not so is laughed at. Who says what is so may be heeded:
+the likelier, the better the council thinks of him, and if its ruling house would like
+it anyway. Ten days after it has done as one said it looks at what came of it, and
+thinks better or worse of one. The decision server's word gives way to that.
+
+**War** (`src/economy/war.rs`, `src/game/wars.rs`). An embargo between towns that hate one
+another may come to war. Nothing but bread goes between them then; every few days
+there is a raid, won by the stronger more often than not; stores burn, and people flee
+to a third town. Either they tire of it and make peace, or one takes the other. A town
+that is **held** pays tribute and is ruled by its lord's house, and grows more restless
+by the day, till it rises and is free, after two months or so. About one war in three
+ends so. The elves make no war, nor do towns founded in the studio. A council, or the
+decision server, decides on war and on peace like on all else, and one may speak for
+either. On the town's page one may also:
+
+- **carry terms** from the one to the other: they are taken the more readily the longer
+  the war, and the worse it goes;
+- **ride with** a side: its enemies are on the road between the two, once a day (the
+  Chronicle knows where), and a fight won wins it ground;
+- **smuggle** a crate to a town that is shut out, to be handed over by its well. A guard
+  who comes near may want to look into it, unless one is hidden;
+- **spy**: count their spears by the well, best hidden and by night, and come back.
+
+In a town with an enemy there are three **strangers**, and one is a spy: he has not
+looked at the banners, and tells one wrong who rules. Speak to them, and call the guard
+on the right one.
+
 **And it is to be seen** (`src/game/halls.rs`, painted in `src/bake/halls.rs`). The
 banners of the house that rules hang in the middle of every town: scales on purple,
 a sheaf on green, a black shield on red, a candle on white. When the gates are shut
@@ -1617,7 +1647,9 @@ two of the guard ask to see thy tongue. A council that pays for medicine has a t
 of it in the street. In a fever there is a yellow flag with a bell; houses are boarded
 up, some with a yellow cross, and dark at night; those who are ill keep their beds
 all day; and when it is bad a cart goes round. Speak to any of it to read how the
-council stands. For a picture: `SHOT_HALL=town,house,move,ill` with the `shot` tool.
+council stands. A town at war has stakes in its square; refugees
+stand by a barrow with the door of their house on it. For a picture:
+`SHOT_HALL=town,house,move,ill,enemy` with the `shot` tool.
 
 **And so have the far lands.** Nine more towns, and four goods that nobody
 else makes: **emberspice** and **gold**, **furs** and **amber**.

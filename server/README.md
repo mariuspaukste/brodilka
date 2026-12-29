@@ -42,7 +42,7 @@ billed.
 ## What is sent
 
 How the towns stand (their names, money, bread, troubles, who rules them, and how
-they are with one neighbour), and of up to five
+they are with one neighbour, a war included), and of up to five
 townsfolk near the player their name, trade and how much they like the player.
 Nothing says who the player is. Nothing is kept here. Cloudflare sees the player's address, as any
 web server does.

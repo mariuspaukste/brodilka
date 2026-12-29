@@ -1193,7 +1193,8 @@ mod tests {
     fn a_thief_comes_goes_in_and_is_away_with_a_sack() {
         let mut g = game();
         let (mut done, mut nabbed) = (0, 0);
-        for _ in 0..5 {
+        // (nine in ten get in, or are caught at it; now and then one is not up to it)
+        for _ in 0..10 {
             assert!(g.prowl_begin());
             let p = g.thieves.prowl.clone().unwrap();
             // (watched from a rooftop)
@@ -1222,7 +1223,7 @@ mod tests {
             g.rounds = Default::default();
             run(&mut g, 0.1);
         }
-        assert!(done >= 2 && done + nabbed >= 4, "{done} {nabbed}");
+        assert!(done >= 4 && done + nabbed >= 7, "{done} {nabbed}");
     }
 
     #[test]

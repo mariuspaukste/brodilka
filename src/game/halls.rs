@@ -9,12 +9,18 @@
 //!   cart goes round. Houses are shut up, a few or a good many, and their windows
 //!   dark; and those who are ill keep their beds all day (`rounds.rs`).
 //!
+//! - A town at **war** has stakes in its square; one that has taken in **refugees**
+//!   has them there, with what they could carry; and one with an enemy has three
+//!   **strangers**, of whom one is a spy (`wars.rs`): he has not looked at the
+//!   banners, and tells one wrong who rules.
+//!
 //! Like the money-changer (`purse.rs`) all of it is there while the player is in
 //! the town, and follows from the economy's numbers; nothing of it is saved.
 use super::*;
 use crate::bake::{as_pic, P_HALLS};
 use crate::economy::council::{PHYSIC, QUARANTINE};
-use crate::economy::polity::{HOUSES, N_HOUSES};
+use crate::economy::polity::{EMBARGO, HOUSES, N_HOUSES, WAR};
+use crate::economy::war::SPY_AGAIN;
 use crate::economy::{by_water, name};
 use crate::world::hash;
 
@@ -36,6 +42,11 @@ pub enum Hung {
     Guard,
     Carter,
     Healer,
+    Stakes,
+    Barrow,
+    Refugee,
+    /// which of the three
+    Stranger(usize),
 }
 use Hung::*;
 /// What the street of the town is dressed for.
@@ -47,6 +58,10 @@ struct Look {
     physic: bool,
     fever: bool,
     cart: bool,
+    war: bool,
+    refugees: bool,
+    /// which of the strangers is the spy, if there are any
+    spy: Option<usize>,
 }
 #[derive(Default)]
 pub struct Halls {
@@ -73,6 +88,8 @@ impl Game {
             Flag => 6,
             Cart => 7,
             Table => 8,
+            Stakes => 9,
+            Barrow => 10,
             _ => return None,
         };
         Some(as_pic(P_HALLS + k))
@@ -121,6 +138,13 @@ impl Game {
                 physic: e.council(t) == PHYSIC,
                 fever: ill > 0.0,
                 cart: ill > if had { CART.1 } else { CART.0 },
+                war: e.war_of(t).is_some(),
+                refugees: e.strife().shelter[t] > e.day,
+                spy: ((e.neighbours(t).iter()).any(|&o| matches!(e.tie(t, o), EMBARGO | WAR))
+                    && e.day - e.strife().caught[t] >= SPY_AGAIN)
+                    .then(|| {
+                        (hash(t as i32, (e.day / SPY_AGAIN) as i32, 0x5b1e) * 3.0) as usize % 3
+                    }),
             }
         });
         if now == self.halls.of {
@@ -145,16 +169,16 @@ impl Game {
         self.ents.push(e);
         self.halls.ents.push((id, what));
     }
-    /// Places for five things. (The first three open ones are the purse's:
+    /// Places for ten things. (The first three open ones are the purse's:
     /// `purse.rs`; and where there are no more, as under the mountain, any
     /// corner will do that nobody has to squeeze by.)
     fn halls_spots(&self, t: usize) -> Vec<(i32, i32)> {
-        let open = self.street_spots(t, 8);
+        let open = self.street_spots(t, 13);
         let mut out: Vec<(i32, i32)> = open.iter().copied().skip(3).collect();
         let (cx, cy) = self.map.city_mid(t);
         for r in 2..24i32 {
             for (dx, dy) in (-r..=r).flat_map(|dy| (-r..=r).map(move |dx| (dx, dy))) {
-                if out.len() >= 5 {
+                if out.len() >= 10 {
                     return out;
                 }
                 let (x, y) = (cx + dx, cy + dy);
@@ -195,6 +219,26 @@ impl Game {
             if let Some((x, y)) = spots.next() {
                 self.halls_put(Cart, "a cart with a sheet over it", (x, y), false);
                 self.halls_put(Carter, "the man with the cart", (x + 1, y), false);
+            }
+        }
+        if o.war {
+            if let Some(at) = spots.next() {
+                self.halls_put(Stakes, "stakes", at, false);
+            }
+        }
+        if o.refugees {
+            if let Some((x, y)) = spots.next() {
+                self.halls_put(Barrow, "a barrow, with a door on it", (x, y), false);
+                self.halls_put(Refugee, "a refugee", (x + 1, y), false);
+                self.halls_put(Refugee, "a refugee", (x, y + 1), true);
+            }
+        }
+        if o.spy.is_some() {
+            let at: Vec<(i32, i32)> = spots.by_ref().take(3).collect();
+            if at.len() == 3 {
+                for (k, at) in at.into_iter().enumerate() {
+                    self.halls_put(Stranger(k), "a stranger", at, k == 1);
+                }
             }
         }
         if o.shut {
@@ -253,6 +297,13 @@ impl Game {
         }
     }
 
+    pub(crate) fn spy_cmd(&mut self, t: usize, k: usize) {
+        let there = self.halls.ents.iter().any(|e| e.1 == Stranger(k));
+        if let Some(o) = self.halls.of.filter(|o| o.town == t && there) {
+            self.spy_named(t, o.spy == Some(k));
+            self.halls_dress();
+        }
+    }
     /// What there is to say of it, or to read on it.
     pub(super) fn halls_talk(&self, id: u32) -> Option<(Vec<String>, Vec<(String, String)>)> {
         let what = self.hung(id)?;
@@ -276,16 +327,44 @@ impl Game {
                 "\"I come when they ring. I was a baker. It is the same hours.\"".into(),
                 "\"Do not lift the sheet. They are neighbours of thine, or they are not; and either way.\"".into(),
             ],
+            Stakes => vec!["Stakes, with the bark on. They were a fence; and before that, an orchard.".into()],
+            Barrow | Refugee => vec![
+                "\"We had a house. That is the door of it. One feels foolish; but it is a good door.\"".into(),
+                "\"They say here that we may stay till it is over. They did not say what.\"".into(),
+            ],
+            // (two of them have eyes in their heads)
+            Stranger(k) => {
+                let spy = self.halls.of?.spy == Some(k);
+                let who = if spy {
+                    (hall.rules + 1 + k % (N_HOUSES - 1)) % N_HOUSES
+                } else {
+                    hall.rules
+                };
+                let rule = if who == 0 { "rules" } else { "rule" };
+                let asks = [
+                    "How many go on watch of a night, dost thou know? I sleep badly.",
+                    "Is there a back way to the granary? I am fond of granaries.",
+                    "Does that gate shut all the way? I only ask because of the draught.",
+                ][k % 3];
+                vec![
+                    format!("\"I have been here a week. {} {rule} here; one sees that at once. I sell buttons.\"", cap(HOUSES[who].name)),
+                    format!("\"{asks}\""),
+                ]
+            }
             Table | Healer => vec![
                 "\"The council pays. Take it with water. If there is no water, take it with thy eyes shut.\"".into(),
                 "\"We grind all night. My arm goes round by itself now; at supper, too.\"".into(),
             ],
         };
-        lines.extend(e.fever_said(t));
-        Some((
-            lines,
-            vec![("How the council stands".into(), format!("city:{t}"))],
-        ))
+        let mut asks = vec![("How the council stands".into(), format!("city:{t}"))];
+        match what {
+            Stranger(k) => {
+                asks = vec![("Guard! This one is a spy!".into(), format!("spy:{t}:{k}"))]
+            }
+            Stakes | Barrow | Refugee => lines.extend(e.war_said(t)),
+            _ => lines.extend(e.fever_said(t)),
+        }
+        Some((lines, asks))
     }
 }
 
@@ -383,6 +462,42 @@ mod tests {
         g.sim.economy.troubles.clear();
         g.halls_dress();
         assert_eq!((out(&g), shut(&g, TOWN), n(&g, Flag)), (0, 0, 0));
+    }
+
+    #[test]
+    fn one_of_three_strangers_has_not_looked_at_the_banners() {
+        for right in [true, false] {
+            let mut g = game();
+            at(&mut g, TOWN);
+            assert_eq!((n(&g, Stakes), n(&g, Stranger(0))), (0, 0));
+            let e = &mut g.sim.economy;
+            e.polity.strife.wars.push(crate::economy::war::War {
+                a: TOWN,
+                b: 7,
+                score: 0.0,
+                since: 0,
+            });
+            e.polity.strife.shelter[TOWN] = e.day + 5;
+            g.halls_dress();
+            assert_eq!((n(&g, Stakes), n(&g, Barrow), n(&g, Refugee)), (1, 1, 2));
+            let rules = HOUSES[g.sim.economy.polity.halls[TOWN].rules].name;
+            let who: Vec<u32> = (0..3)
+                .map(|k| g.halls.ents.iter().find(|e| e.1 == Stranger(k)).unwrap().0)
+                .collect();
+            let knows = |g: &Game, id: u32| g.cargo_talk(id).unwrap().0[0].contains(&cap(rules));
+            let liars: Vec<u32> = who.iter().copied().filter(|&id| !knows(&g, id)).collect();
+            assert_eq!(liars.len(), 1);
+            let id = who
+                .into_iter()
+                .find(|&id| (id == liars[0]) == right)
+                .unwrap();
+            let (gold, was) = (g.pl.gold, g.sim.economy.standing(TOWN));
+            let cmd = g.cargo_talk(id).unwrap().1[0].1.clone();
+            g.ui_cmd(&cmd);
+            assert_eq!(g.pl.gold > gold, right);
+            assert_eq!(g.sim.economy.standing(TOWN) > was, right);
+            assert_eq!(n(&g, Stranger(0)), 0, "gone, for some days");
+        }
     }
 
     #[test]

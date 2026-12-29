@@ -927,6 +927,7 @@ impl Game {
             }
             Win::Cities => self.cities_window(),
             Win::City(t) => self.city_window(t)?,
+            Win::Speak(t, of) => self.speak_window(t, of)?,
             Win::Map => {
                 let mut w = WinJ::new("map", "Places of note");
                 w.tabs.push(("Places".into(), "open:map".into(), true));
@@ -1892,6 +1893,16 @@ impl Game {
             }
             "cargo" => self.hire_on(num(1) as u32),
             "city" => self.win = Win::City(num(1).max(0) as usize),
+            "speak" => {
+                let n = |k: usize| (a.len() > k).then(|| num(k).max(0) as usize);
+                let (t, of, why) = (num(1).max(0) as usize, n(2), n(3));
+                self.speak_cmd(t, of, why);
+            }
+            "feud" => {
+                let what = arg(1).to_string();
+                self.war_cmd(&what, num(2).max(0) as usize, num(3).max(0) as usize);
+            }
+            "spy" => self.spy_cmd(num(1).max(0) as usize, num(2).max(0) as usize),
             "follow" => self.follow_city(num(1).max(0) as usize),
             "back_house" => self.back_house(num(1).max(0) as usize, num(2).max(0) as usize),
             "physic" => self.physic_convoy(num(1) as u32),

@@ -4380,9 +4380,10 @@ pub const N_REVEL: usize = 4;
 pub const P_CURE: usize = P_REVEL + N_REVEL;
 pub const N_CURE: usize = 2;
 /// what a council does, in the street (`bake/halls.rs`): the banners of the four
-/// houses, a shut gate, a fire of herbs, the fever's flag and its cart, medicine
+/// houses, a shut gate, a fire of herbs, the fever's flag and its cart, medicine, and
+/// what a war leaves: stakes, and what people could carry
 pub const P_HALLS: usize = P_CURE + N_CURE;
-pub const N_HALLS: usize = 9;
+pub const N_HALLS: usize = 11;
 pub const N_PROPS: usize = P_HALLS + N_HALLS;
 /// One of the props from 256 on, as the picture of somebody who is a thing
 /// (`Game::show_prop`).

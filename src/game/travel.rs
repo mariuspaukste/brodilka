@@ -439,6 +439,7 @@ impl Game {
     pub fn travel_rows(&self) -> Vec<(&'static str, String, (f32, f32))> {
         let mut v = self.van_rows();
         v.extend(self.trouble_rows());
+        v.extend(self.war_marks());
         v.extend(self.cargo_rows());
         for t in &self.travels {
             let Some(i) = t.members.iter().find_map(|&id| self.alive(id)) else {

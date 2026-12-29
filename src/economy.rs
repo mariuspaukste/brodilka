@@ -60,7 +60,9 @@ use crate::data::ItemDef;
 
 pub mod council;
 pub mod fever;
+pub mod plea;
 pub mod polity;
+pub mod war;
 use council::{Odds, Seat};
 use fever::{Fever, FEVER};
 use polity::Polity;
@@ -2342,6 +2344,8 @@ impl Economy {
         for x in &mut self.polity.ties {
             x.until -= on;
         }
+        self.polity.strife.shift(on);
+        self.polity.word.shift(on);
         for n in self.polity.notes.iter_mut().flatten() {
             n.day -= on;
         }
@@ -2811,6 +2815,8 @@ impl Economy {
                 let here = self.towns[from].price[g];
                 let mut best: Vec<(usize, f32)> = (0..TOWNS)
                     .filter(|&to| to != from && !self.closed(from, to))
+                    // (in a war nothing goes between the two but bread)
+                    .filter(|&to| g == GRAIN || self.tie(from, to) != polity::WAR)
                     .map(|to| {
                         let freight = b.road[from][to].0 / WORK[g] * self.toll(from, to);
                         (to, self.towns[to].price[g] - here - freight)
@@ -3605,7 +3611,8 @@ mod tests {
                 for t in &e.troubles {
                     seen[t.key.0] += (t.start == e.day) as i32;
                 }
-                lean += e.towns.iter().any(|t| t.people < 0.95) as i32;
+                // (hungry, that is: a war empties houses too)
+                lean += e.towns.iter().any(|t| t.short[GRAIN] > 0.05) as i32;
                 for t in 0..TOWNS {
                     worst[t] = worst[t].min(e.towns[t].people);
                     for g in 0..GOODS {

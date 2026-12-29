@@ -34,6 +34,8 @@ const ENVOYS = {
   pact: 'Offer a pact with low tolls between the two. For a neighbour one thinks well of.',
   embargo: 'Turn back everything that comes from the neighbour. For a town one cannot forgive.',
   relief: 'Send the neighbour medicine or bread for nothing. For a neighbour in need.',
+  war: 'Declare war on the neighbour. Only for bitter hatred, a fierce council, and a town strong enough to win.',
+  peace: 'Make peace. Right when the war is long, or goes badly, or the people are hungry.',
 };
 const thinks = (v) => (v > 45 ? 'fast friends' : v > 15 ? 'on good terms' : v > -15 ? 'civil' : v > -45 ? 'on bad terms' : 'bitter enemies');
 // What one of the townsfolk may do (src/game/hearts.rs): when a monster comes
@@ -107,6 +109,8 @@ export function question(body) {
     const other = text(n.name, 40) || 'the neighbour';
     state[key].neighbour = { name: other, terms: thinks(num(n.feeling, -100, 100)), has_a_fever: n.fever === true, bread_for_days: num(n.bread, 0, 99) };
     if (HOUSES[n.rules]) state[key].neighbour.ruled_by = HOUSES[n.rules];
+    state[key].neighbour.strength = `${Math.round(num(n.strength, 0, 999))}% of our own`;
+    if (Array.isArray(n.war)) state[key].neighbour.at_war_with_us = { days: Math.trunc(num(n.war[0], 0, 9999)), we_are: num(n.war[1], -100, 100) > 15 ? 'winning' : num(n.war[1], -100, 100) < -15 ? 'losing' : 'getting nowhere' };
     const e = 'e' + id;
     questions[e] = {
       type: 'choice',
