@@ -1887,6 +1887,7 @@ impl Game {
                 self.scene_cmd(&what, num(2) as usize);
             }
             "cargo" => self.hire_on(num(1) as u32),
+            "physic" => self.physic_convoy(num(1) as u32),
             "van" if arg(1) == "open" => self.win = Win::Van(num(2) as u32),
             "back" if arg(1) == "open" => self.win = Win::Back(num(2) as u32),
             "back" => match self.van_ctx() {

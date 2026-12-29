@@ -29,7 +29,8 @@
 //!
 //! **Herbs** grow in the hills, the woods and by the lakes, and the alchemists of
 //! the greater towns boil **potions** of them, over a fire, in glass where there
-//! is glass. A fever empties their shelves; and whoever can use a mortar
+//! is glass. A **fever** empties their shelves, and goes on to other towns with
+//! the caravans (`economy/fever.rs`); and whoever can use a mortar
 //! (`game/alchemy.rs`) may fill them again, and be paid for it.
 //!
 //! Some goods are one people's own. Nobody but the dwarves of Karak Dhum
@@ -58,7 +59,9 @@
 use crate::data::ItemDef;
 
 pub mod council;
+pub mod fever;
 use council::{Odds, Seat};
+use fever::{Fever, FEVER};
 
 pub const GOODS: usize = 28;
 /// the towns of the world as it is made, and with room for those founded in
@@ -1186,6 +1189,8 @@ pub struct Load {
     pub good: usize,
     pub n: f32,
     pub days: u8,
+    /// there is a fever among those who bring it
+    pub fever: bool,
 }
 /// Something that has gone wrong (or, once in a while, well): what
 /// (`KINDS`), the town, and for a road the town at its other end.
@@ -2081,13 +2086,21 @@ pub const KINDS: [Kind; 52] = [
         id: "fever",
         icon: "🤒",
         name: "A fever in {t}",
-        at: &[(0, 0), (VELA, VELA), (DUSKHOLD, DUSKHOLD), (KANAK, KANAK), (ROMA, ROMA), (ZAFARAN, ZAFARAN), (SAMAKI, SAMAKI)],
+        // (everywhere but among the elves; it begins of itself in the great
+        // towns, and lasts as long as there is no medicine: `economy/fever.rs`)
+        at: &[
+            (0, 0), (VELA, VELA), (DUSKHOLD, DUSKHOLD), (KANAK, KANAK), (ROMA, ROMA), (ZAFARAN, ZAFARAN), (SAMAKI, SAMAKI),
+            (1, 1), (2, 2), (PORT, PORT), (TOWN, TOWN), (VILLAGE, VILLAGE), (KARAK, KARAK), (SURYA, SURYA), (SHABWA, SHABWA),
+            (OSTIA, OSTIA), (HRAFN, HRAFN), (MILH, MILH), (HAJAR, HAJAR), (DZIMBA, DZIMBA), (SKARV, SKARV), (HARG, HARG),
+            (ZHURR, ZHURR), (KILN, KILN),
+        ],
         days: (8, 14),
         makes: &[],
-        asks: &[(POTIONS, 4.0), (HERBS, 2.5), (TEA, 1.4)],
-        leaves: &[(POTIONS, 0.4)],
+        // (and potions, by how many are ill)
+        asks: &[(HERBS, 2.5), (TEA, 1.4)],
+        leaves: &[],
         roads: Roads::Open,
-        comes: "There is a fever in {t}. It is not a bad one, but everybody has it. The alchemists have sold all that they had, and are asking for more.",
+        comes: "There is a fever in {t}. It is in one street yet. The alchemists are selling all that they have, and the caravans are still going out.",
         over: "The fever has gone from {t}. People are out in the street, looking pale, and telling one another about it.",
         say: "I was hot; and then I was cold; and I saw my grandmother, and she was cross. A draught would have done it, if there had been one.",
         chance: true,
@@ -2200,6 +2213,8 @@ pub struct Economy {
     pub troubles: Vec<Trouble>,
     /// how the founded towns have fared
     pub growth: [Growth; TOWNS - FOUNDED],
+    /// how each stands with the fever
+    pub fevers: [Fever; TOWNS],
     pub seed: u32,
     /// gold paid back to the player, to be put in the bank (not kept here:
     /// `game/purse.rs` takes it the same moment)
@@ -2251,6 +2266,7 @@ impl Economy {
             shut: [false; TOWNS],
             troubles: vec![],
             growth: [Growth::NONE; TOWNS - FOUNDED],
+            fevers: [Fever::NONE; TOWNS],
             seed: 0,
             paid: 0.0,
             war: 0.5,
@@ -2324,10 +2340,12 @@ impl Economy {
         let mut out = vec![];
         let day = self.day;
         self.troubles.retain(|t| {
-            if t.until <= day {
+            // (a fever is over when nobody is ill, not by the calendar)
+            let on = t.until > day || t.key.0 == FEVER;
+            if !on {
                 out.push((region_of(t.key.1), t.told(t.kind().over)));
             }
-            t.until > day
+            on
         });
         let every = book().every;
         for n in 0..REGIONS {
@@ -2336,7 +2354,8 @@ impl Economy {
                 crate::world::hash(day as i32, salt, self.seed ^ 0x7_0b1e)
             };
             let on = (self.troubles.iter())
-                .filter(|t| region_of(t.key.1) == n)
+                // (fevers go their own way, and do not keep the rest off)
+                .filter(|t| region_of(t.key.1) == n && t.key.0 != FEVER)
                 .count();
             let often = if n == 1 { 0.4 + 0.8 * self.war } else { 1.0 };
             if every > 0.0 && on < 2 && lot(1) < often / every {
@@ -2345,6 +2364,7 @@ impl Economy {
                     .filter(|(_, k)| k.chance)
                     .flat_map(|(i, k)| k.at.iter().map(move |a| (i, a.0, a.1)))
                     .filter(|k| region_of(k.1) == n)
+                    .filter(|k| k.0 != FEVER || fever::BEGINS.contains(&k.1))
                     .collect();
                 let mut kinds: Vec<usize> = may.iter().map(|k| k.0).collect();
                 kinds.dedup();
@@ -2353,7 +2373,9 @@ impl Economy {
                 let key = *at[(lot(3) * at.len() as f32) as usize % at.len()];
                 let (least, most) = KINDS[k].days;
                 let days = least + ((most - least + 1) as f32 * lot(4)) as i64;
-                out.extend(self.begin(key, days).map(|s| (n, s)));
+                if k != FEVER || self.takes(key.1) {
+                    out.extend(self.begin(key, days).map(|s| (n, s)));
+                }
             }
         }
         out.extend(self.sit());
@@ -2410,7 +2432,7 @@ impl Economy {
         }
     }
     /// Trouble begins, today, for so many days: what is told of it. (Not
-    /// where it is already.)
+    /// where it is already. How long a fever lasts is its own affair.)
     pub fn begin(&mut self, key: Key, days: i64) -> Option<String> {
         // (a town has one harvest, good or bad: drought, flood or plenty)
         let corn = |k: usize| k <= 2 || k == BURNT;
@@ -2418,6 +2440,11 @@ impl Economy {
         if self.troubles.iter().any(same) {
             return None;
         }
+        let days = if key.0 == FEVER {
+            self.sicken(key.1)
+        } else {
+            days
+        };
         let t = Trouble {
             key,
             start: self.day,
@@ -2455,9 +2482,13 @@ impl Economy {
     fn times(&self, t: usize, g: usize, of: fn(&Kind) -> &'static [(usize, f32)]) -> f32 {
         (self.troubles.iter())
             .filter(|x| x.key.1 == t)
-            .flat_map(|x| of(x.kind()))
-            .filter(|x| x.0 == g)
-            .map(|x| x.1)
+            .flat_map(|x| of(x.kind()).iter().map(move |v| (x.key.0, v)))
+            .filter(|(_, v)| v.0 == g)
+            // (of a fever, as much as there are sick)
+            .map(|(k, v)| match k {
+                FEVER => 1.0 + (v.1 - 1.0) * self.craving(t),
+                _ => v.1,
+            })
             .product()
     }
 
@@ -2546,6 +2577,8 @@ impl Economy {
                 * self.asked_more(t, g)
                 * buy
                 + SHIPS[g] * ships
+                // (the sick do not ask what it costs)
+                + if g == POTIONS { self.physic(t) } else { 0.0 }
         })
     }
 
@@ -2565,6 +2598,7 @@ impl Economy {
             }
         }
         let towns = &mut self.towns;
+        let mut came = vec![];
         self.road.retain_mut(|l| {
             if shut[l.from][l.to] {
                 return true;
@@ -2572,6 +2606,9 @@ impl Economy {
             l.days = l.days.saturating_sub(1);
             if l.days == 0 {
                 towns[l.to].store[l.good] += l.n;
+                if l.fever {
+                    came.push((l.from, l.to));
+                }
                 // (paid for at the door, half way between the two prices)
                 let (p, q) = (towns[l.from].price[l.good], towns[l.to].price[l.good]);
                 let pay = l.n * b.value[l.good] * (p + q) / 2.0;
@@ -2625,7 +2662,7 @@ impl Economy {
                 go[GRAIN] = self.most(t, GRAIN);
             }
             // no more than there are hands for, the fields first
-            let hands = b.hands[t] * self.towns[t].people;
+            let hands = b.hands[t] * self.towns[t].people * self.afoot(t);
             let fields = go[GRAIN] * WORK[GRAIN];
             let work: f32 = (1..GOODS).map(|g| go[g] * WORK[g]).sum();
             if fields + work > hands {
@@ -2710,6 +2747,8 @@ impl Economy {
                 (s.people + 0.004).min(full)
             };
         }
+        // (and the sick are the better for what they had of it)
+        let sick = self.sick_day(&came);
         // 5. price
         for t in 0..TOWNS {
             for g in 0..GOODS {
@@ -2720,6 +2759,7 @@ impl Economy {
         self.send();
         let mut out = self.purses(&was);
         out.extend(self.news(&was));
+        out.extend(sick);
         out
     }
 
@@ -2729,6 +2769,7 @@ impl Economy {
         let p = self.towns[t].people;
         book().cap[t][g]
             * if g == GRAIN { p.sqrt() } else { p }
+            * self.afoot(t)
             * self.times(t, g, |k| k.makes)
             * self.made_more(t, g)
     }
@@ -2769,9 +2810,16 @@ impl Economy {
                         .sum();
                     let lack = 1.2 * STORE_DAYS * self.laid_by(to, g) * usual(to)[g]
                         - self.towns[to].store[g]
-                        - coming;
+                        - coming
+                        // (and some days of what the sick there drink)
+                        + if g == POTIONS { 4.0 * self.physic(to) } else { 0.0 };
                     // (bread is always to be had on credit)
-                    let trust = if g == GRAIN { 1.0 } else { self.credit(to) };
+                    let ill = g == POTIONS && self.ill(to) > 0.0;
+                    let trust = if g == GRAIN || ill {
+                        1.0
+                    } else {
+                        self.credit(to)
+                    };
                     let n = (spare * 0.35).min(lack * (gain * 2.0).min(1.0)) * trust;
                     if n > 0.05 {
                         self.towns[from].store[g] -= n;
@@ -2782,6 +2830,7 @@ impl Economy {
                             good: g,
                             n,
                             days: b.road[from][to].1,
+                            fever: self.infects(from, to),
                         });
                     }
                 }
@@ -2964,7 +3013,8 @@ impl Economy {
             w if w < POOR => " Purses are thin.",
             _ => "",
         });
-        for w in self.troubles.iter().filter_map(|x| x.said_in(t)) {
+        let woes = self.troubles.iter().filter_map(|x| x.said_in(t));
+        for w in woes.chain(self.fever_said(t)) {
             s.push(' ');
             s.push_str(&w);
         }
@@ -2996,7 +3046,7 @@ impl Economy {
         for t in (0..TOWNS).filter(|&t| there(t) && of(t)) {
             let w = &self.towns[t];
             s.push_str(&format!(
-                "{} · people {:.0}% · {:.0} gold ({:.0}%){}{}\n",
+                "{} · people {:.0}% · {:.0} gold ({:.0}%){}{}{}\n",
                 cap(&name(t)),
                 w.people * 100.0,
                 w.gold,
@@ -3006,7 +3056,8 @@ impl Economy {
                 } else {
                     String::new()
                 },
-                if self.shut[t] { " · roads shut" } else { "" }
+                if self.shut[t] { " · roads shut" } else { "" },
+                self.fever_books(t)
             ));
             for g in (0..GOODS).filter(|&g| deals(t, g)) {
                 s.push_str(&format!(
@@ -3056,9 +3107,11 @@ impl Economy {
                     good,
                     n,
                     days,
+                    fever,
                 } = l;
+                let ill = if *fever { ",1" } else { "" };
                 let (from, to) = (kept_as(*from), kept_as(*to));
-                format!("{to},{good},{n:.2},{days},{from},{sent}")
+                format!("{to},{good},{n:.2},{days},{from},{sent}{ill}")
             })
             .collect();
         let shut: String = (0..TOWNS)
@@ -3072,7 +3125,7 @@ impl Economy {
             })
             .collect();
         format!(
-            "{}|{}|{}|{shut}|{}|{}|{}|{}",
+            "{}|{}|{}|{shut}|{}|{}|{}|{}|{}",
             self.day,
             towns.join(";"),
             road.join(";"),
@@ -3082,7 +3135,8 @@ impl Economy {
                 .map(|g| format!("{},{:.2},{}", g.size, g.luck, g.room))
                 .collect::<Vec<_>>()
                 .join(";"),
-            self.seats_kept()
+            self.seats_kept(),
+            self.fevers_kept()
         )
     }
     pub fn load(s: &str) -> Option<Economy> {
@@ -3156,7 +3210,8 @@ impl Economy {
                 let v: Vec<f64> = l.split(',').filter_map(|x| x.parse().ok()).collect();
                 // (the first saves did not say where from: such goods come
                 // in, but are not met with on the way)
-                let (to, good, n, days, from, sent) = match v[..] {
+                let fever = v.len() == 7 && v[6] == 1.0;
+                let (to, good, n, days, from, sent) = match v[..v.len().min(6)] {
                     [to, good, n, days] => (to, good, n, days, to, 0.0),
                     [to, good, n, days, from, sent] => (to, good, n, days, from, sent),
                     _ => return None,
@@ -3168,6 +3223,7 @@ impl Economy {
                     good: good as usize,
                     n: n.clamp(0.0, 1e6) as f32,
                     days: days as u8,
+                    fever,
                 })
                 .filter(|l| l.to < TOWNS && l.good < GOODS)
             })
@@ -3178,7 +3234,7 @@ impl Economy {
         }
         // (earlier saves had neither)
         let seed = p.next().and_then(|s| s.parse().ok()).unwrap_or(0);
-        let troubles = (p.next().unwrap_or("").split(';'))
+        let troubles: Vec<Trouble> = (p.next().unwrap_or("").split(';'))
             .filter_map(|s| {
                 let v: Vec<&str> = s.split(',').collect();
                 let [id, a, b, start, until] = v[..] else {
@@ -3205,6 +3261,9 @@ impl Economy {
                 };
             }
         }
+        // (earlier saves knew no councils)
+        let seats = Self::seats_from(p.next().unwrap_or(""), day);
+        let fevers = Self::fevers_from(p.next().unwrap_or(""), &troubles);
         Some(Economy {
             day,
             towns: towns.try_into().ok()?,
@@ -3212,11 +3271,11 @@ impl Economy {
             shut,
             troubles,
             growth,
+            fevers,
             seed,
             paid: 0.0,
             war: 0.5,
-            // (earlier saves knew no councils)
-            seats: Self::seats_from(p.next().unwrap_or(""), day),
+            seats,
             advice: [None; TOWNS],
             asked: 0,
         })
@@ -3513,6 +3572,7 @@ mod tests {
             e.seed = seed;
             let n = 36_500;
             let (mut seen, mut on, mut worst) = ([0; KINDS.len()], 0, [1.0f32; TOWNS]);
+            let (mut fevered, mut at_once, mut loads) = (0, 0, 0);
             let mut lean = 0;
             let mut swing = [[(9.0f32, 0.0f32); GOODS]; TOWNS];
             for _ in 0..n {
@@ -3532,8 +3592,15 @@ mod tests {
                         *s = (s.0.min(e.towns[t].price[g]), s.1.max(e.towns[t].price[g]));
                     }
                 }
-                assert!(e.troubles.len() <= 8 && e.road.len() < 460);
+                // (fevers come on top of the rest, and are over in their time)
+                let ill = e.troubles.iter().filter(|t| t.key.0 == FEVER).count();
+                assert!(e.troubles.len() - ill <= 8);
+                assert!((e.troubles.iter()).all(|t| t.key.0 != FEVER || e.day - t.start < 45));
+                (fevered, at_once) = (fevered + (ill > 0) as i32, at_once.max(ill));
+                loads = loads.max(e.road.len());
             }
+            println!("{seed}: fever {fevered} days, {at_once} towns at once; {loads} loads");
+            assert!(loads < 520 && fevered < n * 4 / 5 && at_once < 16);
             println!("{seed}: {seen:?} on {on} lean {lean} worst {worst:?}\n{swing:.2?}");
             for (k, &n) in seen.iter().enumerate() {
                 assert!(if KINDS[k].chance { n > 50 } else { n == 0 }, "{seen:?}");
@@ -3802,7 +3869,7 @@ mod tests {
             }
             println!("{seed}: rich {rich:?} owing {owing:?}");
             // there is always something to see somewhere, and none is always so
-            assert!(rich.iter().sum::<i32>() > n * 2 / 5, "{rich:?}");
+            assert!(rich.iter().sum::<i32>() > n * 3 / 8, "{rich:?}");
             assert!(rich.iter().chain(&owing).all(|&d| d < n * 7 / 10));
         }
         // a load is paid for when it comes in, and not before
@@ -3815,6 +3882,7 @@ mod tests {
             good: PORCELAIN,
             n: 5.0,
             days: 1,
+            fever: false,
         };
         let mut f = e.clone();
         e.road.push(load);

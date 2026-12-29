@@ -5,11 +5,15 @@
 //! - **A relief officer** by his stall, in a town in trouble, who says what
 //!   is wanted: bread in a drought, logs for the dyke in a flood. Bring it
 //!   and it is over the sooner, and he pays.
+//! - A **fever** is not over for one basket of potions: each that the officer
+//!   is brought goes to the sickest, and takes some of it away
+//!   (`economy/fever.rs`); he takes as many as one has.
 //! - The **sky** over a flood and over the sea in a storm is as it should be.
 //!
 //! Like the caravans, they are there while the player is near, and follow
 //! from the economy's own list; nothing of them is saved.
 use super::*;
+use crate::economy::fever::FEVER;
 use crate::economy::{
     name, region_of, Key, Trouble, DUSKHOLD, DZIMBA, FLOOD, HAJAR, HARG, HAVEN, HRAFN, HURRICANE,
     KANAK, KARAK, KILN, KINDS, MILH, OSTIA, ROMA, SAMAKI, SHABWA, SKARV, SNOW, STORMS, SURYA, TOWN,
@@ -387,6 +391,26 @@ impl Game {
         let have = self.pl.count(ix);
         let what = &ITEMS[ix].name;
         let left = t.until - self.sim.economy.day;
+        if p.key.0 == FEVER {
+            let mut lines = vec![
+                format!(
+                    "\"{}\"",
+                    self.sim.economy.fever_said(a).unwrap_or_default()
+                ),
+                format!(
+                    "\"It will be {left} more day{} as we are. Every {n} {what}s go to the {n} worst houses, and I pay {}. Bring as many as thou canst; or sell them to the alchemist, it is all one.\"",
+                    if left == 1 { "" } else { "s" },
+                    Self::relief_pay(item, n)
+                ),
+            ];
+            let mut asks = vec![];
+            if have >= n {
+                asks.push((format!("Give {n} {what}s"), format!("trouble:give:{id}")));
+            } else if have > 0 {
+                lines.push(format!("\"Thou hast {have}. It wants {n}.\""));
+            }
+            return Some((lines, asks));
+        }
         let mut lines = vec![
             format!("\"{}\"", t.said_in(a).unwrap_or_default()),
             format!(
@@ -403,7 +427,13 @@ impl Game {
         Some((lines, asks))
     }
     fn relief_pay(item: &str, n: u32) -> i64 {
-        ITEMS[item_idx(item)].price as i64 * n as i64 * 3 / 2 + 80
+        let worth = ITEMS[item_idx(item)].price as i64 * n as i64;
+        // (potions are asked for over and over: a fair price, and no prize)
+        if item == "curepotion" {
+            worth * 6 / 5
+        } else {
+            worth * 3 / 2 + 80
+        }
     }
     pub(crate) fn trouble_cmd(&mut self, what: &str, id: u32) {
         let Some(k) = (self.posts.iter()).position(|p| !p.fight && p.ents.contains(&id)) else {
@@ -432,6 +462,22 @@ impl Game {
                 }
                 let pay = Self::relief_pay(item, n);
                 self.pl.gold += pay;
+                if key.0 == FEVER {
+                    self.pl.karma = (self.pl.karma + 60).min(15000);
+                    self.pl.fame += 15;
+                    self.sfx_me(sfx::S_COIN);
+                    let sooner = match self.sim.economy.nurse(key.1, n) {
+                        i64::MIN..=0 => "There are a few up again already".to_string(),
+                        1 => "It will be over a day sooner".to_string(),
+                        d => format!("It will be over {d} days sooner"),
+                    };
+                    self.msg(
+                        &format!("The officer sends them round to the worst houses, and pays thee {pay} gold. {sooner}."),
+                        C_GOLD,
+                    );
+                    self.touch_ui();
+                    return;
+                }
                 self.pl.karma = (self.pl.karma + 150).min(15000);
                 self.pl.fame += 50;
                 self.sfx_me(sfx::S_COIN);
@@ -548,6 +594,12 @@ mod tests {
         for (k, kind) in KINDS.iter().enumerate() {
             for &(a, b) in kind.at {
                 let mut g = with((k, a, b));
+                if k == FEVER {
+                    // (that is a longer business: below)
+                    go(&mut g);
+                    assert!(g.cargo_talk(g.posts[0].ents[0]).is_some());
+                    continue;
+                }
                 assert_eq!(g.trouble_rows().len(), 1);
                 let Some((item, n)) = kind.help else {
                     assert_eq!(g.posts.len(), kind.camp as usize, "{}", kind.id);
@@ -567,6 +619,33 @@ mod tests {
                 assert!(g.posts.is_empty() && g.alive(id).is_none());
             }
         }
+    }
+
+    #[test]
+    fn each_basket_of_potions_takes_something_off_a_fever() {
+        let mut g = with((FEVER, KILN, KILN));
+        go(&mut g);
+        let id = g.posts[0].ents[0];
+        let (lines, asks) = g.cargo_talk(id).unwrap();
+        assert!(
+            lines[0].contains("down with it") && asks.is_empty(),
+            "{lines:?}"
+        );
+        let cure = item_idx("curepotion");
+        g.pl.pack.push(Item::new(cure, 60));
+        let give = g.cargo_talk(id).unwrap().1[0].1.clone();
+        let (gold, ill) = (g.pl.gold, g.sim.economy.ill(KILN));
+        g.ui_cmd(&give);
+        assert!(g.pl.gold > gold && g.pl.count(cure) == 55);
+        let now = g.sim.economy.ill(KILN);
+        assert!(now < ill && now > 0.0, "{ill} {now}");
+        for _ in 0..11 {
+            g.ui_cmd(&give);
+        }
+        assert_eq!(g.sim.economy.troubles[0].until, g.sim.economy.day + 1);
+        let day = g.sim.economy.day;
+        g.sim.economy.run_to(day + 1);
+        assert_eq!(g.sim.economy.ill(KILN), 0.0);
     }
 
     #[test]

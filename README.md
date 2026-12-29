@@ -1480,7 +1480,7 @@ the silkworms, fire in the kilns, frost on the tea hills, a flooded mine,
 rebels on a road, a silted canal, storms at sea, war in the north. And once
 in a while a great harvest. While it lasts the town makes less of what was
 struck, or asks for more, or a road is shut, and the prices do the rest, in
-the other towns too. At most two at once; what comes and when is drawn from
+the other towns too. At most two at once (and fevers besides); what comes and when is drawn from
 the world's seed. Shopkeepers and townsfolk speak of it, and the Chronicle
 lists it with the days left.
 
@@ -1490,6 +1490,29 @@ lists it with the days left.
   says what would end it: bread in a drought, logs for the dyke, ingots for
   the pumps. Bring it all and it is over that day, for pay and good name.
 - It rains on a flooded town and storms on a coast nobody sails from.
+- **A fever** goes along the trade roads: see below.
+
+**Fevers** (`src/economy/fever.rs`) begin in one of seven great towns, and then
+go where the caravans go. The more are ill in a town, the likelier a load takes
+the fever along, and it comes in with the load. Those who have had it are safe
+for some weeks. The elves do not take it, nor a town founded in the studio.
+
+What ends it is **medicine**: the potions on the town's shelves, and nothing
+else. With none it lasts about three weeks, two in five are in bed at the worst
+of it, and some are buried; with a draught for everybody it is over in nine days
+and seldom goes any farther. If the medicine runs out half way, it is milder, and
+drags on. The sick empty the shelves, the price goes up, and the brewers' towns
+send what they have. So one may help at every step:
+
+- **brew** and sell to any alchemist there, best of all before it comes;
+- bring **cure potions** to the relief officer, five at a time and as often as one
+  likes: each five take some of it away at once, more in a small town;
+- see that the caravans with potions get through; and listen to the others. A
+  driver out of a sick town **coughs**, and the Chronicle marks his caravan: two cure
+  potions, and the fever goes no farther by that road.
+
+The Chronicle's days are what is left if the shelves stay as they are. In the
+console: `economy trouble fever town`, and `economy town` for how many are ill.
 
 In the console `economy trouble` lists the kinds, `economy trouble drought
 suzhou 10` brings one on, and `economy calm` ends them all.
@@ -2465,7 +2488,8 @@ three days.
 twenty-seventh and twenty-eighth goods. Herbs grow at Jingdezhen, the Village, in
 Amberwood, at Kanakpur and Dzimba; the alchemists of the greater towns boil them with
 wood, and with glass where there is glass; and the caravans carry both. A **fever**
-in a town empties its shelves and sends the price up, a **blight** in the herb
+in a town empties its shelves and sends the price up (and goes on with the caravans:
+*Fevers*, above), a **blight** in the herb
 gardens is felt in every shop that they send to, and what one sells is there the next
 day, and cheaper. A studio builder can put up an alchemist's shop (*Shops*) and set
 what each town grows and boils (*Trade*).

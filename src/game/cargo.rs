@@ -18,6 +18,10 @@
 //! - A camel can be **robbed** of its share of the load, by those who can
 //!   live with it.
 //!
+//! - Some come from a town with a **fever**, and have it with them
+//!   (`economy/fever.rs`): one hears them cough. Two cure potions, and it goes
+//!   no farther by that road.
+//!
 //! In the **North** it is wagons and carters, between Thornmere's town, the
 //! city, the village and the dwarves, and it is wolves that lie in wait: the
 //! more, the more restless the wilds are.
@@ -71,6 +75,10 @@ const BESET: f32 = 60.0;
 const STRAY: f32 = 45.0;
 /// where in the line each walks, in tiles behind the master
 const LINE: f32 = 1.7;
+/// the cure potions it takes to rid a caravan of the fever, and how often they
+/// are heard to cough
+const PHYSIC: u32 = 2;
+const COUGH: f32 = 6.0;
 
 /// What a stolen camel-load of each good looks like in the pack.
 const SPOILS: [&str; economy::GOODS] = [
@@ -628,6 +636,16 @@ impl Game {
         } else if shown && (!about || away > UNSEEN) {
             self.convoy_hide(k);
         }
+        // (those who have the fever are heard before they are asked)
+        let beat = (self.clock / COUGH) as i64 != ((self.clock - dt) / COUGH) as i64;
+        if shown && beat && self.convoys[k].own.is_none() {
+            let way = self.convoys[k].way;
+            if let Some(i) = lead.and_then(|id| self.alive(id)) {
+                if self.sim.economy.feverish(way) {
+                    self.ents[i].talk("*coughs*", 0xd8c878ff);
+                }
+            }
+        }
         if let Some(a) = self.convoys[k].ambush.filter(|&a| was < a && at >= a) {
             self.convoys[k].ambush = None;
             self.convoys[k].at = a;
@@ -1081,7 +1099,48 @@ impl Game {
         } else {
             lines.push("\"Nearly there, and nobody robbed.\"".into());
         }
+        if c.beset <= 0.0 && self.sim.economy.feverish(c.way) {
+            lines.push(format!(
+                "He is wet through, and shaking. \"It is the dust. They all had it, in {}: the dust.\"",
+                economy::name(c.way.0)
+            ));
+            if self.pl.count(item_idx("curepotion")) >= PHYSIC {
+                asks.push((
+                    format!("Give them {PHYSIC} cure potions"),
+                    format!("physic:{id}"),
+                ));
+            } else {
+                lines.push(format!("({PHYSIC} cure potions would see them right.)"));
+            }
+        }
         Some((lines, asks))
+    }
+    /// Medicine for the people of a caravan: the fever stays on the road.
+    pub(crate) fn physic_convoy(&mut self, id: u32) {
+        let Some(way) = (self.convoy_of(id))
+            .filter(|c| c.own.is_none() && c.over.is_none() && c.beset <= 0.0)
+            .map(|c| c.way)
+            .filter(|&w| self.sim.economy.feverish(w))
+        else {
+            return;
+        };
+        if self.pl.ghost || !self.pl.take(item_idx("curepotion"), PHYSIC) {
+            return;
+        }
+        self.sim.economy.cure_way(way);
+        self.pl.karma = (self.pl.karma + 120).min(15000);
+        self.pl.fame += 40;
+        if let Some(i) = self.alive(id) {
+            self.ents[i].talk("It was not the dust.", 0xffffffff);
+        }
+        self.msg(
+            &format!(
+                "They drink, and sit down by the road a while. The fever will not come to {} with these.",
+                economy::name(way.1)
+            ),
+            C_GOOD,
+        );
+        self.touch_ui();
     }
     /// Will the ship still take one along?
     fn passage_open(&self, c: &Convoy) -> bool {
@@ -1192,6 +1251,11 @@ impl Game {
                     (_, true) => " · loading",
                     _ => "",
                 };
+                let ill = if self.sim.economy.feverish(c.way) {
+                    " · 🤒 fever aboard"
+                } else {
+                    ""
+                };
                 (
                     match (c.sea.is_some(), c.water) {
                         (true, _) => "🚢",
@@ -1199,7 +1263,7 @@ impl Game {
                         _ => beast(c.way).word().0,
                     },
                     format!(
-                        "{what}, {} to {}: {}{how}",
+                        "{what}, {} to {}: {}{how}{ill}",
                         economy::name(c.way.0),
                         economy::name(c.way.1),
                         named(&self.sim.economy.cargo(c.way))
@@ -1313,6 +1377,38 @@ mod tests {
         assert_eq!(g.pl.gold, gold + pay);
         assert!(of(&g, w).at > a + 40.0);
         assert_eq!(g.sim.economy.cargo(w), had, "all of it with them");
+    }
+
+    #[test]
+    fn a_feverish_caravan_is_heard_and_can_be_cured() {
+        let mut g = china();
+        let way = beside(&mut g);
+        let lead = of(&g, way).members[0].0;
+        let cure = item_idx("curepotion");
+        g.pl.pack.push(Item::new(cure, 3));
+        // (a sound one wants nothing)
+        let physic = format!("physic:{lead}");
+        let asked = |g: &Game| g.cargo_talk(lead).unwrap().1.iter().any(|a| a.1 == physic);
+        assert!(!asked(&g));
+        g.ui_cmd(&physic);
+        assert_eq!(g.pl.count(cure), 3);
+        for l in g.sim.economy.road.iter_mut() {
+            l.fever = (l.from, l.to, l.sent) == way;
+        }
+        assert!(asked(&g));
+        assert!(g.cargo_rows().iter().any(|r| r.1.contains("fever")));
+        let mut heard = false;
+        for _ in 0..(COUGH as i32 + 2) * 30 {
+            g.update(1.0 / 30.0);
+            heard |= g
+                .ents
+                .iter()
+                .any(|e| e.id == lead && e.say.text.contains("cough"));
+        }
+        assert!(heard);
+        g.ui_cmd(&physic);
+        assert_eq!(g.pl.count(cure), 1);
+        assert!(!asked(&g) && !g.sim.economy.feverish(way));
     }
 
     #[test]
