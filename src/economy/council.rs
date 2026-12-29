@@ -20,7 +20,9 @@ use super::polity::{draw, What};
 use super::*;
 
 /// days from one sitting of a council to its next
-pub const SIT: i64 = 5;
+/// (a day is twenty minutes: whoever follows a town should not have to wait an
+/// evening to hear of it)
+pub const SIT: i64 = 3;
 
 pub struct Move {
     /// its name in a save, and to the server (`server/src/index.js`)
@@ -557,8 +559,8 @@ mod tests {
         // kept, and taken up again
         assert_eq!(Economy::load(&e.save()).unwrap().seats, e.seats);
         // and with no answer the next time, the dice
-        e.run_to(16);
-        assert!(!e.seats[t].advised && e.seats[t].until == 21);
+        e.run_to(11 + SIT);
+        assert!(!e.seats[t].advised && e.seats[t].until == 11 + 2 * SIT);
     }
 
     /// The server speaks of the same moves.

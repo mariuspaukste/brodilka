@@ -99,6 +99,8 @@ pub struct Strife {
     /// what is to be done
     pub side: Option<(usize, usize)>,
     pub fought: i64,
+    /// the last day a town gave one something to do: once a day is enough
+    pub asked: i64,
     pub errand: Option<Errand>,
 }
 const LONG_AGO: i64 = -1_000_000;
@@ -112,6 +114,7 @@ impl Strife {
             caught: [LONG_AGO; TOWNS],
             side: None,
             fought: LONG_AGO,
+            asked: LONG_AGO,
             errand: None,
         }
     }
@@ -123,6 +126,7 @@ impl Strife {
             *d -= on;
         }
         self.fought -= on;
+        self.asked -= on;
         if let Some(e) = &mut self.errand {
             e.day -= on;
         }
@@ -453,7 +457,7 @@ impl Economy {
         format!(
             "{}/{lords}/{days}/{side}/{}/{errand}",
             wars.join(";"),
-            s.fought
+            format!("{},{}", s.fought, s.asked)
         )
     }
     pub(super) fn strife_from(s: &str) -> Strife {
@@ -500,7 +504,11 @@ impl Economy {
             }
         }
         out.side = (next().split_once(',')).and_then(|(a, b)| Some((town(a)?, town(b)?)));
-        out.fought = next().parse().unwrap_or(LONG_AGO);
+        // (a save from the first day of wars has only the one)
+        let days = next();
+        let (fought, asked) = days.split_once(',').unwrap_or((days, ""));
+        out.fought = fought.parse().unwrap_or(LONG_AGO);
+        out.asked = asked.parse().unwrap_or(LONG_AGO);
         let v: Vec<&str> = next().split(',').collect();
         if let [id, a, b, day, seen] = v[..] {
             let task = TASKS.iter().find(|x| x.0 == id).map(|x| x.1);

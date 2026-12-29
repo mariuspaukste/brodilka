@@ -1492,7 +1492,8 @@ lists it with the days left.
 - It rains on a flooded town and storms on a coast nobody sails from.
 - **A fever** goes along the trade roads: see below.
 
-**Fevers** (`src/economy/fever.rs`) begin in one of seven great towns, and then
+**Fevers** (`src/economy/fever.rs`) begin in one of eight great towns, one in some
+eight hours of play in each part of the world,, and then
 go where the caravans go. The more are ill in a town, the likelier a load takes
 the fever along, and it comes in with the load. Those who have had it are safe
 for some weeks. The elves do not take it, nor a town founded in the studio.
@@ -1577,7 +1578,7 @@ and the corn, Greyhallow the iron and the salt.
   little it wants of them. Nothing brings them but a traveller through a
   moongate.
 
-**Every town has a council**, which sits once in five days and settles what the
+**Every town has a council**, which sits once in three days and settles what the
 town will do till the next time: guards on the roads (a third of the robbers), a
 full granary, new fields, money lent to the workshops, open table for everybody,
 higher tolls at the gate or none; and in a time of fever gates that are shut to the
@@ -1619,7 +1620,7 @@ the porter. What is found is true; one of the three who speak is lying. Then say
 was. The council pays, and wants to be shown; the street believes anything, and does
 worse. One may name a neighbour who had nothing to do with it, and there may be war for
 it; but it comes out. Or one is paid to say nothing, and then there will be another. The
-trail is cold after sixty days. For a picture: `SHOT_CASE=1` beside `SHOT_HALL`.
+trail is cold after forty days. For a picture: `SHOT_CASE=1` beside `SHOT_HALL`.
 
 **One may speak to a council** (`src/economy/plea.rs`, `src/game/speak.rs`), in its own
 town, once before each sitting: for one of the things it could do, with one of three
@@ -1644,8 +1645,12 @@ either. On the town's page one may also:
 - **ride with** a side: its enemies are on the road between the two, once a day (the
   Chronicle knows where), and a fight won wins it ground;
 - **smuggle** a crate to a town that is shut out, to be handed over by its well. A guard
-  who comes near may want to look into it, unless one is hidden;
+  who comes near may call out: then one has a few seconds to be somewhere else;
 - **spy**: count their spears by the well, best hidden and by night, and come back.
+
+A town gives one such an errand once a day. To see how it plays, `examples/life.rs`
+(`deeds`) does all of it on foot and says how long each takes and what it brings, and
+`examples/realm.rs` what there is to see and hear in each part of the world.
 
 In a town with an enemy there are three **strangers**, and one is a spy: he has not
 looked at the banners, and tells one wrong who rules. Speak to them, and call the guard

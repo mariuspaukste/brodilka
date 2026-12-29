@@ -3991,7 +3991,12 @@ impl Game {
             self.msg(&n, C_LORE);
         }
         // (the talk of the markets is heard where they are)
-        for n in std::mem::take(&mut self.sim.market) {
+        let told = std::mem::take(&mut self.sim.market);
+        for n in cities::worth_telling(
+            told,
+            self.map
+                .trade_region(self.ents[0].tile().0, self.ents[0].tile().1),
+        ) {
             let (x, y) = self.ents[0].tile();
             if self.map.trade_region(x, y) == Some(n.0) {
                 self.msg(&n.1, C_LORE);

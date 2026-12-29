@@ -252,8 +252,7 @@ impl Polity {
 }
 /// What sort of town it is: how strong each house is there in quiet times.
 fn leaning(t: usize, h: usize) -> f32 {
-    // (the Healers have fewer days of their own, and more friends in between)
-    [0.85, 0.75, 0.65, 1.0][h] + 0.9 * hash(t as i32, h as i32, 0x4a11)
+    [0.82, 0.78, 0.84, 0.82][h] + 0.9 * hash(t as i32, h as i32, 0x4a11)
 }
 /// What two towns have always thought of one another.
 fn old_feeling(a: usize, b: usize) -> f32 {
@@ -279,6 +278,14 @@ pub(super) fn draw(odds: &[f32], lot: f32) -> usize {
     }
     on
 }
+/// How they came to be friends.
+const PACTS: [&str; 5] = [
+    "{t} and {o} have made a pact: low tolls between them, and a dinner that nobody can remember the end of.",
+    "{t} and {o} have a pact. It is four pages long, and three of them are about cheese.",
+    "There is a pact between {t} and {o}: half tolls, and each is to lend the other its fire bucket.",
+    "{t} has sent {o} a bell with both their names on it, and {o} has sent back a pact.",
+    "{t} and {o} are to be friends, for twenty days. They have it in writing, so it must be so.",
+];
 /// What towns fall out about.
 const QUARRELS: [&str; 8] = [
     "{t} and {o} have fallen out over a pair of scales. Each says that the other's is the crooked one.",
@@ -599,7 +606,11 @@ impl Economy {
                 });
                 let (mine, theirs, s) = if on == PACT {
                     self.warm(t, o, 0.15);
-                    (Pact, Pact, "{t} and {o} have made a pact: low tolls between them, and a dinner that nobody can remember the end of.")
+                    (
+                        Pact,
+                        Pact,
+                        PACTS[(self.lots(400 + t) * 5.0) as usize % PACTS.len()],
+                    )
                 } else {
                     self.warm(t, o, -0.1);
                     (Shuts, ShutOut, "{t} will have nothing more to do with {o}: whatever comes from there is turned back at the gate.")

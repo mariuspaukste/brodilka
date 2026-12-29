@@ -76,11 +76,15 @@ pub enum Later {
 }
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct Cases {
+    /// the one in hand, or the newest; and those that nobody has taken up
     pub open: Option<Case>,
+    pub others: Vec<Case>,
     pub later: Vec<(i64, Later)>,
 }
 /// so long is a trail to be followed
-const COLD: i64 = 60;
+const COLD: i64 = 40;
+/// the most that are waiting for somebody to ask
+const WAITING: usize = 6;
 const COMES_OUT: i64 = 12;
 const AGAIN: i64 = 40;
 /// so often may one be wrong
@@ -88,7 +92,7 @@ const PATIENCE: u8 = 2;
 
 impl Cases {
     pub(super) fn shift(&mut self, on: i64) {
-        if let Some(c) = &mut self.open {
+        for c in self.open.iter_mut().chain(&mut self.others) {
             c.day -= on;
         }
         for l in &mut self.later {
@@ -181,12 +185,35 @@ impl Economy {
     pub fn case(&self) -> Option<&Case> {
         self.polity.cases.open.as_ref()
     }
+    /// The case that town `t` is in: the one in hand before any other.
+    pub fn case_at(&self, t: usize) -> Option<&Case> {
+        let c = &self.polity.cases;
+        (c.open.iter().chain(c.others.iter().rev())).find(|c| c.touches(t))
+    }
+    /// Did one begin in that town, not so many days ago?
+    pub(super) fn newly_begun(&self, t: usize, days: i64) -> bool {
+        let c = &self.polity.cases;
+        (c.open.iter().chain(&c.others)).any(|c| c.origin == t && self.day - c.day <= days)
+    }
+    /// The player asks in town `t`: the case there is the one in hand, if he has
+    /// not another already.
+    pub fn take_up(&mut self, t: usize) -> bool {
+        let c = &mut self.polity.cases;
+        if c.open.as_ref().is_some_and(|c| c.touches(t)) {
+            return true;
+        }
+        if c.open.as_ref().is_some_and(|c| c.taken) {
+            return false;
+        }
+        let Some(k) = c.others.iter().rposition(|c| c.touches(t)) else {
+            return false;
+        };
+        let new = c.others.remove(k);
+        c.others.extend(c.open.replace(new));
+        true
+    }
     /// A fever has begun of itself.
     pub(super) fn open_case(&mut self, t: usize) {
-        // (whoever has one in hand is let alone with it)
-        if self.case().is_some_and(|c| c.taken) {
-            return;
-        }
         let lot = |s: i32| hash(self.day as i32, t as i32 * 8 + s, self.seed ^ 0xca5e);
         let worst = (self.neighbours(t).into_iter())
             .min_by(|&a, &b| self.feeling(t, a).total_cmp(&self.feeling(t, b)));
@@ -203,7 +230,7 @@ impl Economy {
             _ if lot(2) < 0.5 => KEEPER,
             _ => PORTER,
         };
-        self.polity.cases.open = Some(Case {
+        let new = Case {
             origin: t,
             day: self.day,
             cause,
@@ -215,14 +242,26 @@ impl Economy {
             found: [false; 3],
             heard: [false; 3],
             wrong: 0,
-        });
+        };
+        // (whoever has one in hand is let alone with it; the others wait)
+        let c = &mut self.polity.cases;
+        if c.open.as_ref().is_some_and(|c| c.taken) {
+            c.others.push(new);
+        } else {
+            c.others.extend(c.open.replace(new));
+        }
+        if c.others.len() > WAITING {
+            c.others.remove(0);
+        }
     }
     /// It has gone from `from` to `to` with a caravan.
     pub(super) fn case_spreads(&mut self, from: usize, to: usize) {
-        if let Some(c) = &mut self.polity.cases.open {
-            if c.touches(from) && !c.touches(to) {
-                c.spread.push((to, from));
-            }
+        // (the newest of those that it can belong to)
+        let c = &mut self.polity.cases;
+        let of =
+            (c.others.iter_mut().chain(&mut c.open)).filter(|c| c.touches(from) && !c.touches(to));
+        if let Some(c) = of.max_by_key(|c| c.day) {
+            c.spread.push((to, from));
         }
     }
     /// A little more of the council for a house.
@@ -323,6 +362,7 @@ impl Economy {
     pub(super) fn cases_day(&mut self) -> Vec<Told> {
         let mut out = vec![];
         let day = self.day;
+        self.polity.cases.others.retain(|c| day - c.day <= COLD);
         if let Some(c) = self.polity.cases.open.take_if(|c| day - c.day > COLD) {
             if c.taken {
                 self.polity.word.answers.push(
@@ -367,7 +407,7 @@ impl Economy {
         let bits = |b: &[bool; 3]| -> u8 { (0..3).map(|k| (b[k] as u8) << k).sum() };
         // (nobody is kept as nobody)
         let town = |t: usize| if t < TOWNS { kept_as(t) as i64 } else { -1 };
-        let case = self.case().map_or(String::new(), |c| {
+        let one = |c: &Case| {
             let cause = CAUSES.iter().position(|x| *x == c.cause).unwrap_or(0);
             let known: Vec<String> = c.known.iter().map(|&t| kept_as(t).to_string()).collect();
             let spread: Vec<String> = (c.spread.iter())
@@ -386,7 +426,9 @@ impl Economy {
                 known.join(";"),
                 spread.join(";")
             )
-        });
+        };
+        let case = self.case().map_or(String::new(), one);
+        let others: Vec<String> = self.polity.cases.others.iter().map(one).collect();
         let later: Vec<String> = (self.polity.cases.later.iter())
             .map(|(d, l)| match l {
                 Later::Out(t, o) => format!("{d},out,{},{}", kept_as(*t), town(*o)),
@@ -394,7 +436,7 @@ impl Economy {
             })
             .collect();
         // (what is to come first: there may be no case)
-        format!("{}/{case}", later.join(";"))
+        format!("{}~{case}~{}", later.join(";"), others.join("~"))
     }
     pub(super) fn cases_from(s: &str) -> Cases {
         let town = |s: &str| {
@@ -406,9 +448,11 @@ impl Economy {
             let n: u8 = s.parse().unwrap_or(0);
             [0, 1, 2].map(|k| n >> k & 1 == 1)
         };
-        let mut p = s.split('/');
+        // (a save from the first day of cases has the one, after a stroke)
+        let old = s.replacen('/', "~", 1);
+        let mut all = if s.contains('~') { s } else { &old }.split('~');
         let mut out = Cases::default();
-        for one in p.next().unwrap_or("").split(';') {
+        for one in all.next().unwrap_or("").split(';') {
             let v: Vec<&str> = one.split(',').collect();
             if let [d, id, t, o] = v[..] {
                 if let (Ok(d), Some(t)) = (d.parse(), town(t)) {
@@ -420,32 +464,37 @@ impl Economy {
                 }
             }
         }
-        let v: Vec<&str> = p.next().unwrap_or("").split(',').collect();
-        let [origin, day, cause, suspect, liar, taken, found, heard, wrong] = v[..] else {
-            return out;
+        let read = |s: &str| -> Option<Case> {
+            let mut p = s.split('/');
+            let v: Vec<&str> = p.next().unwrap_or("").split(',').collect();
+            let [origin, day, cause, suspect, liar, taken, found, heard, wrong] = v[..] else {
+                return None;
+            };
+            let cause = cause.parse::<usize>().ok().and_then(|k| CAUSES.get(k));
+            let (Some(origin), Ok(day), Some(&cause)) = (town(origin), day.parse(), cause) else {
+                return None;
+            };
+            let known = p.next().unwrap_or("").split(';').filter_map(town).collect();
+            let spread = (p.next().unwrap_or("").split(';'))
+                .filter_map(|s| s.split_once(','))
+                .filter_map(|(a, b)| Some((town(a)?, town(b)?)))
+                .collect();
+            Some(Case {
+                origin,
+                day,
+                cause,
+                suspect: town(suspect).unwrap_or(TOWNS),
+                liar: liar.parse().unwrap_or(0).min(2),
+                spread,
+                taken: taken == "1",
+                known,
+                found: bits(found),
+                heard: bits(heard),
+                wrong: wrong.parse().unwrap_or(0),
+            })
         };
-        let cause = cause.parse::<usize>().ok().and_then(|k| CAUSES.get(k));
-        let (Some(origin), Ok(day), Some(&cause)) = (town(origin), day.parse(), cause) else {
-            return out;
-        };
-        let known = p.next().unwrap_or("").split(';').filter_map(town).collect();
-        let spread = (p.next().unwrap_or("").split(';'))
-            .filter_map(|s| s.split_once(','))
-            .filter_map(|(a, b)| Some((town(a)?, town(b)?)))
-            .collect();
-        out.open = Some(Case {
-            origin,
-            day,
-            cause,
-            suspect: town(suspect).unwrap_or(TOWNS),
-            liar: liar.parse().unwrap_or(0).min(2),
-            spread,
-            taken: taken == "1",
-            known,
-            found: bits(found),
-            heard: bits(heard),
-            wrong: wrong.parse().unwrap_or(0),
-        });
+        out.open = read(all.next().unwrap_or(""));
+        out.others = all.filter_map(read).take(WAITING).collect();
         out
     }
 }
@@ -597,7 +646,7 @@ mod tests {
         for seed in 0..400 {
             let mut e = Economy::new(0);
             e.seed = seed;
-            let t = fever::BEGINS[seed as usize % 7];
+            let t = fever::BEGINS[seed as usize % 8];
             if let Some(o) = e.neighbours(t).first().copied().filter(|_| seed % 2 == 0) {
                 e.warm(t, o, -0.9);
             }
@@ -617,9 +666,27 @@ mod tests {
         c.spread = vec![(OSTIA, ROMA)];
         (c.found, c.heard, c.wrong) = ([true, false, true], [false, true, false], 1);
         e.polity.cases.later = vec![(9, Later::Out(KARAK, TOWNS)), (20, Later::Again(ROMA))];
+        // (a save from yesterday)
+        let s = e.save();
+        let now = s.split('|').nth(15).unwrap().to_string();
+        let was = now.replacen('~', "/", 1).replace('~', "");
+        assert_eq!(
+            Economy::load(&s.replace(&now, &was)).unwrap().polity.cases,
+            e.polity.cases
+        );
+        // another, meanwhile, waits its turn, and does not put this one out
+        e.begin((fever::FEVER, KANAK, KANAK), 0);
+        e.case_spreads(KANAK, SURYA);
+        assert_eq!(
+            (e.case().unwrap().origin, e.polity.cases.others.len()),
+            (ROMA, 1)
+        );
+        assert_eq!(e.case_at(SURYA).unwrap().origin, KANAK);
+        assert!(!e.take_up(SURYA));
         for open in [true, false] {
             if !open {
                 e.polity.cases.open = None;
+                assert!(e.take_up(SURYA) && e.case().unwrap().origin == KANAK);
             }
             let s = e.save();
             let f = Economy::load(&s).unwrap();

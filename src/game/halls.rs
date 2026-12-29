@@ -386,7 +386,7 @@ impl Game {
             }
             Place(k) => asks = vec![("Look into it".into(), format!("case:look:{k}"))],
             Witness(k) => asks = vec![("Bear it in mind".into(), format!("case:hear:{k}"))],
-            Flag | Healer if e.case().is_some_and(|c| c.touches(t)) => {
+            Flag | Healer if e.case_at(t).is_some() => {
                 lines.extend(e.fever_said(t));
                 let ask = "Where did it come from?".into();
                 asks.insert(0, (ask, format!("case:ask:{t}")));

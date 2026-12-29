@@ -18,6 +18,34 @@ const WORTH: f32 = 0.05;
 /// how far off a crier is still heard
 const EARSHOT: f32 = 12.0;
 
+/// The most that one is told of a morning.
+const NEWS: usize = 4;
+/// Of all that is told, what is said aloud in that part of the world: when there
+/// is too much of it, the day-to-day business of the councils is left out first.
+/// (It is all on the towns' own pages.)
+pub(super) fn worth_telling(
+    told: Vec<crate::economy::Told>,
+    here: Option<usize>,
+) -> Vec<crate::economy::Told> {
+    let mut v: Vec<_> = told.into_iter().filter(|n| Some(n.0) == here).collect();
+    let dull = |s: &str| {
+        crate::economy::council::MOVES.iter().any(|m| {
+            let end = m.comes.rsplit("{t}").next().unwrap_or("");
+            !end.is_empty() && s.ends_with(end)
+        })
+    };
+    if v.len() > NEWS {
+        let mut spare = v.len() - NEWS;
+        v.retain(|n| {
+            let out = spare > 0 && dull(&n.1);
+            spare -= out as usize;
+            !out
+        });
+        v.truncate(NEWS + 2);
+    }
+    v
+}
+
 impl Game {
     /// The letters about the towns one follows, and the criers.
     pub(super) fn cities_tick(&mut self) {

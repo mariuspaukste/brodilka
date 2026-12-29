@@ -6,6 +6,10 @@
 //! third trades until there is enough for a caravan, and then keeps as many
 //! as may be had. All with the hundred gold one begins with, in the running
 //! game: every fight, fall and price is the game's own.
+//! `life SEED deeds [days]` is another thing: somebody of `SKILL` (500, if not
+//! said) in every skill goes about what a war and a fever give one to do
+//! (`game/wars.rs`, `game/mystery.rs`), each a few times on foot between real
+//! towns, and it says how long each takes and what it brings.
 //! (`GOLD=900` begins with so much and unhurtable, to see trade alone;
 //! `TALK=1` tells of every fight and fall.)
 use brodilka::data::{item_idx, ITEMS, MONS};
@@ -529,6 +533,336 @@ impl Life {
     }
 }
 
+/// What one kind of deed took, and brought.
+#[derive(Default)]
+struct Tally {
+    tries: u32,
+    done: u32,
+    falls: u32,
+    lost: u32,
+    mins: f32,
+    gold: i64,
+}
+impl Life {
+    fn mid(&self, t: usize) -> (i32, i32) {
+        let (x, y) = self.g.map.city_mid(t);
+        (0..9)
+            .flat_map(|r: i32| (-r..=r).flat_map(move |b| (-r..=r).map(move |a| (x + a, y + b))))
+            .find(|p| {
+                self.g.map.passable(p.0, p.1) && self.g.map.reach[brodilka::world::idx(p.0, p.1)]
+            })
+            .unwrap_or((x, y))
+    }
+    fn put(&mut self, t: usize) {
+        let (x, y) = self.mid(t);
+        (self.g.ents[0].x, self.g.ents[0].y) = (x as f32, y as f32);
+        self.g.ents[0].path.clear();
+        self.g.ents[0].hp = self.g.ents[0].mhp;
+        self.start = (x, y);
+        for _ in 0..40 {
+            self.step();
+        }
+    }
+    /// The first button on that town's page whose command begins so.
+    fn press(&mut self, t: usize, what: &str) -> bool {
+        self.g.ui_cmd(&format!("city:{t}"));
+        let page = self.g.ui_json();
+        let Some(at) = page.find(what) else {
+            return false;
+        };
+        let cmd: String = page[at..].chars().take_while(|c| *c != '"').collect();
+        self.g.ui_cmd(&cmd);
+        true
+    }
+    fn war(&mut self, a: usize, b: usize) {
+        let e = &mut self.g.sim.economy;
+        let since = e.day - 20;
+        e.polity.strife = economy::war::Strife::new();
+        (e.polity.strife.wars).push(economy::war::War {
+            a,
+            b,
+            score: 0.0,
+            since,
+        });
+    }
+    fn deed(&mut self, what: &str, a: usize, b: usize, n: &mut Tally) {
+        self.war(a, b);
+        self.fell = false;
+        self.put(a);
+        let (had, began, falls) = (self.worth(), self.real, self.falls);
+        n.tries += 1;
+        let (x, y) = self.mid(b);
+        let done = match what {
+            "fight" => {
+                self.press(a, "feud:swear");
+                self.g.win = brodilka::game::Win::None;
+                for _ in 0..30 {
+                    self.step();
+                }
+                let Some(p) = self.g.field.at else {
+                    return;
+                };
+                let mut won = false;
+                self.go(p.0, p.1, 6);
+                for _ in 0..12 {
+                    // (a breath, while the next are coming)
+                    for _ in 0..(7.0 / DT) as i32 {
+                        if !self
+                            .g
+                            .field
+                            .foes
+                            .iter()
+                            .any(|&id| self.g.find(id).is_some_and(|i| !self.g.ents[i].dead))
+                            && self.g.field.more + self.g.field.foes.len() > 0
+                        {
+                            self.step();
+                        }
+                    }
+                    let Some(&id) = (self.g.field.foes.iter())
+                        .find(|&&id| self.g.find(id).is_some_and(|i| !self.g.ents[i].dead))
+                    else {
+                        break;
+                    };
+                    self.fight(id);
+                    if self.fell {
+                        break;
+                    }
+                }
+                for _ in 0..40 {
+                    self.step();
+                }
+                won |= self.g.sim.economy.strife().fought >= self.g.sim.economy.day - 1;
+                won && !self.fell
+            }
+            _ => {
+                self.press(a, &format!("feud:{what}"));
+                self.g.win = brodilka::game::Win::None;
+                let mut there = self.go(x, y, 9);
+                // (called by a guard: away, and round again)
+                for k in 0..6 {
+                    if what != "crate" || self.g.field.eyed.is_none_or(|e| e.1 < 0) {
+                        break;
+                    }
+                    let (dx, dy) = [(12, 0), (-12, 0), (0, 12), (0, -12)][k % 4];
+                    self.go(x + dx, y + dy, 3);
+                    for _ in 0..60 {
+                        self.step();
+                    }
+                    there = self.go(x, y, 9);
+                }
+                if what == "spy" {
+                    for _ in 0..12 {
+                        if !self.g.pl.hidden {
+                            self.g.pl.war = false;
+                            self.g.ui_cmd("hide");
+                        }
+                        for _ in 0..60 {
+                            self.step();
+                        }
+                    }
+                }
+                let held = self.g.sim.economy.strife().errand.is_some();
+                if there && !held {
+                    n.lost += 1;
+                }
+                let mut ok = there && held && self.press(b, "feud:deliver");
+                if what == "spy" && ok {
+                    ok = self.g.sim.economy.strife().errand.is_some_and(|e| e.seen);
+                    let (x, y) = self.mid(a);
+                    ok = ok && self.go(x, y, 9) && self.press(a, "feud:deliver");
+                }
+                if what == "terms" {
+                    ok &= self.g.sim.economy.war_of(a).is_none();
+                }
+                ok
+            }
+        };
+        self.g.win = brodilka::game::Win::None;
+        n.done += done as u32;
+        n.falls += self.falls - falls;
+        n.mins += (self.real - began) / 60.0;
+        n.gold += self.worth() - had;
+        self.fell = false;
+    }
+    /// A case, from a town the fever has come to, to the end of it.
+    fn case(&mut self, t: usize, n: &mut Tally) {
+        use economy::fever::FEVER;
+        let e = &mut self.g.sim.economy;
+        e.polity.strife = economy::war::Strife::new();
+        e.polity.cases = Default::default();
+        e.troubles.clear();
+        e.fevers = [economy::fever::Fever::NONE; economy::TOWNS];
+        e.begin((FEVER, t, t), 0);
+        let day = e.day;
+        for d in 1..=14 {
+            for t in 0..economy::TOWNS {
+                e.towns[t].store[economy::POTIONS] *= 0.5;
+            }
+            e.run_to(day + d);
+        }
+        self.g.time += 14.0 * DAY;
+        self.end += 14.0 * DAY;
+        let Some(c) = self.g.sim.economy.case().cloned() else {
+            return;
+        };
+        // (as far as one can walk)
+        let far = (c.spread.iter().rev())
+            .find(|s| !economy::by_water(s.0, s.1))
+            .map_or(t, |s| s.0);
+        self.put(far);
+        self.fell = false;
+        n.tries += 1;
+        let (had, began, falls) = (self.worth(), self.real, self.falls);
+        let mut at = far;
+        let mut steps = 1;
+        loop {
+            self.g.ui_cmd(&format!("case:ask:{at}"));
+            self.g.win = brodilka::game::Win::None;
+            let Some(c) = self.g.sim.economy.case().cloned() else {
+                return;
+            };
+            if !c.taken {
+                println!(
+                    "    not heard in {}: {:?} ghost {}",
+                    economy::name(at),
+                    self.g.trade_town(),
+                    self.g.pl.ghost
+                );
+                return;
+            }
+            if c.traced() {
+                break;
+            }
+            let Some(next) = c.next() else { break };
+            let (x, y) = self.mid(next);
+            if !self.go(x, y, 8) {
+                println!(
+                    "    lost the way from {} to {}",
+                    economy::name(at),
+                    economy::name(next)
+                );
+                self.fell = false;
+                n.mins += (self.real - began) / 60.0;
+                n.falls += self.falls - falls;
+                return;
+            }
+            at = next;
+            steps += 1;
+        }
+        for _ in 0..40 {
+            self.step();
+        }
+        let places: Vec<(u32, i32, i32, String)> = (self.g.halls.ents.iter())
+            .filter_map(|h| {
+                use brodilka::game::halls::Hung;
+                let c = match h.1 {
+                    Hung::Place(k) => format!("case:look:{k}"),
+                    Hung::Witness(k) => format!("case:hear:{k}"),
+                    _ => return None,
+                };
+                let e = &self.g.ents[self.g.find(h.0)?];
+                Some((h.0, e.tile().0, e.tile().1, c))
+            })
+            .collect();
+        let mut seen = 0;
+        for (_, x, y, c) in &places {
+            if !self.go(*x, *y, 2) {
+                println!("    cannot get to {c} at {x},{y} in {}", economy::name(at));
+                self.fell = false;
+                continue;
+            }
+            if c == "case:look:1" {
+                for _ in 0..20 {
+                    if self.g.pl.hidden || self.g.lamps_lit() {
+                        break;
+                    }
+                    self.g.pl.war = false;
+                    self.g.ui_cmd("hide");
+                    for _ in 0..100 {
+                        self.step();
+                    }
+                }
+            }
+            self.g.ui_cmd(c);
+            self.g.win = brodilka::game::Win::None;
+            seen += 1;
+        }
+        let Some(c) = self.g.sim.economy.case().cloned() else {
+            return;
+        };
+        let k = economy::origin::CAUSES
+            .iter()
+            .position(|x| *x == c.cause)
+            .unwrap();
+        self.g.ui_cmd(&format!("case:council:{k}"));
+        let done = self.g.sim.economy.case().is_none();
+        n.done += done as u32;
+        n.falls += self.falls - falls;
+        n.mins += (self.real - began) / 60.0;
+        n.gold += self.worth() - had;
+        println!(
+            "    {} from {}: {steps} towns, {seen} of {} seen, {:?}, {:.1} min",
+            economy::name(t),
+            economy::name(far),
+            places.len(),
+            c.cause,
+            (self.real - began) / 60.0
+        );
+    }
+    fn deeds(&mut self) {
+        use economy::*;
+        let pairs = [
+            (TOWN, VILLAGE),
+            (TOWN, DUSKHOLD),
+            (TOWN, KARAK),
+            (KARAK, DUSKHOLD),
+            (ROMA, OSTIA),
+            (KANAK, SURYA),
+        ];
+        for what in ["crate", "terms", "spy", "fight"] {
+            let mut n = Tally::default();
+            for k in 0..12 {
+                let (a, b) = pairs[k % pairs.len()];
+                let (a, b) = if k >= pairs.len() { (b, a) } else { (a, b) };
+                if !self.g.sim.economy.neighbours(a).contains(&b) {
+                    println!("    no road from {} to {}", name(a), name(b));
+                    continue;
+                }
+                let (done, mins) = (n.done, n.mins);
+                self.g.pl.gold = self.g.pl.gold.max(500);
+                self.deed(what, a, b, &mut n);
+                println!(
+                    "    {what} {} to {}: {} {:.1} min",
+                    name(a),
+                    name(b),
+                    if n.done > done { "done" } else { "not done" },
+                    n.mins - mins
+                );
+            }
+            n.tell(what);
+        }
+        let mut n = Tally::default();
+        for t in economy::fever::BEGINS {
+            self.case(t, &mut n);
+        }
+        n.tell("case");
+    }
+}
+impl Tally {
+    fn tell(&self, what: &str) {
+        println!(
+            "{what:6} {}/{} done, {} falls, {} searched; {:.1} min each; {:.0} gold each; {:.0} an hour",
+            self.done,
+            self.tries,
+            self.falls,
+            self.lost,
+            self.mins / self.tries.max(1) as f32,
+            self.gold as f32 / self.tries.max(1) as f32,
+            self.gold as f32 / (self.mins / 60.0).max(0.01)
+        );
+    }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let arg = |k: usize, d: &str| a.get(k).cloned().unwrap_or(d.to_string());
@@ -565,6 +899,18 @@ fn main() {
         fell: false,
     };
     match arg(1, "fight").as_str() {
+        "deeds" => {
+            let skill = std::env::var("SKILL").map_or(500, |s| s.parse().unwrap());
+            for s in l.g.pl.skills.iter_mut() {
+                *s = (*s).max(skill);
+            }
+            l.g.pl
+                .pack
+                .push(brodilka::game::Item::new(item_idx("bandage"), 200));
+            l.end = f32::MAX;
+            l.deeds();
+            return;
+        }
         "trade" => l.trader(false),
         "vans" => l.trader(true),
         _ => l.fighter(),

@@ -41,7 +41,7 @@ pub const WITNESSES: [&str; 3] = [
 impl Game {
     /// Is there anything of it to be asked in town `t`?
     fn case_here(&self, t: usize) -> bool {
-        self.sim.economy.case().is_some_and(|c| c.touches(t))
+        self.sim.economy.case_at(t).is_some()
     }
     /// The places and witnesses are out, in the town where it began, once one
     /// knows that it did.
@@ -51,7 +51,7 @@ impl Game {
     /// On a town's page.
     pub(super) fn case_rows(&self, t: usize) -> Vec<Row> {
         let mut v = vec![];
-        let Some(c) = (self.sim.economy.case()).filter(|c| c.touches(t)) else {
+        let Some(c) = self.sim.economy.case_at(t) else {
             return v;
         };
         let here = self.trade_town() == Some(t) && !self.pl.ghost;
@@ -189,6 +189,12 @@ impl Game {
                 self.win = Win::None;
             }
             "ask" if here == Some(n) && self.case_here(n) => {
+                if !self.sim.economy.take_up(n) {
+                    self.msg("One thing at a time: there is another fever that thou art asking after. (The Chronicle knows; and it can be let be.)", C_WARN);
+                    self.win = Win::Case;
+                    self.touch_ui();
+                    return;
+                }
                 let Some(c) = &mut self.sim.economy.polity.cases.open else {
                     return;
                 };
@@ -402,7 +408,19 @@ mod tests {
             g.ui_cmd(&format!("case:ask:{t}"));
             for k in 0..3 {
                 for h in [Hung::Place(k), Hung::Witness(k)] {
-                    assert!(g.halls.ents.iter().any(|e| e.1 == h), "{} {h:?}", name(t));
+                    let e = g.halls.ents.iter().find(|e| e.1 == h);
+                    let id = e.unwrap_or_else(|| panic!("{} {h:?}", name(t))).0;
+                    // (and one can walk up to it)
+                    let p = g.ents[g.alive(id).unwrap()].tile();
+                    let flag = g.halls.ents.iter().find(|e| e.1 == Hung::Flag).unwrap().0;
+                    let from = g.ents[g.alive(flag).unwrap()].tile();
+                    (g.ents[0].x, g.ents[0].y) = (from.0 as f32, from.1 as f32);
+                    g.ents[0].path.clear();
+                    assert!(
+                        g.walk_to(p.0, p.1, 2),
+                        "{} {h:?} at {p:?} from {from:?}",
+                        name(t)
+                    );
                 }
             }
         }

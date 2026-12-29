@@ -27,7 +27,10 @@ use super::*;
 /// where among `KINDS`
 pub const FEVER: usize = 49;
 /// The great towns, where one begins of itself. (It may come to any other.)
-pub const BEGINS: [usize; 7] = [0, VELA, DUSKHOLD, KANAK, ROMA, ZAFARAN, SAMAKI];
+pub const BEGINS: [usize; 8] = [0, VELA, DUSKHOLD, KANAK, ROMA, ZAFARAN, SAMAKI, TOWN];
+/// In each part of the world where nobody has it, one begins in so many days.
+/// (A day is twenty minutes: eight hours or so.)
+const EVERY: f32 = 24.0;
 
 /// so many are down with it by the time it has a name, and with so few it is over
 const FIRST: f32 = 0.08;
@@ -46,7 +49,10 @@ const GUARD: f32 = 0.06;
 /// the town's ordinary potions
 const DOSES: f32 = 60.0;
 /// so much of it goes with each caravan out of a town where all are sick
-const CARRIED: f32 = 0.5;
+const CARRIED: f32 = 3.0;
+/// where it begins, nobody knows for so many days what it is, nor drinks
+/// anything against it
+const UNKNOWN: i64 = 2;
 /// where more than this share have had it, a new fever finds no foothold
 const PROOF: f32 = 0.5;
 /// those who have had it forget it, a hundredth part each day
@@ -142,8 +148,39 @@ impl Economy {
         let kept_out = [from, to]
             .iter()
             .any(|&t| self.council(t) == council::QUARANTINE);
-        let most = ill * CARRIED * if kept_out { 0.1 } else { 1.0 };
+        // (and who has had his draught coughs on fewer people; but nobody has,
+        // while it has no name)
+        let known = !self.newly_begun(from, UNKNOWN);
+        let most = ill
+            * CARRIED
+            * if known {
+                1.0 - 0.75 * self.dosed(from)
+            } else {
+                1.6
+            }
+            * if kept_out { 0.1 } else { 1.0 };
         ill > 0.0 && crate::world::hash(self.day as i32, salt, self.seed ^ 0xfe_7e4) < most
+    }
+    /// The fevers that begin of themselves today, one in a part of the world.
+    pub(super) fn fevers_begin(&mut self) -> Vec<Told> {
+        let mut out = vec![];
+        for n in 0..REGIONS {
+            let lot = |s: i32| {
+                crate::world::hash(self.day as i32, n as i32 * 4 + s, self.seed ^ 0xfe_7e5)
+            };
+            if lot(0) >= 1.0 / EVERY || towns_of(n).into_iter().any(|t| self.ill(t) > 0.0) {
+                continue;
+            }
+            let may: Vec<usize> = (BEGINS.into_iter())
+                .filter(|&t| region_of(t) == n && self.takes(t))
+                .collect();
+            if may.is_empty() {
+                continue;
+            }
+            let t = may[(lot(1) * may.len() as f32) as usize % may.len()];
+            out.extend(self.begin((FEVER, t, t), 0).map(|s| (n, s)));
+        }
+        out
     }
     /// A day of it everywhere. `came`: the loads that brought it in today,
     /// from where and to where.
@@ -169,9 +206,9 @@ impl Economy {
         }
         for &(from, to) in came {
             // (one that was brought is no new case, but more of the old: `origin.rs`)
-            let case = self.polity.cases.open.clone();
+            let cases = self.polity.cases.clone();
             if self.takes(to) && self.begin((FEVER, to, to), 0).is_some() {
-                self.polity.cases.open = case;
+                self.polity.cases = cases;
                 self.case_spreads(from, to);
                 self.blame(to, from);
                 let s = format!(
@@ -368,7 +405,7 @@ mod tests {
         }
         println!("caught from it: {bare} without medicine, {stocked} with");
         assert!(bare >= 24, "{bare}");
-        assert!(stocked * 4 < bare, "{stocked} of {bare}");
+        assert!(stocked * 3 < bare, "{stocked} of {bare}");
     }
 
     #[test]

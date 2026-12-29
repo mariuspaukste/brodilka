@@ -2386,7 +2386,8 @@ impl Economy {
                     .filter(|(_, k)| k.chance)
                     .flat_map(|(i, k)| k.at.iter().map(move |a| (i, a.0, a.1)))
                     .filter(|k| region_of(k.1) == n)
-                    .filter(|k| k.0 != FEVER || fever::BEGINS.contains(&k.1))
+                    // (which have days of their own: `fever.rs`)
+                    .filter(|k| k.0 != FEVER)
                     .collect();
                 let mut kinds: Vec<usize> = may.iter().map(|k| k.0).collect();
                 kinds.dedup();
@@ -2395,10 +2396,11 @@ impl Economy {
                 let key = *at[(lot(3) * at.len() as f32) as usize % at.len()];
                 let (least, most) = KINDS[k].days;
                 let days = least + ((most - least + 1) as f32 * lot(4)) as i64;
-                if k != FEVER || self.takes(key.1) {
-                    out.extend(self.begin(key, days).map(|s| (n, s)));
-                }
+                out.extend(self.begin(key, days).map(|s| (n, s)));
             }
+        }
+        if every > 0.0 {
+            out.extend(self.fevers_begin());
         }
         out.extend(self.politics());
         out.extend(self.sit());

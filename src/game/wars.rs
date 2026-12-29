@@ -21,28 +21,41 @@ use crate::economy::{by_water, name, region_of, TOWNS};
 use crate::ui::Row;
 
 /// what a crate costs to take, and what it brings
-const CRATE: i64 = 120;
-const CRATE_PAY: i64 = 420;
+const CRATE: i64 = 80;
+const CRATE_PAY: i64 = 280;
 /// for a fight won, for terms taken, and for what a spy tells
-const FIGHT_PAY: i64 = 180;
+const FIGHT_PAY: i64 = 150;
 const PEACE_PAY: i64 = 350;
-const SPY_PAY: i64 = 220;
+const SPY_PAY: i64 = 180;
 /// what each is worth in the war
 const FIGHT_WON: f32 = 0.2;
 const SPY_WON: f32 = 0.12;
 /// how near the middle of a town one must come to hand something over
 const WELL: f32 = 14.0;
 /// how near a guard must be to want to look into a crate
-const NOSE: f32 = 4.5;
+const NOSE: f32 = 3.5;
+/// how often he does, each time one looks (0.8 s); how many times one looks
+/// before he is there; and how far he will follow
+const EYES: f32 = 0.35;
+const GRACE: i32 = 5;
+const REACH: f32 = 7.0;
+/// men who have stood in the road since the morning are not at their best
+const WEARY: f32 = 0.55;
+/// how long till the next of them are up
+const BREATH: f32 = 6.0;
 const SEEN: f32 = 28.0;
 const UNSEEN: f32 = 44.0;
 
 /// The soldiers on the road.
 #[derive(Default)]
 pub struct Field {
-    at: Option<(i32, i32)>,
+    pub at: Option<(i32, i32)>,
     of: Option<(usize, usize)>,
     pub foes: Vec<u32>,
+    /// and how many are still to come
+    pub more: usize,
+    /// the guard who has seen the crate, and how long he takes to come
+    pub eyed: Option<(u32, i32)>,
     wait: f32,
 }
 
@@ -130,7 +143,12 @@ impl Game {
                 );
             }
         }
-        if s.errand.is_none() {
+        if s.errand.is_none() && s.asked >= e.day {
+            if foe.is_some() {
+                let sub = "There will be something more to do tomorrow";
+                v.push(Row::new("📜", "Thou hast done enough for one day", sub));
+            }
+        } else if s.errand.is_none() {
             if let Some(f) = foe {
                 v.push(
                     Row::new(
@@ -215,7 +233,8 @@ impl Game {
         }
         let day = self.sim.economy.day;
         let foe = self.sim.economy.war_of(t).map(|w| w.foe(t));
-        let free = self.sim.economy.strife().errand.is_none();
+        let s = self.sim.economy.strife();
+        let free = s.errand.is_none() && s.asked < day;
         let errand = |task| {
             Some(Errand {
                 task,
@@ -245,6 +264,7 @@ impl Game {
                 );
             }
             "terms" if free && foe == Some(o) => {
+                self.sim.economy.polity.strife.asked = day;
                 self.sim.economy.polity.strife.errand = errand(Task::Terms);
                 self.msg(
                     &format!(
@@ -255,6 +275,7 @@ impl Game {
                 );
             }
             "spy" if free && foe == Some(o) => {
+                self.sim.economy.polity.strife.asked = day;
                 self.sim.economy.polity.strife.errand = errand(Task::Spy);
                 self.msg(
                     &format!(
@@ -271,6 +292,7 @@ impl Game {
                 }
                 self.pl.gold -= CRATE;
                 self.sfx_me(sfx::S_COIN);
+                self.sim.economy.polity.strife.asked = day;
                 self.sim.economy.polity.strife.errand = errand(Task::Crate);
                 self.msg(
                     &format!("It is a small crate, and it does not rattle. \"The well, in {}. If a guard comes near thee, be somebody else.\"", name(o)),
@@ -465,7 +487,12 @@ impl Game {
             let left = (self.field.foes.iter())
                 .filter(|&&id| self.alive(id).is_some())
                 .count();
-            if left == 0 {
+            if left == 0 && self.field.more > 0 {
+                // (two at a time, and a breath in between)
+                self.field.foes.clear();
+                self.field.wait = BREATH;
+                self.field_men(at, b);
+            } else if left == 0 {
                 self.field.foes.clear();
                 self.sim.economy.polity.strife.fought = day;
                 self.pl.gold += FIGHT_PAY;
@@ -487,46 +514,87 @@ impl Game {
                 self.field_clear();
             }
         } else if away < SEEN && fought < day && !self.pl.ghost {
-            let kind = mon_idx(match region_of(b) {
-                0 | 1 => "bandit",
-                2 => "dacoit",
-                _ => "nomad",
-            });
-            let called = format!("a man of {}", name(b));
-            for _ in 0..4 {
-                if let Some(p) = self.free_near(at, 0, 4) {
-                    let id = self.nid();
-                    let mut e =
-                        Ent::new(id, EK::Mon(kind), called.clone(), p.0, p.1, MONS[kind].hp);
-                    e.home = at;
-                    self.ents.push(e);
-                    self.field.foes.push(id);
-                }
-            }
+            // (no more of them than one can hope to stand up to)
+            self.field.more = match self.pl.total_skill() / crate::data::N_SKILLS as i32 {
+                ..=350 => 2,
+                351..=550 => 3,
+                _ => 4,
+            };
+            self.field_men(at, b);
             if !self.field.foes.is_empty() {
                 self.msg(&format!("The men of {} are on the road!", name(b)), C_WARN);
             }
         }
     }
-    /// A guard near by may want to look into what one carries.
+    /// The next two of them.
+    fn field_men(&mut self, at: (i32, i32), b: usize) {
+        let kind = mon_idx(match region_of(b) {
+            0 | 1 => "bandit",
+            2 => "dacoit",
+            _ => "nomad",
+        });
+        let called = format!("a man of {}", name(b));
+        for _ in 0..self.field.more.min(2) {
+            self.field.more -= 1;
+            if let Some(p) = self.free_near(at, 0, 4) {
+                let id = self.nid();
+                let mut e = Ent::new(id, EK::Mon(kind), called.clone(), p.0, p.1, MONS[kind].hp);
+                e.hp = (e.mhp as f32 * WEARY) as i32;
+                e.home = at;
+                self.ents.push(e);
+                self.field.foes.push(id);
+            }
+        }
+    }
+    /// A guard near by may want to look into what one carries. He says so first;
+    /// and whoever is not there any more when he comes is not looked into.
     fn crate_seen(&mut self) {
         let Some(x) = (self.sim.economy.strife().errand).filter(|x| x.task == Task::Crate) else {
+            self.field.eyed = None;
             return;
         };
         if self.trade_town() != Some(x.to) || self.pl.hidden || self.pl.ghost {
+            self.field.eyed = None;
             return;
         }
-        let near = (1..self.ents.len()).find(|&i| {
-            let e = &self.ents[i];
-            e.k == EK::Npc(V_GUARD)
-                && !e.dead
-                && e.fl == self.ents[0].fl
-                && e.dist(self.ents[0].x, self.ents[0].y) < NOSE
-        });
-        let Some(i) = near.filter(|_| self.rng.f() < 0.45) else {
+        let near = |g: &Game, r: f32, who: Option<u32>| {
+            (1..g.ents.len()).find(|&i| {
+                let e = &g.ents[i];
+                e.k == EK::Npc(V_GUARD)
+                    && !e.dead
+                    && who.is_none_or(|id| id == e.id)
+                    && e.fl == g.ents[0].fl
+                    && e.dist(g.ents[0].x, g.ents[0].y) < r
+            })
+        };
+        let Some((id, left)) = self.field.eyed else {
+            let Some(i) = near(self, NOSE, None).filter(|_| self.rng.f() < EYES) else {
+                return;
+            };
+            self.field.eyed = Some((self.ents[i].id, GRACE));
+            self.ents[i].talk("Thou, with the crate! Wait there.", 0xffffffff);
+            self.msg(
+                "A guard has seen the crate, and is coming over. Get away from him!",
+                C_WARN,
+            );
             return;
         };
-        self.ents[i].talk("And what is in the crate?", 0xffffffff);
+        if left > 0 {
+            self.field.eyed = Some((id, left - 1));
+            return;
+        }
+        // (and once he has lost one he does not look again at once)
+        if left < 0 {
+            self.field.eyed = Some((id, left + 1)).filter(|_| left < -1);
+            return;
+        }
+        let Some(i) = near(self, REACH, Some(id)) else {
+            self.field.eyed = Some((id, -12));
+            self.msg("He has lost sight of thee.", C_GOOD);
+            return;
+        };
+        self.field.eyed = None;
+        self.ents[i].talk("And what is in it?", 0xffffffff);
         self.sim.economy.polity.strife.errand = None;
         self.sim.economy.regard(x.to, -0.1);
         let fine = self.pl.gold.min(80);
@@ -597,14 +665,18 @@ mod tests {
         assert!(g.war_marks().iter().any(|m| m.0 == "⚔️"));
         (g.ents[0].x, g.ents[0].y) = (p.0 as f32 + 5.0, p.1 as f32);
         g.wars_tick(1.0);
-        let foes = g.field.foes.clone();
-        assert!(foes.len() >= 3);
         let gold = g.pl.gold;
-        for id in foes {
-            let i = g.alive(id).unwrap();
-            g.kill_mon(i, true);
+        let mut fell = 0;
+        while !g.field.foes.is_empty() {
+            assert!(g.field.foes.len() <= 2);
+            for id in g.field.foes.clone() {
+                let i = g.alive(id).unwrap();
+                g.kill_mon(i, true);
+                fell += 1;
+            }
+            g.wars_tick(10.0);
         }
-        g.wars_tick(1.0);
+        assert!((2..=4).contains(&fell));
         assert!(g.pl.gold >= gold + FIGHT_PAY && (score(&g.sim.economy) - FIGHT_WON).abs() < 1e-3);
         g.wars_tick(1.0);
         assert!(g.field.foes.is_empty(), "once a day");
@@ -641,6 +713,7 @@ mod tests {
         let mut tries = 0;
         while g.sim.economy.war_of(TOWN).is_some() {
             at(&mut g, TOWN);
+            g.sim.economy.polity.strife.asked = -99;
             press(&mut g, TOWN, "feud:terms");
             assert_eq!(g.war_marks()[0].0, "📜");
             at(&mut g, VILLAGE);
@@ -675,6 +748,23 @@ mod tests {
                 g.crate_seen();
             }
             assert_eq!(g.sim.economy.strife().errand.is_none(), caught);
+            if caught {
+                // but whoever goes when he is called is not there to be caught
+                g.sim.economy.polity.strife.asked = -99;
+                at(&mut g, TOWN);
+                press(&mut g, TOWN, "feud:crate");
+                at(&mut g, VILLAGE);
+                while g.field.eyed.is_none() {
+                    g.crate_seen();
+                }
+                let (x, y) = (g.ents[0].x, g.ents[0].y);
+                g.ents[0].x -= 9.0;
+                for _ in 0..8 {
+                    g.crate_seen();
+                }
+                (g.ents[0].x, g.ents[0].y) = (x, y);
+                assert!(g.sim.economy.strife().errand.is_some());
+            }
             if !caught {
                 press(&mut g, VILLAGE, "feud:deliver");
                 assert_eq!(g.pl.gold, 1000 - CRATE + CRATE_PAY);
@@ -688,7 +778,10 @@ mod tests {
         let mut told = false;
         for _ in 0..20 {
             at(&mut g, TOWN);
+            g.sim.economy.polity.strife.asked = -99;
             press(&mut g, TOWN, "feud:spy");
+            // (and once a day is enough)
+            assert!(g.sim.economy.strife().asked == g.sim.economy.day);
             at(&mut g, VILLAGE);
             g.pl.hidden = true;
             press(&mut g, VILLAGE, "feud:deliver");
