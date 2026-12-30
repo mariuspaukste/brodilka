@@ -825,6 +825,14 @@ how it goes. Either throne has errands; a town that is one of theirs has an envo
 its square, and the Emperor's towns can be bought free. Bettany Fathom takes money
 to let one's own caravans by. In the console: `powers`.
 
+Whose turn it is does one of a few things. She sends rice, or her ships after the
+pirates, pays what a town owes him, lights lamps where nothing is the matter, or, when
+she is losing and nothing else has helped, marches. He buys debts, arms the pirates, buys up
+the bread of a town that does too well, has a lie put about between two neighbours (it
+may end in a war), or squeezes the towns he has. Either may offer a truce; he keeps it as
+long as it pays. Serve her well and there is a present on its way, and a price on your
+head. Ask their envoys, or themselves, why they did it.
+
 **Bellwether Moss** (`src/game/moss.rs`) is in Hollowbrook some mornings, with a
 kettle and a heron: tea, a riddle, and what the two thrones will do next (`moss`).
 
@@ -963,6 +971,33 @@ answer the game goes by its own odds. In the console `folk` says what those near
 you think, and by whose word they go; `folk 70` sets it. A quest can ask it, and change
 it: `p:regard()`, `p:think(15)`. A witch lets nothing go by herself: one begs her
 pardon.
+
+### What a day has in it
+
+At dawn it is settled what the day is to bring (`src/fates.rs`, `src/game/fates.rs`):
+by the decision server, asked once the day before about all of it, or by the dice.
+Nobody says which. Why it is what it is can be heard in the street. In the console:
+`fates`, and `fates tale beset`, `fates rival challenge`, `fates bond wed` and so on
+to have one happen now.
+
+- **The teller** (`src/game/teller.rs`) settles what your own tale has in it next. It goes
+  by how hard pressed you have been, how long nothing has happened, your purse, and
+  how the country does: after a bad day come rest and a kindness, after idle ones
+  something comes over the hill. A merchant is beset by robbers, or somebody lies
+  hurt, or a family on the road wants bread; a messenger brings a present; an old woman
+  says, for ten gold, something that is so; robbers want your purse, and may be
+  paid, or fought; or fortune, good or bad, comes to a town near by.
+- **The one who goes the same roads** (`src/game/rival.rs`). There is one other adventurer,
+  always the same, who comes on the second day and remembers all that is said and done
+  between you: ask *What is it between us two?* They set troubles right before you do,
+  ride with you for a day and shoot, bring you things, boast, tell tales about you, steal
+  your purse, ask for a duel, and make it up. Nobody dies of a duel; what was
+  stolen can be won back in one. The Chronicle says where they are and how you stand.
+- **The townsfolk between themselves** (`src/game/lives.rs`) make friends, court, marry in
+  the square, fall out (the sooner where bread is short), make up, and now and then
+  leave town for a while. Two who are something to one another stop for a word the
+  oftener. You may carry a word between two who do not speak, or a flower, or wish
+  them joy. The town's page, under **Cities**, has what is told of it.
 
 ### In the streets
 

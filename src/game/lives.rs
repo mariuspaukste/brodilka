@@ -84,6 +84,8 @@ pub struct Lives {
     next: u32,
     wait: f32,
     petals: f32,
+    /// where the wedding is: the day, the town, and the spot
+    spot: Option<(i64, usize, (i32, i32))>,
     /// those who are away have been put out of sight
     seen_to: bool,
 }
@@ -162,7 +164,9 @@ impl Game {
             for &b in &folk[n + 1..] {
                 let (p, q) = (self.ents[a].home, self.ents[b].home);
                 let d = ((p.0 - q.0) as f32).hypot((p.1 - q.1) as f32);
-                if d < NEAR {
+                // (two of one name would be told of as if they were one)
+                let same = short(&self.ents[a].name) == short(&self.ents[b].name);
+                if d < NEAR && !same {
                     pairs.push((d + 12.0 * self.rng.f(), a, b));
                 }
             }
@@ -526,7 +530,12 @@ impl Game {
         if self.abed(self.ents[i].id) || self.abed(self.ents[j].id) {
             return;
         }
-        let Some(at) = self.street_spots(b.town, 1).first().copied() else {
+        // (one clear spot, and the same all day)
+        let day = b.since;
+        if self.lives.spot.is_none_or(|s| s.0 != day || s.1 != b.town) {
+            self.lives.spot = self.rival_spot(b.town).map(|at| (day, b.town, at));
+        }
+        let Some((_, _, at)) = self.lives.spot else {
             return;
         };
         self.lives.petals = 1.0;
@@ -561,6 +570,13 @@ impl Game {
                 self.ents[k].talk(line, C_LIFE);
             }
         }
+    }
+    /// Where the wedding is, for the map.
+    pub(super) fn wedding_mark(&self) -> Option<(&'static str, String, (f32, f32))> {
+        let b = self.wedding().filter(|_| self.lives.petals > 0.0)?;
+        let at = self.lives.spot?.2;
+        let s = format!("The wedding of {} and {}", short(&b.a), short(&b.b));
+        Some(("💐", s, (at.0 as f32, at.1 as f32)))
     }
     /// Those who have gone off for a while, for `tales_away`.
     pub(super) fn gone_off(&self) -> Vec<u32> {
@@ -996,6 +1012,7 @@ mod tests {
         let (i, j) = (g.person_of(&b.a).unwrap(), g.person_of(&b.b).unwrap());
         let d = g.ents[i].dist(g.ents[j].x, g.ents[j].y);
         assert!(g.weds(g.ents[i].id) && d < 6.0, "{d} {:?} {:?} {:?}", g.ents[i].path, g.ents[j].path, (g.ents[i].tile(), g.ents[j].tile(), g.ents[0].tile()));
+        assert!(g.wedding_mark().is_some());
         let id = stand_by(&mut g, &b.a);
         let i = g.find(id).unwrap();
         g.life_cmd("joy", b.id, id);

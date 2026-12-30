@@ -10,6 +10,9 @@
 //! said) in every skill goes about what a war and a fever give one to do
 //! (`game/wars.rs`, `game/mystery.rs`), each a few times on foot between real
 //! towns, and it says how long each takes and what it brings.
+//! `TALE=1` with any of the first three says what the days have in them
+//! (`game/fates.rs`), and has them stop for whoever is met with, and answer them
+//! one way or another.
 //! (`GOLD=900` begins with so much and unhurtable, to see trade alone;
 //! `TALK=1` tells of every fight and fall.)
 use brodilka::data::{item_idx, ITEMS, MONS};
@@ -31,6 +34,9 @@ struct Life {
     shown: i32,
     start: (i32, i32),
     fell: bool,
+    /// how much of the journal has been read; and how often each was answered
+    read: u32,
+    met: std::collections::BTreeMap<String, u32>,
 }
 
 impl Life {
@@ -40,6 +46,9 @@ impl Life {
     fn step(&mut self) {
         self.g.update(DT);
         self.real += DT;
+        if std::env::var("TALE").is_ok() {
+            self.tale();
+        }
         let q = (self.g.time / DAY * 4.0) as i32;
         if q != self.shown {
             self.shown = q;
@@ -83,6 +92,38 @@ impl Life {
             self.g.pl.war = false;
             self.g.resurrect();
             self.fell = true;
+        }
+    }
+    /// Say what is told, and answer whoever has something to say.
+    fn tale(&mut self) {
+        let from = self.read;
+        for (id, s, col) in self.g.journal.iter().filter(|j| j.0 > from) {
+            self.read = *id;
+            if matches!(*col, brodilka::game::C_LORE | brodilka::game::C_GOLD) {
+                println!("  {:5.2}  {s}", self.g.time / DAY);
+            }
+        }
+        let met = (self.g.teller.on.as_ref())
+            .filter(|m| !m.done && !m.fight)
+            .map(|m| m.ents[0]);
+        let due = (self.g.rival.as_ref()).and_then(|r| r.due);
+        let Some(id) = met.or(self.g.beside.ent.filter(|_| due.is_some())) else {
+            return;
+        };
+        let Some(i) = self.g.find(id) else { return };
+        let (x, y) = self.g.ents[i].tile();
+        if self.g.ents[0].dist(x as f32, y as f32) > 2.5 {
+            if self.g.ents[0].path.is_empty() || self.real % 2.0 < DT {
+                self.g.walk_to(x, y, 1);
+            }
+            return;
+        }
+        let asks: Vec<String> = (self.g.cargo_talk(id))
+            .map_or(vec![], |t| t.1.into_iter().map(|a| a.1).collect());
+        if !asks.is_empty() {
+            let c = asks[(self.real * 7.0) as usize % asks.len()].clone();
+            *self.met.entry(c.clone()).or_default() += 1;
+            self.g.ui_cmd(&c);
         }
     }
     fn over(&self) -> bool {
@@ -872,6 +913,10 @@ fn main() {
         g.pl.gold = n.parse().unwrap();
         g.dev.god = true;
     }
+    if let Ok(n) = std::env::var("SKILL") {
+        let n = n.parse().unwrap();
+        g.pl.skills.iter_mut().for_each(|s| *s = (*s).max(n));
+    }
     let had = g.pl.gold;
     let end = g.time + DAY * arg(2, "3").parse::<f32>().unwrap();
     let (x, y) = g.ents[0].tile();
@@ -897,12 +942,13 @@ fn main() {
         shown: -1,
         start: (x, y),
         fell: false,
+        read: 0,
+        met: Default::default(),
     };
     match arg(1, "fight").as_str() {
         "deeds" => {
-            let skill = std::env::var("SKILL").map_or(500, |s| s.parse().unwrap());
-            for s in l.g.pl.skills.iter_mut() {
-                *s = (*s).max(skill);
+            if std::env::var("SKILL").is_err() {
+                l.g.pl.skills.iter_mut().for_each(|s| *s = (*s).max(500));
             }
             l.g.pl
                 .pack
@@ -915,6 +961,7 @@ fn main() {
         "vans" => l.trader(true),
         _ => l.fighter(),
     }
+    println!("answered: {:?}\n{}", l.met, l.g.console("fates"));
     let w = l.worth();
     println!(
         "{w} gold after {:.0} minutes: {:.0} an hour",

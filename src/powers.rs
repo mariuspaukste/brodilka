@@ -689,7 +689,7 @@ impl Powers {
     /// The same, as an old woman by the road has it (`game/teller.rs`).
     pub fn foretell(&self, e: &Economy) -> String {
         (self.ahead(e)).map_or(String::new(), |(when, s, _)| {
-            format!("I have seen it written, for {when}: {s}")
+            format!("I have seen what will be told {when}. {s}")
         })
     }
     /// What has been foretold is not to be changed any more, whatever anybody

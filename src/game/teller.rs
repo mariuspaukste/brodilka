@@ -316,7 +316,7 @@ impl Game {
     pub(super) fn meeting_place(&mut self, wild: bool) -> Option<(i32, i32)> {
         let (px, py) = self.ents[0].tile();
         let w = self.walker(0);
-        for _ in 0..24 {
+        for n in 0..24 {
             let a = self.rng.f() * std::f32::consts::TAU;
             let r = self.rng.range(NEAR.0, NEAR.1) as f32;
             let (x, y) = (px + (a.cos() * r) as i32, py + (a.sin() * r) as i32);
@@ -331,6 +331,7 @@ impl Game {
                 })
             }) && m.reach[idx(x, y)]
                 && !(wild && self.near_guarded((x, y), 6))
+                && (n > 15 || self.in_view((x, y)))
                 && !self.posts.iter().any(|p| {
                     (p.spot.0 - x).abs().max((p.spot.1 - y).abs()) < 4
                 })
@@ -746,7 +747,7 @@ impl Game {
             self.pl.add(it);
             l
         };
-        self.msg(&format!("There is {what} in it, and a letter, from {from}. \"I heard how it went. It went like that for me too, once.\""), C_GOLD);
+        self.msg(&format!("He has {what} for thee, and a letter, from {from}. \"I heard how it went. It went like that for me too, once.\""), C_GOLD);
         self.ents[i].talk("Sign here. Anything will do.", 0xf0ead8ff);
     }
     /// Something that is so, and that it is of use to know.
@@ -785,7 +786,7 @@ impl Game {
         let k = self.rng.range(0, v.len() as i32 - 1) as usize;
         let s = v.swap_remove(k);
         // (what has been told of tomorrow is so)
-        if s.starts_with("I have seen it written") {
+        if s.starts_with("I have seen what will") {
             self.sim.powers.swear(&self.sim.economy);
         }
         s

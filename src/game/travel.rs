@@ -443,6 +443,7 @@ impl Game {
         v.extend(self.case_marks());
         v.extend(self.met_marks());
         v.extend(self.rival_mark());
+        v.extend(self.wedding_mark());
         v.extend(self.cargo_rows());
         for t in &self.travels {
             let Some(i) = t.members.iter().find_map(|&id| self.alive(id)) else {

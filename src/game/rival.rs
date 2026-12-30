@@ -208,7 +208,7 @@ impl Game {
     pub(crate) fn is_rival(&self, id: u32) -> bool {
         self.beside.ent == Some(id) || self.beside.foe == Some(id)
     }
-    /// How they go about: a coat of their own colour, a sword, and a feather.
+    /// How they go about: a coat of their own colour, a headcloth, and a sword.
     pub(crate) fn rival_look(&self, l: &mut crate::bake::Look) {
         let Some(r) = &self.rival else { return };
         let coats = [
@@ -226,7 +226,7 @@ impl Game {
         n.sash = sash;
         n.boots = 0x3a2418ff;
         n.hair = [0x2c1c14ff, 0x8a3c18ff, 0xd8b060ff, 0x18141cff][r.coat as usize % 4];
-        n.hat = coat;
+        n.turban = sash;
         n.weapon = crate::bake::Weapon::Sword;
         *l = n;
     }
@@ -463,7 +463,7 @@ impl Game {
                 self.pl.gold -= took;
                 r.purse = took;
                 r.note(day, format!("{} took {took} gold out of the traveller's purse.", r.first()));
-                told = Some((format!("Thy purse is lighter by {took} gold, and there is a feather in it. {n} wears a hat with a feather. {} did not even take the trouble to deny it.", cap(he)), C_WARN));
+                told = Some((format!("Thy purse is lighter by {took} gold, and there is a feather in it. {n} wears one like it behind the ear. {} did not even take the trouble to deny it.", cap(he)), C_WARN));
             }
             _ => {
                 let towns: Vec<usize> = (0..TOWNS)
@@ -497,20 +497,34 @@ impl Game {
         self.beside.ent = Some(id);
         id
     }
+    /// Is there no house in front of (x, y), as one looks at it?
+    pub(super) fn in_view(&self, (x, y): (i32, i32)) -> bool {
+        (1..7).all(|k| {
+            [(k, k), (k, 0), (0, k), (k, k - 1), (k - 1, k)]
+                .iter()
+                .all(|d| self.map.building_at(x + d.0, y + d.1).is_none())
+        })
+    }
     /// A place in the square of town `t`.
-    fn rival_spot(&self, t: usize) -> Option<(i32, i32)> {
+    pub(super) fn rival_spot(&self, t: usize) -> Option<(i32, i32)> {
         let (cx, cy) = self.map.city_mid(t);
-        (4..18i32)
+        // (where they can be seen, if there is such a place)
+        let mut may = (4..18i32)
             .flat_map(|r| (-r..=r).flat_map(move |a| [(a, r), (r, a), (a, -r), (-r, a)]))
             .map(|(a, b)| (cx + a, cy + b))
-            .find(|&(x, y)| {
+            .filter(|&(x, y)| {
                 inb(x, y)
                     && self.map.passable(x, y)
                     && self.map.reach[idx(x, y)]
                     && self.map.obj(x, y) == 0
                     && self.map.building_at(x, y).is_none()
                     && (self.ents.iter()).all(|e| e.dead || e.dist(x as f32, y as f32) > 2.0)
-            })
+            });
+        let first = may.next()?;
+        Some(first)
+            .filter(|&p| self.in_view(p))
+            .or_else(|| may.find(|&p| self.in_view(p)))
+            .or(Some(first))
     }
     pub(super) fn rival_tick(&mut self, dt: f32) {
         if self.beside.ended.is_some() {
@@ -591,7 +605,7 @@ impl Game {
                             if let Some(i) = self.alive(id) {
                                 let line = match m {
                                     CHALLENGE => "There thou art! Hast thou a sword on thee, or only an opinion?",
-                                    MEND => "Wait. I have not come to fight. I have even left my hat on.",
+                                    MEND => "Wait. I have not come to fight. I have even washed.",
                                     JOIN => "I am bored. Where are we going?",
                                     _ => "Hold on! I had two of these!",
                                 };
@@ -757,7 +771,7 @@ impl Game {
             self.pl.fame += 150;
             self.sfx_me(sfx::S_COIN);
             let more = if back > 0 { ", and what was thine is with it" } else { "" };
-            self.msg(&format!("{} sits down in the road, and laughs, and holds {} side. There are {gold} gold in the hat{more}.", r.name, r.his()), C_GOLD);
+            self.msg(&format!("{} sits down in the road, and laughs, and holds {} side. There are {gold} gold for thee{more}.", r.name, r.his()), C_GOLD);
             line = "Again. Tomorrow. No: next week.";
         } else {
             r.duels.1 += 1;
@@ -1121,7 +1135,7 @@ mod tests {
             g.ui_cmd("rival:duel");
             let foe = g.beside.foe.unwrap();
             let i = g.alive(foe).unwrap();
-            assert_eq!(g.look_for(i).unwrap().hat, g.look_for(i).unwrap().body);
+            assert!(g.look_for(i).unwrap().sash == g.look_for(i).unwrap().turban);
             if won {
                 g.damage(i, 10_000, true);
                 assert!(!g.ents[i].dead && g.ents[i].hp == 1);

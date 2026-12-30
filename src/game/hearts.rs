@@ -835,7 +835,8 @@ impl Game {
     /// Who thinks best of the player, if anybody thinks well of them.
     pub(super) fn best_friend(&self) -> Option<String> {
         (self.hearts.of.iter())
-            .filter(|(_, h)| h.regard >= SHOWN)
+            // (things have no friends, whatever has been said before them)
+            .filter(|(k, h)| h.regard >= SHOWN && k.starts_with(char::is_uppercase))
             .max_by_key(|(_, h)| h.regard)
             .and_then(|(k, _)| k.split('@').next().map(String::from))
     }

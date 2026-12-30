@@ -1,7 +1,8 @@
 # The decision server
 
 A small Cloudflare Worker that lets a decision model (Clef-flash, on Workers AI)
-choose what the town councils of Brodilka do, and its townsfolk. **The game does not need it**:
+choose what the town councils of Brodilka do, its townsfolk, the two thrones, the
+player's rival, and what the player's own tale has in it next. **The game does not need it**:
 without it, or when it is slow, away, or has used up the day's free allowance,
 they go by the game's own arithmetic and dice.
 
@@ -18,7 +19,7 @@ they go by the game's own arithmetic and dice.
 From then on it is put online again by itself with each change to the repository.
 If it was made another way it is not: join it to the repository under its
 **Settings → Builds → Connect** (branch `main`), with the same root directory. The page at its address says
-under `asks` what it can be asked; an old one does not say `envoys`. (The game
+under `asks` what it can be asked; an old one does not say `fates`. (The game
 gets on with an old one: it decides for itself what that does not know of.)
 
 ## Join the game to it
@@ -30,7 +31,8 @@ In the game's console (the `~` key, or Help → Console):
 This is for the one device, to try it. For everybody, put the same address in
 `MIND_AT` in `web/main.js`. `mind` alone says how it is doing, `mind off` stops
 asking, and `economy council` says what each council has settled on, and whether
-by the server or the dice; `folk` says the same of the people near you.
+by the server or the dice; `folk` says the same of the people near you, and
+`fates` of what is settled once a day.
 
 ## What it costs
 
@@ -44,6 +46,10 @@ billed.
 How the towns stand (their names, money, bread, troubles, who rules them, and how
 they are with one neighbour, a war included), and of up to five
 townsfolk near the player their name, trade and how much they like the player.
+Once in a day of the game, also some short sentences on how the player does (such as
+"The traveller has a full purse"), how the two thrones stand, what has passed between
+the player and their rival, and how it is between some of the townsfolk.
+
 Nothing says who the player is. Nothing is kept here. Cloudflare sees the player's address, as any
 web server does.
 

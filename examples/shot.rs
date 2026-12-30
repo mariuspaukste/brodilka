@@ -284,6 +284,28 @@ fn main() {
             p.fl = fl;
             p.path.clear();
         }
+        // SHOT_DO="fates rival join;…": lines for the console, and then
+        // SHOT_SECS (40) seconds of play, to see what comes of them
+        if let Ok(v) = std::env::var("SHOT_DO") {
+            g.dev.god = true;
+            // (nothing else is to come by in the meantime)
+            g.spawners.iter_mut().for_each(|s| s.t = 1e9);
+            g.ents.retain(|e| !matches!(e.k, brodilka::game::EK::Mon(_)));
+            g.update(0.05);
+            for c in v.split(';') {
+                eprintln!("{c}: {}", g.console(c));
+            }
+            let n: f32 = std::env::var("SHOT_SECS").map_or(40.0, |n| n.parse().unwrap());
+            for _ in 0..(n * 20.0) as i32 {
+                g.update(0.05);
+            }
+            for j in g.journal.iter().rev().take(6) {
+                eprintln!("  {}", j.1);
+            }
+            for e in g.ents.iter().filter(|e| e.dist(x as f32, y as f32) < 15.0) {
+                eprintln!("  {} at {:.0} {:.0}: {}", e.name, e.x, e.y, e.say.text);
+            }
+        }
         // SHOT_HERD: an elephant herd gathered on the ground beside the
         // player, one at its meal (prints where the herds are)
         if std::env::var("SHOT_HERD").is_ok() {
