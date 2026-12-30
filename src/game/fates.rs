@@ -1,6 +1,6 @@
 //! What is settled once a day, at dawn (`crate::fates`): what the player's own
 //! tale has in it (`teller.rs`), what the one who goes the same roads does
-//! (`rival.rs`), and what the two thrones do (`powers.rs`).
+//! (`rival.rs`), what becomes of the townsfolk (`lives.rs`), and what the two thrones do (`powers.rs`).
 //!
 //! In the second half of each day the page may ask the decision server about
 //! the next, all of it in one question.
@@ -25,6 +25,7 @@ impl Game {
         }
         self.teller_tick(dt);
         self.rival_tick(dt);
+        self.lives_tick(dt);
     }
     fn fates_settle(&mut self, day: i64) {
         let p = &mut self.sim.powers;
@@ -36,6 +37,7 @@ impl Game {
             self.tale_begins(m, day);
         }
         self.rival_day(day);
+        self.lives_day(day);
     }
 
     /// What the server is to be asked about tomorrow; once a day, in the
@@ -53,6 +55,7 @@ impl Game {
         let mut v: Vec<String> = vec![];
         v.extend(asked(TALE, 0, &self.tale_facts(), &self.tale_may()));
         v.extend(asked(RIVAL, 0, &self.rival_facts(), &self.rival_may()));
+        v.extend(self.lives_asked(next));
         let (p, e) = (&self.sim.powers, &self.sim.economy);
         for (kind, side) in [(LOTUS, crate::powers::LOTUS), (COUNTED, crate::powers::COUNTED)] {
             if p.moves_on(next, side) {
@@ -95,6 +98,12 @@ impl Game {
             self.rival_does(m, day);
         }
         let t = &self.teller;
+        if let ["bond", m] = a[..] {
+            let Some(m) = KINDS[crate::fates::BOND].1.iter().position(|x| *x == m) else {
+                return format!("one of: {}", KINDS[crate::fates::BOND].1.join(" "));
+            };
+            return self.lives_console(m);
+        }
         let (told, own) = self.fates.word.drawn;
         let tale = KINDS[TALE].1;
         let rival = self.rival.as_ref().map_or(String::new(), |r| {

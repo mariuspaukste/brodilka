@@ -37,6 +37,7 @@ pub mod lamp;
 pub mod leap;
 pub mod library;
 pub mod lines;
+pub mod lives;
 pub mod locks;
 pub mod magic;
 pub mod mahout;
@@ -1142,6 +1143,8 @@ pub struct Game {
     /// the one who goes the same roads (`game/rival.rs`)
     pub rival: Option<rival::Rival>,
     pub beside: rival::Beside,
+    /// what the townsfolk are to one another (`game/lives.rs`)
+    pub lives: lives::Lives,
     /// she who is only passing through (`game/moss.rs`)
     pub moss: moss::Moss,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
@@ -1446,6 +1449,7 @@ impl Game {
             teller: Default::default(),
             rival: None,
             beside: Default::default(),
+            lives: Default::default(),
             moss: Default::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
@@ -4063,7 +4067,7 @@ impl Game {
         // (whoever runs, runs)
         let pace = if self.ents[i].running { 3.7 } else { 2.0 };
         self.move_ent(i, pace, dt);
-        if self.occupied_in_street(self.ents[i].id) {
+        if self.occupied_in_street(self.ents[i].id) || self.weds(self.ents[i].id) {
             return;
         }
         // Gloamhold's folk stop and turn to watch whoever comes near, all
@@ -5213,6 +5217,9 @@ impl Game {
                                     own.extend(e.council_said(t).map(String::from));
                                     own.extend(e.polity_said(t));
                                 }
+                            }
+                            if self.at_large(i) {
+                                own.extend(self.life_says(i).into_iter().flat_map(|s| [s.clone(), s]));
                             }
                             if let Some(l) = woken {
                                 self.ents[i].talk(l, 0xf0ead8ff);

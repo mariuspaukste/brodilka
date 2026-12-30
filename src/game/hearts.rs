@@ -112,7 +112,7 @@ fn courage(v: usize) -> f32 {
 }
 
 impl Game {
-    fn heart_key(&self, i: usize) -> String {
+    pub(super) fn heart_key(&self, i: usize) -> String {
         let e = &self.ents[i];
         let name: String = e.name.chars().filter(|c| !"=;|,@".contains(*c)).collect();
         // (a witch's hut does not stay where it was)

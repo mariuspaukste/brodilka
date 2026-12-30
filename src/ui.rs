@@ -1104,6 +1104,9 @@ impl Game {
                 for (l, cmd) in self.watch_asks(i) {
                     w.foot(&l, &cmd);
                 }
+                for (l, cmd) in self.life_asks(i) {
+                    w.foot(&l, &cmd);
+                }
                 for (l, cmd) in self.heart_asks(i) {
                     w.foot(&l, &cmd);
                 }
@@ -1907,6 +1910,10 @@ impl Game {
             "feud" => {
                 let what = arg(1).to_string();
                 self.war_cmd(&what, num(2).max(0) as usize, num(3).max(0) as usize);
+            }
+            "life" => {
+                let what = arg(1).to_string();
+                self.life_cmd(&what, num(2).max(0) as u32, num(3) as u32);
             }
             "rival" => {
                 let what = arg(1).to_string();

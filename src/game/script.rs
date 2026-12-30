@@ -1647,6 +1647,7 @@ impl Game {
             .filter_map(|n| self.person(n))
             .map(|i| self.ents[i].id)
             .collect();
+        self.tales.away.extend(self.gone_off());
         // (and who is upon the stage is not also in the third row)
         if let Some(i) = self.fourth_on().and_then(|n| self.person(n)) {
             self.tales.away.push(self.ents[i].id);

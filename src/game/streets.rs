@@ -435,8 +435,12 @@ impl Game {
         for (n, &a) in near.iter().enumerate() {
             for &b in &near[n + 1..] {
                 let d = self.ents[a].dist(self.ents[b].x, self.ents[b].y);
-                if d < APART && best.is_none_or(|q| d < q.0) {
-                    best = Some((d, a, b));
+                // (the sooner, if they are something to one another: `lives.rs`)
+                if d < APART && best.is_none_or(|q| d < q.0 + 5.0) {
+                    let d = d - self.drawn_to(a, b);
+                    if best.is_none_or(|q| d < q.0) {
+                        best = Some((d, a, b));
+                    }
                 }
             }
         }
@@ -449,7 +453,8 @@ impl Game {
         if p.len() > APART as usize + 3 {
             return false;
         }
-        let lines = self.words(a, b);
+        let theirs = self.bond_words(a, b).filter(|_| self.rng.chance(0.75));
+        let lines = theirs.unwrap_or_else(|| self.words(a, b));
         self.ents[a].path = p;
         self.ents[b].path.truncate(1);
         let who = [self.ents[a].id, self.ents[b].id];

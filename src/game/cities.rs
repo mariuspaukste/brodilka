@@ -170,6 +170,7 @@ impl Game {
             r.bar = (feel + 1.0) / 2.0;
             w.rows.push(r.btn("Open", &format!("city:{o}")));
         }
+        w.rows.extend(self.life_rows(t));
         let notes = &e.polity.notes[t];
         if notes.is_empty() {
             w.rows
