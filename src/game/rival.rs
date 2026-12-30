@@ -403,7 +403,16 @@ impl Game {
                 if let Some(k) = deed {
                     let what = (self.sim.economy.troubles.iter())
                         .find(|t| t.key == k)
-                        .map(|t| t.told(t.kind().name).to_lowercase());
+                        .map(|t| {
+                            let w = t.told(t.kind().name);
+                            // (a town's own name keeps its great letter)
+                            match w.chars().next() {
+                                Some(c) if !t.kind().name.starts_with('{') => {
+                                    c.to_lowercase().chain(w.chars().skip(1)).collect()
+                                }
+                                _ => w,
+                            }
+                        });
                     self.sim.economy.end(k);
                     r.town = k.1;
                     r.fame += 120;

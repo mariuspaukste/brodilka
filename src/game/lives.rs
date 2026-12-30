@@ -273,7 +273,9 @@ impl Game {
                 }
             }
         }
-        if free && matches!(b.tie, Known | Friends) {
+        // (one pair at a time: the town can only talk of so much)
+        let other = (self.lives.bonds.iter()).any(|x| x.town == b.town && x.tie == Courting);
+        if free && !other && matches!(b.tie, Known | Friends) {
             v.push(COURT);
         }
         v
@@ -451,7 +453,13 @@ impl Game {
             }
             COURT => {
                 to(Courting);
-                (format!("{x} has been seen with a clean collar, outside where {y} lives."), true)
+                let s = match self.rng.range(0, 3) {
+                    0 => format!("{x} has been seen with a clean collar, outside where {y} lives."),
+                    1 => format!("{x} has bought a ribbon, and has asked three people what colour {y} likes."),
+                    2 => format!("{y} and {x} were seen by the well. The buckets were empty when they came home."),
+                    _ => format!("{x} has written a poem. {y} has read it, and has come out of the house again all the same."),
+                };
+                (s, true)
             }
             WED => {
                 to(Married);
