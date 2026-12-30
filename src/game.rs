@@ -90,6 +90,7 @@ pub mod mystery;
 pub mod pit;
 pub mod race;
 pub mod revel;
+pub mod rival;
 pub mod saltgrave;
 pub mod shadow;
 pub mod shows;
@@ -1138,6 +1139,9 @@ pub struct Game {
     /// (`game/fates.rs`, `game/teller.rs`)
     pub fates: fates::Fates,
     pub teller: teller::Teller,
+    /// the one who goes the same roads (`game/rival.rs`)
+    pub rival: Option<rival::Rival>,
+    pub beside: rival::Beside,
     /// she who is only passing through (`game/moss.rs`)
     pub moss: moss::Moss,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
@@ -1440,6 +1444,8 @@ impl Game {
             thrones: Default::default(),
             fates: Default::default(),
             teller: Default::default(),
+            rival: None,
+            beside: Default::default(),
             moss: Default::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
@@ -2275,7 +2281,8 @@ impl Game {
                 continue;
             }
             // (whoever waits for the player waits: `teller.rs`)
-            if self.is_met(self.ents[i].id) && self.ents[i].path.is_empty() {
+            let waits = self.is_met(self.ents[i].id) || self.beside.ent == Some(self.ents[i].id);
+            if waits && self.ents[i].path.is_empty() {
                 continue;
             }
             // (nor does the money-changer leave his table)
@@ -3570,6 +3577,7 @@ impl Game {
             return;
         }
         let dmg = self.nemesis_hide(i, dmg);
+        let dmg = self.duel_spares(i, dmg);
         // a sleeping vampire, struck, wakes (`vampire.rs`)
         if by_player {
             self.vampire_wakes(i);
@@ -3635,6 +3643,7 @@ impl Game {
         if self.furious() {
             dmg += dmg / 4;
         }
+        dmg = self.duel_spares_me(dmg);
         // being hit interrupts bandaging sometimes, and spells always
         if let Action::Cast { .. } = self.pl.action {
             if self.rng.chance(0.5) {

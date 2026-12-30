@@ -1,10 +1,11 @@
 //! What is settled once a day, at dawn (`crate::fates`): what the player's own
-//! tale has in it (`teller.rs`), and what the two thrones do (`powers.rs`).
+//! tale has in it (`teller.rs`), what the one who goes the same roads does
+//! (`rival.rs`), and what the two thrones do (`powers.rs`).
 //!
 //! In the second half of each day the page may ask the decision server about
 //! the next, all of it in one question.
 use super::*;
-use crate::fates::{asked, Word, COUNTED, LOTUS, TALE};
+use crate::fates::{asked, Word, COUNTED, KINDS, LOTUS, RIVAL, TALE};
 use crate::sim::{Sim, DAY};
 
 #[derive(Default)]
@@ -23,6 +24,7 @@ impl Game {
             self.fates_settle(day);
         }
         self.teller_tick(dt);
+        self.rival_tick(dt);
     }
     fn fates_settle(&mut self, day: i64) {
         let p = &mut self.sim.powers;
@@ -33,6 +35,7 @@ impl Game {
         if let Some(m) = (self.fates.word).settle((TALE, 0, day), &may, &own, lot) {
             self.tale_begins(m, day);
         }
+        self.rival_day(day);
     }
 
     /// What the server is to be asked about tomorrow; once a day, in the
@@ -49,6 +52,7 @@ impl Game {
         self.fates.word.asked = Some(next);
         let mut v: Vec<String> = vec![];
         v.extend(asked(TALE, 0, &self.tale_facts(), &self.tale_may()));
+        v.extend(asked(RIVAL, 0, &self.rival_facts(), &self.rival_may()));
         let (p, e) = (&self.sim.powers, &self.sim.economy);
         for (kind, side) in [(LOTUS, crate::powers::LOTUS), (COUNTED, crate::powers::COUNTED)] {
             if p.moves_on(next, side) {
@@ -75,17 +79,29 @@ impl Game {
     pub(super) fn fates_console(&mut self, a: &[&str]) -> String {
         let day = Sim::day(self.time);
         if let ["tale", m] = a[..] {
-            let Some(m) = crate::fates::KINDS[TALE].1.iter().position(|x| *x == m) else {
-                return format!("one of: {}", crate::fates::KINDS[TALE].1.join(" "));
+            let Some(m) = KINDS[TALE].1.iter().position(|x| *x == m) else {
+                return format!("one of: {}", KINDS[TALE].1.join(" "));
             };
             self.tale_begins(m, day);
             self.teller.hurry();
         }
+        if let ["rival", m] = a[..] {
+            if self.rival.is_none() {
+                self.rival_day(day.max(1));
+            }
+            let Some(m) = KINDS[RIVAL].1.iter().position(|x| *x == m) else {
+                return format!("one of: {}", KINDS[RIVAL].1.join(" "));
+            };
+            self.rival_does(m, day);
+        }
         let t = &self.teller;
         let (told, own) = self.fates.word.drawn;
-        let tale = crate::fates::KINDS[TALE].1;
+        let tale = KINDS[TALE].1;
+        let rival = self.rival.as_ref().map_or(String::new(), |r| {
+            format!(" · {}, {} ({}), last: {}", r.name, r.word(), r.regard, KINDS[RIVAL].1[r.last[0]])
+        });
         format!(
-            "strain {:.2} · {} idle days · the last three: {} · due: {} · {told} settled on the server's word, {own} by the dice",
+            "strain {:.2} · {} idle days · the last three: {} · due: {} · {told} settled on the server's word, {own} by the dice{rival}",
             t.strain,
             t.idle,
             t.last.map(|m| tale[m]).join(", "),

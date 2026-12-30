@@ -235,6 +235,7 @@ impl Game {
             && !self.street.ents.iter().any(|s| s.0 == e.id)
             && !self.in_halls(e.id)
             && !self.is_met(e.id)
+            && !self.is_rival(e.id)
             && !self.posts.iter().any(|p| p.ents.contains(&e.id))
             && self.dance_talk(e.id).is_none()
     }

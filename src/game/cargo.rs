@@ -1027,6 +1027,7 @@ impl Game {
         if let Some(t) = (self.street_talk(id))
             .or_else(|| self.halls_talk(id))
             .or_else(|| self.met_talk(id))
+            .or_else(|| self.rival_talk(id))
          {
             return Some(t);
         }

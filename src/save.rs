@@ -78,6 +78,9 @@ impl Game {
         kv("revel", self.revel_line());
         kv("thrones", self.thrones_line());
         kv("teller", self.teller_line());
+        if let Some(r) = &self.rival {
+            kv("rival", r.save());
+        }
         kv("karma", pl.karma.to_string());
         kv("fame", pl.fame.to_string());
         kv("kills", pl.kills.to_string());
@@ -264,6 +267,7 @@ impl Game {
         let mut revel = crate::game::revel::Revel::default();
         let mut thrones = crate::game::thrones::Thrones::default();
         let mut teller = crate::game::teller::Teller::default();
+        let mut rival = None;
         let mut robbed = vec![];
         let mut count_slain = false;
         for line in s.lines() {
@@ -343,6 +347,7 @@ impl Game {
                 "alchemy" => Game::alchemy_from(&mut pl, v),
                 "revel" => revel = Game::revel_from(v),
                 "thrones" => thrones = Game::thrones_from(v),
+                "rival" => rival = crate::game::rival::Rival::load(v),
                 "teller" => teller = Game::teller_from(v),
                 "kiss" => {
                     pl.kiss = v
@@ -545,6 +550,8 @@ impl Game {
         self.revel = revel;
         self.thrones = thrones;
         self.teller = teller;
+        self.rival = rival;
+        self.beside = Default::default();
         self.fates = Default::default();
         self.moss = Default::default();
         self.pl.gold += race.1;

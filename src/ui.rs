@@ -843,6 +843,7 @@ impl Game {
                     row.bar = share;
                     w.rows.push(row);
                 }
+                w.rows.extend(self.rival_row());
                 // the two thrones, and the sea between them (`powers.rs`)
                 {
                     use crate::economy::{name, there, TOWNS};
@@ -1906,6 +1907,10 @@ impl Game {
             "feud" => {
                 let what = arg(1).to_string();
                 self.war_cmd(&what, num(2).max(0) as usize, num(3).max(0) as usize);
+            }
+            "rival" => {
+                let what = arg(1).to_string();
+                self.rival_cmd(&what);
             }
             "met" => {
                 let what = arg(1).to_string();

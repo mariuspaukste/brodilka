@@ -591,6 +591,7 @@ impl Game {
                 ]);
             }
         }
+        all.extend(self.rival_gossip());
         // (what the two thrones are about, and why: `powers.rs`)
         let side = self.rng.range(0, 1) as usize;
         let why = &self.sim.powers.why[side];

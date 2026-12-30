@@ -1931,6 +1931,10 @@ impl Game {
             let r = self.map.realm(e.home.0, e.home.1);
             l = child_look(&l, e, !matches!(r, R_NORTH | R_NORSE | R_ROME | R_VELA));
         }
+        if self.is_rival(e.id) {
+            self.rival_look(&mut l);
+            return Some(l);
+        }
         if self.is_thief(e.id) {
             l = thieves::thief_look(&l, self.thieves.nobody == Some(e.id));
         }
