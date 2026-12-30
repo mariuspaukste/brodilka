@@ -315,7 +315,7 @@ impl Economy {
     pub fn feeling(&self, a: usize, b: usize) -> f32 {
         self.polity.feel[a][b]
     }
-    pub(super) fn warm(&mut self, a: usize, b: usize, by: f32) {
+    pub(crate) fn warm(&mut self, a: usize, b: usize, by: f32) {
         let v = (self.polity.feel[a][b] + by).clamp(-1.0, 1.0);
         self.polity.feel[a][b] = v;
         self.polity.feel[b][a] = v;

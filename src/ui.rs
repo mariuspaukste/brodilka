@@ -1907,6 +1907,10 @@ impl Game {
                 let what = arg(1).to_string();
                 self.war_cmd(&what, num(2).max(0) as usize, num(3).max(0) as usize);
             }
+            "met" => {
+                let what = arg(1).to_string();
+                self.met_cmd(&what);
+            }
             "spy" => self.spy_cmd(num(1).max(0) as usize, num(2).max(0) as usize),
             "follow" => self.follow_city(num(1).max(0) as usize),
             "back_house" => self.back_house(num(1).max(0) as usize, num(2).max(0) as usize),

@@ -591,6 +591,19 @@ impl Game {
                 ]);
             }
         }
+        // (what the two thrones are about, and why: `powers.rs`)
+        let side = self.rng.range(0, 1) as usize;
+        let why = &self.sim.powers.why[side];
+        if !why.is_empty() {
+            let who = ["the Empress", "the Emperor"][side];
+            all.push(vec![
+                format!("I heard why {who} did it."),
+                "Did what?".into(),
+                why.clone(),
+                "And who told thee that?".into(),
+                "Everybody. Separately.".into(),
+            ]);
+        }
         let day = crate::sim::Sim::day(self.time);
         let pick = self.rng.next_u32();
         if let Some(s) = self.sim.rumour(day, pick) {

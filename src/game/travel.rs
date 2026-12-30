@@ -441,6 +441,7 @@ impl Game {
         v.extend(self.trouble_rows());
         v.extend(self.war_marks());
         v.extend(self.case_marks());
+        v.extend(self.met_marks());
         v.extend(self.cargo_rows());
         for t in &self.travels {
             let Some(i) = t.members.iter().find_map(|&id| self.alive(id)) else {

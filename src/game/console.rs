@@ -67,6 +67,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "[regard]",
         "what those near by think of you (-100 to 100), and who says what they will do; or set it",
     ),
+    (
+        "fates",
+        "[tale|rival|bond MOVE]",
+        "what is settled once a day: how thy tale goes, thy rival, and the townsfolk; or have one of it happen now",
+    ),
     ("mind", "[on|off|address]", "the decision server the councils ask: whether it answers, and where it is"),
     ("where", "", "where you stand: tile, realm, ground"),
     (
@@ -767,6 +772,7 @@ impl Game {
             "economy" | "market" => self.economy_console(a),
             "witch" => self.witch_console(a),
             "folk" => self.folk_console(a),
+            "fates" => self.fates_console(a),
             "streets" => self.streets_console(a),
             "rounds" => self.rounds_console(),
             "thief" => self.thieves_console(a),

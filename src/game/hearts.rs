@@ -234,6 +234,7 @@ impl Game {
             && !(self.fair.iter()).any(|f| f.cast.iter().any(|c| c.0 == e.id))
             && !self.street.ents.iter().any(|s| s.0 == e.id)
             && !self.in_halls(e.id)
+            && !self.is_met(e.id)
             && !self.posts.iter().any(|p| p.ents.contains(&e.id))
             && self.dance_talk(e.id).is_none()
     }
@@ -829,6 +830,14 @@ impl Game {
     }
 
     // -------------------------------------------------- kept, and shown
+
+    /// Who thinks best of the player, if anybody thinks well of them.
+    pub(super) fn best_friend(&self) -> Option<String> {
+        (self.hearts.of.iter())
+            .filter(|(_, h)| h.regard >= SHOWN)
+            .max_by_key(|(_, h)| h.regard)
+            .and_then(|(k, _)| k.split('@').next().map(String::from))
+    }
 
     pub fn hearts_line(&self) -> String {
         let one = |(k, h): (&String, &Heart)| {

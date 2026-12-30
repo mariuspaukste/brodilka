@@ -207,6 +207,7 @@ impl Game {
             }
             "war" => {
                 let f = self.sim.powers.foresee(&self.sim.economy);
+                self.sim.powers.swear(&self.sim.economy);
                 format!("She lifts the lid of the kettle, and reads what is written on the inside of it. \"{}. Hm. It is badly spelt. Thou couldst do something about that, if thou wert quick. Or thou couldst have a biscuit. The world is held up by people who did the one after the other.\"", f.replace('"', "'").trim_end_matches('.'))
             }
             "riddle" => {

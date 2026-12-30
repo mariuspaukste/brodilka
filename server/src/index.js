@@ -1,8 +1,9 @@
 // The decision server of Brodilka: a Cloudflare Worker that asks a decision
 // model (Clef-flash, on Workers AI) what the councils of the game's towns
-// would do, and its townsfolk. The game says how each stands; this says how
+// would do, its townsfolk, and those who settle something once a day: the
+// storyteller, the two thrones, the player's rival. The game says how each stands; this says how
 // likely each move is; the game draws the lot and reckons what comes of it
-// (src/economy/council.rs, src/game/hearts.rs).
+// (src/economy/council.rs, src/game/hearts.rs, src/fates.rs).
 //
 // The game never needs it. When the day's free allowance is used up this
 // says so, and until when, and the games out there leave it alone till then
@@ -67,9 +68,80 @@ const ASKS = {
   haggle: 'The traveller asks for a better price in their shop. What would they most likely do?',
   meet: 'The traveller comes by in the street. What would they most likely do?',
 };
-const MOST_TOWNS = 12, MOST_FOLK = 5, MOST_BYTES = 16000;
+// What is decided once a day by somebody else (src/fates.rs): who asks, and
+// what each may do. The game sends the facts, in short plain sentences.
+const FATES = {
+  tale: {
+    ask: 'The storyteller of a grim old fantasy game settles what one traveller meets with tomorrow. A good tale goes up and down: after danger, rest or kindness; after long quiet, something happens; and not the same thing twice running. What comes next?',
+    moves: {
+      quiet: 'Nothing happens. Right after a hard day, or when the traveller has enough to do.',
+      beset: 'A merchant is set upon by robbers near the traveller, who may come to help. For a traveller who is well and has had some quiet.',
+      hurt: 'Somebody lies wounded by the road and asks for a bandage. A small kindness to do.',
+      hungry: 'A hungry family from a town in trouble asks for bread. Right when a town near by suffers.',
+      gift: 'A messenger brings something useful from somebody grateful. For a traveller who has had bad luck, is poor or has been killed.',
+      omen: 'An old woman tells the traveller something true about what is to come. Right when something is brewing.',
+      robbers: 'Robbers come after the traveller themselves. For a rich, strong traveller who has had it easy.',
+      woe: 'A misfortune falls on a town near by. Only after long quiet, when no town there is in trouble.',
+      plenty: 'Good fortune comes to a town near by. Right when that country has had much misfortune.',
+      raid: 'A warband of monsters marches on a town. For a strong traveller, after long quiet.',
+    },
+  },
+  lotus: {
+    ask: 'Empress Sujavani of the Lotus Throne is kind, patient and brave, and wins towns by being of use to them. Her enemy is Emperor Vanth, who buys up debts. What does she do next?',
+    moves: {
+      rice: 'Send rice and help to a town in trouble. Her usual way, when somebody is in need.',
+      ships: 'Send her white ships after the pirates. Right when the pirates are strong.',
+      pay: 'Pay off what one of the Emperor\u2019s towns owes, and set it free.',
+      lamps: 'Hold a feast of lamps in a town that is nobody\u2019s, to win its friendship. Right in quiet times.',
+      host: 'March soldiers to one of the Emperor\u2019s towns. She hates to do it. Only when she is losing and nothing else has helped.',
+      thank: 'Send a present to the traveller, who has served her well.',
+      truce: 'Offer the Emperor a truce. Right when both are tired and it hangs level.',
+      rest: 'Wait, and gather strength.',
+    },
+  },
+  counted: {
+    ask: 'Emperor Ozmar Vanth of the Counted is cold, polite and patient, and conquers with ledgers and debts, never in a temper. His enemy is Empress Sujavani, who helps people for nothing. What does he do next?',
+    moves: {
+      buy: 'Buy up the debts of a poor town, so that it is his. His usual way.',
+      letters: 'Give the pirates letters that let them rob his enemies. Right when the pirates are weak.',
+      corner: 'Buy up all the bread in a town that is not his, so that it must come to him. When no town is poor enough to buy.',
+      whisper: 'Spread a lie that makes two neighbouring towns hate each other.',
+      levy: 'Squeeze more gold out of the towns he has. When he has many of them.',
+      price: 'Put a price on the head of the traveller, who has served the Empress and cost him money.',
+      truce: 'Offer the Empress a truce, to win time. Right when he is losing.',
+      rest: 'Do nothing, and let the interest add up.',
+    },
+  },
+  rival: {
+    ask: 'Another adventurer goes the same roads as the traveller, is proud and quick, and forgets nothing the traveller has done. What do they do next?',
+    moves: {
+      road: 'Go on to another town, about their own business.',
+      deed: 'Set right a trouble in this country before the traveller does, for the fame of it.',
+      join: 'Offer to ride with the traveller for a day. For somebody who likes them.',
+      gift: 'Send the traveller something useful. For a friend.',
+      boast: 'Tell a whole tavern how much better they are. For a proud rival with no great quarrel.',
+      slander: 'Tell ugly stories about the traveller. For somebody who bears a grudge.',
+      challenge: 'Challenge the traveller to an honest duel. For an equal, or to settle a quarrel.',
+      rob: 'Steal from the traveller. Only for somebody who hates them.',
+      mend: 'Make up the quarrel, and give back what was taken. When the quarrel has gone on long enough.',
+    },
+  },
+  bond: {
+    ask: 'Two townsfolk of a small old town see one another every day. What becomes of it now? Most days nothing does; but it should make a good story over the weeks.',
+    moves: {
+      nothing: 'It goes on as it was.',
+      befriend: 'They become friends.',
+      court: 'One of them begins to court the other.',
+      wed: 'They marry. After they have been courting for some days.',
+      quarrel: 'They fall out. Likelier in hungry or frightened times, or when one is in debt.',
+      mend: 'They make up their quarrel.',
+      part: 'One of them leaves town for a while. After a bitter quarrel, or when times are bad.',
+    },
+  },
+};
+const MOST_TOWNS = 12, MOST_FOLK = 5, MOST_FATES = 9, MOST_FACTS = 12, MOST_BYTES = 16000;
 
-const text = (v, most) => String(v ?? '').replace(/[^\p{L}\p{N} .,;:&'’()-]/gu, ' ').slice(0, most).trim();
+const text = (v, most) => String(v ?? '').replace(/[^\p{L}\p{N} .,;:&'’()%-]/gu, ' ').slice(0, most).trim();
 const num = (v, lo, hi) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : lo);
 const list = (v, most) => (Array.isArray(v) ? v.slice(0, most).map((x) => text(x, 90)).filter(Boolean) : []);
 
@@ -94,7 +166,7 @@ export function question(body) {
     };
     questions[key] = {
       type: 'choice',
-      instructions: `The town council of ${name} (${key}) sits today, and settles what to do for the next five days. What would a sensible council choose, from how the town stands?`,
+      instructions: `The town council of ${name} (${key}) sits today, and settles what to do for the next three days. What would a sensible council choose, from how the town stands?`,
       criteria: Object.fromEntries(moves.map((m) => [m, MOVES[m]])),
     };
     may[key] = moves;
@@ -148,6 +220,28 @@ export function folkQuestion(body) {
   return { day, state, questions, may };
 }
 
+// The same, of what is decided once a day: one question for each who decides.
+export function fateQuestion(body) {
+  const day = Math.trunc(num(body?.day, 0, 1e9));
+  const state = {}, questions = {}, may = {};
+  for (const f of (Array.isArray(body?.fates) ? body.fates : []).slice(0, MOST_FATES)) {
+    const id = Math.trunc(num(f?.id, -1, 99999));
+    const of = Object.hasOwn(FATES, f?.of) ? FATES[f.of] : null;
+    if (id < 0 || !of) continue;
+    const moves = Object.keys(of.moves).filter((m) => Array.isArray(f.may) && f.may.includes(m));
+    if (moves.length < 2) continue;
+    const key = 'f' + id;
+    state[key] = { what_is_known: (Array.isArray(f.facts) ? f.facts : []).slice(0, MOST_FACTS).map((x) => text(x, 160)).filter(Boolean) };
+    questions[key] = {
+      type: 'choice',
+      instructions: `${of.ask} (Go by what is known in ${key}.)`,
+      criteria: Object.fromEntries(moves.map((m) => [m, of.moves[m]])),
+    };
+    may[key] = moves;
+  }
+  return { day, state, questions, may };
+}
+
 // The answer, for the game: for each town how likely each move is.
 export function odds(may, answers) {
   const out = {};
@@ -178,7 +272,7 @@ export default {
       status,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin', ...(ok ? { 'Access-Control-Allow-Origin': from } : {}) },
     });
-    if (request.method === 'GET') return say(200, { ok: true, what: 'The decision server of Brodilka', version: 3, asks: ['towns', 'envoys', 'folk'], resting: resting > Date.now() ? new Date(resting).toISOString() : null });
+    if (request.method === 'GET') return say(200, { ok: true, what: 'The decision server of Brodilka', version: 4, asks: ['towns', 'envoys', 'folk', 'fates'], resting: resting > Date.now() ? new Date(resting).toISOString() : null });
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: ok ? { 'Access-Control-Allow-Origin': from, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } : {} });
     }
@@ -197,7 +291,8 @@ export default {
       body = JSON.parse(s);
     } catch (_) { return say(400, { ok: false, why: 'not JSON' }); }
     const folk = Array.isArray(body?.folk);
-    const q = folk ? folkQuestion(body) : question(body);
+    const fates = Array.isArray(body?.fates);
+    const q = folk ? folkQuestion(body) : fates ? fateQuestion(body) : question(body);
     if (!Object.keys(q.questions).length) return say(400, { ok: false, why: 'nothing asked' });
     const flash = env.MODEL !== 'clef';
     try {
@@ -205,6 +300,7 @@ export default {
         model: flash ? 'clef-flash' : 'clef', state: q.state, questions: q.questions,
       });
       if (folk) return say(200, { ok: true, day: q.day, folk: odds(q.may, r?.answers) });
+      if (fates) return say(200, { ok: true, day: q.day, fates: odds(q.may, r?.answers) });
       // (the towns, and what they would do about a neighbour, each by the town's number)
       const of = (c) => odds(Object.fromEntries(Object.entries(q.may).filter(([k]) => k[0] === c)), r?.answers);
       const envoys = of('e');

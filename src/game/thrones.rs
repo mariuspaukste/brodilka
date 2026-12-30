@@ -147,6 +147,7 @@ impl Game {
                 }
                 asks.push(ask("How goes the war?".into(), "war"));
                 asks.push(ask("Who is the Emperor?".into(), "foe"));
+                asks.push(ask("What hast thou done of late?".into(), "why"));
                 match &self.thrones.task {
                     None => asks.push(ask("What can I do?".into(), "serve")),
                     Some(t) if t.of() == LOTUS => {
@@ -167,6 +168,7 @@ impl Game {
                 }
                 asks.push(ask("How goes the war?".into(), "war"));
                 asks.push(ask("Why dost thou do it?".into(), "foe"));
+                asks.push(ask("What art thou about now?".into(), "why"));
                 match &self.thrones.task {
                     None => asks.push(ask("What dost thou pay?".into(), "serve")),
                     Some(t) if t.of() == COUNTED => {
@@ -254,6 +256,8 @@ impl Game {
                     asks.push(ask(format!("I will pay what {town} owes · {n} gp"), "free"));
                 }
                 asks.push(ask("How goes the war?".into(), "war"));
+                let l = ["Why does she do what she does?", "What is he about?"];
+                asks.push(ask(l[side as usize - 1].into(), "why"));
             }
         }
         Some((lines, asks))
@@ -302,6 +306,35 @@ impl Game {
             ("foe", Who::Sujavani) => "\"He was a clerk in my grandfather's house. A good one. One night he added up everything that everybody owed to everybody, all over the world, and saw that it did not come to nothing, as it should. It came to him. He has never been unkind to anybody. He simply cannot see what is not on the page.\"".into(),
             ("foe", Who::Vanth) => "\"Because it does not add up. Hast thou never lain awake? Somewhere there is a sheep that nobody has written down. When it is all entered, all of it, every sheep, then there will be quiet. The Empress gives things AWAY. I do ask thee: under what heading?\"".into(),
             ("foe", Who::Fathom) => "\"My mother was a tax inspector. It is the same work, but one is home less.\"".into(),
+            // (why they do as they do: `powers.rs`)
+            ("why", Who::Sujavani) => format!("\"{}\"", [
+                "I sent rice. I always send rice. One is asked for wisdom, and it turns out that they had not had breakfast.",
+                "The ships are out. I stand on the quay till I cannot see them, and then somewhat longer.",
+                "I paid what a town owed him. He sent a receipt. He has beautiful handwriting, thou knowest.",
+                "We had a feast of lamps, where nothing was the matter. One should not only come when the roof is off.",
+                "I sent soldiers. I do not want to be told that I had to.",
+                "I had a parcel made up. It is not payment. He would call it payment.",
+                "I wrote to him, about stopping for a while. It took nine drafts. The first eight were true.",
+                "I slept. Eleven hours. They had to hold up the ambassadors.",
+            ][p.last[0]]),
+            ("why", Who::Vanth) => format!("\"{}\"", [
+                "I bought what a town owed. It had been lying about in eleven different drawers. Now it is in one. Is that not better?",
+                "I gave some sailors a letter. What they do with it is not in the letter.",
+                "I bought bread. A great deal of it. I do not care for bread.",
+                "I? I have told nobody anything. I asked a question, in a tavern, and somebody else answered it.",
+                "I have asked my towns for a little more. They were surprised. It was on page nine.",
+                "There is a paper out, with thy name on it. Do not take it to heart; it is only how one closes an account.",
+                "I have written to her about a truce. I meant every word; there were very few.",
+                "Nothing. Thou hast no idea how much it earns.",
+            ][p.last[1]]),
+            ("why", Who::Envoy(_, side)) => {
+                let s = &p.why[side as usize - 1];
+                if s.is_empty() {
+                    "\"I am only told where to stand.\"".into()
+                } else {
+                    format!("\"{s}\"")
+                }
+            }
             ("home", _) => "\"We did talk about it. Then Ubaldo's wife had the twins, and the beans came up. This IS the somewhere else that we were going to. It only took us a while to notice.\"".into(),
             ("paid", _) => format!("\"Good as gold, till day {}. I have told the boys. I have even drawn them a picture of thy ship.\"", p.paid - day),
             ("pay", _) => {

@@ -64,6 +64,7 @@ pub mod script;
 pub mod serpents;
 pub mod sfx;
 pub mod tailoring;
+pub mod teller;
 pub mod thieves;
 pub mod thrones;
 pub mod tracking;
@@ -78,6 +79,7 @@ pub mod cities;
 pub mod decked;
 pub mod feast;
 pub mod ferry;
+pub mod fates;
 pub mod fetes;
 pub mod fury;
 pub mod halls;
@@ -1132,6 +1134,10 @@ pub struct Game {
     pub revel: revel::Revel,
     /// the two thrones, and what one does for them (`game/thrones.rs`)
     pub thrones: thrones::Thrones,
+    /// what is settled once a day, and what the player's own tale has in it
+    /// (`game/fates.rs`, `game/teller.rs`)
+    pub fates: fates::Fates,
+    pub teller: teller::Teller,
     /// she who is only passing through (`game/moss.rs`)
     pub moss: moss::Moss,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
@@ -1432,6 +1438,8 @@ impl Game {
             race: Default::default(),
             revel: Default::default(),
             thrones: Default::default(),
+            fates: Default::default(),
+            teller: Default::default(),
             moss: Default::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
@@ -2264,6 +2272,10 @@ impl Game {
             }
             // (envoys stand by their flag; and she by her kettle)
             if self.throne_holds(self.ents[i].id) || self.moss.ents.contains(&self.ents[i].id) {
+                continue;
+            }
+            // (whoever waits for the player waits: `teller.rs`)
+            if self.is_met(self.ents[i].id) && self.ents[i].path.is_empty() {
                 continue;
             }
             // (nor does the money-changer leave his table)
@@ -4003,6 +4015,7 @@ impl Game {
             }
         }
         self.cities_tick();
+        self.fates_tick(dt);
         self.travel_tick(dt);
         self.cargo_tick(dt);
         self.vans_tick();

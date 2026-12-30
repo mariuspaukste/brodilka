@@ -4,6 +4,7 @@
 pub mod bake;
 pub mod data;
 pub mod economy;
+pub mod fates;
 pub mod game;
 pub mod lua;
 pub mod pack;
@@ -636,6 +637,20 @@ pub extern "C" fn hearts_ask() -> usize {
 pub extern "C" fn hearts_hear(len: usize) -> usize {
     let s = input(len);
     g().hearts_hear(&s)
+}
+/// The same of what is settled once a day (`game/fates.rs`).
+#[no_mangle]
+pub extern "C" fn fates_ask() -> usize {
+    let g = g();
+    if !g.created {
+        return 0;
+    }
+    g.fates_ask().map_or(0, out)
+}
+#[no_mangle]
+pub extern "C" fn fates_hear(len: usize) -> usize {
+    let s = input(len);
+    g().fates_hear(&s)
 }
 /// The month and the day it is where the player sits (`game/fetes.rs`).
 #[no_mangle]

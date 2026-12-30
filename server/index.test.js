@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import server, { question, folkQuestion, wake } from './src/index.js';
+import server, { question, folkQuestion, fateQuestion, wake } from './src/index.js';
 
 const HOME = 'https://mariuspaukste.github.io';
 const town = (id, more = {}) => ({ id, name: 'Thornmere', purse: 120, people: 98, bread: 6.5, makes: ['iron & tools'], dear: [], cheap: ['wool'], troubles: ['Wolves on the road'], last: 'wait', may: ['wait', 'guards', 'feast'], ...more });
@@ -87,4 +87,16 @@ test('of people: a question for each case, and the answer by person and case', a
   assert.deepEqual(Object.keys(q.questions.p71_meet.criteria), ['snub', 'forgive']);
   const r = await server.fetch(post({ day: 4, folk: [p] }), env(async () => ({ answers: { p71_danger: { choice: 'help', probabilities: { help: 0.7, flee: 0.3 } } } })));
   assert.deepEqual(await r.json(), { ok: true, day: 4, folk: { '71_danger': { flee: 0.3, help: 0.7 } } });
+});
+
+test('once a day: each who decides is asked about their own moves, by the facts sent', async () => {
+  const f = { id: 0, of: 'tale', facts: ['The traveller has 40 gold.', 'x'.repeat(900), '<b>{"a"}'], may: ['quiet', 'omen', 'gold'] };
+  const q = fateQuestion({ day: 9, fates: [f, { ...f, id: 3000, of: 'rival', may: ['road', 'rob'] }, { ...f, of: 'constructor' }, { ...f, id: 5, may: ['quiet'] }] });
+  assert.deepEqual(Object.keys(q.questions), ['f0', 'f3000']);
+  assert.deepEqual(Object.keys(q.questions.f0.criteria), ['quiet', 'omen']);
+  assert.ok(q.state.f0.what_is_known.every((s) => s.length <= 160 && !/[<{"]/.test(s)));
+  assert.equal(Object.keys(fateQuestion({ fates: Array.from({ length: 50 }, (_, id) => ({ ...f, id })) }).questions).length, 9);
+  const r = await server.fetch(post({ day: 9, fates: [f] }), env(async () => ({ answers: { f0: { probabilities: { quiet: 0.25, omen: 0.75, gold: 1 } } } })));
+  assert.deepEqual(await r.json(), { ok: true, day: 9, fates: { 0: { quiet: 0.25, omen: 0.75 } } });
+  assert.equal((await server.fetch(post({ day: 9, fates: [] }), env(async () => assert.fail('asked')))).status, 400);
 });

@@ -2409,6 +2409,39 @@ impl Economy {
         out.extend(self.fare());
         out
     }
+    /// Something befalls a town of region `n`, good or bad, because the teller
+    /// would have it so (`game/teller.rs`). `lot`: which, and for how long.
+    pub fn befall(&mut self, n: usize, good: bool, lot: (f32, f32)) -> Option<String> {
+        let kind = |k: &Kind| {
+            let lucky = k.help.is_none()
+                && !k.camp
+                && k.roads == Roads::Open
+                && k.makes.iter().chain(k.leaves).all(|m| m.1 >= 1.0)
+                && !(k.makes.is_empty() && k.leaves.is_empty() && k.asks.is_empty());
+            k.chance && lucky == good && (good || k.help.is_some() || k.camp)
+        };
+        let may: Vec<Key> = (KINDS.iter().enumerate())
+            .filter(|(i, k)| *i != FEVER && kind(k))
+            .flat_map(|(i, k)| k.at.iter().map(move |a| (i, a.0, a.1)))
+            .filter(|k| region_of(k.1) == n)
+            .filter(|k| !self.troubles.iter().any(|t| t.key.1 == k.1))
+            .collect();
+        let key = *may.get((lot.0 * may.len() as f32) as usize)?;
+        let (least, most) = KINDS[key.0].days;
+        let days = least + ((most - least) as f32 * lot.1 * 0.7) as i64;
+        self.begin(key, days)
+    }
+    /// The days there is bread for in town `t`.
+    pub fn bread_days(&self, t: usize) -> f32 {
+        self.towns[t].store[GRAIN] / book().want[t][GRAIN].max(1e-3)
+    }
+    /// The town of region `n` that has the least bread, and the days it lasts.
+    pub fn hungriest(&self, n: usize) -> Option<(usize, f32)> {
+        (0..TOWNS)
+            .filter(|&t| there(t) && region_of(t) == n && book().want[t][GRAIN] > 0.0)
+            .map(|t| (t, self.bread_days(t)))
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+    }
     /// The founded towns draw families when they are fed and trade is
     /// lively, and lose them when they are hungry or nothing comes or goes.
     fn fare(&mut self) -> Vec<Told> {

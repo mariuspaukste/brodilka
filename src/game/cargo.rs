@@ -1024,7 +1024,10 @@ impl Game {
         if let Some(t) = self.post_talk(id) {
             return Some(t);
         }
-        if let Some(t) = self.street_talk(id).or_else(|| self.halls_talk(id)) {
+        if let Some(t) = (self.street_talk(id))
+            .or_else(|| self.halls_talk(id))
+            .or_else(|| self.met_talk(id))
+         {
             return Some(t);
         }
         if let Some(t) = self.ferry_talk(id) {
