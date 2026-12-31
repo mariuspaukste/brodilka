@@ -1429,8 +1429,38 @@ function showScene(sc) {
 }
 $('scene').addEventListener('pointerdown', (e) => { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); cmd('scene:next'); } });
 $('skip').addEventListener('click', () => cmd('scene:skip'));
+// the crow (src/game/crow.rs): where it is, what it looks at, and what is told
+// meanwhile. The screen is kept awake: one looks on without touching it.
+let crowOn = false, awake = null;
+function showCrow(c) {
+  if (!!c !== crowOn) {
+    crowOn = !!c;
+    document.body.classList.toggle('crow', crowOn);
+    $('crow').classList.toggle('hidden', !crowOn);
+    stayAwake();
+  }
+  if (!c) return;
+  const [at, hour, title, now, know, news, , fast] = c;
+  const put = (q, s) => { const e = document.querySelector(q); if (e.textContent !== s) e.textContent = s; };
+  put('#crwhere b', at); put('#crwhere span', hour);
+  put('#crsaid b', title); put('#crsaid .now', now); put('#crsaid .know', know);
+  put('#crnews', news);
+  document.querySelector('[data-crow="fast"]').setAttribute('aria-pressed', String(!!fast));
+}
+async function stayAwake() {
+  try {
+    if (crowOn && !awake && navigator.wakeLock && document.visibilityState === 'visible') {
+      awake = await navigator.wakeLock.request('screen');
+      awake.addEventListener('release', () => { awake = null; });
+    }
+    if (!crowOn && awake) { await awake.release(); awake = null; }
+  } catch { awake = null; }
+}
+document.addEventListener('visibilitychange', stayAwake);
+document.querySelectorAll('[data-crow]').forEach((b) => b.addEventListener('click', () => cmd(`crow:${b.dataset.crow}`)));
 function renderHud(h) {
   showScene(h.scene);
+  showCrow(h.crow);
   lastHud = h;
   created = h.created;
   $('hud').classList.toggle('hidden', !h.created);
@@ -2041,6 +2071,12 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
+  if (crowOn) {
+    if (KEYMAP[e.code]) { keyBits |= KEYMAP[e.code]; ex.keys(keyBits); } else if (e.code === 'Escape') cmd('crow:down');
+    else if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName !== 'BUTTON') cmd('crow:next'); else return;
+    if (e.target.tagName !== 'BUTTON' || e.code === 'Escape') e.preventDefault();
+    return;
+  }
   if (Studio.on && Studio.key(e)) return;
   if (bmOpen && e.code === 'Escape') { closeBigMap(); return; }
   if (KEYMAP[e.code]) { keyBits |= KEYMAP[e.code]; ex.keys(keyBits); e.preventDefault(); return; }
@@ -2273,6 +2309,8 @@ let fpsCap = (() => { const v = parseInt(lsGet(FPS_KEY), 10); return Number.isFi
 const capNow = () => {
   if (fpsCap >= 0) return fpsCap;
   if (ex && ex.lively && ex.lively()) { touched = performance.now(); return 60; }
+  // (one who looks on touches nothing, and is there all the same)
+  if (crowOn) return 30;
   const idle = performance.now() - touched;
   return idle < 20000 ? 30 : idle < 120000 ? 20 : 12;
 };

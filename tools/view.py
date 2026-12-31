@@ -85,6 +85,14 @@ def main():
             }""",
                 n,
             )
+            # (what the crow sees is told on the page: `src/game/crow.rs`)
+            pg.evaluate(
+                """async (n) => {
+              const r = await fetch('shot/' + n + '.hud');
+              showCrow(r.ok ? JSON.parse(await r.text()).crow : null);
+            }""",
+                n,
+            )
             pg.screenshot(path=os.path.join(shot, n + ".png"))
             if os.environ.get("LOWDUMP"):
                 # the frame before the palette: what tools/palette.py fits to

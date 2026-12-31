@@ -21,6 +21,7 @@ pub mod carry;
 pub mod climb;
 pub mod console;
 pub mod critters;
+pub mod crow;
 pub mod curse;
 pub mod deep;
 pub mod dice;
@@ -80,6 +81,7 @@ pub mod cities;
 pub mod decked;
 pub mod feast;
 pub mod ferry;
+pub mod doings;
 pub mod fates;
 pub mod fetes;
 pub mod fury;
@@ -1145,6 +1147,10 @@ pub struct Game {
     pub beside: rival::Beside,
     /// what the townsfolk are to one another (`game/lives.rs`)
     pub lives: lives::Lives,
+    /// what some of them are doing in the street (`game/doings.rs`)
+    pub doings: doings::Doings,
+    /// the player looks on, from the air (`game/crow.rs`)
+    pub crow: Option<crow::Crow>,
     /// she who is only passing through (`game/moss.rs`)
     pub moss: moss::Moss,
     /// the orcs' war-band on its round of Dolgrim (`game/dolgrim.rs`)
@@ -1450,6 +1456,8 @@ impl Game {
             rival: None,
             beside: Default::default(),
             lives: Default::default(),
+            doings: Default::default(),
+            crow: None,
             moss: Default::default(),
             patrol: dolgrim::Patrol::default(),
             shadow_t: 0.0,
@@ -1602,8 +1610,33 @@ impl Game {
         g.raise_witches();
         g.lay_plans();
         g.build_minimap();
+        g.tell_apart();
         g.snap_camera();
         g
+    }
+    /// Where two in a town go by one name, their neighbours have found another
+    /// for the second.
+    fn tell_apart(&mut self) {
+        const BY: [&str; 7] = ["Young", "Long", "Little", "Red", "Deaf", "Poor", "Other"];
+        let mut had: std::collections::HashMap<(usize, String), usize> = Default::default();
+        for i in 1..self.ents.len() {
+            let e = &self.ents[i];
+            let Some(t) = self.map.trade_town(e.home.0, e.home.1) else {
+                continue;
+            };
+            if !matches!(e.k, EK::Npc(V_FOLK | V_VILLAGER | V_ELF)) {
+                continue;
+            }
+            let n = had.entry((t, e.name.clone())).or_default();
+            *n += 1;
+            if (2..=BY.len() + 1).contains(n) {
+                let old = ["Old ", "Widow ", "Brother ", "Sister "]
+                    .iter()
+                    .any(|b| e.name.starts_with(b));
+                let by = if old && *n == 2 { "Other" } else { BY[*n - 2] };
+                self.ents[i].name = format!("{by} {}", e.name);
+            }
+        }
     }
 
     /// Where the camera looks to have the player in the middle of the
@@ -1614,7 +1647,13 @@ impl Game {
             return at;
         }
         let p = &self.ents[0];
-        let up = p.anim.vz * crate::render::LH + CAM_BODY;
+        // (what the crow sees is told at the foot of the screen: `crow.rs`)
+        let low = if self.crow.is_some() {
+            0.1 * self.h / self.zoom
+        } else {
+            0.0
+        };
+        let up = p.anim.vz * crate::render::LH + CAM_BODY - low;
         ((p.x - p.y) * 32.0, (p.x + p.y) * 16.0 - up)
     }
 
@@ -1624,6 +1663,7 @@ impl Game {
         let p = &self.ents[0];
         !p.path.is_empty()
             || self.in_scene()
+            || self.crow_wing().is_some()
             || self.steering
             || self.ptr_down
             || self.keys != 0
@@ -2185,7 +2225,9 @@ impl Game {
         }
         // (the console's timescale runs the clock and the world's slow
         // turning faster; the creatures about keep their own pace)
-        let wdt = dt * self.dev.timescale;
+        let wdt = dt * self.dev.timescale * self.crow_pace();
+        // (while the crow flies the body is left alone, and leaves alone)
+        let body = self.crow.is_none();
         let before = self.time;
         // by day the hour itself turns slower, so the day is long; raids,
         // caravans and the like keep their pace (`night.rs`)
@@ -2199,36 +2241,45 @@ impl Game {
         self.sleep_tick(dt);
         if self.sleep.is_none()
             && !self.in_scene()
+            && body
             && self.flights.iter().all(|f| f.id != self.ents[0].id)
         {
             self.player_input(dt);
         }
-        self.night_tick(dt);
-        self.nemesis_tick(dt);
-        self.curse_tick(dt);
-        self.rot_tick(dt);
-        self.peddler_tick();
-        self.coven_tick(dt);
+        if body {
+            self.night_tick(dt);
+            self.nemesis_tick(dt);
+            self.curse_tick(dt);
+            self.rot_tick(dt);
+            self.peddler_tick();
+            self.coven_tick(dt);
+        }
         self.hearts_tick(dt);
         self.streets_tick(dt);
+        self.doings_tick(dt);
         self.rounds_tick();
         self.thieves_tick(dt);
-        self.watch_tick(dt);
-        self.pit_tick(dt);
-        self.fury_tick(dt);
-        self.mammoth_tick(dt);
-        self.race_tick(dt);
+        if body {
+            self.watch_tick(dt);
+            self.pit_tick(dt);
+            self.fury_tick(dt);
+            self.mammoth_tick(dt);
+            self.race_tick(dt);
+        }
         self.revel_tick(dt);
         self.thrones_tick(dt);
-        self.moss_tick(dt);
-        self.hunters_tick();
-        self.vampire_tick(dt);
-        self.sail_bounds();
-        self.player_tick(dt);
-        self.carriage_tick(dt);
-        self.step_tick();
-        self.quest_tick(dt);
-        self.tales_tick(dt);
+        if body {
+            self.moss_tick(dt);
+            self.hunters_tick();
+            self.vampire_tick(dt);
+            self.sail_bounds();
+            self.player_tick(dt);
+            self.carriage_tick(dt);
+            self.step_tick();
+            self.quest_tick(dt);
+            self.tales_tick(dt);
+        }
+        self.crow_tick(dt);
         let n = self.ents.len();
         // only the realm the player is in lives: the others, beyond the
         // moongates, wait as they were until the player comes through
@@ -2282,6 +2333,10 @@ impl Game {
             }
             // (envoys stand by their flag; and she by her kettle)
             if self.throne_holds(self.ents[i].id) || self.moss.ents.contains(&self.ents[i].id) {
+                continue;
+            }
+            // (beasts that go with the player stay by the body)
+            if !body && (self.ents[i].pet > 0 || self.ents[i].tame() != 0) {
                 continue;
             }
             // (whoever waits for the player waits: `teller.rs`)
@@ -2436,6 +2491,8 @@ impl Game {
         let (ex, ey) = (tx - self.camx, ty - self.camy);
         if self.in_scene() {
             self.scene_cam_go(dt);
+        } else if self.crow.is_some() {
+            self.crow_cam_go(dt);
         } else if ex.abs().max(ey.abs()) < 48.0 {
             self.camx = tx;
             self.camy = ty;
@@ -3626,7 +3683,7 @@ impl Game {
     }
 
     fn damage_player(&mut self, mut dmg: i32) {
-        if self.pl.ghost || self.dev.god {
+        if self.pl.ghost || self.dev.god || self.crow.is_some() {
             return;
         }
         self.startle();
@@ -4105,6 +4162,8 @@ impl Game {
             V_DRUNKMONK => 0.65,
             // (a full inn has enough to say as it is)
             _ if self.off_street(self.ents[i].id) => 0.07,
+            // (nobody is there to be spoken to: `crow.rs`)
+            _ if self.crow.is_some() => 0.08,
             _ => 0.3,
         };
         // one still speaking, or in talk with the player, is not cut off by
@@ -4243,7 +4302,7 @@ impl Game {
         // a creature never steps onto the player or a townsperson: it
         // stands beside them (to fight, or to go round)
         let mon = self.ents.get(me).is_some_and(|e| matches!(e.k, EK::Mon(_)));
-        let ghost = self.pl.ghost;
+        let ghost = self.pl.ghost || self.crow.is_some();
         self.ents.iter().enumerate().any(|(j, e)| {
             j != me
                 && !e.dead
@@ -4266,7 +4325,7 @@ impl Game {
         let fl = self.ents[me].fl;
         let tame = |e: &Ent| matches!(e.k, EK::Mon(m) if MONS[m].domestic);
         let small = tame(&self.ents[me]);
-        let ghost = self.pl.ghost;
+        let ghost = self.pl.ghost || self.crow.is_some();
         self.ents.iter().enumerate().any(|(j, e)| {
             j != me
                 && !e.dead

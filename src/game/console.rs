@@ -61,6 +61,16 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
     ("watch", "", "by night: be of the watch, and begin a round of five lamps"),
     ("thief", "[join|job]", "by night: a thief comes to a house near by; or be of the trade, and have a house"),
     ("rounds", "", "who near by is up, at the inn or in bed, and when they go (try it with: time night)"),
+    (
+        "crow",
+        "[TOWN|up|next|else|fast|down]",
+        "look on from the air, over a town: whatever goes on in it",
+    ),
+    (
+        "doings",
+        "[quarrel|stroll|speaker|queue|dance|cutpurse|goose|burial|doom|beggar|drunk|drill]",
+        "what the townsfolk do together in the street; or have one of it now",
+    ),
     ("streets", "[talk|tag|hoop|kite]", "two of the townsfolk have a word; or children come out to play"),
     (
         "folk",
@@ -776,6 +786,8 @@ impl Game {
             "streets" => self.streets_console(a),
             "rounds" => self.rounds_console(),
             "thief" => self.thieves_console(a),
+            "crow" => self.crow_console(a),
+            "doings" => self.doings_console(a),
             "watch" => self.watch_console(),
             "bowl" => self.pit_console(a),
             "powers" => self.powers_console(a),

@@ -383,10 +383,25 @@ impl Game {
     /// In the midst of a word with a neighbour, or of a game.
     pub(super) fn occupied_in_street(&self, id: u32) -> bool {
         (self.streets.chat.as_ref()).is_some_and(|c| c.who.contains(&id)) || self.is_child(id)
+            || self.in_doing(id)
     }
     /// Is there a talk going on for others to be quiet for?
     pub(super) fn hush(&self) -> bool {
+        self.streets.chat.is_some() || self.doings.on.is_some()
+    }
+    /// (one thing at a time)
+    pub(super) fn streets_busy(&self) -> bool {
         self.streets.chat.is_some()
+    }
+    /// The two who are talking, for one who looks on (`crow.rs`).
+    pub(super) fn chatting(&self) -> Option<[u32; 2]> {
+        (self.streets.chat.as_ref()).filter(|c| c.met).map(|c| c.who)
+    }
+    /// The middle of the children's game, and what it is.
+    pub(super) fn playing(&self) -> Option<((i32, i32), Play)> {
+        (self.streets.yard.as_ref())
+            .filter(|y| !y.home)
+            .map(|y| (y.mid, y.game))
     }
 
     pub(super) fn streets_tick(&mut self, dt: f32) {
@@ -400,7 +415,7 @@ impl Game {
         if self.in_scene() || self.sleep.is_some() || self.pl.ghost || self.studio.bright() {
             return;
         }
-        if self.streets.chat.is_none() {
+        if self.streets.chat.is_none() && self.doings.on.is_none() {
             self.streets.next -= 1.0;
             if self.streets.next <= 0.0 {
                 self.streets.next = 9.0 + self.rng.f() * 12.0;
@@ -423,6 +438,7 @@ impl Game {
             && self.info(i).is_none_or(|f| f.name.is_empty())
             && !self.frightened(e.id)
             && !self.is_child(e.id)
+            && !self.in_doing(e.id)
             && self.win != Win::Ctx(e.id)
     }
     fn chat_begin(&mut self) -> bool {

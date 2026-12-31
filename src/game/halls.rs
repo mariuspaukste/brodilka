@@ -100,6 +100,19 @@ impl Game {
         };
         Some(as_pic(P_HALLS + k))
     }
+    /// What one sees in it who only looks on (`crow.rs`).
+    pub(super) fn halls_seen(&self, id: u32) -> Option<(&'static str, &'static str)> {
+        Some(match self.hung(id)? {
+            Gate | Guard => ("The gate is shut", "Whoever comes has to put out their tongue."),
+            Fire | Banner | Flag => return None,
+            Cart | Carter => ("The cart has come round", "He does not knock. He rings, and waits, and looks at his boots."),
+            Table | Healer => ("Medicine, at the council's cost", "One takes it with one's eyes shut."),
+            Stakes => ("Stakes in the square", "They were somebody's fence. Before that they were an orchard."),
+            Barrow | Refugee => ("People from elsewhere", "They have brought a door. There is no house to it now."),
+            Stranger(_) => ("A stranger", "Sells buttons. Has been looking at the walls."),
+            Place(_) | Witness(_) => return None,
+        })
+    }
     /// Is the house at (x, y) shut up for the fever?
     pub(crate) fn shut_up(&self, x: i32, y: i32) -> bool {
         self.halls.ill > 0.0

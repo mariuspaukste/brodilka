@@ -23,8 +23,10 @@ impl Game {
         if new {
             self.fates_settle(day);
         }
-        self.teller_tick(dt);
-        self.rival_tick(dt);
+        if self.crow.is_none() {
+            self.teller_tick(dt);
+            self.rival_tick(dt);
+        }
         self.lives_tick(dt);
     }
     fn fates_settle(&mut self, day: i64) {

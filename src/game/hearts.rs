@@ -248,7 +248,11 @@ impl Game {
     pub(super) fn hearts_tick(&mut self, dt: f32) {
         self.acts_tick(dt);
         self.hearts.look_t -= dt;
-        if self.hearts.look_t > 0.0 || self.in_scene() || self.sleep.is_some() {
+        if self.hearts.look_t > 0.0
+            || self.in_scene()
+            || self.sleep.is_some()
+            || self.crow.is_some()
+        {
             return;
         }
         self.hearts.look_t = 0.5;
@@ -739,7 +743,11 @@ impl Game {
     /// What the decision server is to be asked: of whoever is near and has
     /// not been asked about today, as JSON. (Not often.)
     pub fn hearts_ask(&mut self) -> Option<String> {
-        if self.clock < self.hearts.asked || self.sleep.is_some() || self.in_scene() {
+        if self.clock < self.hearts.asked
+            || self.sleep.is_some()
+            || self.in_scene()
+            || self.crow.is_some()
+        {
             return None;
         }
         let day = Sim::day(self.time);

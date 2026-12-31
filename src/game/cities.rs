@@ -104,7 +104,8 @@ impl Game {
         }
         let star = if e.follows(t) { "★ " } else { "" };
         let row = Row::new(house.icon, &format!("{star}{}", cap(&name(t))), &sub);
-        row.btn("Open", &format!("city:{t}"))
+        row.btn("Look on", &format!("crow:to:{t}"))
+            .btn("Open", &format!("city:{t}"))
     }
     /// The list: those followed, those of this part of the world, the rest.
     pub(crate) fn cities_window(&self) -> WinJ {
@@ -115,6 +116,10 @@ impl Game {
         w.tabs.push(("Cities".into(), "open:cities".into(), true));
         w.head.push(
             "Every town has its council, and somebody rules it. Follow one, and letters will come of it."
+                .into(),
+        );
+        w.head.push(
+            "Or look on: lie down where thou art, and see it as a crow does, and whatever goes on in it."
                 .into(),
         );
         let (x, y) = self.ents[0].tile();
@@ -187,6 +192,7 @@ impl Game {
             w.foot("Speak to the council", &format!("speak:{t}"));
         }
         let what = if e.follows(t) { "Leave off" } else { "Follow" };
+        w.foot("🐦‍⬛ Look on", &format!("crow:to:{t}"));
         w.foot(what, &format!("follow:{t}"));
         w.foot("All cities", "open:cities");
         Some(w)

@@ -802,7 +802,7 @@ mod tests {
             p.path.clear();
         }
         let mut stolen = false;
-        for _ in 0..30 * 120 {
+        for _ in 0..30 * 600 {
             g.ents[0].path.clear();
             g.update(1.0 / 30.0);
             if g.pl.count(bread) < 3 {

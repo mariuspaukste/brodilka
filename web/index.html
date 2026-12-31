@@ -59,6 +59,7 @@
   <div id="zoombtns">
     <button data-cmd="zoom:in">＋</button>
     <button data-cmd="zoom:out">－</button>
+    <button data-cmd="crow:up" id="bcrow" title="Look on, as a crow does" aria-label="Look on, as a crow does"><svg viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M5 2h4v1h1v2h1v1h1v1h1v1h1v1h1v2h-2v1h-3v1H9v2H8v-2H7v2H6v-2H5v-1H4V9H3V6H1V5h2V3h2z"/><path fill="#14101c" d="M5 4h1v1H5z"/></svg></button>
   </div>
   <div id="peace" class="hidden">
     <button id="bhide" title="Hide (X)">HIDE</button>
@@ -127,6 +128,21 @@
 <div id="scroll" class="hidden"></div>
 <!-- a quest's scene: the bars, the words, and a way past it -->
 <div id="scene" class="hidden"><div class="scbar"></div><div id="scpic"></div><button id="skip">Skip ›</button><div class="scbar sclow"><div id="scwords" role="status"></div></div></div>
+
+<!-- the crow (src/game/crow.rs): the world as it is seen from the air, and what it is that one sees -->
+<div id="crow" class="hidden">
+  <div id="crwhere"><b></b><span></span></div>
+  <div id="crnews" role="status"></div>
+  <div id="crlow">
+    <div id="crsaid" role="status"><b></b><p class="now"></p><p class="know"></p></div>
+    <div id="crdo">
+      <button data-crow="next">Go on</button>
+      <button data-crow="else">Elsewhere</button>
+      <button data-crow="fast" aria-pressed="false">Let the hours fly</button>
+      <button data-crow="down">Back</button>
+    </div>
+  </div>
+</div>
 
 <!-- the developer's console, as in Quake: ` (backquote) or Help → Console -->
 <div id="console" class="hidden">

@@ -158,7 +158,9 @@ pub extern "C" fn ptr_up(x: f32, y: f32) {
     if g.studio.on {
         return g.studio_up(x, y);
     }
-    if g.ptr_down && !g.steering {
+    if g.crow_on() {
+        g.crow_tap(x, y);
+    } else if g.ptr_down && !g.steering {
         g.tap(x, y);
     }
     g.ptr_down = false;

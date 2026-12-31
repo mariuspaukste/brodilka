@@ -1120,6 +1120,7 @@ impl Game {
         }
         let chunks = self.ground_chunks(&mut c);
         self.draw(&mut c, chunks.as_deref());
+        self.draw_crow(&mut c);
         // asleep, the dark closes over the screen (`game/night.rs`)
         let shade = self.sleep_shade();
         if shade > 0.0 {
@@ -1131,6 +1132,66 @@ impl Game {
         self.camx = camx;
         self.camy = camy;
         self.cmds = c;
+    }
+
+    /// The crow on its way across the view (`game/crow.rs`), and its shadow.
+    fn draw_crow(&self, c: &mut Canvas) {
+        let Some(t) = self.crow_wing() else { return };
+        let way = if self.cam_target().0 < self.camx {
+            -1.0
+        } else {
+            1.0
+        };
+        let p = self.pix.max(1.0);
+        // (down is quicker than up)
+        let beat = (t * 13.0 + 0.5 * (t * 13.0).sin()).sin();
+        let (x, y) = (self.w / 2.0, self.h * 0.36 - beat * 2.5 * p);
+        c.alpha(0.3);
+        c.fill(0x08060cff);
+        c.ell(x, self.h * 0.4 + 26.0 * self.zoom, 11.0 * p, 3.5 * p);
+        c.alpha(1.0);
+        let at = |v: &[(f32, f32)], dx: f32, dy: f32, k: f32| -> Vec<(f32, f32)> {
+            (v.iter())
+                .map(|&(a, b)| (x + way * (a + dx) * p, y + (b * k + dy) * p))
+                .collect()
+        };
+        // a wing, from where it grows to the tips of its feathers
+        let wing = [
+            (5.0, 0.0),
+            (3.0, -9.0),
+            (-3.0, -17.0),
+            (-6.0, -18.0),
+            (-6.5, -14.5),
+            (-9.5, -15.0),
+            (-9.0, -11.5),
+            (-12.0, -11.0),
+            (-10.0, -7.0),
+            (-12.0, -5.0),
+            (-6.0, 0.0),
+        ];
+        c.fill(0x2c2a3aff);
+        c.poly(&at(&wing, 3.0, -2.0, beat * 0.9));
+        c.fill(0x16141eff);
+        let body = [
+            (-19.0, 0.0),
+            (-18.0, 4.0),
+            (-9.0, 3.0),
+            (-2.0, 4.0),
+            (6.0, 3.0),
+            (11.0, 1.0),
+            (13.0, -2.0),
+            (11.0, -5.0),
+            (7.0, -4.0),
+            (0.0, -3.0),
+            (-9.0, 0.0),
+        ];
+        c.poly(&at(&body, 0.0, 0.0, 1.0));
+        c.fill(0x5c5460ff);
+        c.poly(&at(&[(12.0, -4.0), (18.0, -1.0), (12.0, 0.0)], 0.0, 0.0, 1.0));
+        c.fill(0x1e1c2aff);
+        c.poly(&at(&wing, 0.0, -1.0, beat));
+        c.fill(0xe0d090ff);
+        c.rect(x + way * 10.0 * p, y - 3.5 * p, p, p);
     }
 
     /// Bring the ground chunks on screen up to date, drawing any that are

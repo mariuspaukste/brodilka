@@ -146,7 +146,7 @@ impl Game {
     /// (Those who have taken vows are not asked.)
     fn free_to_love(&self, key: &str) -> bool {
         let vows = ["Brother ", "Sister ", "Abbot ", "Flamen ", "Acharya "];
-        !vows.iter().any(|v| key.starts_with(v)) && !(self.lives.bonds.iter()).any(|b| {
+        !vows.iter().any(|v| key.contains(v)) && !(self.lives.bonds.iter()).any(|b| {
             (b.a == key || b.b == key)
                 && (matches!(b.tie, Courting | Married)
                     || b.tie == Fallen && matches!(b.was, Courting | Married))
@@ -586,6 +586,19 @@ impl Game {
         let s = format!("The wedding of {} and {}", short(&b.a), short(&b.b));
         Some(("💐", s, (at.0 as f32, at.1 as f32)))
     }
+    /// Is there a wedding in town `t` today?
+    pub(super) fn wedding_in(&self, t: usize) -> bool {
+        let day = Sim::day(self.time);
+        (self.lives.bonds.iter()).any(|b| b.town == t && b.tie == Married && b.since == day)
+    }
+    /// The town that the crow has come to is looked at as if one had walked in:
+    /// who is what to whom.
+    pub(super) fn lives_look(&mut self) {
+        if let Some(t) = self.trade_town() {
+            self.lives.town = Some(t);
+            self.pair_up(t, Sim::day(self.time));
+        }
+    }
     /// Those who have gone off for a while, for `tales_away`.
     pub(super) fn gone_off(&self) -> Vec<u32> {
         (self.lives.away.iter())
@@ -664,6 +677,87 @@ impl Game {
                 "There is nobody else here.",
                 "Then tell NOBODY.",
             ]),
+        })
+    }
+    /// Two near the player who have fallen out, and two who are courting: by
+    /// their places among all, and the number of the bond.
+    #[allow(clippy::type_complexity)]
+    pub(super) fn ties_near(
+        &self,
+        r: f32,
+    ) -> (Option<(usize, usize, u32)>, Option<(usize, usize, u32)>) {
+        let (px, py) = (self.ents[0].x, self.ents[0].y);
+        let find = |tie: Tie| {
+            (self.lives.bonds.iter())
+                .filter(|b| b.tie == tie && Some(b.town) == self.lives.town)
+                .find_map(|b| {
+                    let (i, j) = (self.person_of(&b.a)?, self.person_of(&b.b)?);
+                    let near = |i: usize| {
+                        self.ents[i].dist(px, py) < r
+                            && self.at_large(i)
+                            && !self.occupied_in_street(self.ents[i].id)
+                    };
+                    (near(i) && near(j)).then_some((i, j, b.id))
+                })
+        };
+        (find(Fallen), find(Courting))
+    }
+    /// They have had it out in the street, and are the better for it.
+    pub(super) fn bond_mends(&mut self, id: u32) {
+        let day = Sim::day(self.time);
+        if let Some(k) = (self.lives.bonds.iter()).position(|b| b.id == id && b.tie == Fallen) {
+            self.lives.bonds[k].last = day;
+            self.bond_does(k, MEND, day);
+        }
+    }
+    /// They have been for a walk: so much the sooner will they dare to ask.
+    pub(super) fn bond_closer(&mut self, id: u32) {
+        let day = Sim::day(self.time);
+        if let Some(b) = (self.lives.bonds.iter_mut()).find(|b| b.id == id && b.tie == Courting) {
+            b.since = (b.since - 1).max(day - ENGAGED);
+        }
+    }
+    /// What there is to know of somebody's heart, for one who looks on.
+    pub(super) fn heart_told(&self, i: usize) -> Option<String> {
+        if self.lives.bonds.is_empty() {
+            return None;
+        }
+        let key = self.heart_key(i);
+        let b = self.dearest(&key)?;
+        let o = short(if b.a == key { &b.b } else { &b.a });
+        let n = (Sim::day(self.time) - b.since).max(0);
+        let k = (hash(self.ents[i].id as i32, b.id as i32, 0x11ed) * 4.0) as usize % 4;
+        let days = match n {
+            0 => "since today".to_string(),
+            1 => "since yesterday".into(),
+            n => format!("these {n} days"),
+        };
+        Some(match b.tie {
+            Friends => format!("A friend of {o}, {days}. {}", [
+                "They sit on the same bench.",
+                "Neither has ever said so.",
+                "They have a joke about a bucket, which nobody else understands.",
+                "It began with a borrowed spade.",
+            ][k]),
+            Courting => format!("Courting {o}, {days}. {}", [
+                "Nobody is supposed to know. Everybody does.",
+                "Has practised what to say, on the goat.",
+                "Has washed twice this week.",
+                "Goes the long way round, past a certain window.",
+            ][k]),
+            Married => format!("Married to {o}, {days}. {}", [
+                "There has been one quarrel, about a spoon.",
+                "Still says the name for no reason.",
+                "Has learned to like cabbage.",
+                "They have bought a clock. It does not go.",
+            ][k]),
+            Fallen => format!("Has not spoken to {o}, {days}. {}", [
+                "Has thought of nine things to say.",
+                "Would, if the other began.",
+                "Looks up whenever the door goes.",
+                "Tells everybody that it does not matter.",
+            ][k]),
+            Known => return None,
         })
     }
     /// How much the sooner these two stop for a word.

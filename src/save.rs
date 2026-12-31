@@ -37,6 +37,13 @@ pub fn save_seed(s: &str) -> Option<u32> {
 }
 
 impl Game {
+    /// Where the player's body is, wherever they look from.
+    fn where_body(&self) -> (f32, f32, u8) {
+        let p = &self.ents[0];
+        (self.studio.back)
+            .or(self.crow.as_ref().map(|c| c.back))
+            .unwrap_or((p.x, p.y, p.fl))
+    }
     pub fn save(&self) -> String {
         let pl = &self.pl;
         let p = &self.ents[0];
@@ -172,10 +179,10 @@ impl Game {
         );
         kv("pos", {
             // (in the build studio the player waits where they left off)
-            let (x, y, _) = self.studio.back.unwrap_or((p.x, p.y, p.fl));
+            let (x, y, _) = self.where_body();
             format!("{},{}", x.round() as i32, y.round() as i32)
         });
-        kv("floor", self.studio.back.map_or(p.fl, |b| b.2).to_string());
+        kv("floor", self.where_body().2.to_string());
         kv("hp", p.hp.to_string());
         kv("mana", p.mana.to_string());
         kv("time", (self.time as i64).to_string());

@@ -633,6 +633,10 @@ fn main() {
             }
         }
         for _ in 0..frames {
+        // SHOT_PAN: the view so far to the left still (a crow on its way)
+        if let Ok(v) = std::env::var("SHOT_PAN") {
+            g.camx -= v.parse::<f32>().unwrap();
+        }
             g.render();
             if g.ground.enabled {
                 all.append_shifted(&g.cmds, 0.0, 0.0);
@@ -655,6 +659,7 @@ fn main() {
             fs::write(format!("{dir}/atlases.txt"), list).unwrap();
         }
         let b: Vec<u8> = g.cmds.cmd.iter().flat_map(|u| u.to_le_bytes()).collect();
+        fs::write(format!("{dir}/{name}.hud"), g.hud_json()).unwrap();
         fs::write(format!("{dir}/{name}.cmd"), b).unwrap();
         fs::write(format!("{dir}/{name}.str"), &g.cmds.strs).unwrap();
     }

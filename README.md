@@ -999,6 +999,25 @@ to have one happen now.
   oftener. You may carry a word between two who do not speak, or a flower, or wish
   them joy. The town's page, under **Cities**, has what is told of it.
 
+### The crow: looking on
+
+The feather button under the zoom (or **Look on** under **Cities**) lets you leave your
+body where it is and see what a crow sees, over any town (`src/game/crow.rs`). It goes by
+itself where something is going on, and tells you what you are looking at. *Go on* sends
+it to the next thing, *Elsewhere* to a town there is news of, and *Let the hours fly* makes
+a day of the game pass in about two minutes. Tap somebody and it keeps to them, into the
+inn and home to bed, and says what there is to know of them; drag to go where you
+like. Nothing befalls you meanwhile, and no quest goes on. In the console: `crow`.
+
+What there is to see are little acts of the townsfolk (`src/game/doings.rs`), which follow from how the
+town does: a line for bread where it is short, a burial where there is a fever, drill
+where there is a war, a speech for whatever the council has settled on (the louder side
+gains a little by it), two who have fallen out having it out, two who are courting
+out walking; and dancing, a goose at large, a cutpurse, a beggar, a prophet, a drunk.
+You come upon them on foot as well, if not as often. In the console: `doings`, and
+`doings speaker` and so on. To read an hour of it without playing:
+`cargo run --release --example watch`.
+
 ### In the streets
 
 Two of the town's people who have nothing to do will stop and have a word

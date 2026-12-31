@@ -576,6 +576,13 @@ impl Game {
         Month { title, days }
     }
     /// All of them, the next first: how far off, and whether it is today.
+    /// Is a feast kept in town `t` today?
+    pub(super) fn fete_in(&self, t: usize) -> bool {
+        (0..FETES.len()).any(|k| {
+            let (x, y) = FETES[k].town();
+            self.is_day(k) && self.map.trade_town(x, y) == Some(t)
+        })
+    }
     pub(crate) fn fetes_ahead(&self) -> Vec<(usize, String, bool)> {
         let today = Sim::day(self.time);
         let mut v: Vec<(i64, usize)> = (0..FETES.len())

@@ -481,6 +481,24 @@ body.scene #hud, body.scene #win { display: none !important; }
   #win.book:not(:has(.plate)) .head { grid-column: 1 / -1; }
 }
 
+/* the crow (src/game/crow.rs) */
+body.crow #hud, body.crow #win { display: none !important; }
+#crow { position: fixed; inset: 0; z-index: 28; pointer-events: none; color: #f0ead8; text-shadow: 0 1px 0 #000; user-select: none; -webkit-user-select: none; }
+#crow::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(84px + var(--safe-t)); background: linear-gradient(rgba(8,6,10,.7), transparent); }
+#crwhere { position: absolute; left: 14px; top: calc(12px + var(--safe-t)); font-size: 15px; }
+#crwhere b { color: var(--gold); font-size: 19px; margin-right: 8px; }
+#crnews { position: absolute; left: 14px; right: 14px; top: calc(44px + var(--safe-t)); max-width: 520px; font-size: 14px; line-height: 1.35; font-style: italic; color: #d8ccb0; }
+#crlow { position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 14px calc(14px + var(--safe-b)); background: linear-gradient(transparent, rgba(8,6,10,.82) 34px); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#crsaid { width: 100%; max-width: 560px; min-height: 92px; }
+#crsaid b { color: var(--gold); font-size: 19px; }
+#crsaid p { margin: 3px 0 0; font-size: 16px; line-height: 1.4; }
+#crsaid .know { color: #c4b890; font-size: 15px; }
+#crdo { width: 100%; max-width: 560px; display: grid; grid-template-columns: repeat(4, auto); gap: 8px; }
+#crdo button { pointer-events: auto; min-height: 44px; padding: 4px 8px; font: inherit; font-size: 14px; line-height: 1.15; color: #e8dcc0; background: #2a1e12; border: 1px solid #6a5028; border-radius: 4px; }
+#crdo button[aria-pressed="true"] { background: #7a5420; border-color: var(--gold); color: #fff6dc; }
+#crdo button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#bcrow { display: grid; place-items: center; }
+
 /* a plate held up over a scene (`picture`, in a quest) */
 #scpic { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; margin: 10px; container-type: size; }
 #scpic:not(:empty) { box-shadow: 0 0 0 10px rgba(8,6,4,.82); background: rgba(8,6,4,.82); }

@@ -32,6 +32,15 @@ const UP: f32 = 25.0;
 /// is put where they would be by now
 const LEAP: f32 = 0.03;
 
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Whereabouts {
+    Abed,
+    ToBed,
+    Table,
+    ToTable,
+    About,
+}
+
 /// The trades that sleep where they work.
 const KEEPS: [usize; 8] = [
     V_SMITH,
@@ -589,6 +598,24 @@ impl Game {
                 .tales
                 .sent
                 .contains_key(&self.ents[i].name.to_lowercase())
+    }
+
+    /// Where one is in their day, for whoever looks on (`crow.rs`).
+    pub(super) fn whereabouts(&self, i: usize) -> Whereabouts {
+        let e = &self.ents[i];
+        if self.abed(e.id) {
+            return Whereabouts::Abed;
+        }
+        let day = self.rounds.days.get(&e.id).copied().flatten();
+        let Some(d) = day.filter(|_| self.off_street(e.id)) else {
+            return Whereabouts::About;
+        };
+        match (self.duty_of(i, &d), e.path.is_empty()) {
+            (Duty::Bed, _) => Whereabouts::ToBed,
+            (Duty::Table, true) => Whereabouts::Table,
+            (Duty::Table, false) => Whereabouts::ToTable,
+            _ => Whereabouts::About,
+        }
     }
 
     /// On the way there, on foot if the player may see it. True once there.

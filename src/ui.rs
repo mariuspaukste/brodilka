@@ -324,7 +324,7 @@ impl Game {
             }
         };
         format!(
-            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"hide\":{},\"track\":{},\"sleep\":{},\"fury\":{},\"race\":{},\"scene\":{},\"j\":{}}}",
+            "{{\"created\":{},\"name\":{},\"hp\":{},\"mhp\":{},\"mana\":{},\"mmana\":{},\"gold\":{},\"war\":{},\"ghost\":{},\"tgt\":{},\"act\":{},\"last\":{},\"targeting\":{},\"band\":{},\"pot\":{},\"night\":{},\"period\":{},\"blocking\":{},\"down\":{},\"lamp\":{},\"lit\":{},\"hide\":{},\"track\":{},\"sleep\":{},\"fury\":{},\"race\":{},\"scene\":{},\"crow\":{},\"j\":{}}}",
             self.created,
             esc(&self.pl.name),
             p.hp.max(0),
@@ -365,6 +365,7 @@ impl Game {
             self.fury_state(),
             self.race_json(),
             self.scene_json(),
+            self.crow_json(),
             j
         )
     }
@@ -1891,7 +1892,14 @@ impl Game {
         if self.in_scene() && a[0] != "scene" {
             return;
         }
+        if self.crow.is_some() && a[0] != "crow" {
+            return;
+        }
         match a[0] {
+            "crow" => {
+                let what = arg(1).to_string();
+                self.crow_cmd(&what, num(2).max(0) as usize);
+            }
             "scene" => {
                 let what = arg(1).to_string();
                 self.scene_cmd(&what, num(2) as usize);

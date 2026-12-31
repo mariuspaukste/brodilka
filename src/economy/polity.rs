@@ -395,6 +395,13 @@ impl Economy {
         let all: f32 = w.iter().sum();
         w.map(|v| v / all)
     }
+    /// They have been shouted for, in the square (`game/doings.rs`).
+    pub fn louder(&mut self, t: usize, h: usize, by: f32) {
+        let hall = &mut self.polity.halls[t];
+        hall.part[h] += by;
+        let all: f32 = hall.part.iter().sum();
+        hall.part = hall.part.map(|v| v / all);
+    }
     /// Gold behind a house: it has that much more of the council, and the
     /// others so much less. (Once a day in each town.)
     pub fn back(&mut self, t: usize, h: usize, by: f32) -> bool {
