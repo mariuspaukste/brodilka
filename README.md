@@ -1001,7 +1001,7 @@ to have one happen now.
 
 ### The crow: looking on
 
-The feather button under the zoom (or **Look on** under **Cities**) lets you leave your
+The bird under the zoom buttons (or **Look on** under **Cities**) lets you leave your
 body where it is and see what a crow sees, over any town (`src/game/crow.rs`). It goes by
 itself where something is going on, and tells you what you are looking at. *Go on* sends
 it to the next thing, *Elsewhere* to a town there is news of, and *Let the hours fly* makes

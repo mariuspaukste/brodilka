@@ -976,4 +976,44 @@ mod tests {
         }
         assert!(g.time - was > 25.0, "{}", g.time - was);
     }
+
+    #[test]
+    fn a_tap_and_a_finger_drawn_across() {
+        let mut g = game(12.0);
+        (g.w, g.h) = (390.0, 780.0);
+        g.ui_cmd("crow:up");
+        g.crow_over(TOWN);
+        // somebody alone, so that it can only be them
+        let i = (1..g.ents.len())
+            .find(|&i| {
+                g.at_large(i)
+                    && g.map.building_at(g.ents[i].tile().0, g.ents[i].tile().1).is_none()
+                    && g.map.trade_town(g.ents[i].tile().0, g.ents[i].tile().1) == Some(TOWN)
+                    && (1..g.ents.len())
+                        .all(|j| j == i || g.ents[j].dist(g.ents[i].x, g.ents[i].y) > 3.0)
+            })
+            .unwrap();
+        let id = g.ents[i].id;
+        (g.ents[0].x, g.ents[0].y) = (g.ents[i].x, g.ents[i].y);
+        g.snap_camera();
+        let (sx, sy) = g.scr_h(g.ents[i].x, g.ents[i].y, g.ents[i].anim.vz);
+        g.crow_tap(sx, sy - 16.0 * g.zoom);
+        let c = g.crow.as_ref().unwrap();
+        assert_eq!(c.on, On::Soul(id));
+        assert!(!c.led && !c.title.is_empty());
+        // drawn to the left, what lies to the right comes into view
+        let was = (g.ents[0].x, g.ents[0].y);
+        g.ptr_down = true;
+        (g.ptr_x0, g.ptr_y0, g.ptr_x, g.ptr_y) = (300.0, 300.0, 300.0, 300.0);
+        for k in 0..12 {
+            g.ptr_x = 300.0 - 10.0 * k as f32;
+            g.crow_tick(0.03);
+        }
+        let now = (g.ents[0].x, g.ents[0].y);
+        assert!(now.0 > was.0 + 0.5 && now.1 < was.1 - 0.5, "{was:?} {now:?}");
+        assert!(matches!(g.crow.as_ref().unwrap().on, On::Spot(..)));
+        // (and the finger lifted from that is no tap)
+        g.crow_tap(sx, sy - 16.0 * g.zoom);
+        assert!(matches!(g.crow.as_ref().unwrap().on, On::Spot(..)));
+    }
 }
