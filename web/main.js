@@ -2077,7 +2077,7 @@ window.addEventListener('keydown', (e) => {
     if (e.target.tagName !== 'BUTTON' || e.code === 'Escape') e.preventDefault();
     return;
   }
-  if (Studio.on && Studio.key(e)) return;
+  if (Studio.reading || (Studio.on && Studio.key(e))) return;
   if (bmOpen && e.code === 'Escape') { closeBigMap(); return; }
   if (KEYMAP[e.code]) { keyBits |= KEYMAP[e.code]; ex.keys(keyBits); e.preventDefault(); return; }
   if (Studio.on) return;
@@ -2510,6 +2510,7 @@ async function boot() {
   }
   loadDone();
   refreshUI(true);
+  if (ex.studio_gift) Studio.arrive();
   requestAnimationFrame((t) => { last = t; loop(t); });
 }
 boot().catch((e) => { $('ldtext').textContent = 'Failed to load the realm: ' + e; console.error(e); });

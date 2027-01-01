@@ -154,6 +154,15 @@ if (baked === 0) fail('no sprites baked');
   if (!out(ex.studio_check(pack('local x = 1\ngve(x)'), 0)).startsWith('line 2')) fail('quest check');
   if (!ex.studio_take(pack('quest 1 A Trial\nlua journal("Begun by " .. player().name)\nlua every(0.2, function() stage(stage() + 1) end)'))) fail('quest kept');
   if (!out(ex.studio_quest(1)).includes('lua every')) fail('quest text');
+  // handed to somebody: looked at, taken, and what is no quest turned away
+  {
+    const t = out(ex.studio_give(1));
+    if (!t.startsWith('brodilka quest 1\n') || JSON.parse(out(ex.studio_gift(pack(t)))).here !== 2) fail('quest given');
+    if (JSON.parse(out(ex.studio_gift(pack('brodilka quest 1\nraze 1 1 4 4\nquest 1 A\nlua x = 1')))).ok) fail('quest that razes');
+    const other = t.replace('A Trial', 'Another');
+    if (out(ex.studio_gift_take(pack(other), 0)) || JSON.parse(out(ex.studio_gift(pack(other)))).here !== 2) fail('quest taken');
+    cmd('st:undo');
+  }
   cmd('st:leave');
   if (st().on) fail('studio does not shut');
   for (let i = 0; i < 40; i++) ex.frame(0.05);

@@ -52,42 +52,101 @@ const Studio = (() => {
   }
   function keep() {
     clearTimeout(keepT); keepT = 0;
-    if (!ex || s.saved === kept) return;
+    if (!ex || s.saved === kept) return true;
     kept = s.saved;
     const text = outStr(ex.studio_plan(0));
     // (a world begun again from a save starts from the plan as it is now)
     big('studio_load', text, 1);
-    if (!lsSet(PLAN_KEY, text)) say('This browser has no room to keep the plan. Export it before leaving.', true);
+    if (lsSet(PLAN_KEY, text)) return true;
+    say('This browser has no room to keep the plan. Export it before leaving.', true);
+    return false;
   }
   window.addEventListener('pagehide', keep);
   document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
 
-  async function exportPlan() {
-    const text = outStr(ex.studio_plan(1));
-    const file = new File([text], 'plan.txt', { type: 'text/plain' });
+  // a file handed on: by the phone's own way of sharing, or saved
+  async function sendFile(name, text) {
+    const file = new File([text], name, { type: 'text/plain' });
     if (coarse && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return 'plan shared'; } catch (e) { if (e.name === 'AbortError') return 'not shared'; }
+      try { await navigator.share({ files: [file] }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'not shared'; }
     }
     const a = mk('a');
     a.href = URL.createObjectURL(file);
-    a.download = 'plan.txt';
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    return 'plan.txt saved; in the repository it goes to web/studio/plan.txt';
+    return 'saved';
   }
-  function importPlan() {
+  function readFile(fn) {
     const f = mk('input');
     f.type = 'file';
     f.accept = '.txt,text/plain';
-    f.addEventListener('change', async () => {
-      if (!f.files[0]) return;
-      const text = await f.files[0].text();
+    f.addEventListener('change', async () => { if (f.files[0]) fn(await f.files[0].text()); });
+    f.click();
+  }
+  async function exportPlan() {
+    const how = await sendFile('plan.txt', outStr(ex.studio_plan(1)));
+    return how === 'saved' ? 'plan.txt saved; in the repository it goes to web/studio/plan.txt' : `plan ${how}`;
+  }
+  function importPlan() {
+    readFile((text) => {
+      // (a single quest is added to what there is)
+      if (isGift(text)) { Scroll.gift(text); return; }
       if (!/^plan 1\b/m.test(text)) { say('That file is not a plan.', true); return; }
       if (!confirm('Use this plan in place of thine own? The world is made again with it.')) return;
       replacePlan(text);
     });
-    f.click();
   }
+
+  // ---------------------------------------------------------- quests handed on
+  // A quest and its people (src/game/studio/gift.rs) go as a file, or packed
+  // into a link to this page, after the #: that part is never sent to a server.
+  const GIFT = 'quest=', GIFT_MOST = 400000, LINK_MOST = 4000;
+  const isGift = (t) => /^\s*brodilka quest 1\s*$/m.test(t.slice(0, 200));
+  async function through(bytes, how, most) {
+    const r = new Blob([bytes]).stream().pipeThrough(how).getReader(), parts = [];
+    for (let n = 0; ;) {
+      const { done, value } = await r.read();
+      if (done) return new Uint8Array(await new Blob(parts).arrayBuffer());
+      n += value.length;
+      // (a small link can hold a very long nothing)
+      if (n > most) { r.cancel(); throw new Error('too long'); }
+      parts.push(value);
+    }
+  }
+  async function linkOf(text) {
+    if (typeof CompressionStream === 'undefined') return null;
+    const b = await through(enc.encode(text), new CompressionStream('deflate'), GIFT_MOST);
+    const c = btoa(Array.from(b, (v) => String.fromCharCode(v)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return `${location.origin}${location.pathname}#${GIFT}${c}`;
+  }
+  // what such a link holds; null: it is none, '': it cannot be read
+  async function linkRead(s) {
+    const m = s.match(/#quest=([\w-]*)/);
+    if (!m) return null;
+    try {
+      const b = Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(await through(b, new DecompressionStream('deflate'), GIFT_MOST));
+    } catch (_) { return ''; }
+  }
+  // the page was opened by such a link: what it is, before anything is done
+  async function arrive() {
+    const text = await linkRead(location.hash);
+    if (text === null) return;
+    // (once: not again each time the page is loaded)
+    history.replaceState(null, '', location.pathname + location.search);
+    Scroll.gift(text);
+  }
+  window.addEventListener('hashchange', () => { if (ex && ex.studio_gift) arrive(); });
+  const bringIn = () => openSheet([
+    ['From a link', 'paste one that somebody sent', async () => {
+      const t = window.prompt('Paste the link here.');
+      if (!t || !t.trim()) return;
+      const text = await linkRead(t);
+      if (text === null) say('There is no quest in that link.', true); else Scroll.gift(text);
+    }],
+    ['From a file', 'a quest that somebody saved', () => readFile((text) => Scroll.gift(text))],
+  ]);
   function replacePlan(text) {
     saveGame();
     clearTimeout(keepT);
@@ -360,6 +419,7 @@ const Studio = (() => {
     }
     if (!find && tab === 'Quests') {
       items.append(card('New quest', false, () => Scroll.quest(null), mk('div', 'pic plus', '+')));
+      items.append(card('Bring one in', false, bringIn, mk('div', 'pic plus', '✉')));
       for (const q of s.quests) {
         const pic = mk('div', 'pic plus', '📜');
         pic.append(mk('span', 'sttag', ['new', 'begun', 'done'][q.how]));
@@ -1097,7 +1157,7 @@ const Studio = (() => {
     function quest(entry, giver) {
       if (entry) {
         const q = readQuest(outStr(ex.studio_quest(entry.id)));
-        q.how = entry.how; q.old = true;
+        q.how = entry.how; q.old = true; q.was = writeQuest(q);
         return q.isForm ? formQuest(q) : luaQuest(q);
       }
       if (s.quests.length >= 200) { say('There is room for two hundred quests, and all are taken.', true); return; }
@@ -1146,6 +1206,10 @@ end)
       const f = [btn('Cancel', close)];
       if (q.old) {
         f.push(btn('Delete', () => { if (confirm(`Delete ${q.title || 'this quest'}?`)) { st('unquest:' + q.id); close(); } }));
+        if (ex.studio_give) f.push(btn('Share', () => {
+          if (writeQuest(q) !== q.was) { noteHere('It has been changed. Keep it first, then share it.'); return; }
+          give(q, () => again(draw));
+        }));
         if (q.how) f.push(btn('Begin it again', () => { if (confirm('Forget how far thou art in it, so it can be played from the start?')) { st('afresh:' + q.id); q.how = 0; again(draw); } }));
       }
       f.push(btn('Keep it', keepIt, 'go'));
@@ -1158,6 +1222,61 @@ end)
       close();
       tab = 'Quests'; find = ''; renderTabs(); renderItems(true);
       say(`Kept. Press Done to play it.`);
+    }
+
+    // ---- handed to somebody else, or by them
+    const para = (...t) => { const d = mk('div', 'scf'); for (const l of t) if (l) d.append(mk('span', '', l)); return d; };
+    async function give(q, back) {
+      const text = outStr(ex.studio_give(q.id));
+      if (text.startsWith('! ')) { noteHere(text.slice(2)); return; }
+      const link = await linkOf(text);
+      const who = JSON.parse(big('studio_gift', text)).people.map((p) => p[0]);
+      const long = !link || link.length > LINK_MOST;
+      const file = `${q.title.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'quest'}.txt`;
+      show(`Share ${q.title}`, [
+        para(who.length ? `With it go the people of thine who are in it: ${who.join(', ')}.` : 'Nobody of thine is in it, so it goes alone.',
+          'What thou hast built or changed in the land does not go with it. If the quest needs that, export the plan instead.'),
+        long ? para(link ? 'It is too long for a link, which many a messenger would cut. Send it as a file.' : 'This browser cannot make a link of it. Send it as a file.')
+          : para('Whoever opens the link is shown what it is, and asked before anything is added.'),
+      ], [
+        btn('‹ Back', back),
+        btn('Save a file', async () => { const how = await sendFile(file, text); noteHere(how === 'saved' ? `${file} saved. It is brought in under Quests, “Bring one in”.` : `The file was ${how}.`, true); }, long ? 'go' : ''),
+        ...(long ? [] : [btn('Send a link', async () => {
+          if (coarse && navigator.share) {
+            try { await navigator.share({ title: `${q.title}, a quest for Brodilka`, url: link }); noteHere('The link was shared.', true); return; } catch (e) { if (e.name === 'AbortError') return; }
+          }
+          try { await navigator.clipboard.writeText(link); noteHere('The link is copied.', true); } catch (_) { window.prompt('Copy the link:', link); }
+        }, 'go')]),
+      ]);
+    }
+    function gift(text) {
+      closeSheet();
+      let a;
+      try { a = text ? JSON.parse(big('studio_gift', text)) : { ok: false, why: 'A part of that link was lost on the way. Ask for it again, or for a file.' }; } catch (_) { a = { ok: false, why: 'That quest cannot be read.' }; }
+      if (!a.ok) { show('A quest from somebody', [para(a.why)], [btn('Close', close, 'go')]); return; }
+      const [stay, come] = [a.people.filter((p) => p[1]), a.people.filter((p) => !p[1])].map((l) => l.map((p) => p[0]).join(', '));
+      const take = (instead) => {
+        const bad = big('studio_gift_take', text, instead);
+        if (bad) { noteHere(bad); return; }
+        refreshUI(true);
+        const kept = keep();
+        if (s.on) { tab = 'Quests'; find = ''; renderTabs(); renderItems(true); }
+        show(a.title, [para(`It is in thy world now, for every character played in this browser.`,
+          s.on ? 'Press Done in the studio to play it.' : 'The list of quests, in the journal, says where it begins.',
+          kept ? '' : 'But this browser has no room to keep it: it will be gone when the page is shut.')], [btn('Good', close, 'go')]);
+      };
+      show('A quest from somebody', [
+        mk('b', '', a.title),
+        para(come && `With it come: ${come}.`, a.art ? `And ${a.art === 1 ? 'a picture' : `${a.art} pictures`} drawn for it.` : '',
+          stay && `Here already, and to have their part in it as they are: ${stay}.`),
+        para(a.here === 2 ? 'Thou hast this very quest already.' : a.here === 1 ? 'Thou hast made a quest of this title thyself, or taken one before.' : 'Nothing that thou hast built or made is changed. It can be taken out again in the studio, under Quests.',
+          a.lua && a.here < 2 ? 'It is written as a script. It can do what it likes in the game (give gold, or set wolves on thee), and nothing outside it.' : ''),
+        ...(a.bad ? [para(`Something is wrong with it: ${a.bad}`)] : []),
+      ], a.here === 2 ? [btn('Close', close, 'go')] : [
+        btn('No, thank thee', close),
+        ...(a.here === 1 ? [btn('In place of mine', () => take(1))] : []),
+        btn(a.here === 1 ? 'Keep both' : 'Add it', () => take(0), 'go'),
+      ]);
     }
 
     function formQuest(q) {
@@ -1496,8 +1615,8 @@ end)
       ]);
     }
 
-    return { person, quest, trade, hide, get on() { return on; } };
+    return { person, quest, trade, gift, hide, close, get on() { return on; } };
   })();
 
-  return { load, refresh, key, keep, console: console_, get on() { return s.on; } };
+  return { load, refresh, key, keep, arrive, console: console_, get on() { return s.on; }, get reading() { return Scroll.on; } };
 })();

@@ -1542,7 +1542,7 @@ pub fn check(text: &str) -> String {
 }
 
 /// What a quest's script is, written or made from its form.
-fn script_of(q: &PlanQuest) -> Result<String, String> {
+pub(super) fn script_of(q: &PlanQuest) -> Result<String, String> {
     if q.form.is_empty() {
         Ok(q.lua.clone())
     } else {

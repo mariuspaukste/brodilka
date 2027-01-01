@@ -717,6 +717,29 @@ pub extern "C" fn studio_items() -> usize {
 pub extern "C" fn studio_quest(id: u32) -> usize {
     out(g().quest_text(id as u16))
 }
+/// Quest `id` with its people, to be handed to somebody (`game/studio/gift.rs`),
+/// in OUT; or `! ` and why it cannot be.
+#[no_mangle]
+pub extern "C" fn studio_give(id: u32) -> usize {
+    out(g()
+        .give_quest(id as u16)
+        .unwrap_or_else(|e| format!("! {e}")))
+}
+/// What the quest in the pack buffer is, that somebody has handed over: JSON
+/// in OUT. Nothing is changed by looking.
+#[no_mangle]
+pub extern "C" fn studio_gift(len: usize) -> usize {
+    out(g().gift_json(&pack_text(len)))
+}
+/// Take it, `instead` of the player's own of that title or beside it; in OUT
+/// why it could not be, or nothing.
+#[no_mangle]
+pub extern "C" fn studio_gift_take(len: usize, instead: u32) -> usize {
+    out(g()
+        .take_gift(&pack_text(len), instead != 0)
+        .err()
+        .unwrap_or_default())
+}
 /// The books of the towns for the studio's *Trade* tab, JSON in OUT.
 #[no_mangle]
 pub extern "C" fn studio_trade() -> usize {

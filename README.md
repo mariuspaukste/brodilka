@@ -463,6 +463,16 @@ begun and days run, which are of the game being played. The code is
 bring or watch a scene, a reward) or written in Lua; a form can be gone on with as Lua. They are
 part of the plan. How far each has come is saved with the character.
 
+**Sharing one.** *Share*, at the foot of a quest, sends it as a link or a file, with
+those people of the studio's who are in it and the pictures it sets up
+(`src/game/studio/gift.rs`). The link holds the whole quest, packed, after the `#`, so
+it goes through no server; a quest too long for that goes as a file. Whoever opens the
+link, or takes either under *Quests → Bring one in*, is first shown what it is. It
+is added beside what they have, under a number that is free; somebody of the same name who is there already keeps their
+place and plays the part. Anything that is more than a quest (land, houses, a den
+of dragons) is turned away. What was built for it does not go along: for that, export the plan.
+A game on an iPhone's Home Screen keeps its own plan, apart from Safari, where links open: there, paste the link.
+
 ```lua
 local marta = person "Marta"              -- someone given that name
 
@@ -1641,7 +1651,8 @@ in the console says what each has settled on. What it settles on is drawn by lot
 weighted by how the town stands. A **decision server** (`server/`, a small
 Cloudflare Worker with a decision model) may do the weighing instead, if one is
 set up: see `server/README.md`, and `mind` in the console. Nothing waits for it,
-and when it is away or its free day is used up the dice take over.
+and when it is away or its free day is used up the dice take over. Each player has a
+share of that day, so that no one uses up everybody's.
 
 **Somebody rules it** (`src/economy/polity.rs`). Four houses share each council: the
 **Guild** (open gates, workshops, pacts), the **Commons** (bread, fields, feasts), the
