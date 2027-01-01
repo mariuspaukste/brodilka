@@ -263,6 +263,55 @@ export const usedUp = (e) => /\b4006\b|daily free allocation|neurons/i.test(Stri
 
 let resting = 0; // until when nothing is asked of the model (this copy of the Worker's)
 
+// ------------------------------------------------ each player's share of a day
+// The day's free allowance is for everybody who plays. One address may have so
+// many questions of it (some hours of play), and then the games there go by
+// their own dice till midnight, while the others are still advised. Each address
+// has a little counter of its own (a Durable Object), under a scrambled name, which
+// forgets its count when the day is over.
+const SHARE = 300;
+export const share = (env) => (+env.SHARE > 0 ? Math.floor(+env.SHARE) : SHARE);
+
+// Who is asking: the address; of the long kind (IPv6) its first half, which is
+// one household's, as the rest may change from one hour to the next.
+export function asker(ip) {
+  const s = (ip || 'nobody').toLowerCase();
+  if (!s.includes(':') || s.startsWith('::ffff:')) return s;
+  const [head, tail] = s.split('::');
+  const a = head ? head.split(':') : [], b = tail ? tail.split(':') : [];
+  const all = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
+  return all.slice(0, 4).map((w) => w.replace(/^0+(?=.)/, '')).join(':') + '::';
+}
+async function scrambled(who) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('brodilka ' + who));
+  return [...new Uint8Array(h)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+export class Share {
+  constructor(state) { this.store = state.storage; }
+  // one question more, if there is one left: how many are, or -1
+  async fetch(request) {
+    const most = +new URL(request.url).searchParams.get('most');
+    const ends = midnight(Date.now());
+    const had = await this.store.get('day');
+    const n = had && had.ends === ends ? had.n : 0;
+    if (n >= most) return new Response('-1');
+    await this.store.put('day', { ends, n: n + 1 });
+    if (!n) await this.store.setAlarm(ends);
+    return new Response(String(most - n - 1));
+  }
+  async alarm() { await this.store.deleteAll(); }
+}
+// How many questions this asker has left after this one; -1 if it may not ask.
+// (When the counters themselves are away nobody is turned off for it.)
+async function left(env, who) {
+  if (!env.SHARES) return null;
+  try {
+    const one = env.SHARES.get(env.SHARES.idFromName(await scrambled(who)));
+    const n = +(await (await one.fetch(`https://share/?most=${share(env)}`)).text());
+    return Number.isFinite(n) ? n : null;
+  } catch (e) { console.error(e); return null; }
+}
+
 export default {
   async fetch(request, env) {
     const from = request.headers.get('Origin') || '';
@@ -272,7 +321,7 @@ export default {
       status,
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin', ...(ok ? { 'Access-Control-Allow-Origin': from } : {}) },
     });
-    if (request.method === 'GET') return say(200, { ok: true, what: 'The decision server of Brodilka', version: 4, asks: ['towns', 'envoys', 'folk', 'fates'], resting: resting > Date.now() ? new Date(resting).toISOString() : null });
+    if (request.method === 'GET') return say(200, { ok: true, what: 'The decision server of Brodilka', version: 5, asks: ['towns', 'envoys', 'folk', 'fates'], share: env.SHARES ? share(env) : null, resting: resting > Date.now() ? new Date(resting).toISOString() : null });
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: ok ? { 'Access-Control-Allow-Origin': from, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } : {} });
     }
@@ -280,8 +329,9 @@ export default {
     if (!ok) return say(403, { ok: false, why: 'origin' });
     if (resting > Date.now()) return say(503, { ok: false, why: 'used up', until: resting });
     // (no one player is to use up everybody's day)
+    const who = asker(request.headers.get('CF-Connecting-IP'));
     if (env.LIMIT) {
-      const { success } = await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || 'nobody' });
+      const { success } = await env.LIMIT.limit({ key: who });
       if (!success) return say(429, { ok: false, why: 'too often' });
     }
     let body;
@@ -294,6 +344,7 @@ export default {
     const fates = Array.isArray(body?.fates);
     const q = folk ? folkQuestion(body) : fates ? fateQuestion(body) : question(body);
     if (!Object.keys(q.questions).length) return say(400, { ok: false, why: 'nothing asked' });
+    if (await left(env, who) === -1) return say(429, { ok: false, why: 'thy share of today is used up', until: midnight(Date.now()) });
     const flash = env.MODEL !== 'clef';
     try {
       const r = await env.AI.run(flash ? '@cf/cloudflare/clef-flash' : '@cf/cloudflare/clef', {

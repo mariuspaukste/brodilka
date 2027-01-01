@@ -12,12 +12,24 @@ binding = "AI"
 ORIGINS = "https://mariuspaukste.github.io"
 # clef-flash is quick and cheap; clef thinks harder, at six times the cost
 MODEL = "clef-flash"
+# how many questions one address may ask in a day (to midnight UTC), so that no
+# one player uses up the free allowance of all: some hours of play
+SHARE = "300"
 
 # one address, so many questions a minute (a game asks once in some minutes)
 [[ratelimits]]
 name = "LIMIT"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }
+
+# and the counters of those shares, one for each address
+[[durable_objects.bindings]]
+name = "SHARES"
+class_name = "Share"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Share"]
 
 [observability]
 enabled = true

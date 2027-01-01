@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import server, { question, folkQuestion, fateQuestion, wake } from './src/index.js';
+import server, { question, folkQuestion, fateQuestion, wake, Share, asker } from './src/index.js';
 
 const HOME = 'https://mariuspaukste.github.io';
 const town = (id, more = {}) => ({ id, name: 'Thornmere', purse: 120, people: 98, bread: 6.5, makes: ['iron & tools'], dear: [], cheap: ['wool'], troubles: ['Wolves on the road'], last: 'wait', may: ['wait', 'guards', 'feast'], ...more });
@@ -99,4 +99,64 @@ test('once a day: each who decides is asked about their own moves, by the facts 
   const r = await server.fetch(post({ day: 9, fates: [f] }), env(async () => ({ answers: { f0: { probabilities: { quiet: 0.25, omen: 0.75, gold: 1 } } } })));
   assert.deepEqual(await r.json(), { ok: true, day: 9, fates: { 0: { quiet: 0.25, omen: 0.75 } } });
   assert.equal((await server.fetch(post({ day: 9, fates: [] }), env(async () => assert.fail('asked')))).status, 400);
+});
+
+// the counters, as Cloudflare keeps them: one for each name
+const counters = () => {
+  const all = new Map();
+  return { all, idFromName: (n) => n, get(n) {
+    if (!all.has(n)) {
+      const kept = new Map(), storage = { kept, get: async (k) => kept.get(k), put: async (k, v) => { kept.set(k, v); }, setAlarm: async (t) => { storage.alarm = t; }, deleteAll: async () => kept.clear() };
+      all.set(n, Object.assign(new Share({ storage }), { storage }));
+    }
+    const c = all.get(n);
+    return { fetch: (u) => c.fetch(new Request(u)) };
+  } };
+};
+const from = (ip) => { const r = post({ day: 1, towns: [town(5)] }); r.headers.set('CF-Connecting-IP', ip); return r; };
+
+test('each address has its share of the day, and no more; the others have theirs', async () => {
+  let n = 0;
+  const e = { ...env(async () => { n += 1; return { answers: {} }; }), SHARES: counters(), SHARE: '3' };
+  for (let k = 0; k < 3; k++) assert.equal((await server.fetch(from('198.51.100.7'), e)).status, 200);
+  const r = await server.fetch(from('198.51.100.7'), e);
+  assert.equal(r.status, 429);
+  const b = await r.json();
+  assert.match(b.why, /share/);
+  assert.ok(b.until > Date.now() && b.until <= Date.now() + 864e5 && b.until % 864e5 === 0);
+  assert.equal(n, 3);
+  assert.equal((await server.fetch(from('198.51.100.8'), e)).status, 200);
+  // (nothing kept says whose it is, and it is gone when the day is over)
+  assert.ok(![...e.SHARES.all.keys()].some((k) => k.includes('198')));
+  const mine = [...e.SHARES.all.values()][0];
+  assert.equal(mine.storage.alarm, b.until);
+  await mine.alarm();
+  assert.equal(mine.storage.kept.size, 0);
+  assert.equal((await server.fetch(from('198.51.100.7'), e)).status, 200);
+});
+
+test('yesterday is not counted, and nonsense costs nothing', async () => {
+  const e = { ...env(async () => ({ answers: {} })), SHARES: counters(), SHARE: '1' };
+  assert.equal((await server.fetch(post({ towns: [] }), e)).status, 400);
+  assert.equal(e.SHARES.all.size, 0);
+  assert.equal((await server.fetch(from('a'), e)).status, 200);
+  const c = [...e.SHARES.all.values()][0].storage.kept;
+  c.set('day', { ends: c.get('day').ends - 864e5, n: 99 });
+  assert.equal((await server.fetch(from('a'), e)).status, 200);
+  assert.equal((await server.fetch(from('a'), e)).status, 429);
+});
+
+test('counters that are away turn nobody off', async () => {
+  const quiet = console.error; console.error = () => {};
+  const e = { ...env(async () => ({ answers: {} })), SHARES: { idFromName: (n) => n, get: () => ({ fetch: async () => { throw new Error('limits'); } }) } };
+  assert.equal((await server.fetch(from('a'), e)).status, 200);
+  console.error = quiet;
+});
+
+test('a long address counts by its household', () => {
+  assert.equal(asker('2001:db8:0:12:aaaa:bbbb:cccc:dddd'), '2001:db8:0:12::');
+  assert.equal(asker('2001:0DB8:0:0012::1'), '2001:db8:0:12::');
+  assert.equal(asker('2001:db8::1'), '2001:db8:0:0::');
+  assert.equal(asker('198.51.100.7'), '198.51.100.7');
+  assert.equal(asker(null), 'nobody');
 });

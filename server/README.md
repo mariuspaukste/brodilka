@@ -41,6 +41,15 @@ is gone the model stops answering till midnight UTC, and the games throw dice.
 On a **paid** plan there is no such stop, and what is over the allowance is
 billed.
 
+So that no one player uses up the day of all the rest, one address may ask ten
+questions a minute, and 300 in a day (`SHARE` in `wrangler.toml`): some hours of
+play. After that the games there throw dice till midnight UTC, and `mind` in the
+console says so, while everybody else is still advised. People behind one address (a
+household, some phone companies) have one share between them. The counting is done by
+a Durable Object for each address, which the free plan has too; it is made by itself
+when the server is put online. The server's page says under `share` how large it is;
+`null` means that there are no counters.
+
 ## What is sent
 
 How the towns stand (their names, money, bread, troubles, who rules them, and how
@@ -50,8 +59,9 @@ Once in a day of the game, also some short sentences on how the player does (suc
 "The traveller has a full purse"), how the two thrones stand, what has passed between
 the player and their rival, and how it is between some of the townsfolk.
 
-Nothing says who the player is. Nothing is kept here. Cloudflare sees the player's address, as any
-web server does.
+Nothing says who the player is, and nothing of this is kept. What is kept is how many
+questions an address has asked today, under a scrambled name for the address (a hash), till midnight UTC.
+Cloudflare sees the address itself, as any web server does.
 
 ## Tests
 
