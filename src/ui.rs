@@ -1678,7 +1678,7 @@ impl Game {
                 );
                 for t in self.hill_ways(from) {
                     let r = Row::new("🏝️", &economy::name(t), "")
-                        .btn("Go", &format!("ride:{t}"));
+                        .btn("Go", &format!("agnes:{t}"));
                     w.rows.push(r);
                 }
                 w.foot("Not now", "close");
@@ -2265,7 +2265,7 @@ impl Game {
             "sew" => self.sew(arg(1)),
             "scribe" => self.scribe(arg(1)),
             "join" => self.join(arg(1)),
-            "ride" => self.ride_hill(num(1) as usize),
+            "agnes" => self.ride_hill(num(1) as usize),
             "unfurnish" => self.take_up_furniture(),
             "hide" => self.hide(),
             "track" => self.start_tracking(),

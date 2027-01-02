@@ -1062,12 +1062,12 @@ mod tests {
             };
             assert_eq!(from, DUSKHOLD);
             if t == from {
-                g.ride_hill(t);
+                g.ui_cmd(&format!("agnes:{t}"));
                 assert!(g.hill.on.is_none(), "where one is already");
                 continue;
             }
-            assert!(g.ui_json().contains(&format!("ride:{t}")));
-            g.ride_hill(t);
+            assert!(g.ui_json().contains(&format!("agnes:{t}\"")));
+            g.ui_cmd(&format!("agnes:{t}"));
             let (px, py) = g.ents[0].tile();
             assert!(g.map.passable(px, py), "{t}");
             let (mx, my) = g.map.city_mid(t);
