@@ -494,7 +494,7 @@ end)
 on.found("the cat", function() journal "Take the cat to Marta." end)
 ```
 
-Thirty-eight come with the game (`web/studio/plan.txt`), to be played and to be taken
+Thirty-nine come with the game (`web/studio/plan.txt`), to be played and to be taken
 apart in the studio. Made with the form: *A Letter to Velaquara*, from the
 square where the game begins, and *The Lamp in the Ward*. Written in Lua: *The
 Heron's Mask*, a murder in Velaquara with eight clues, three suspects and
@@ -552,6 +552,9 @@ that cannot both be so are laid side by side;
 *Good for Everything*, in the Town and round the alchemists, of a medicine that is a
 little weaker in each town that it is sold in: whoever tastes it knows one thing of it,
 and a row of bottles says the rest (it wants three cure potions, brewed or bought);
+*The Other Bell*, on the North's northern shore and in the village, of what the island of
+Grumholm is looking for when it walks into towns, and which of three bells it is (it
+behaves otherwise afterwards, by how it ended);
 and, made with the form, *A Hold Half Empty*,
 round all three for a captain at Quanzhou.
 The journal's second tab lists them all (`src/game/ledger.rs`): those under
@@ -1146,7 +1149,10 @@ the square, tolls, listens, and goes home. All of it is mended in a day or so, a
 tornado, and a town that has lost houses wants timber. It cannot be fought. Three
 tunes played well near it, on a lute or a drum, send it home on the tips of its feet, and something
 falls out of the ship. It is on the map while it is out, the crow goes to look at it, and
-`hill [town]` in the console calls it.
+`hill [town]` in the console calls it. Why it does all this is the quest *The Other Bell*. By
+its end one may have a bell to send it home with, or to call it by, by open water, to be carried
+to another town; or it stays in the bay by the longship's jetty half the times it comes; or it treads
+softly ever after, and is brought chairs.
 
 ### The night watch
 

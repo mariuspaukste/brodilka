@@ -1467,6 +1467,7 @@ end)
         ['p:say "Words."   hero:say "Words."   say "Night falls."', 'Words below the view: someone’s, the player’s, or no one’s.'],
         ['p:hide()   p:show()', 'Out of sight, till shown again (not only in scenes).'],
         ['p:face(hero)   p:act "strike"', 'Turns to someone or a place; acts: strike, hurt, fall. A house on hen’s legs can sit, and rise.'],
+        ['grumholm(spot(187, 5))   grumholm()', 'The island that walks comes up out of open water there, and sits; and goes again.'],
         ['fade(1)   fade(0, 3)   wait(2)   shake()', 'To black, and back in three seconds; a pause; the ground shakes.'],
         ['choose("Yes", "No")', 'Works in a scene too.'],
       ]],

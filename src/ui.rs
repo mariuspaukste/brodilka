@@ -1671,6 +1671,19 @@ impl Game {
                 w.foot("Look again", "track");
                 w
             }
+            Win::Bell(from) => {
+                let mut w = WinJ::new("bell", "Little Agnes");
+                w.head.push(
+                    "Out on the water the great bell answers her. It will come, and it will carry thee. Once in a day, it is thought, is enough.".into(),
+                );
+                for t in self.hill_ways(from) {
+                    let r = Row::new("🏝️", &economy::name(t), "")
+                        .btn("Go", &format!("ride:{t}"));
+                    w.rows.push(r);
+                }
+                w.foot("Not now", "close");
+                w
+            }
             Win::Joinery => {
                 let mut w = WinJ::new("joinery", "Carpentry");
                 let logs = pl.count(item_idx("logs"));
@@ -2252,6 +2265,7 @@ impl Game {
             "sew" => self.sew(arg(1)),
             "scribe" => self.scribe(arg(1)),
             "join" => self.join(arg(1)),
+            "ride" => self.ride_hill(num(1) as usize),
             "unfurnish" => self.take_up_furniture(),
             "hide" => self.hide(),
             "track" => self.start_tracking(),

@@ -34,7 +34,7 @@ const SEEN: f32 = 26.0;
 
 /// The game's functions, by their place here from `HOST` on. The rest of
 /// what a script sees is said in Lua (`PRELUDE`).
-const FUNCS: [&str; 66] = [
+const FUNCS: [&str; 67] = [
     "print",
     "say",
     "choose",
@@ -97,6 +97,7 @@ const FUNCS: [&str; 66] = [
     "_truce",
     "picture",
     "eclipse",
+    "grumholm",
     "about",
     "_regard",
     "_think",
@@ -1429,6 +1430,19 @@ impl Host for Hand<'_> {
             "eclipse" => {
                 let secs = a.num(0)?.clamp(10.0, 120.0) as f32;
                 self.g.eclipse.1 = secs;
+            }
+            "grumholm" => {
+                // grumholm(place): the island comes up out of the water there,
+                // and sits; grumholm(): it goes (`hill.rs`)
+                let at = if a.has(0) {
+                    Some(self.spot(&a, 0)?.0)
+                } else {
+                    None
+                };
+                if at.is_some_and(|(x, y)| self.g.map.tile(x, y) != T_WATER) {
+                    return Err("'grumholm' wants a place in open water".into());
+                }
+                self.g.hill_comes_to(at);
             }
             "picture" => {
                 // picture(id): a plate held up over the scene; picture() again

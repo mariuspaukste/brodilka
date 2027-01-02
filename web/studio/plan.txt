@@ -10186,3 +10186,228 @@ lua   give("gold", 150) karma(-120) fame(40)
 lua   keep.ending = "broken"
 lua   finish("The bell was rung, and the barrel was broken up for poison. There was nothing in it but water, and the last of something else; and what it was had been written under the lid.", "broken")
 lua end
+folk npc:6 194 12 0 | Wenna Sallow, of Ness | 6 194 12 | *is counting the waves, and has lost her place* | It was a good parish. It was damp. | I do not sit with my back to it. | $face 7 | $dress 3c4c58 d8d4cc
+folk npc:6 80 88 0 | Bartle the crier | 6 80 88 | OYEZ! ...No, that is all. | Ten of the clock, and nobody has asked. | Lost: one glove. Found: a different glove. | $face 3 | $dress 7c2c2c 5c3c24
+folk npc:6 28 83 0 | Jessamy Finch, who keeps geese | 6 28 83 | Mind the grey one. He holds opinions. | There were eleven. There are eleven. Good. | $face 5 | $dress 5c6c3c a87848
+folk npc:6 36 83 0 | Master Pell, the schoolmaster | 6 36 83 | Sit UP. Oh. I beg thy pardon. | I sleep perfectly well, thank thee. | Seven eights. Anybody? | $face 9 | $dress 24242c 8c8c94
+quest 39 The Other Bell
+lua -- The Other Bell: why an island goes visiting, and who it is that it is looking for.
+lua about("Wenna Sallow, of Ness", "on the grass by the longship's jetty, on the North's northern shore",
+lua   "The island of Grumholm gets up and walks into towns where there is a bell. There is one person left who knows what it wants; she has known it for sixty-one years, and has not said so.",
+lua   "kept=Ring and it comes", "hung=By the water", "home=Two in the one steeple")
+lua
+lua local wen  = person "Wenna Sallow, of Ness"
+lua local bart = person "Bartle the crier"
+lua local jess = person "Jessamy Finch, who keeps geese"
+lua local pell = person "Master Pell, the schoolmaster"
+lua
+lua local BAY = spot(187, 5)
+lua local CRIER, GOOSE, SCHOOL = "the crier's bell", "the goose bell", "the school bell"
+lua
+lua -- --------------------------------------------------------------- Wenna
+lua local function sayings()
+lua   say "\"Three things,\" says Wenna. \"She has a CHIP out of her lip, where my father hit the mooring post with her. And there are words round her, and they stop, because they ran out of metal. And she ANSWERS. When the big one rang, she would hum; by herself; on her hook; with nobody near her.\""
+lua   say "\"A good many bells have a chip,\" says Wenna. \"It is the three together.\""
+lua end
+lua
+lua wen:topic(function()
+lua   if done() then
+lua     if keep.ending == "kept" and not has "littlebell" then return "I have lost her" end
+lua     return "Dost thou sleep now?"
+lua   end
+lua   if stage() == 0 then return "Thou art watching for something" end
+lua   return "Tell me again what she was like"
+lua end, function()
+lua   if done() then
+lua     if keep.ending == "kept" and not has "littlebell" then
+lua       say "\"She came in with the tide,\" says Wenna. She has got her in her apron. \"She does that. Hold on to her this time.\""
+lua       give("littlebell")
+lua     elseif keep.ending == "kept" then
+lua       say "\"I hear her, now and then,\" says Wenna. \"When thou art ringing. And then I hear HIM. I turn over, and I go off again.\""
+lua     elseif keep.ending == "hung" then
+lua       say "\"I ring her at nine,\" says Wenna. \"It is not far. I have got a good coat for it.\" She looks at the water. \"He comes in quite close,\" she says. \"He sits. We neither of us say much.\""
+lua     else
+lua       say "\"Like a stone,\" says Wenna. \"Till nine in the morning. I had sixty-one years of it owing.\""
+lua     end
+lua     return
+lua   end
+lua   if stage() > 0 then sayings() return end
+lua   say "\"I am watching THAT,\" says Wenna Sallow. She nods at the sea. There is an island in it, a long way out, with a steeple. \"It was not there when I was a girl. Ness was there. The island came after. It lay down; and when it had lain down there was no more Ness.\""
+lua   if choose("It gets up, and walks into towns", "Was anybody in it?") == 1 then
+lua     say "\"It goes where there is a bell,\" says Wenna. \"I know it does. They say that it is wicked. They say that it is hungry.\" She makes a small noise. \"It wants to know who is THERE,\" says Wenna."
+lua   else
+lua     say "\"One,\" says Wenna. She holds up a finger, and looks at it. \"The rest of us got off. We had eleven boats, and it was as black as a hat; and we got off, every one, because there was a bell to go by.\""
+lua   end
+lua   say "\"There were two,\" she says. \"They were poured the same day. Great Agnes went up in the steeple. And Little Agnes hung down here, at the ferry. When there was a fog the big one rang, out there, for the boats; and the little one answered, so that they should know which side was land. One. And then the other. All night, if it was wanted.\""
+lua   say "\"It lay down with Great Agnes on its back,\" says Wenna. \"And SHE goes on. And nobody answers her. So it gets up, now and then; and it goes to see.\""
+lua   if choose("What became of Little Agnes?", "I will find her for thee") == 1 then
+lua     say "\"I sold her,\" says Wenna. \"I was hungry. I sold her to a man with a cart; and he sold her; he was in the village then, and in the Town. That is all that I know.\""
+lua   else
+lua     say "\"I have not ASKED thee yet,\" says Wenna. Then she wipes her nose. \"I sold her,\" she says. \"To a man with a cart, who went to the village, and the Town.\""
+lua   end
+lua   sayings()
+lua   stage(1)
+lua   journal "Grumholm goes about looking for the bell that used to answer its own. Little Agnes, the ferry bell of Ness, has a chip out of her lip; the words on her stop, where the metal ran out; and she hums by herself when the great one rings. She was sold to a carter, and by him in the village or in the Town. Find out who there has an old hand-bell: the crier in the Town, perhaps; and in the village Jessamy Finch, who keeps geese, and the schoolmaster. Bring her to Wenna Sallow by the jetty."
+lua   mark("Bartle the crier", bart:spot())
+lua end)
+lua
+lua -- ---------------------------------------------------- the crier: the chip
+lua bart:topic(function()
+lua   if done() or stage() == 0 then return nil end
+lua   return has(CRIER) and "About thy bell" or "May I see thy bell?"
+lua end, function()
+lua   if has(CRIER) then
+lua     say "\"I am doing it with a SAUCEPAN,\" says Bartle. He is hoarse, and dignified. \"Take thy time.\""
+lua     if choose("Here: take it back", "I need it a little longer") == 1 then
+lua       take(CRIER)
+lua       say "He rings it. Eleven people put their heads out of windows, and draw them in again. \"Oh, that is BETTER,\" says Bartle."
+lua     end
+lua     return
+lua   end
+lua   say "It is a large loud yellow bell. There is a chip out of the lip, as wide as a thumb."
+lua   local n = choose("How did it come by that chip?", "Is there something written on it?", "Does it ever hum?", "Lend it to me")
+lua   if n == 1 then
+lua     say "\"The MAYOR,\" says Bartle. \"I was swinging it, and he was agreeing with me. That was in the spring. He is very much better.\""
+lua     keep.chip = true
+lua   elseif n == 2 then
+lua     say "\"It says: CAST FOR THE TOWN BY THOS. RUDD, WHO HAS NOT BEEN PAID,\" says Bartle. He turns it round. \"It goes all the way round, and there was room for a flower.\""
+lua     keep.rudd = true
+lua   elseif n == 3 then
+lua     say "\"It does nothing,\" says Bartle, \"until it is TOLD. I wish that I could say so much for the boy.\""
+lua   else
+lua     say "\"LEND it?\" says Bartle. He thinks of eleven empty hours. \"I have got a saucepan at home,\" he says slowly. \"It has a very fair tone.\""
+lua     give(CRIER)
+lua   end
+lua end)
+lua
+lua -- ------------------------------------------------- the geese: the humming
+lua jess:topic(function()
+lua   if done() or stage() == 0 then return nil end
+lua   return has(GOOSE) and "About the goose's bell" or "One of thy geese has a bell on"
+lua end, function()
+lua   if has(GOOSE) then
+lua     say "\"He has been looking for it,\" says Jessamy. \"He has been looking for it in people's LEGS.\""
+lua     if choose("Here: give it back to him", "He must wait a little") == 1 then
+lua       take(GOOSE)
+lua       say "The grey one puts his neck through it as an alderman would. The others have all sat down."
+lua     end
+lua     return
+lua   end
+lua   say "\"The grey one,\" says Jessamy. \"He is the steady one; the rest go by him.\" It is a little old bell, gone green. And it is HUMMING. Nobody is touching it. The goose is asleep."
+lua   local n = choose("It hums by itself!", "Has it a chip, or any words?", "Might I borrow it?")
+lua   if n == 1 then
+lua     say "\"It does,\" says Jessamy. \"It does it from May to Michaelmas. Put thy ear to it. No: not so CLOSE.\" There is a small hole at the top; and a bee comes out of it, and looks at thee, and goes back in to tell the others."
+lua     keep.bees = true
+lua   elseif n == 2 then
+lua     say "\"As smooth as an egg,\" says Jessamy. \"There was a flower on it, I think; or it may have been a pig.\""
+lua   else
+lua     say "She lifts it off over his head, and he does not wake. \"Mind the lodgers,\" says Jessamy."
+lua     give(GOOSE)
+lua   end
+lua end)
+lua
+lua -- ------------------------------------------------- the school: the third
+lua pell:topic(function()
+lua   if done() then return "And how are the nights?" end
+lua   if stage() == 0 then return nil end
+lua   if has(SCHOOL) then return "I have her safe" end
+lua   return keep.drawer and "About what is in the drawer" or "Hast thou a school bell?"
+lua end, function()
+lua   if done() then
+lua     say "\"Silent,\" says Master Pell. \"Silent as a GRAVE. I lie there, and I listen to it.\" He clears his throat. \"I have got a drum for the school,\" he says. \"They come in step.\""
+lua     return
+lua   end
+lua   if has(SCHOOL) then
+lua     say "\"It is not that I was afraid of it,\" says Master Pell. \"I should not like thee to think that I was afraid.\" He looks at his hands. \"I was so very TIRED,\" he says."
+lua     return
+lua   end
+lua   if not keep.drawer then
+lua     say "\"There is no bell,\" says Master Pell at once. \"I clap my hands.\" He has the eyes of a man who has not slept since he was thirty."
+lua     if choose("Someone told me that there was one", "Thou art not sleeping") == 1 then
+lua       say "\"Then someone is a CHILD,\" says Master Pell, \"and will stay behind.\" He sits down on the wall. He looks round, to see who is listening."
+lua     else
+lua       say "He opens his mouth, to say that he sleeps perfectly well. Nothing comes. He sits down on the wall."
+lua     end
+lua     say "\"It is in the drawer,\" he says. \"In a blanket. In the other blanket. I bought it from my aunt, and she had it from a carter. And it rings. At NIGHT. I have sat and looked at it, with a candle; and it did not move; and it rang.\""
+lua     keep.drawer = true
+lua   end
+lua   local n = choose("It is the boys, playing a trick", "Has it a chip? Any words?", "It is not thy nerves. It is being CALLED", "I will come back")
+lua   if n == 1 then
+lua     say "\"I thought of that,\" says Master Pell. \"I kept them in for it. All of them. Every day, for a YEAR.\" He puts his hand over his eyes. \"They were very good about it,\" he says."
+lua   elseif n == 2 then
+lua     say "\"It is quite smooth,\" says Master Pell. \"I did that. I filed it; it had a great bite out of it, and it cut me; and I gave it a coat of black.\" He has a pen-knife out. He scratches, and blows on it. There are letters under the paint. \"AND I AM H,\" he reads. He turns it round. \"And I am H,\" says Master Pell. \"Well, that is no sort of a SENTENCE.\""
+lua     keep.words = true
+lua   elseif n == 3 then
+lua     say "He hears it all, with his mouth a little open: the two bells; and the fog; and the island. When it is done he does not say anything for some time."
+lua     say "\"So it was ringing,\" says Master Pell. \"It was. It WAS ringing.\" And he goes in, and there is the noise of a drawer; and he comes out, and puts a heavy black thing into thy arms, in two blankets, and shakes thy hand up and down. There are tears running into his collar. \"I shall go and lie down,\" says Master Pell. \"It is not eleven yet. I do not care. I shall go and LIE DOWN.\""
+lua     give(SCHOOL)
+lua     journal "Master Pell's school bell rang at night by itself. It had a chip, which he filed away; and under his black paint are the words AND I AM H, and then nothing. Take it to Wenna Sallow, by the longship's jetty."
+lua     mark("Wenna Sallow, of Ness", wen:spot())
+lua   end
+lua end)
+lua
+lua -- ------------------------------------------------------------- at the sea
+lua local function finale(how, words)
+lua   keep.ending = how
+lua   take(SCHOOL)
+lua   if how == "kept" then give("littlebell") end
+lua   fame(300) karma(300)
+lua   if how == "hung" then give("gold", 250) end
+lua   grumholm()
+lua   fade(0) camera()
+lua   finish(words)
+lua end
+lua
+lua local function answered()
+lua   scene(function()
+lua     camera(wen:spot())
+lua     say "She undoes the one blanket, and then the other. She does not look at the bell. She puts her thumb to the lip of it, to the place, without looking; and there is no chip there. And then she finds where it has been filed."
+lua     wen:say "He took the corners off her. Well. It has been a long time. I have had them off me."
+lua     say "She gets up. It takes a while. She goes down to the edge; and she holds Little Agnes out before her with both hands, as a child would; and she rings."
+lua     sound "bell" wait(2)
+lua     say "It goes out over the water. It is not a large sound. There is a gull; there is the sea."
+lua     say "And then, from a very long way down, there is another."
+lua     sound "bell" shake(0.4)
+lua     grumholm(BAY)
+lua     camera(BAY)
+lua     wait(6)
+lua     sound "bell"
+lua     say "It comes up as far as the eyes. There are six of them; and they look along the shore, slowly, from one end to the other, as one looks along a quay when the boat is in. And they stop."
+lua     camera(wen:spot())
+lua     say "\"My father rang her,\" says Wenna. She says it to the island. \"That night. He said that he would come down when the last boat was in; and he had to know when that was. So I was to answer. I was to go on, as long as I heard him. I was nine.\""
+lua     say "\"I was COLD,\" says Wenna Sallow. \"I thought that they were all in. I put her down, and I went up to bed. And I could hear him. I put the pillow on my head. He went on till it was nearly light.\""
+lua     say "Nobody says anything. She wipes her face with the blanket. Then she puts up the bell once more, and rings it. One."
+lua     sound "bell" wait(1.6)
+lua     say "And out in the bay, the other."
+lua     sound "bell" wait(1.6)
+lua     wen:say "There. That is all of us in, Father. Thou canst come down."
+lua     say "The six eyes shut, one after another. It does not go. It would seem that nobody has told it what comes next."
+lua     local n = choose("Keep her, to call it by", "Hang her here, by the water", "Put her up in the steeple, by the other")
+lua     if n == 1 then
+lua       wen:say "Take her, then. I am eighty next month; somebody ought to have her who can run. Ring her by deep water, and he will come. He will carry thee, if thou askest. He always was a FERRY, more or less."
+lua       finale("kept", "Little Agnes goes about with thee now. Rung when Grumholm is abroad, she sends it home; and rung by open water, by any town that it visits, she brings it, and it will carry thee to another. It still gets up by itself, now and then. It has got used to towns.")
+lua     elseif n == 2 then
+lua       say "There is a post by the jetty. It has held nothing for sixty-one years, and it is the right height. By the time that it is done there are nine people there; and one of them has brought a hook, and one of them soup."
+lua       finale("hung", "Little Agnes hangs by the longship's jetty, and Wenna rings her at nine. Grumholm goes there first now, as often as not, and sits in the bay, and goes home again. It still walks into the other towns, when it forgets. It is a good deal to ask of an island.")
+lua     else
+lua       say "It puts one foot up on the shingle, as softly as a cat upon a bed. And Wenna Sallow, who is seventy-nine, goes up it. Nobody helps her; she knows the way. She goes up between the crabs and the sea-pinks, to the steeple; and she is a long time in there."
+lua       fade(1, 1.5) wait(1)
+lua       fade(0, 1.5)
+lua       say "When she comes down she has nothing in her hands. \"He had taken off his boots,\" says Wenna. \"They were by the ladder, side by side. He always did, for the brass.\" She is quite dry. \"I have hung her next to the big one,\" she says. \"They can settle it between them.\""
+lua       finale("home", "There are two bells in the steeple on Grumholm, and when the one rings the other does. It still gets up, and walks into towns; but it puts its feet down as though there were somebody asleep. People bring chairs.")
+lua     end
+lua   end)
+lua end
+lua
+lua local function bring(what, f)
+lua   wen:topic(function()
+lua     return not done() and stage() > 0 and has(what) and "I have brought " .. what or nil
+lua   end, f)
+lua end
+lua bring(CRIER, function()
+lua   say "She rings it. The gulls get up, all down the shore. Nothing else does. \"That is a bell for telling people things,\" says Wenna. She hands it back. \"She was not like that. She ASKED.\""
+lua end)
+lua bring(GOOSE, function()
+lua   say "She holds it to her ear, and her whole face changes. And then it changes again. \"There is a bee on my neck,\" says Wenna."
+lua end)
+lua bring(SCHOOL, answered)

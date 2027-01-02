@@ -18,7 +18,7 @@
 //! will next come is saved; where it is, is not: it lies down again with the
 //! game.
 use super::*;
-use crate::economy::{name, there, KINDS, TOWNS, TRODDEN};
+use crate::economy::{name, there, DUSKHOLD, KINDS, TOWNS, TRODDEN};
 use crate::rng::Rng;
 use crate::sim::Sim;
 
@@ -36,6 +36,12 @@ const TUNES: u8 = 3;
 /// how much of it a foot covers; and how many houses it may have, at most
 const FOOT: f32 = 1.25;
 const HOUSES: usize = 4;
+/// how near to open water one must stand to be heard with the little bell; and
+/// how far off it hears it when it is abroad
+const SHORE: i32 = 7;
+const RINGS: f32 = 45.0;
+/// the quest of why it does it, and who was to have answered
+pub(super) const TALE: &str = "The Other Bell";
 /// the sea it lies in: no nearer to a town than this, and no further
 const SEA: (i32, i32) = (16, 70);
 /// further off than this it is not seen, and no splinters fly
@@ -79,6 +85,12 @@ pub struct Walk {
     leg: usize,
     home: bool,
     tunes: u8,
+    /// it minds its feet from the first
+    calm: bool,
+    /// it comes no nearer than the bay; and is there till it is told (a
+    /// quest's: `script.rs`)
+    bay: bool,
+    moor: bool,
     /// houses trodden on, and how often
     hit: Vec<(usize, u8)>,
     pub crushed: usize,
@@ -90,7 +102,7 @@ pub struct Walk {
 impl Walk {
     /// It has been played to, and minds its feet.
     pub fn lulled(&self) -> bool {
-        self.tunes >= TUNES
+        self.calm || self.tunes >= TUNES
     }
     /// How much of it there is above the water, 0 to 1.
     pub fn up(&self) -> f32 {
@@ -99,6 +111,11 @@ impl Walk {
             Way::Sink => (1.0 - self.t / RISES).max(0.0),
             _ => 1.0,
         }
+    }
+    /// Back to the corner behind it, if it was not going there already.
+    fn turn_home(&mut self) {
+        self.leg -= !self.home as usize;
+        (self.way, self.home, self.t) = (Way::Walk, true, 0.0);
     }
     /// Where its feet are, three and three.
     fn feet(&self, first: bool) -> [(f32, f32); 3] {
@@ -121,21 +138,31 @@ pub struct Hill {
     next: Option<i64>,
     /// how often it has been
     pub times: u32,
+    /// the day it last carried the player anywhere
+    rode: i64,
 }
 
 impl Game {
     pub(crate) fn hill_line(&self) -> String {
-        format!("{},{}", self.hill.next.unwrap_or(-1), self.hill.times)
+        let h = &self.hill;
+        format!("{},{},{}", h.next.unwrap_or(-1), h.times, h.rode)
     }
     pub(crate) fn hill_from(s: &str) -> Hill {
-        let (a, b) = s.split_once(',').unwrap_or((s, ""));
+        let mut v = s.split(',').map(|n| n.parse::<i64>().ok());
+        let mut n = || v.next().flatten();
         Hill {
             on: None,
-            next: a.parse().ok().filter(|n| *n >= 0),
-            times: b.parse().unwrap_or(0),
+            next: n().filter(|n| *n >= 0),
+            times: n().unwrap_or(0) as u32,
+            rode: n().unwrap_or(0),
         }
     }
 
+    /// The water off the longship's jetty.
+    fn hill_bay(&self) -> (i32, i32) {
+        let (x, y) = self.map.ferry[0];
+        (x - 9, y - 4)
+    }
     /// The open water by town `t`, if there is any: the middle of it, and the
     /// corner it would turn at on its way to the square.
     fn hill_sea(&self, t: usize) -> Option<((i32, i32), (i32, i32))> {
@@ -186,8 +213,13 @@ impl Game {
         let mut rng =
             Rng::new(self.seed as u64 ^ (day as u64).wrapping_mul(0x9e37_79b9_7f4a) ^ 0x6872);
         let (px, py) = self.ents[0].tile();
+        // what came of its bell (`web/studio/plan.txt`, quest 39)
+        let end = self.tale_ending(TALE).unwrap_or_default();
+        let hung = end == "hung";
         let may: Vec<usize> = match town {
             Some(t) => vec![t],
+            // (there is a bell by the water there, and it goes to that first)
+            None if hung && rng.f() < 0.5 => vec![DUSKHOLD],
             None => {
                 let realm = self.map.realm(px, py);
                 let far = |t: &usize| {
@@ -218,9 +250,15 @@ impl Game {
             return false;
         };
         let mid = self.map.city_mid(town);
+        let bay = hung && town == DUSKHOLD;
         let f = |p: (i32, i32)| (p.0 as f32, p.1 as f32);
         let mut route = vec![f(sea), f(turn), f(mid)];
-        route.dedup();
+        if bay {
+            // (off the longship's jetty, where the bell hangs)
+            route = vec![f(self.hill_bay()); 2];
+        } else {
+            route.dedup();
+        }
         let to = heading(route[0], route[1]);
         self.hill.times += 1;
         let near = self.ents[0].dist(route[0].0, route[0].1) < 70.0
@@ -237,6 +275,9 @@ impl Game {
             leg: 1,
             home: false,
             tunes: 0,
+            calm: bay || end == "home",
+            bay,
+            moor: false,
             hit: vec![],
             crushed: 0,
             bell: 1.0,
@@ -244,7 +285,12 @@ impl Game {
             near: false,
             rng,
         });
-        if near {
+        if near && bay {
+            self.msg(
+                "Somebody is ringing a little bell by the longship's jetty. And out in the bay the island of Grumholm has got up, and is listening to it.",
+                C_HILL,
+            );
+        } else if near {
             self.shake = self.shake.max(0.5);
             self.sfx_me(sfx::S_QUAKE);
             self.msg(
@@ -357,7 +403,7 @@ impl Game {
         match w.way {
             Way::Rise => {
                 if w.t >= RISES {
-                    (w.way, w.t) = (Way::Walk, 0.0);
+                    (w.way, w.t) = (if w.bay { Way::Sit } else { Way::Walk }, 0.0);
                 }
                 if far < SIGHT {
                     self.spray(w.x, w.y, 3.0);
@@ -371,8 +417,12 @@ impl Game {
             }
             Way::Sit => {
                 let long = if w.tunes > 0 { HEARS } else { SITS };
-                if w.t >= long {
-                    (w.way, w.t) = (Way::Walk, 0.0);
+                let till = match w.moor {
+                    true => w.t > 4.0 && !self.in_scene(),
+                    _ => w.t >= long,
+                };
+                if till {
+                    (w.way, w.t) = (if w.bay { Way::Sink } else { Way::Walk }, 0.0);
                 }
             }
             Way::Walk => {
@@ -396,7 +446,7 @@ impl Game {
                         w.leg -= 1;
                         (w.way, w.t) = (Way::Sit, 0.0);
                         if far < SIGHT {
-                            self.msg("It has sat down in the middle of it all, and tolls its bell, and listens.", C_HILL);
+                            self.hill_sat(w, far);
                         }
                     }
                 } else {
@@ -421,6 +471,180 @@ impl Game {
         }
         true
     }
+    /// In the square.
+    fn hill_sat(&mut self, w: &mut Walk, far: f32) {
+        if !w.calm {
+            self.msg(
+                "It has sat down in the middle of it all, and tolls its bell, and listens.",
+                C_HILL,
+            );
+            return;
+        }
+        self.msg(
+            "It has sat down in the square. The one bell rings, and the other answers it. People have brought chairs.",
+            C_HILL,
+        );
+        if far < EARSHOT && !self.pl.ghost && self.crow.is_none() {
+            self.msg("It looks at thee, with all six. And something rolls down off the ship, and stops by thy foot.", C_GOOD);
+            self.hill_gift(w);
+        }
+    }
+
+    // ------------------------------------------------------ the other bell
+
+    /// For a quest: up out of the water at `at`, and there till it is let go.
+    pub(super) fn hill_comes_to(&mut self, at: Option<(i32, i32)>) {
+        let Some((x, y)) = at else {
+            if let Some(w) = self.hill.on.as_mut().filter(|w| w.moor) {
+                (w.way, w.t) = (Way::Sink, 0.0);
+            }
+            return;
+        };
+        self.hill.on = Some(self.hill_calm(DUSKHOLD, vec![(x as f32, y as f32)], Way::Rise));
+        let w = self.hill.on.as_mut().unwrap();
+        (w.bay, w.moor) = (true, true);
+    }
+    /// It, minding its feet, at the end of `route` and with its face to us.
+    fn hill_calm(&self, town: usize, route: Vec<(f32, f32)>, way: Way) -> Walk {
+        let &(x, y) = route.last().unwrap();
+        Walk {
+            town,
+            x,
+            y,
+            to: (0, 1),
+            way,
+            t: 0.0,
+            gone: 0.0,
+            leg: route.len().saturating_sub(2),
+            route,
+            home: true,
+            tunes: 0,
+            calm: true,
+            bay: false,
+            moor: false,
+            hit: vec![],
+            crushed: 0,
+            bell: 3.0,
+            fright: 0.0,
+            near: true,
+            rng: Rng::new(self.time.to_bits() as u64),
+        }
+    }
+    /// The town by whose water the player stands, of those it goes to.
+    fn hill_quay(&self) -> Option<usize> {
+        let (px, py) = self.ents[0].tile();
+        let wet = (-SHORE..=SHORE)
+            .flat_map(|dy| (-SHORE..=SHORE).map(move |dx| (px + dx, py + dy)))
+            .filter(|&(x, y)| inb(x, y) && self.map.tile(x, y) == T_WATER)
+            .count();
+        if wet < 12 {
+            return None;
+        }
+        let realm = self.map.realm(px, py);
+        let far = |(x, y): (i32, i32)| (x - px).abs().max((y - py).abs());
+        (KINDS[TRODDEN].at.iter())
+            .map(|a| a.0)
+            .filter(|&t| {
+                let (x, y) = self.map.city_mid(t);
+                self.map.realm(x, y) == realm
+            })
+            .filter_map(|t| {
+                let sea = self.hill_sea(t)?.0;
+                // (the jetty is Duskhold's, if it is anybody's)
+                let bay = match t == DUSKHOLD {
+                    true => far(self.hill_bay()),
+                    _ => i32::MAX,
+                };
+                Some((far(sea).min(far(self.map.city_mid(t))).min(bay), t))
+            })
+            .min()
+            .filter(|d| d.0 < 75)
+            .map(|d| d.1)
+    }
+    /// Little Agnes, rung.
+    pub(super) fn ring_little(&mut self) {
+        if self.pl.ghost || self.in_scene() {
+            return;
+        }
+        self.sfx_me(sfx::S_BELL);
+        if let Some(mut w) = self.hill.on.take() {
+            let far = self.hill_far(&w);
+            if far < RINGS && !w.lulled() && matches!(w.way, Way::Walk | Way::Sit) {
+                w.calm = true;
+                w.turn_home();
+                self.msg(
+                    "It stops, with a foot in the air. Then the great bell rings once, low, and the island turns round, and goes home, looking where it treads.",
+                    C_GOOD,
+                );
+                self.pl.fame += 20;
+            } else {
+                let s = if far < RINGS {
+                    "The great bell answers. It knows that thou art there."
+                } else {
+                    "A long way off another bell answers. It is out, somewhere, and cannot come."
+                };
+                self.msg(s, C_HILL);
+            }
+            self.hill.on = Some(w);
+            return;
+        }
+        let Some(t) = self.hill_quay() else {
+            self.msg(
+                "She rings, and hums a little afterwards. Nothing answers. She wants open water, by one of the towns where it has been.",
+                C_SYS,
+            );
+            return;
+        };
+        if self.foes_near() {
+            self.msg("Not with foes at thy heels.", C_WARN);
+        } else if self.hill.rode == Sim::day(self.time) + 1 {
+            self.msg(
+                "Out on the water the great bell answers, slowly. It has only just lain down. Ask it tomorrow.",
+                C_HILL,
+            );
+        } else {
+            self.win = Win::Bell(t);
+        }
+        self.touch_ui();
+    }
+    /// Where it will carry one from town `t`.
+    pub(crate) fn hill_ways(&self, t: usize) -> Vec<usize> {
+        (KINDS[TRODDEN].at.iter().map(|a| a.0))
+            .filter(|&o| o != t && there(o))
+            .collect()
+    }
+    /// Up, between the crabs and the sea-pinks, and off.
+    pub(crate) fn ride_hill(&mut self, to: usize) {
+        let Win::Bell(from) = self.win else { return };
+        self.win = Win::None;
+        self.touch_ui();
+        let bell = self.pl.count(item_idx("littlebell")) > 0;
+        if !bell || self.hill_quay() != Some(from) || !self.hill_ways(from).contains(&to) {
+            return;
+        }
+        let Some((sea, turn)) = self.hill_sea(to) else {
+            return;
+        };
+        let mid = self.map.city_mid(to);
+        let (x, y) = (self.map.nearest_open(mid.0 + 4, mid.1 + 4, 9)).unwrap_or(mid);
+        self.dev_tp(x, y);
+        self.time += crate::sim::DAY * 0.3;
+        // (days are told from nought, and nought is never)
+        self.hill.rode = Sim::day(self.time) + 1;
+        self.scene_shade = 1.0;
+        let f = |p: (i32, i32)| (p.0 as f32, p.1 as f32);
+        let mut route = vec![f(sea), f(turn), f(mid)];
+        route.dedup();
+        self.hill.on = Some(self.hill_calm(to, route, Way::Sit));
+        self.msg(
+            &format!(
+                "It puts one foot up on the shore, and waits. There is a bench by the steeple door, with a name cut in it. Then there is only weather, and the deep going by below with lamps in it; and by and by the smell of chimneys. It sets thee down in {}, and somebody brings it a chair.",
+                name(to)
+            ),
+            C_LORE,
+        );
+    }
+
     /// How far the player is from it (very far, in another land).
     fn hill_far(&self, w: &Walk) -> f32 {
         let e = &self.ents[0];
@@ -613,9 +837,7 @@ impl Game {
         (w.way, w.t) = (Way::Sit, 0.0);
         if w.lulled() {
             // it has had what it came for
-            // (back to the corner behind it, if it was not going there already)
-            w.leg -= !w.home as usize;
-            (w.way, w.home) = (Way::Walk, true);
+            w.turn_home();
             let name = name(w.town);
             self.msg(
                 &format!("It has shut all six eyes. Then it gets up, and goes home on the tips of its feet; and something falls out of the ship. They will talk of this in {name}."),
@@ -796,5 +1018,96 @@ mod tests {
         g.time = (next as f32 + 0.5) * crate::sim::DAY;
         till(&mut g, 30.0, |g| g.hill.on.is_some());
         assert!(g.hill.next.unwrap() >= next + 6);
+    }
+
+    /// As if the quest had been told, to this end.
+    fn told(g: &mut Game, how: &str) {
+        let text = format!(
+            "quest 1 {TALE}\nlua keep.ending = \"{how}\"\nlua finish(\"So.\", \"{how}\")\n"
+        );
+        g.console("studio");
+        assert!(g.studio_take(&text));
+        g.studio_cmd("leave");
+        (0..20).for_each(|_| g.update(0.05));
+        assert_eq!(g.tale_ending(TALE).as_deref(), Some(how));
+    }
+
+    #[test]
+    fn with_the_bell_it_is_sent_home_or_carries_one() {
+        let mut g = game();
+        g.pl.add(Item::new(item_idx("littlebell"), 1));
+        g.rouse_hill(Some(DUSKHOLD));
+        till(&mut g, 60.0, |g| g.hill.on.as_ref().unwrap().gone > 3.0);
+        let w = g.hill.on.clone().unwrap();
+        (g.ents[0].x, g.ents[0].y) = (w.x + 9.0, w.y + 9.0);
+        g.ring_little();
+        let w = g.hill.on.clone().unwrap();
+        assert!(w.lulled() && w.home && w.way == Way::Walk);
+        till(&mut g, 100.0, |g| g.hill.on.is_none());
+        // inland nobody hears
+        let (x, y) = g.map.city_mid(crate::economy::TOWN);
+        g.dev_tp(x, y);
+        g.ring_little();
+        assert!(!matches!(g.win, Win::Bell(_)));
+        // by the water it comes, wherever it goes to: and sets one down dry
+        for &(t, _) in KINDS[TRODDEN].at {
+            g.hill.on = None;
+            g.hill.rode = 0;
+            let (x, y) = g.map.ferry[0];
+            g.dev_tp(x, y + 2);
+            g.ents.retain(|e| !matches!(e.k, EK::Mon(_)));
+            g.ring_little();
+            let Win::Bell(from) = g.win else {
+                panic!("{t}: {:?}", g.journal.back())
+            };
+            assert_eq!(from, DUSKHOLD);
+            if t == from {
+                g.ride_hill(t);
+                assert!(g.hill.on.is_none(), "where one is already");
+                continue;
+            }
+            assert!(g.ui_json().contains(&format!("ride:{t}")));
+            g.ride_hill(t);
+            let (px, py) = g.ents[0].tile();
+            assert!(g.map.passable(px, py), "{t}");
+            let (mx, my) = g.map.city_mid(t);
+            assert!((px - mx).abs().max((py - my).abs()) < 16, "{t}");
+            assert_eq!(g.hill.on.as_ref().unwrap().way, Way::Sit);
+            (0..30).for_each(|_| g.update(0.05));
+        }
+        // and not twice in a day
+        g.hill.on = None;
+        g.win = Win::None;
+        let (x, y) = g.map.ferry[0];
+        g.dev_tp(x, y + 2);
+        g.ring_little();
+        assert!(!matches!(g.win, Win::Bell(_)));
+        let h = Game::hill_from(&g.hill_line());
+        assert_eq!(h.rode, g.hill.rode);
+    }
+
+    #[test]
+    fn how_the_tale_ended_is_how_it_goes_about() {
+        let mut g = game();
+        told(&mut g, "hung");
+        g.rouse_hill(Some(DUSKHOLD));
+        let at = (g.hill.on.as_ref().unwrap().x, g.hill.on.as_ref().unwrap().y);
+        till(&mut g, 60.0, |g| {
+            g.hill.on.as_ref().is_none_or(|w| (w.x, w.y) != at)
+        });
+        assert!(g.hill.on.is_none(), "it stays in the bay");
+        g.rouse_hill(Some(3));
+        assert!(!g.hill.on.as_ref().unwrap().lulled(), "but not elsewhere");
+
+        let mut g = game();
+        told(&mut g, "home");
+        let (x, y) = g.map.city_mid(3);
+        let (x, y) = g.map.nearest_open(x + 5, y, 9).unwrap();
+        g.dev_tp(x, y);
+        g.rouse_hill(Some(3));
+        let (scars, chests) = (g.scars.tiles.len(), g.corpses.len());
+        till(&mut g, 120.0, |g| g.hill.on.as_ref().unwrap().home);
+        assert_eq!(g.scars.tiles.len(), scars);
+        assert_eq!(g.corpses.len(), chests + 1);
     }
 }

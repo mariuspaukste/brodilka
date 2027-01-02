@@ -675,6 +675,14 @@ static ITEMS_DEF: &[ItemDef] = &[
         icon: "🪕",
         ..B
     },
+    // (a quest's: `game/hill.rs`)
+    ItemDef {
+        id: "littlebell",
+        name: "Little Agnes",
+        k: K::Tool,
+        icon: "🔔",
+        ..B
+    },
     ItemDef {
         id: "drum",
         name: "drum",

@@ -626,6 +626,8 @@ pub enum Win {
     Tailor,
     Scribe,
     Joinery,
+    /// Little Agnes rung by the water of this town: where to (`game/hill.rs`)
+    Bell(usize),
     Track,
     Res,
     /// an ankh shrine, for the living (`shrine.rs`)
@@ -5753,6 +5755,10 @@ impl Game {
             self.start_play(d.id);
             return;
         }
+        if d.id == "littlebell" {
+            self.ring_little();
+            return;
+        }
         if d.id == "scissors" {
             self.shear();
             return;
@@ -8229,6 +8235,7 @@ region = "dark"
             Win::Tailor,
             Win::Scribe,
             Win::Joinery,
+            Win::Bell(7),
             Win::Track,
             Win::Res,
             Win::Map,

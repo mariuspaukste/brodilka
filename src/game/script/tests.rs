@@ -727,7 +727,7 @@ fn the_shipped_quests_stand_in_both_worlds() {
     for seed in [1997, 640] {
         let g = shipped(seed);
         let p = Plan::parse(include_str!("../../../web/studio/plan.txt")).0;
-        assert_eq!((p.quests.len(), p.folk.len()), (38, 151));
+        assert_eq!((p.quests.len(), p.folk.len()), (39, 155));
         // (nothing built hides a moongate)
         for &(x, y) in &g.map.gates {
             assert_eq!(g.map.obj(x, y), O_MOONGATE, "{seed}: the gate at {x}, {y}");
@@ -3723,7 +3723,7 @@ fn a_quest_that_is_told_can_be_played_again() {
             (t.id, t.title.clone(), ends)
         })
         .collect();
-    assert_eq!(all.len(), 38);
+    assert_eq!(all.len(), 39);
     for (id, title, ends) in all {
         for how in ends {
             // (this is asked for twice, and of what is told only)
@@ -4499,4 +4499,85 @@ fn good_for_everything_is_played() {
     assert_eq!(g.tales.how(38), 2);
     assert!(g.map.obj(cart.0, cart.1) == 0 && g.map.obj(cask.0, cask.1) == 0);
     well(&g);
+}
+
+#[test]
+fn the_other_bell_is_found_and_answered() {
+    for (how, key, with) in [
+        ("Keep her", "kept", "goes about with thee"),
+        ("Hang her", "hung", "at nine"),
+        ("in the steeple", "home", "People bring chairs"),
+    ] {
+        let mut g = shipped(640);
+        dusk(&mut g, false);
+        talk(&mut g, "Wenna Sallow, of Ness");
+        say(&mut g, "watching");
+        say(&mut g, "anybody in it");
+        assert!(say(&mut g, "What became").contains("three together"));
+        bye(&mut g);
+        let wenna = |g: &mut Game| talk(g, "Wenna Sallow, of Ness");
+        // the wrong ones: each has one thing of the three
+        talk(&mut g, "Bartle the crier");
+        say(&mut g, "thy bell");
+        assert!(say(&mut g, "that chip").contains("MAYOR"));
+        bye(&mut g);
+        talk(&mut g, "Bartle the crier");
+        say(&mut g, "thy bell");
+        say(&mut g, "Lend it");
+        bye(&mut g);
+        talk(&mut g, "Jessamy Finch, who keeps geese");
+        say(&mut g, "a bell on");
+        assert!(say(&mut g, "hums").contains("bee"));
+        bye(&mut g);
+        talk(&mut g, "Jessamy Finch, who keeps geese");
+        say(&mut g, "a bell on");
+        say(&mut g, "borrow");
+        bye(&mut g);
+        for (what, a) in [("crier's", "ASKED"), ("goose", "my neck")] {
+            wenna(&mut g);
+            assert!(say(&mut g, &format!("brought the {what}")).contains(a));
+            bye(&mut g);
+        }
+        // (and they can have them back)
+        talk(&mut g, "Bartle the crier");
+        say(&mut g, "About thy bell");
+        say(&mut g, "take it back");
+        bye(&mut g);
+        talk(&mut g, "Master Pell, the schoolmaster");
+        say(&mut g, "school bell");
+        say(&mut g, "not sleeping");
+        assert!(say(&mut g, "Any words").contains("AND I AM H"));
+        bye(&mut g);
+        talk(&mut g, "Master Pell, the schoolmaster");
+        say(&mut g, "in the drawer");
+        say(&mut g, "CALLED");
+        bye(&mut g);
+        assert_eq!(wenna(&mut g).iter().filter(|t| t.contains("brought")).count(), 2);
+        say(&mut g, "the school bell");
+        run(&mut g, 0.7);
+        watch(&mut g, &[how]);
+        let q = g.tales.kept[&39].clone();
+        assert!(q.done && q.journal.contains(with), "{}", q.journal);
+        assert_eq!(g.tale_ending("The Other Bell").as_deref(), Some(key));
+        // it came, and it goes again
+        assert!(g.hill.times == 0);
+        run(&mut g, 12.0);
+        assert!(g.hill.on.is_none(), "{:?}", g.hill.on);
+        let bells = |g: &Game| g.pl.count(item_idx("littlebell"));
+        assert_eq!(bells(&g), (key == "kept") as u32);
+        if key == "kept" {
+            g.pl.pack.retain(|i| i.def().id != "littlebell");
+            wenna(&mut g);
+            say(&mut g, "lost her");
+            assert_eq!(bells(&g), 1);
+            bye(&mut g);
+        }
+        wenna(&mut g);
+        assert!(say(&mut g, "sleep now").len() > 40);
+        bye(&mut g);
+        talk(&mut g, "Master Pell, the schoolmaster");
+        assert!(say(&mut g, "the nights").contains("GRAVE"));
+        bye(&mut g);
+        well(&g);
+    }
 }
