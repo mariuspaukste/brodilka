@@ -146,8 +146,10 @@ impl Game {
             self.ents[0].dist(x as f32, y as f32) < FAR
         });
         let e = &self.sim.economy;
-        self.halls.ill = t.map_or(0.0, |t| e.ill(t));
-        let ill = self.halls.ill;
+        let ill = t.map_or(0.0, |t| e.ill(t));
+        // (the windows are nailed up in every street of it, however far out:
+        // Velaquara is long)
+        self.halls.ill = self.trade_town().map_or(0.0, |t| e.ill(t));
         let now = t.map(|t| {
             let had = self.halls.of.is_some_and(|o| o.town == t && o.cart);
             Look {

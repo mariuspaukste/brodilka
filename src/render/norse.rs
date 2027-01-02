@@ -60,6 +60,21 @@ impl Game {
             z,
             along_x as u32,
         );
+        // a fever in the house (`game/halls.rs`): a red house's windows are
+        // nailed up, and a longhouse, which has none, has the sign on it
+        if !crook && self.shut_up(x, y) {
+            let dir = if along_x { 1.0 } else { -1.0 };
+            let f = |s: f32, h: f32| {
+                let u = s - 0.5;
+                (fx + dir * u * 32.0 * z, fy + u * 16.0 * z - h)
+            };
+            let at = if along_x { x - b.x } else { y - b.y + 1 };
+            if b.style & 0x7f == WALL_RORBU && at % 3 == 1 {
+                self.nailed_up(c, &f, (0.2, 0.8), (14.0 * z, 36.0 * z), z);
+            } else if at % 3 != 1 && h2(x, y, 79) < 0.35 {
+                self.fever_cross(c, &f, 0.5, 24.0 * z, z);
+            }
+        }
     }
 
     /// A longhouse's roof: turf from a steep ridge nearly to the ground,

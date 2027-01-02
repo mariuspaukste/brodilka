@@ -151,6 +151,20 @@ impl Game {
             if door && k == 0 {
                 continue;
             }
+            // (a house with a fever in it: `game/halls.rs`)
+            if self.shut_up(x, y) && style != WALL_VPALACE {
+                if style == WALL_VTOWER {
+                    for (s0, s1) in [(0.12f32, 0.42f32), (0.58, 0.88)] {
+                        self.nailed_up(c, f, (s0, s1), (base + st * 0.28, base + st * 0.76), z);
+                    }
+                } else {
+                    self.nailed_up(c, f, (0.24, 0.76), (base + st * 0.16, base + st * 0.78), z);
+                }
+                if k == 0 && hv < 0.6 {
+                    self.fever_cross(c, f, 0.5, base + st * 0.46, z);
+                }
+                continue;
+            }
             let lit = night && self.window_lit(x, y, k as usize, 0.6);
             match style {
                 WALL_VILLA | WALL_VPALACE => {

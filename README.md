@@ -1134,6 +1134,20 @@ One may begin as a **barbarian**, with a great axe, a mantle of fur, and the
 fury from the start. Console: `bowl [1-8]`, `fury`. Its things are in the
 studio's list (`src/bake/march.rs`), its beasts on the wilds' sheet.
 
+### Grumholm, which was on the charts as an island
+
+Once in a week or two (`src/game/hill.rs`, its pictures `src/bake/hill.rs`) it gets up
+and walks into some town by open water, more often than not the one the player is near.
+It is as large as a market place, with six legs, a wreck on its back and the steeple of a
+drowned parish with the bell still in it; it has heard another bell, and is going to see
+who that is. Where its feet come down trees, stalls and fences go, people are thrown about, and
+a house that is trodden on twice loses its roof (four of them at most). It sits down in
+the square, tolls, listens, and goes home. All of it is mended in a day or so, as after a
+tornado, and a town that has lost houses wants timber. It cannot be fought. Three
+tunes played well near it, on a lute or a drum, send it home on the tips of its feet, and something
+falls out of the ship. It is on the map while it is out, the crow goes to look at it, and
+`hill [town]` in the console calls it.
+
 ### The night watch
 
 The other side of it (`src/game/watch.rs`). Any guard in a town takes one on, and so

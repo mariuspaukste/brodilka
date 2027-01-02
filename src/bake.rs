@@ -14,6 +14,7 @@ mod elephant;
 pub use elephant::{FRECKLE as ELEPHANT_FRECKLE, MUD as ELEPHANT_MUD};
 pub mod china;
 mod halls;
+pub mod hill;
 mod cure;
 mod decked;
 mod empire;

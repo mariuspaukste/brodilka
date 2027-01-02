@@ -284,6 +284,16 @@ fn main() {
             p.fl = fl;
             p.path.clear();
         }
+        // SHOT_ILL=0.4: a fever in every town, as bad as that
+        if let Ok(v) = std::env::var("SHOT_ILL") {
+            let ill: f32 = v.parse().unwrap();
+            for t in 0..brodilka::economy::TOWNS {
+                let e = &mut g.sim.economy;
+                e.begin((brodilka::economy::fever::FEVER, t, t), 0);
+                e.fevers[t].ill = ill;
+            }
+            (0..40).for_each(|_| g.update(0.05));
+        }
         // SHOT_DO="fates rival join;…": lines for the console, and then
         // SHOT_SECS (40) seconds of play, to see what comes of them
         if let Ok(v) = std::env::var("SHOT_DO") {

@@ -21,6 +21,7 @@ mod farms;
 mod feast;
 mod fetes;
 mod gothic;
+mod hill;
 mod isles;
 mod light;
 mod march;
@@ -146,6 +147,8 @@ enum Things {
     Wilds,
     Road,
     Towns,
+    /// the island that walks (`bake/hill.rs`)
+    Hill,
     /// the revue's dancers, the Indian cities', or the elves'
     Revue(usize),
 }
@@ -176,6 +179,7 @@ pub struct SpriteCache {
     /// what founded towns have built themselves (`bake/towns.rs`), baked once
     /// some of it has been in view and could not be drawn
     pub(super) towns: Option<u32>,
+    pub(super) hill: Option<u32>,
     pub(super) towns_asked: std::cell::Cell<bool>,
     /// something of China's, the warm lands' or Nyanza's was to be drawn (it
     /// may stand anywhere, set down in the studio), and its sheet is not here
@@ -211,6 +215,7 @@ impl Default for SpriteCache {
             wilds: None,
             road: None,
             towns: None,
+            hill: None,
             towns_asked: Default::default(),
             sheet_asked: Default::default(),
             revue: [None; 3],
@@ -3196,6 +3201,7 @@ impl Game {
                         Things::Wilds => self.sprites.wilds = Some((id, id + 1)),
                         Things::Road => self.sprites.road = Some(id),
                         Things::Towns => self.sprites.towns = Some(id),
+                        Things::Hill => self.sprites.hill = Some(id),
                         Things::Revue(n) => self.sprites.revue[n] = Some(id),
                     }
                 }
@@ -3260,6 +3266,12 @@ impl Game {
         if self.sprites.towns_asked.get() && wants(self.sprites.towns.is_some(), Things::Towns) {
             let one = vec![bake::towns::sheet()];
             self.sprites.sheets.push((Things::Towns, one));
+        }
+        // (as soon as it is up, wherever that is: it is a good while walking)
+        let begun = self.sprites.sheets.iter().any(|s| s.0 == Things::Hill);
+        if self.hill.on.is_some() && self.sprites.hill.is_none() && !begun {
+            let one = vec![bake::hill::sheet()];
+            self.sprites.sheets.push((Things::Hill, one));
         }
         if let Some(n) = revue {
             let one = vec![bake::revue::sheet(n)];
@@ -3933,6 +3945,7 @@ impl Game {
             }
             self.erg_row(c, s, z, t, &mut lights);
             self.falls_row(c, s, z, t);
+            self.hill_row(c, s, z, t, &mut lights);
             if !self.twisters.list.is_empty() {
                 self.twisters_row(c, s, z, t);
             }
@@ -4998,6 +5011,65 @@ impl Game {
             quad(c, 28.4, 29.0, 4.0, 8.0);
         }
         c.outline(INK, ink);
+    }
+
+    /// Shutters to, and two boards nailed over them, on any wall: `f` gives a
+    /// point of it, by how far along and how high.
+    pub(super) fn nailed_up(
+        &self,
+        c: &mut Canvas,
+        f: &dyn Fn(f32, f32) -> (f32, f32),
+        (s0, s1): (f32, f32),
+        (h0, h1): (f32, f32),
+        z: f32,
+    ) {
+        let ink = self.pix.max(z);
+        let quad = |c: &mut Canvas, a: f32, b: f32, lo: f32, hi: f32| {
+            c.poly(&[f(a, lo), f(b, lo), f(b, hi), f(a, hi)]);
+        };
+        c.outline(INK, ink);
+        c.fill(0x2a1a10ff);
+        quad(c, s0, s1, h0, h1);
+        c.outline(0, 0.0);
+        let (mid, e) = ((s0 + s1) / 2.0, 1.5 * z);
+        for (a, b, col) in [(s0 + 0.03, mid - 0.01, 0x4e4238ff), (mid + 0.01, s1 - 0.03, 0x463a32ff)] {
+            c.fill(col);
+            quad(c, a, b, h0 + e, h1 - e);
+            c.stroke(0x00000050, ink);
+            let mut h = h0 + 4.0 * z;
+            while h < h1 - e {
+                let (p, q) = (f(a, h), f(b, h));
+                c.line(p.0, p.1, q.0, q.1);
+                h += 3.5 * z;
+            }
+        }
+        c.outline(INK, ink);
+        let (a, b, d, w) = (s0 - 0.05, s1 + 0.05, h1 - h0, 3.0 * z);
+        for (l, r, col) in [(0.2, 0.55, 0x8a6a44ff), (0.75, 0.35, 0x7a5c3aff)] {
+            let (l, r) = (h0 + d * l, h0 + d * r);
+            c.fill(col);
+            c.poly(&[f(a, l), f(b, r), f(b, r + w), f(a, l + w)]);
+        }
+        c.outline(0, 0.0);
+    }
+    /// The sign for a fever: a cross of yellow paint, that has run.
+    pub(super) fn fever_cross(
+        &self,
+        c: &mut Canvas,
+        f: &dyn Fn(f32, f32) -> (f32, f32),
+        s: f32,
+        h: f32,
+        z: f32,
+    ) {
+        let quad = |c: &mut Canvas, a: f32, b: f32, lo: f32, hi: f32| {
+            c.poly(&[f(a, lo), f(b, lo), f(b, hi), f(a, hi)]);
+        };
+        c.outline(0, 0.0);
+        c.fill(0xd8b028ff);
+        quad(c, s - 0.03, s + 0.03, h - 9.0 * z, h + 8.0 * z);
+        quad(c, s - 0.11, s + 0.11, h, h + 2.5 * z);
+        c.fill(0xb89020c0);
+        quad(c, s - 0.01, s + 0.01, h - 13.0 * z, h - 9.0 * z);
     }
 
     /// A window on the left face of a wall, storey `k`: frame, panes lit

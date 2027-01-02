@@ -43,6 +43,8 @@ enum On {
     Spot(i32, i32),
     /// what there is in the street now (`doings.rs`)
     Doing,
+    /// the island that walks (`hill.rs`)
+    Hill,
 }
 #[derive(Clone)]
 struct Sight {
@@ -440,6 +442,20 @@ impl Game {
                 now: d.now.clone(),
             });
         }
+        if let Some(w) = (self.hill.on.as_ref()).filter(|w| (w.x - px).hypot(w.y - py) < EYES * 2.0) {
+            v.push(Sight {
+                worth: 130.0,
+                key: 0x5000_0005,
+                on: On::Hill,
+                title: "The island of Grumholm".into(),
+                now: match w.way {
+                    super::hill::Way::Sit => "It has sat down, and is listening for another bell.",
+                    _ if w.lulled() => "It is going home on the tips of its feet. Somebody has played to it.",
+                    _ => "It has got up, and is going to see who is ringing. It does not look where it treads.",
+                }
+                .into(),
+            });
+        }
         if let Some((_, called, (x, y))) = self.wedding_mark() {
             v.push(Sight {
                 worth: 90.0,
@@ -607,6 +623,7 @@ impl Game {
             }),
             On::Spot(..) => None,
             On::Doing => (self.doings.on.as_ref()).map(|d| (d.at.0 as f32, d.at.1 as f32, 0)),
+            On::Hill => self.hill.on.as_ref().map(|w| (w.x, w.y, 0)),
         };
         let at = match (&c.on, at) {
             (On::Spot(x, y), _) if new => Some((*x as f32, *y as f32, 0)),
@@ -634,6 +651,7 @@ impl Game {
         let gone = match &self.crow.as_ref().unwrap().on {
             On::Soul(id) => self.find(*id).is_none_or(|i| self.ents[i].dead),
             On::Doing => self.doings.on.is_none(),
+            On::Hill => self.hill.on.is_none(),
             On::Spot(..) => false,
         };
         let c = self.crow.as_mut().unwrap();

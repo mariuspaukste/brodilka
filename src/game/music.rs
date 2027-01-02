@@ -66,6 +66,10 @@ impl Game {
             self.touch_ui();
             return;
         }
+        // (one of them is a good deal larger than the rest: `hill.rs`)
+        if self.hill_hears() {
+            return;
+        }
         // the creatures about the player are soothed
         let sk = self.pl.skills[MUSIC];
         let (px, py) = (self.ents[0].x, self.ents[0].y);

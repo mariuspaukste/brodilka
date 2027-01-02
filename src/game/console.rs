@@ -175,6 +175,11 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
         "a worm hears you, in the Burning Sea",
     ),
     (
+        "hill",
+        "[town|home]",
+        "the island of Grumholm gets up, and walks to that town (or this one); where it is; home: it turns back",
+    ),
+    (
         "season",
         "[spring|summer|autumn|winter|blossom]",
         "show the season, or go on to the next one",
@@ -632,6 +637,7 @@ impl Game {
                 format!("an earthquake, power {p}")
             }
             "worm" => self.call_worm(),
+            "hill" | "grumholm" => self.hill_cmd(a),
             "tornado" => {
                 let d = num::<f32>(a.first()).unwrap_or(12.0).clamp(3.0, 60.0);
                 self.spawn_twister(d);

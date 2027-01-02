@@ -80,6 +80,7 @@ impl Game {
         kv("bowl", self.pit_line());
         kv("fury", self.fury_line());
         kv("mammoth", self.mam_line());
+        kv("hill", self.hill_line());
         kv("race", self.race_line());
         kv("alchemy", self.alchemy_line());
         kv("revel", self.revel_line());
@@ -271,6 +272,7 @@ impl Game {
         let mut pit = crate::game::pit::Pit::default();
         let mut fury = crate::game::fury::Fury::default();
         let mut mam = crate::game::mammoth::Mam::default();
+        let mut hill = crate::game::hill::Hill::default();
         let mut race = (crate::game::race::Race::default(), 0);
         let mut revel = crate::game::revel::Revel::default();
         let mut thrones = crate::game::thrones::Thrones::default();
@@ -352,6 +354,7 @@ impl Game {
                 "bowl" => pit = Game::pit_from(v),
                 "fury" => fury = Game::fury_from(v),
                 "mammoth" => mam = Game::mam_from(v),
+                "hill" => hill = Game::hill_from(v),
                 "race" => race = Game::race_from(v),
                 "alchemy" => Game::alchemy_from(&mut pl, v),
                 "revel" => revel = Game::revel_from(v),
@@ -556,6 +559,7 @@ impl Game {
         self.pit = pit;
         self.fury = fury;
         self.mam = mam;
+        self.hill = hill;
         self.race = race.0;
         self.revel = revel;
         self.thrones = thrones;

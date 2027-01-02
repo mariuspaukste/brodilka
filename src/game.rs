@@ -32,6 +32,7 @@ pub mod elftrade;
 pub mod graves;
 mod growth;
 pub mod hiding;
+pub mod hill;
 pub mod house;
 pub mod karma;
 pub mod lamp;
@@ -1285,6 +1286,8 @@ pub struct Game {
     pub quakes: quake::Quakes,
     /// the worms of the Burning Sea, and the spice (`game/worm.rs`)
     pub worms: worm::Worms,
+    /// the island that gets up and walks (`game/hill.rs`)
+    pub hill: hill::Hill,
     /// the beasts of Nyanza (`game/safari.rs`)
     pub safari: safari::Safari,
     /// what has been wrecked, to be mended (`game/rebuild.rs`)
@@ -1534,6 +1537,7 @@ impl Game {
             twisters: Default::default(),
             quakes: Default::default(),
             worms: Default::default(),
+            hill: Default::default(),
             safari: Default::default(),
             scars: Default::default(),
             growth: Default::default(),
@@ -2413,6 +2417,7 @@ impl Game {
         self.twister_tick(dt);
         self.quake_tick(dt);
         self.worm_tick(dt);
+        self.hill_tick(dt);
         self.tomb_tick();
         self.carry_tick();
         self.blast_tick(dt);

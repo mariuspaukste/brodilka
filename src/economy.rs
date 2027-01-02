@@ -1248,10 +1248,12 @@ pub const FLOOD: usize = 1;
 pub const STORMS: usize = 9;
 pub const BURNT: usize = 12;
 pub const SNOW: usize = 16;
+/// the island of Grumholm has been through it (`game/hill.rs`)
+pub const TRODDEN: usize = 52;
 pub const HURRICANE: usize = 10;
 pub const RAIDED: usize = 47;
 pub const BLOCKADE: usize = 48;
-pub const KINDS: [Kind; 52] = [
+pub const KINDS: [Kind; 53] = [
     Kind {
         id: "drought",
         icon: "☀️",
@@ -2145,6 +2147,37 @@ pub const KINDS: [Kind; 52] = [
         chance: true,
         camp: false,
         help: None,
+    },
+    Kind {
+        id: "trodden",
+        icon: "🏝️",
+        name: "An island has walked through {t}",
+        // (those with open water by them)
+        at: &[
+            (1, 1),
+            (3, 3),
+            (VELA, VELA),
+            (TOWN, TOWN),
+            (DUSKHOLD, DUSKHOLD),
+            (VILLAGE, VILLAGE),
+            (KANAK, KANAK),
+            (OSTIA, OSTIA),
+            (HRAFN, HRAFN),
+            (SAMAKI, SAMAKI),
+            (HAVEN, HAVEN),
+            (SKARV, SKARV),
+        ],
+        days: (3, 6),
+        makes: &[],
+        asks: &[(TIMBER, 2.0)],
+        leaves: &[],
+        roads: Roads::Open,
+        comes: "{t} has been trodden on. They want timber there, and a new chart.",
+        over: "The roofs are on again at {t}. The footprints are to be ponds.",
+        say: "It looked in at my window. It was very polite. Then it put its foot down.",
+        chance: false,
+        camp: false,
+        help: Some(("logs", 20)),
     },
 ];
 /// of the days with fewer than two troubles, one in so many brings another

@@ -1,5 +1,5 @@
 /// Small deterministic xorshift64* generator (no external crates).
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Rng(u64);
 
 impl Rng {
