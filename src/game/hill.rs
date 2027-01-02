@@ -626,7 +626,17 @@ impl Game {
             return;
         };
         let mid = self.map.city_mid(to);
-        let (x, y) = (self.map.nearest_open(mid.0 + 4, mid.1 + 4, 9)).unwrap_or(mid);
+        // (out of doors, and clear of its feet)
+        let street = |&(x, y): &(i32, i32)| {
+            inb(x, y)
+                && self.map.passable(x, y)
+                && self.map.reach[idx(x, y)]
+                && self.map.building_at(x, y).is_none()
+        };
+        let (x, y) = (4..14)
+            .flat_map(|r| DIRS.map(|(dx, dy)| (mid.0 + dx * r, mid.1 + dy * r)))
+            .find(street)
+            .unwrap_or(mid);
         self.dev_tp(x, y);
         self.time += crate::sim::DAY * 0.3;
         // (days are told from nought, and nought is never)
@@ -790,7 +800,7 @@ impl Game {
             if e.dead || e.fl > 0 || d > 9.0 || !matches!(e.k, EK::Npc(_)) {
                 continue;
             }
-            if e.say.t <= 0.0 && w.rng.f() < 0.12 {
+            if !w.calm && e.say.t <= 0.0 && w.rng.f() < 0.12 {
                 let s = CRIES[w.rng.range(0, CRIES.len() as i32 - 1) as usize];
                 self.ents[i].talk(s, 0xffffffff);
             }
@@ -1070,6 +1080,7 @@ mod tests {
             g.ui_cmd(&format!("agnes:{t}"));
             let (px, py) = g.ents[0].tile();
             assert!(g.map.passable(px, py), "{t}");
+            assert!(g.map.building_at(px, py).is_none(), "{t}: indoors");
             let (mx, my) = g.map.city_mid(t);
             assert!((px - mx).abs().max((py - my).abs()) < 16, "{t}");
             assert_eq!(g.hill.on.as_ref().unwrap().way, Way::Sit);
