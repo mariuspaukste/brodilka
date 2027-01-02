@@ -3083,7 +3083,8 @@ pub fn generate(seed: u32) -> Map {
         // the new lands east and south
         ("wolf", 150, 30, 12, 4),
         ("wolf", 60, 206, 12, 4),
-        ("troll", 198, 14, 12, 2),
+        // (well south of the longship's jetty: people wait there)
+        ("troll", 222, 46, 12, 2),
         ("troll", 120, 176, 12, 2),
         ("mongbat", 210, 100, 10, 3),
         ("rabbit", 130, 160, 10, 5),

@@ -1110,4 +1110,21 @@ mod tests {
         assert_eq!(g.scars.tiles.len(), scars);
         assert_eq!(g.corpses.len(), chests + 1);
     }
+
+    #[test]
+    fn nothing_wild_lives_by_the_jetty_where_people_wait() {
+        let g = game();
+        let (x, y) = g.map.ferry[0];
+        for s in &g.spawners {
+            let d = &MONS[s.mon];
+            let far = (s.x - x).abs().max((s.y - y).abs());
+            assert!(
+                d.passive || d.domestic || far > s.r + 12,
+                "{} at {} {}",
+                d.name,
+                s.x,
+                s.y
+            );
+        }
+    }
 }
